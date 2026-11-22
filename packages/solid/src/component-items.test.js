@@ -44,7 +44,7 @@ function shown(container) {
 }
 
 describe('componentItems', () => {
-  test("draws each key with the component, in the owner's context, disposing an item when render is done with it", () => {
+  test("draws each key in the owner's context", () => {
     const list = arrayList(['a', 'b'])
     const container = document.createElement('div')
     /** @type {string[]} */
@@ -73,7 +73,7 @@ describe('componentItems', () => {
     expect(disposed.toSorted()).toEqual(['a', 'b', 'c'])
   })
 
-  test('keeps an item drawn by a list Solid holds when the list changes, as its items belong to the owner', () => {
+  test('keeps an item when a Solid-held list changes', () => {
     const [keys, setKeys] = createSignal(['a'])
     const container = document.createElement('div')
     let made = 0
@@ -98,7 +98,7 @@ describe('componentItems', () => {
     expect([made, disposed]).toEqual([3, 0])
   })
 
-  test('disposes what the owner still holds when the owner goes, even if render was not stopped', () => {
+  test('disposes its items with the owner', () => {
     let disposed = 0
     const dispose = createRoot((disposeRoot) => {
       const items = componentItems(() => {
@@ -121,7 +121,7 @@ describe('componentItems', () => {
     })
   })
 
-  test('runs effects once the element is in place inside a Solid update, and at once outside one', () => {
+  test('runs effects once the element is in place', () => {
     const container = document.createElement('div')
     document.body.append(container)
     /** @type {[string, boolean][]} */
@@ -153,7 +153,7 @@ describe('componentItems', () => {
     container.remove()
   })
 
-  test('nests: a list drawn inside an item sees the context the item provides, and goes with the item', () => {
+  test("nests a list in an item's context", () => {
     const outer = arrayList(['r'])
     const container = document.createElement('div')
     /** @type {string[]} */
@@ -199,10 +199,8 @@ describe('componentItems', () => {
     outer.set([])
     expect(disposed.toSorted()).toEqual(['r1', 'r2'])
   })
-})
 
-describe('a billion keys drawn by Solid components', () => {
-  test('makes a component only for each key drawn, and reruns only the items whose state changed', async () => {
+  test('makes components only for drawn keys of a billion', async () => {
     const count = 1_000_000_000
     const [ranks, setRanks] = createSignal({ from: 0, to: 20 })
     /** @type {readonly string[]} */

@@ -15,8 +15,6 @@ import { DialogElement, register, SelectElement } from './index.js'
 
 /** @import { Mounting } from '@pterror/interact-core/test-components' */
 
-/** @type {readonly ('select' | 'dialog')[]} */
-const KINDS = ['select', 'dialog']
 /** @type {readonly ('app' | 'own')[]} */
 const MODES = ['app', 'own']
 const MANIFEST = new URL('../custom-elements.json', import.meta.url).pathname
@@ -103,20 +101,53 @@ const framework = {
   },
 }
 
-describe('the custom elements', () => {
-  for (const kind of KINDS) {
-    for (const mode of MODES) {
-      test(`the ${kind}, its value ${mode === 'app' ? "the app's" : 'its own'}, draws as the DOM renderer does`, async () => {
-        await drawsAsTheDomRenderer(framework, kind, mode)
-      })
-    }
+describe('SelectElement', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(framework, 'select', mode)
+    })
   }
 
-  test('the select takes its items in place of a source, and is a field of its form', async () => {
+  test('takes items in place of a source in a form', async () => {
     await takesItemsInAForm(framework, false)
   })
 
-  test('are classes of their tags, name their parts and states, and slot their text', async () => {
+  test('refuses a change whose event is cancelled', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const select = selectFor({
+      changed: () => undefined,
+      container,
+      kind: 'select',
+      mode: 'own',
+      naming: { id: 'w', keyId: String },
+      open: true,
+      sources: { fruit: arraySource(FRUIT) },
+      value: 'Apple',
+    })
+    select.addEventListener('change', (event) => {
+      event.preventDefault()
+    })
+    container.append(select)
+    await settled()
+    const trigger = select.shadowRoot?.querySelector('[role=combobox]')
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown' }))
+    await settled()
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown' }))
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
+    await settled()
+    expect([Reflect.get(select, 'value'), trigger?.textContent]).toEqual(['Apple', 'Apple'])
+  })
+})
+
+describe('DialogElement', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(framework, 'dialog', mode)
+    })
+  }
+
+  test('names its parts and states and slots its text', async () => {
     expect([customElements.get('interact-select'), customElements.get('interact-dialog')]).toEqual([
       SelectElement,
       DialogElement,
@@ -164,35 +195,10 @@ describe('the custom elements', () => {
     await settled()
     expect([changes, Reflect.get(select, 'value'), trigger?.textContent]).toEqual([['Cherry'], 'Cherry', 'Cherry'])
   })
+})
 
-  test('refuse a change whose event is cancelled', async () => {
-    const container = document.createElement('div')
-    document.body.append(container)
-    const select = selectFor({
-      changed: () => undefined,
-      container,
-      kind: 'select',
-      mode: 'own',
-      naming: { id: 'w', keyId: String },
-      open: true,
-      sources: { fruit: arraySource(FRUIT) },
-      value: 'Apple',
-    })
-    select.addEventListener('change', (event) => {
-      event.preventDefault()
-    })
-    container.append(select)
-    await settled()
-    const trigger = select.shadowRoot?.querySelector('[role=combobox]')
-    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown' }))
-    await settled()
-    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown' }))
-    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
-    await settled()
-    expect([Reflect.get(select, 'value'), trigger?.textContent]).toEqual(['Apple', 'Apple'])
-  })
-
-  test('are described by a Custom Elements Manifest valid against its schema', async () => {
+describe('custom-elements.json', () => {
+  test('is valid against the manifest schema', async () => {
     /** @type {unknown} */
     const manifest = await Bun.file(MANIFEST).json()
     /** @type {unknown} */

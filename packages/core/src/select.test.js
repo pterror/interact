@@ -70,7 +70,7 @@ function opened(props = PROPS) {
 }
 
 describe('select', () => {
-  test('disabled selects cannot open by keyboard, pointer or click and are not tab stops', () => {
+  test('neither opens nor takes focus when disabled', () => {
     const [first] = started({ ...PROPS, disabled: true })
     for (const input of [
       click('trigger'),
@@ -86,7 +86,7 @@ describe('select', () => {
     expect(trigger !== undefined && 'tabindex' in trigger ? trigger.tabindex : null).toBe(-1)
   })
 
-  test('disabling an open select closes it without choosing; enabling restores interaction', () => {
+  test('closes without choosing when disabled while open', () => {
     const before = opened()
     const [disabled, effects] = send(before, [], { type: 'props', props: { ...PROPS, disabled: true } })
     expect(disabled.own.open).toBe(false)
@@ -98,7 +98,7 @@ describe('select', () => {
     const [enabled] = send(disabled, [], { type: 'props', props: PROPS })
     expect(send(enabled, [], click('trigger'))[0].own.open).toBe(true)
   })
-  test('starts closed, asking for nothing until it opens; opening asks its list, which answers back to the list', () => {
+  test('asks its list for options only on opening', () => {
     const [first, outs] = started()
     expect(outs).toEqual([])
     const [state, effects] = send(first, [], keydown('trigger', 'ArrowDown'))
@@ -110,7 +110,7 @@ describe('select', () => {
     expect(answered.children.list.keys).toEqual(ALL.slice(0, 5))
   })
 
-  test("opens on the first option when nothing is chosen, named in the trigger's aria-activedescendant", () => {
+  test('opens on the first option when nothing is chosen', () => {
     const first = opened()
     expect(first.own.active).toBe('apple')
     const [state, effects] = send(first, [], keydown('trigger', 'ArrowDown'))
@@ -124,13 +124,13 @@ describe('select', () => {
     })
   })
 
-  test('chooses with Enter, keeping its own value when not given one', () => {
+  test('chooses with Enter when not given a value', () => {
     const [state, effects] = send(opened(), [], keydown('trigger', 'Enter'))
     expect([state.own.open, optimisticValue(state.own.value)]).toEqual([false, 'apple'])
     expect(effects).toEqual([{ type: 'preventDefault' }, { id: 1, type: 'change', value: 'apple' }])
   })
 
-  test('given a value, shows a choice at once, pending; the props confirm it, a refusal undoes it', () => {
+  test('holds a choice pending when given a value', () => {
     const props = { ...PROPS, value: { value: 'cherry' } }
     let [state, effects] = send(started(props)[0], [], click('trigger'))
     expect(effects).toEqual([
@@ -151,7 +151,7 @@ describe('select', () => {
     expect([optimisticValue(rejected.own.value), rejected.children.list.selection.app]).toEqual(['cherry', 'cherry'])
   })
 
-  test('captures a press in its list to keep focus on the trigger, and closes on a click in it after the list', () => {
+  test('keeps focus on the trigger during a list press', () => {
     const state = opened()
     const press = { button: 0, item: 'apple', part: 'option', timeStamp: 0, type: 'mousedown' }
     expect(send(state, ['list'], press)[1]).toEqual([{ type: 'preventDefault' }])
@@ -160,7 +160,7 @@ describe('select', () => {
     expect(again.own.open).toBe(false)
   })
 
-  test('closes on Escape without choosing, and on blur choosing the active option', () => {
+  test('closes on Escape or blur', () => {
     const moved = opened()
     const [escaped] = send(moved, [], keydown('trigger', 'Escape'))
     expect([escaped.own.open, optimisticValue(escaped.own.value)]).toEqual([false, null])
@@ -168,7 +168,7 @@ describe('select', () => {
     expect([blurred.own.open, optimisticValue(blurred.own.value)]).toEqual([false, 'apple'])
   })
 
-  test('opens on a character typed, the list asking the host to find it; Space is typed while a prefix is', () => {
+  test('opens on typed text and finds it', () => {
     const [state, effects] = send(started()[0], [], keydown('trigger', 'c', { timeStamp: 100 }))
     expect(state.own.open).toBe(true)
     expect(effects).toEqual([
@@ -189,7 +189,7 @@ describe('select', () => {
     expect([chosen.own.open, optimisticValue(chosen.own.value)]).toEqual([false, 'cherry'])
   })
 
-  test('a mouse press opens it, the option under the pointer is active, and a release over one chooses it', () => {
+  test('chooses by a mouse press and release', () => {
     let [state] = send(started()[0], [], pointer('pointerdown', 'trigger', null, [0, 0]))
     expect(state.own.open).toBe(true)
     ;[state] = send(state, ['list'], response(1, ALL, [0, 5]))
@@ -204,13 +204,13 @@ describe('select', () => {
     expect(send(touched, [], click('trigger'))[0].own.open).toBe(true)
   })
 
-  test('a mouse press and release on the trigger opens it and leaves it open', () => {
+  test('stays open after a click on the trigger', () => {
     const [pressed] = send(started()[0], [], pointer('pointerdown', 'trigger', null, [0, 0]))
     const [released] = send(pressed, [], pointer('pointerup', 'trigger', null, [0, 0]))
     expect(send(released, [], click('trigger'))[0].own.open).toBe(true)
   })
 
-  test('opens on End, handing the key to the list, which moves once it knows the count', () => {
+  test('opens on End at the last option', () => {
     let [state, effects] = send(started()[0], [], keydown('trigger', 'End'))
     expect(effects).toEqual([
       { type: 'preventDefault' },

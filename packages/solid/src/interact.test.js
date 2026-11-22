@@ -46,7 +46,7 @@ async function settled() {
 }
 
 describe('Interact', () => {
-  test('draws a select from its view, takes its value from a signal, and draws an option the app made itself', async () => {
+  test('draws a select with a signal value and app-made options', async () => {
     const container = document.createElement('div')
     document.body.append(container)
     /** @type {Out[]} */

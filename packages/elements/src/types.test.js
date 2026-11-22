@@ -3,7 +3,7 @@
  * holds while they are as the test says
  */
 
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 
 import { register } from './register.js'
 
@@ -38,18 +38,20 @@ const reactLabel = true
 /** @type {Same<NonNullable<SolidJSX.IntrinsicElements['interact-menu']['disabled']>, readonly Key[]>} */
 const solidDisabled = true
 
-test('type each element by its tag, in the DOM and in each framework', () => {
-  register()
-  const select = document.createElement('interact-select')
-  select.items = [{ key: 'apple', text: 'Apple' }, 'banana']
-  select.label = 'Fruit'
-  expect([rows, value, items, open, reactLabel, solidDisabled, select.label]).toEqual([
-    true,
-    true,
-    true,
-    true,
-    true,
-    true,
-    'Fruit',
-  ])
+describe('register', () => {
+  test('types each element by its tag everywhere', () => {
+    register()
+    const select = document.createElement('interact-select')
+    select.items = [{ key: 'apple', text: 'Apple' }, 'banana']
+    select.label = 'Fruit'
+    expect([rows, value, items, open, reactLabel, solidDisabled, select.label]).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      'Fruit',
+    ])
+  })
 })

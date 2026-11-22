@@ -39,8 +39,8 @@ async function settled() {
   await Bun.sleep(5)
 }
 
-describe('a host over a source', () => {
-  test('answers asks, and hands a widget its moves in the order made, however long the first takes', async () => {
+describe('host', () => {
+  test('applies moves in order however slow the source', async () => {
     const kept = arraySource(['a', 'b', 'c', 'd', 'e'])
     let first = true
     /** @type {Source} */
@@ -71,7 +71,7 @@ describe('a host over a source', () => {
     running.stop()
   })
 
-  test('undoes a move its source refuses, on the screen as well as in the widget', async () => {
+  test('undoes a move its source refuses', async () => {
     const kept = arraySource(['a', 'b', 'c'])
     /** @type {Source} */
     const refusing = { fetch: kept.fetch, move: () => false, watch: kept.watch }

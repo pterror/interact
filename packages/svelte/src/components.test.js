@@ -70,8 +70,6 @@ function changeOf(detail) {
 }
 const SELECT = { disabled: false, label: 'Fruit', placeholder: 'Choose a fruit', rows: 4, source: 'fruit' }
 const OF = { content: client['select'], initialFocus: ['content', 'trigger'] }
-/** @type {readonly ('select' | 'dialog')[]} */
-const KINDS = ['select', 'dialog']
 /** @type {readonly ('app' | 'own')[]} */
 const MODES = ['app', 'own']
 
@@ -227,59 +225,18 @@ const framework = {
   settle: settled,
 }
 
-describe(`the Svelte ${String(MAJOR)} components`, () => {
-  for (const kind of KINDS) {
-    for (const mode of MODES) {
-      test(`the ${kind}, its value ${mode === 'app' ? "the app's" : 'its own'}, draws as the DOM renderer does`, async () => {
-        await drawsAsTheDomRenderer(framework, kind, mode)
-      })
-    }
+describe(`Select (Svelte ${String(MAJOR)})`, () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(framework, 'select', mode)
+    })
   }
 
-  test('the select takes its items in place of a source, and is a field of its form', async () => {
+  test('takes items in place of a source in a form', async () => {
     await takesItemsInAForm(framework, true)
   })
 
-  test('render on a server, and hydrate to the same DOM, which then runs', async () => {
-    const props = {
-      closeLabel: 'Close',
-      ignoreOutside: false,
-      content: { ...SELECT, defaultValue: 'Banana' },
-      of: OF,
-      open: true,
-      sources: { fruit: arraySource(FRUIT) },
-      title: 'Pick a fruit',
-    }
-    const rendering = Bun.spawn(
-      [process.execPath, '--conditions', 'node', new URL('test-server.js', import.meta.url).pathname],
-      { stderr: 'inherit', stdout: 'pipe' },
-    )
-    const html = await new Response(rendering.stdout).text()
-    await rendering.exited
-    const container = containerIn()
-    container.innerHTML = html
-    const trigger = container.querySelector('[role=combobox]')
-    expect([container.querySelector('[role=dialog]')?.hasAttribute('hidden'), trigger?.textContent]).toEqual([
-      false,
-      'Banana',
-    ])
-    const id = trigger?.id ?? ''
-    const made = mount(client['Dialog'], container, reactive(props), true)
-    await settled()
-    expect(container.querySelector('[role=combobox]')).toBe(trigger)
-    expect(container.querySelectorAll('[role=combobox]').length).toBe(1)
-    expect(document.activeElement).toBe(trigger)
-    expect(trigger?.id).toBe(id)
-    press(trigger, 'ArrowDown')
-    await settled()
-    expect(trigger?.getAttribute('aria-activedescendant')).toBe(
-      [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
-    )
-    expect(await violations(container)).toEqual([])
-    made.stop()
-  })
-
-  test('draw a part the app replaces with the attributes and contents it is given, and run it', async () => {
+  test('draws and runs a part the app replaces', async () => {
     const container = containerIn()
     /** @type {unknown[]} */
     const heard = []
@@ -317,7 +274,7 @@ describe(`the Svelte ${String(MAJOR)} components`, () => {
     made.stop()
   })
 
-  test.each([true, false])('undo a change the app refuses, the value bound: %p', async (bound) => {
+  test.each([true, false])('undoes a change the app refuses (bound value %p)', async (bound) => {
     const container = containerIn()
     let value = 'Apple'
     /** @type {Record<string, unknown>} */
@@ -353,6 +310,53 @@ describe(`the Svelte ${String(MAJOR)} components`, () => {
     expect(trigger?.textContent).toBe('Cherry')
     await Bun.sleep(40)
     expect(trigger?.textContent).toBe(bound ? 'Apple' : 'Choose a fruit')
+    made.stop()
+  })
+})
+
+describe(`Dialog (Svelte ${String(MAJOR)})`, () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(framework, 'dialog', mode)
+    })
+  }
+
+  test('hydrates server HTML to the same DOM', async () => {
+    const props = {
+      closeLabel: 'Close',
+      ignoreOutside: false,
+      content: { ...SELECT, defaultValue: 'Banana' },
+      of: OF,
+      open: true,
+      sources: { fruit: arraySource(FRUIT) },
+      title: 'Pick a fruit',
+    }
+    const rendering = Bun.spawn(
+      [process.execPath, '--conditions', 'node', new URL('test-server.js', import.meta.url).pathname],
+      { stderr: 'inherit', stdout: 'pipe' },
+    )
+    const html = await new Response(rendering.stdout).text()
+    await rendering.exited
+    const container = containerIn()
+    container.innerHTML = html
+    const trigger = container.querySelector('[role=combobox]')
+    expect([container.querySelector('[role=dialog]')?.hasAttribute('hidden'), trigger?.textContent]).toEqual([
+      false,
+      'Banana',
+    ])
+    const id = trigger?.id ?? ''
+    const made = mount(client['Dialog'], container, reactive(props), true)
+    await settled()
+    expect(container.querySelector('[role=combobox]')).toBe(trigger)
+    expect(container.querySelectorAll('[role=combobox]').length).toBe(1)
+    expect(document.activeElement).toBe(trigger)
+    expect(trigger?.id).toBe(id)
+    press(trigger, 'ArrowDown')
+    await settled()
+    expect(trigger?.getAttribute('aria-activedescendant')).toBe(
+      [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
+    )
+    expect(await violations(container)).toEqual([])
     made.stop()
   })
 })

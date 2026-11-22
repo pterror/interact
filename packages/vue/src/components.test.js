@@ -18,8 +18,6 @@ import { dialog, Select } from './index.js'
 
 const PickDialog = dialog(Select, ['content', 'trigger'])
 const SELECT = { disabled: false, label: 'Fruit', placeholder: 'Choose a fruit', rows: 4, source: 'fruit' }
-/** @type {readonly ('select' | 'dialog')[]} */
-const KINDS = ['select', 'dialog']
 /** @type {readonly ('app' | 'own')[]} */
 const MODES = ['app', 'own']
 
@@ -99,62 +97,18 @@ const framework = {
   settle: settled,
 }
 
-describe('the Vue components', () => {
-  for (const kind of KINDS) {
-    for (const mode of MODES) {
-      test(`the ${kind}, its value ${mode === 'app' ? "the app's" : 'its own'}, draws as the DOM renderer does`, async () => {
-        await drawsAsTheDomRenderer(framework, kind, mode)
-      })
-    }
+describe('Select', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(framework, 'select', mode)
+    })
   }
 
-  test('the select takes its items in place of a source, and is a field of its form', async () => {
+  test('takes items in place of a source in a form', async () => {
     await takesItemsInAForm(framework, true)
   })
 
-  test('render on a server, and hydrate to the same DOM, which then runs', async () => {
-    const sources = { fruit: arraySource(FRUIT) }
-    const root = {
-      render: () =>
-        h(PickDialog, {
-          closeLabel: 'Close',
-          ignoreOutside: false,
-          content: { ...SELECT, defaultValue: 'Banana' },
-          defaultOpen: true,
-          sources,
-          title: 'Pick a fruit',
-        }),
-    }
-    const html = await renderToString(createSSRApp(root))
-    expect(html).toContain('role="dialog"')
-    expect(html).toContain('>Banana</div>')
-    const container = containerIn()
-    container.innerHTML = html
-    const trigger = container.querySelector('[role=combobox]')
-    const id = trigger?.id ?? ''
-    /** @type {unknown[]} */
-    const warned = []
-    const original = console.warn
-    console.warn = (/** @type {readonly unknown[]} */ ...args) => {
-      warned.push(args)
-    }
-    const app = createSSRApp(root)
-    app.mount(container)
-    console.warn = original
-    await settled()
-    expect(warned).toEqual([])
-    expect(container.querySelector('[role=combobox]')).toBe(trigger)
-    expect(document.activeElement?.id).toBe(id)
-    press(trigger, 'ArrowDown')
-    await settled()
-    expect(trigger?.getAttribute('aria-activedescendant')).toBe(
-      [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
-    )
-    expect(await violations(container)).toEqual([])
-    app.unmount()
-  })
-
-  test('draw the item by the default slot and a part the app replaces by its slot, and run it', async () => {
+  test('draws and runs items and parts from slots', async () => {
     const container = containerIn()
     /** @type {unknown[]} */
     const heard = []
@@ -198,7 +152,7 @@ describe('the Vue components', () => {
     app.unmount()
   })
 
-  test.each([true, false])('undo a change the app refuses, the value its own: %p', async (own) => {
+  test.each([true, false])('undoes a change the app refuses (own value %p)', async (own) => {
     const container = containerIn()
     const app = createApp({
       render: () =>
@@ -226,6 +180,56 @@ describe('the Vue components', () => {
     expect(trigger?.textContent).toBe('Cherry')
     await Bun.sleep(40)
     expect(trigger?.textContent).toBe(own ? 'Choose a fruit' : 'Apple')
+    app.unmount()
+  })
+})
+
+describe('dialog', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(framework, 'dialog', mode)
+    })
+  }
+
+  test('hydrates server HTML to the same DOM', async () => {
+    const sources = { fruit: arraySource(FRUIT) }
+    const root = {
+      render: () =>
+        h(PickDialog, {
+          closeLabel: 'Close',
+          ignoreOutside: false,
+          content: { ...SELECT, defaultValue: 'Banana' },
+          defaultOpen: true,
+          sources,
+          title: 'Pick a fruit',
+        }),
+    }
+    const html = await renderToString(createSSRApp(root))
+    expect(html).toContain('role="dialog"')
+    expect(html).toContain('>Banana</div>')
+    const container = containerIn()
+    container.innerHTML = html
+    const trigger = container.querySelector('[role=combobox]')
+    const id = trigger?.id ?? ''
+    /** @type {unknown[]} */
+    const warned = []
+    const original = console.warn
+    console.warn = (/** @type {readonly unknown[]} */ ...args) => {
+      warned.push(args)
+    }
+    const app = createSSRApp(root)
+    app.mount(container)
+    console.warn = original
+    await settled()
+    expect(warned).toEqual([])
+    expect(container.querySelector('[role=combobox]')).toBe(trigger)
+    expect(document.activeElement?.id).toBe(id)
+    press(trigger, 'ArrowDown')
+    await settled()
+    expect(trigger?.getAttribute('aria-activedescendant')).toBe(
+      [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
+    )
+    expect(await violations(container)).toEqual([])
     app.unmount()
   })
 })

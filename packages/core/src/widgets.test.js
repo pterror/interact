@@ -49,7 +49,7 @@ function found(id, key) {
 }
 
 describe('menu', () => {
-  test('asks for its items whole: a first page, then the rest once it knows how many', () => {
+  test('asks for all its items', () => {
     const [first, asks] = menu.init(MENU)
     expect(asks).toEqual([{ id: 1, ranks: [0, 64], source: 'edit', type: 'request' }])
     const many = Array.from({ length: 70 }, (_, index) => `k${String(index)}`)
@@ -57,7 +57,7 @@ describe('menu', () => {
     expect(more).toEqual([{ id: 2, ranks: [0, 70], source: 'edit', type: 'request' }])
   })
 
-  test('opens from the button with focus on the first item, moves with wrapping, and closes back to the button', () => {
+  test('opens from the button and closes back to it', () => {
     let [state, effects] = run(withItems(), [click('button')])
     expect([state.open, effects]).toEqual([true, [{ item: 'cut', part: ['item'], type: 'focus' }]])
     ;[state, effects] = run(state, [keydown('item', 'ArrowUp', { item: 'cut' })])
@@ -69,14 +69,14 @@ describe('menu', () => {
     ])
   })
 
-  test('opened before its items come, focuses the first once they do', () => {
+  test('focuses the first item once its items come', () => {
     const [open, none] = run(menu.init(MENU)[0], [click('button')])
     expect([open.open, none]).toEqual([true, []])
     const [, effects] = run(open, [response(1, EDIT, [0, 64])])
     expect(effects).toEqual([{ item: 'cut', part: ['item'], type: 'focus' }])
   })
 
-  test('activates an item, but not a disabled one', () => {
+  test('activates an item but not a disabled one', () => {
     const [state] = run(withItems(), [click('button'), keydown('item', 'ArrowDown')])
     expect(state.active).toBe('copy')
     expect(run(state, [keydown('item', 'Enter')])[1]).toEqual([{ type: 'preventDefault' }])
@@ -87,7 +87,7 @@ describe('menu', () => {
     ])
   })
 
-  test('typeahead asks the host to find what was typed, takes the latest answer, and forgets it when woken', () => {
+  test('finds typed text through the host', () => {
     const [open] = run(withItems(), [click('button')])
     const [typed, effects] = run(open, [keydown('item', 'p', { timeStamp: 1000 })])
     expect(effects).toEqual([
@@ -119,13 +119,13 @@ const DIALOG = {
   title: 'Pick a fruit',
 }
 
-describe('dialog around a select', () => {
-  test('focuses the part it was given when it opens', () => {
+describe('dialog', () => {
+  test('focuses the given part on opening', () => {
     const [, outs] = start(fruitDialog, DIALOG)
     expect(outs).toEqual([{ effect: { item: null, part: ['content', 'trigger'], type: 'focus' }, from: [] }])
   })
 
-  test('closes on an Escape the select left alone, at once and pending, but not on one that closed the select', () => {
+  test('closes on an Escape the select left alone', () => {
     const [first] = start(fruitDialog, DIALOG)
     const [closed, closedEscape] = deliver(fruitDialog, first, ['content'], keydown('trigger', 'Escape'))
     expect(closedEscape).toEqual([
@@ -148,7 +148,7 @@ describe('dialog around a select', () => {
     expect(openEscape).toEqual([{ effect: { type: 'preventDefault' }, from: ['content'] }])
   })
 
-  test("passes the select's change through to the app, from the select", () => {
+  test("passes the select's change through to the app", () => {
     const [first] = start(fruitDialog, DIALOG)
     const [opened] = deliver(fruitDialog, first, ['content'], click('trigger'))
     const [loaded] = deliver(fruitDialog, opened, ['content', 'list'], response(1, ALL, [0, 4]))
@@ -157,7 +157,7 @@ describe('dialog around a select', () => {
   })
 })
 
-describe('effects bubbling through on handlers', () => {
+describe('compose', () => {
   const around = compose({
     children: { picker: fruitDialog },
     init: (/** @type {Readonly<{ open: boolean }>} */ props) => [{ heard: 0, open: props.open }, []],
@@ -177,7 +177,7 @@ describe('effects bubbling through on handlers', () => {
     view: () => ({ root: part({ content: [{ child: 'picker' }] }) }),
   })
 
-  test('go on up after a handler that hears them, unless it stops them, told where they came from', () => {
+  test('bubbles effects past handlers that hear them', () => {
     const [first] = start(around, { open: true })
     const [, outs] = deliver(around, first, ['picker', 'content'], keydown('trigger', 'Escape'))
     expect(outs).toEqual([
@@ -221,8 +221,8 @@ function drawn(state) {
   return each !== undefined && 'keys' in each ? each.keys : []
 }
 
-describe('reorderable list', () => {
-  test('a drag over a later option lands after it, shows at once, emits move and an announcement, and swallows its click', () => {
+describe('reorderList', () => {
+  test('moves a dragged option after a later one', () => {
     let [state] = reorderList.step(loadedReorder(), pointer('pointerdown', 'option', 'b', [10, 30]))
     ;[state] = reorderList.step(state, pointer('pointermove', 'option', 'b', [10, 32]))
     expect(state.drag.mode).toBe('pressed')
@@ -246,7 +246,7 @@ describe('reorderable list', () => {
     expect([state.selection.app, effects]).toEqual([null, []])
   })
 
-  test('a drag back over an earlier option lands before it; Escape cancels it', () => {
+  test('drops before an earlier option or cancels on Escape', () => {
     let [state] = reorderList.step(loadedReorder(), pointer('pointerdown', 'option', 'c', [0, 50]))
     ;[state] = reorderList.step(state, pointer('pointermove', 'option', 'c', [0, 60]))
     ;[state] = reorderList.step(state, pointer('pointermove', 'option', 'a', [0, 10]))
@@ -258,7 +258,7 @@ describe('reorderable list', () => {
     ])
   })
 
-  test('a press travels the distance its props give before it drags', () => {
+  test('waits for dragDistance before dragging', () => {
     const far = { ...REORDER, dragDistance: 20 }
     let [state] = reorderList.step(reorderList.init(far)[0], { props: far, type: 'props' })
     ;[state] = reorderList.step(state, response(state.requestId, KEYS, [0, 5]))
@@ -267,7 +267,7 @@ describe('reorderable list', () => {
     expect(state.drag.mode).toBe('pressed')
   })
 
-  test('quick moves each go against the order shown, pending moves included, before the host has any', () => {
+  test('applies quick moves to the order shown', () => {
     let [state] = reorderList.step(loadedReorder(), keydown('root', 'ArrowDown'))
     /** @type {readonly unknown[]} */
     let effects
@@ -278,7 +278,7 @@ describe('reorderable list', () => {
     expect([drawn(state), state.active, state.activeRank]).toEqual([['b', 'c', 'a', 'd'], 'a', 2])
   })
 
-  test('a confirmed move goes once an answer asked after it holds it; a refused one is undone and announced', () => {
+  test('settles confirmed moves and undoes refused ones', () => {
     let [state] = reorderList.step(loadedReorder(), keydown('root', 'ArrowDown'))
     ;[state] = reorderList.step(state, keydown('root', 'ArrowDown', { altKey: true }))
     ;[state] = reorderList.step(state, keydown('root', 'ArrowDown', { altKey: true }))
@@ -291,7 +291,7 @@ describe('reorderable list', () => {
     expect(effects).toEqual([{ message: 'rejected', type: 'announce', urgent: false, values: { item: 'a' } }])
   })
 
-  test('a press that never travels is a click, which chooses', () => {
+  test('chooses on a press that never travels', () => {
     let [state] = reorderList.step(loadedReorder(), pointer('pointerdown', 'option', 'c', [0, 50]))
     ;[state] = reorderList.step(state, pointer('pointerup', 'option', 'c', [0, 50]))
     const [chosen, effects] = reorderList.step(state, click('option', 'c'))

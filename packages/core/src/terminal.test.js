@@ -59,8 +59,8 @@ function mouse(button, x, y, release = false) {
   return `${ESC}[<${String(button)};${String(x)};${String(y)}${release ? 'm' : 'M'}`
 }
 
-describe('terminal input', () => {
-  test('becomes UI Events key values, modifiers and mouse reports', () => {
+describe('parseInput', () => {
+  test('parses keys modifiers and mouse reports', () => {
     expect(parseInput(`${ESC}[A${ESC}[1;3B\r \tx${ESC}[Z${ESC}${ESC}[6~\u0003`)).toEqual([
       { altKey: false, ctrlKey: false, key: 'ArrowUp', kind: 'key', shiftKey: false },
       { altKey: true, ctrlKey: false, key: 'ArrowDown', kind: 'key', shiftKey: false },
@@ -94,8 +94,8 @@ const ORDER = {
   source: 'fruit',
 }
 
-describe('the terminal renderer', () => {
-  test('draws the select by role, and runs it from the keys, the trigger having focus', async () => {
+describe('renderTerminal', () => {
+  test('draws the select and runs it from keys', async () => {
     const shown = terminal(select, SELECT)
     expect(shown.screen()).toEqual(['Fruit: [ Choose ▾ ]'])
     await shown.feed(`${ESC}[B`)
@@ -112,7 +112,7 @@ describe('the terminal renderer', () => {
     expect(shown.heard()).toEqual([{ id: 1, type: 'change', value: 'Banana' }])
   })
 
-  test('a mouse press on an option keeps focus on the trigger, and its click chooses', async () => {
+  test('chooses an option by mouse', async () => {
     const shown = terminal(select, SELECT)
     await shown.feed(`${mouse(0, 10, 1)}${mouse(0, 10, 1, true)}`)
     expect(shown.screen()).toHaveLength(5)
@@ -122,7 +122,7 @@ describe('the terminal renderer', () => {
     expect(shown.screen()[3]).toBe('         ✓ Cherry')
   })
 
-  test('draws a part the way the app says, still lit when active', async () => {
+  test('draws a part the way the app says', async () => {
     const shown = terminal(select, SELECT, {
       option: (_node, style) => `${style.lit ? '>' : ' '} ${style.text.toUpperCase()}`,
     })
@@ -130,7 +130,7 @@ describe('the terminal renderer', () => {
     expect(shown.screen().slice(1, 3)).toEqual(['         > APPLE', '           BANANA'])
   })
 
-  test('a mouse drag a cell far reorders, shown as it goes and at once on release, and Alt+ArrowDown goes on from it', async () => {
+  test('reorders by mouse drag and Alt+ArrowDown', async () => {
     const shown = terminal(reorderList, ORDER)
     await shown.feed('')
     await shown.feed(`${mouse(0, 4, 1)}${mouse(32, 4, 2)}${mouse(32, 4, 3)}`)
@@ -145,7 +145,37 @@ describe('the terminal renderer', () => {
     expect(shown.heard()).toEqual([])
   })
 
-  test("draws a popup over what is below its anchor, or above it when it doesn't fit below the screen", () => {
+  test('keeps Tab inside a shown dialog', async () => {
+    const shown = terminal(dialog(select, ['content', 'trigger']), {
+      closeLabel: 'Close',
+      ignoreOutside: false,
+      content: SELECT,
+      open: true,
+      title: 'Pick a fruit',
+    })
+    expect(shown.screen()).toEqual(['┌─ Pick a fruit ─', '│ Fruit: [ Choose ▾ ]', '│ [ Close ]', '└────'])
+    await shown.feed('\t\r')
+    expect(shown.heard()).toEqual([{ id: 1, type: 'change', value: false }])
+    expect(shown.screen()).toEqual([])
+  })
+
+  test('closes a dialog on a press outside it', async () => {
+    const shown = terminal(dialog(select, ['content', 'trigger']), {
+      closeLabel: 'Close',
+      content: SELECT,
+      ignoreOutside: false,
+      open: true,
+      title: 'Pick a fruit',
+    })
+    await shown.feed(`${mouse(0, 3, 1)}${mouse(0, 3, 1, true)}`)
+    expect(shown.heard()).toEqual([])
+    await shown.feed(`${mouse(0, 3, 8)}${mouse(0, 3, 8, true)}`)
+    expect(shown.heard()).toEqual([{ id: 1, type: 'change', value: false }])
+  })
+})
+
+describe('layout', () => {
+  test('draws a popup below its anchor or above it', () => {
     const lines = ['one', 'two', 'three', 'four']
     /** @type {AnyWidget} */
     const page = {
@@ -181,33 +211,5 @@ describe('the terminal renderer', () => {
       )
     expect(screen(10)).toEqual(['one', 'two', 'three', 'four', '[ Menu ]', '  a', '  b'])
     expect(screen(6)).toEqual(['one', 'two', '  a', '  b', '[ Menu ]', 'end'])
-  })
-
-  test('Tab stays inside a shown dialog, and Escape from a closed select inside reaches the dialog', async () => {
-    const shown = terminal(dialog(select, ['content', 'trigger']), {
-      closeLabel: 'Close',
-      ignoreOutside: false,
-      content: SELECT,
-      open: true,
-      title: 'Pick a fruit',
-    })
-    expect(shown.screen()).toEqual(['┌─ Pick a fruit ─', '│ Fruit: [ Choose ▾ ]', '│ [ Close ]', '└────'])
-    await shown.feed('\t\r')
-    expect(shown.heard()).toEqual([{ id: 1, type: 'change', value: false }])
-    expect(shown.screen()).toEqual([])
-  })
-
-  test('a press inside a shown dialog leaves it open, and one outside it closes it', async () => {
-    const shown = terminal(dialog(select, ['content', 'trigger']), {
-      closeLabel: 'Close',
-      content: SELECT,
-      ignoreOutside: false,
-      open: true,
-      title: 'Pick a fruit',
-    })
-    await shown.feed(`${mouse(0, 3, 1)}${mouse(0, 3, 1, true)}`)
-    expect(shown.heard()).toEqual([])
-    await shown.feed(`${mouse(0, 3, 8)}${mouse(0, 3, 8, true)}`)
-    expect(shown.heard()).toEqual([{ id: 1, type: 'change', value: false }])
   })
 })

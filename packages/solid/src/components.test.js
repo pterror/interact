@@ -18,8 +18,6 @@ import { adapter, CONDITIONS, dialog, flush, hydrate, insert, merge, omit, Selec
 
 const PickDialog = dialog(Select, ['content', 'trigger'])
 const SELECT = { disabled: false, label: 'Fruit', placeholder: 'Choose a fruit', rows: 4, source: 'fruit' }
-/** @type {readonly ('select' | 'dialog')[]} */
-const KINDS = ['select', 'dialog']
 /** @type {readonly ('app' | 'own')[]} */
 const MODES = ['app', 'own']
 
@@ -123,20 +121,94 @@ const solid = {
   },
 }
 
-describe('the Solid components', () => {
-  for (const kind of KINDS) {
-    for (const mode of MODES) {
-      test(`the ${kind}, its value ${mode === 'app' ? "the app's" : 'its own'}, draws as the DOM renderer does`, async () => {
-        await drawsAsTheDomRenderer(solid, kind, mode)
-      })
-    }
+describe('Select', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(solid, 'select', mode)
+    })
   }
 
-  test('the select takes its items in place of a source, and is a field of its form', async () => {
+  test('takes items in place of a source in a form', async () => {
     await takesItemsInAForm(solid, true)
   })
 
-  test('hydrate what a server rendered, with ids from createUniqueId, to the same DOM, which then runs', async () => {
+  test('draws and runs a part the app replaces', async () => {
+    const container = containerIn()
+    /** @type {unknown[]} */
+    const heard = []
+    const stop = drawIn(container, () =>
+      createComponent(Select, {
+        ...SELECT,
+        item: (key) => {
+          const bold = document.createElement('b')
+          bold.textContent = String(key)
+          return bold
+        },
+        onChange: (value) => {
+          heard.push(value)
+        },
+        parts: {
+          list: (part) => adapter.element('ul', omit(part, ['part'])),
+          option: (part) => adapter.element('li', omit(part, ['part']), { 'data-key': part.part.item }),
+        },
+        sources: { fruit: arraySource(FRUIT) },
+      }),
+    )
+    await settled()
+    const trigger = container.querySelector('[role=combobox]')
+    press(trigger, 'ArrowDown')
+    await settled()
+    const options = [...container.querySelectorAll('ul[role=listbox] > li[role=option]')].filter(
+      (option) => option instanceof HTMLElement,
+    )
+    expect(options.map((option) => [option.dataset['key'], option.innerHTML])).toEqual([
+      ['Apple', '<b>Apple</b>'],
+      ['Banana', '<b>Banana</b>'],
+      ['Cherry', '<b>Cherry</b>'],
+      ['Date', '<b>Date</b>'],
+    ])
+    expect(await violations(container)).toEqual([])
+    options[2]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await settled()
+    expect([heard, trigger?.textContent]).toEqual([['Cherry'], 'Cherry'])
+    stop()
+  })
+
+  test.each([true, false])('undoes a change the app refuses (own value %p)', async (own) => {
+    const container = containerIn()
+    const stop = drawIn(container, () =>
+      createComponent(Select, {
+        ...SELECT,
+        ...(own ? {} : { value: 'Apple' }),
+        onChange: (_value, change) => {
+          setTimeout(change.reject, 20)
+        },
+        sources: { fruit: arraySource(FRUIT) },
+      }),
+    )
+    await settled()
+    const trigger = container.querySelector('[role=combobox]')
+    press(trigger, 'ArrowDown')
+    await settled()
+    press(trigger, 'ArrowDown')
+    press(trigger, 'ArrowDown')
+    press(trigger, 'Enter')
+    await settled()
+    expect(trigger?.textContent).toBe('Cherry')
+    await Bun.sleep(40)
+    expect(trigger?.textContent).toBe(own ? 'Choose a fruit' : 'Apple')
+    stop()
+  })
+})
+
+describe('dialog', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(solid, 'dialog', mode)
+    })
+  }
+
+  test('hydrates server HTML with ids from createUniqueId', async () => {
     const server = Bun.spawn(
       [
         process.execPath,
@@ -181,74 +253,6 @@ describe('the Solid components', () => {
       [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
     )
     expect(await violations(container)).toEqual([])
-    stop()
-  })
-
-  test('draw a part the app replaces with the attributes and contents it is given, and run it', async () => {
-    const container = containerIn()
-    /** @type {unknown[]} */
-    const heard = []
-    const stop = drawIn(container, () =>
-      createComponent(Select, {
-        ...SELECT,
-        item: (key) => {
-          const bold = document.createElement('b')
-          bold.textContent = String(key)
-          return bold
-        },
-        onChange: (value) => {
-          heard.push(value)
-        },
-        parts: {
-          list: (part) => adapter.element('ul', omit(part, ['part'])),
-          option: (part) => adapter.element('li', omit(part, ['part']), { 'data-key': part.part.item }),
-        },
-        sources: { fruit: arraySource(FRUIT) },
-      }),
-    )
-    await settled()
-    const trigger = container.querySelector('[role=combobox]')
-    press(trigger, 'ArrowDown')
-    await settled()
-    const options = [...container.querySelectorAll('ul[role=listbox] > li[role=option]')].filter(
-      (option) => option instanceof HTMLElement,
-    )
-    expect(options.map((option) => [option.dataset['key'], option.innerHTML])).toEqual([
-      ['Apple', '<b>Apple</b>'],
-      ['Banana', '<b>Banana</b>'],
-      ['Cherry', '<b>Cherry</b>'],
-      ['Date', '<b>Date</b>'],
-    ])
-    expect(await violations(container)).toEqual([])
-    options[2]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await settled()
-    expect([heard, trigger?.textContent]).toEqual([['Cherry'], 'Cherry'])
-    stop()
-  })
-
-  test.each([true, false])('undo a change the app refuses, the value its own: %p', async (own) => {
-    const container = containerIn()
-    const stop = drawIn(container, () =>
-      createComponent(Select, {
-        ...SELECT,
-        ...(own ? {} : { value: 'Apple' }),
-        onChange: (_value, change) => {
-          setTimeout(change.reject, 20)
-        },
-        sources: { fruit: arraySource(FRUIT) },
-      }),
-    )
-    await settled()
-    const trigger = container.querySelector('[role=combobox]')
-    press(trigger, 'ArrowDown')
-    await settled()
-    press(trigger, 'ArrowDown')
-    press(trigger, 'ArrowDown')
-    press(trigger, 'Enter')
-    await settled()
-    expect(trigger?.textContent).toBe('Cherry')
-    await Bun.sleep(40)
-    expect(trigger?.textContent).toBe(own ? 'Choose a fruit' : 'Apple')
     stop()
   })
 })

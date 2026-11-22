@@ -6,7 +6,7 @@ import { createRoot, createSignal } from 'solid-js'
 import { adapter, flush, fromKeyed, fromTest } from '#test-solid'
 
 describe('fromTest', () => {
-  test('reruns only the computations reading the keys a change names', () => {
+  test('reruns only computations reading the changed keys', () => {
     const keys = Array.from({ length: 100 }, (_, index) => `k${String(index)}`)
     const list = arrayList(keys)
     const active = list.track('k0', 'next')
@@ -30,7 +30,7 @@ describe('fromTest', () => {
     expect(rerun).toEqual(['k0', 'k5'])
   })
 
-  test('rereads only the keys being read when a change names none, and answers at once outside a computation', () => {
+  test('rereads only keys being read on an unnamed change', () => {
     const closed = keySet(['a'])
     /** @type {string[]} */
     const asked = []

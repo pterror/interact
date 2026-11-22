@@ -18,8 +18,6 @@ import { dialog, Select } from './index.js'
 /** @import { Mounting } from '@pterror/interact-core/test-components' */
 
 const PickDialog = dialog(Select, ['content', 'trigger'])
-/** @type {readonly ('select' | 'dialog')[]} */
-const KINDS = ['select', 'dialog']
 /** @type {readonly ('app' | 'own')[]} */
 const MODES = ['app', 'own']
 const SELECT = { disabled: false, label: 'Fruit', placeholder: 'Choose a fruit', rows: 4, source: 'fruit' }
@@ -94,60 +92,18 @@ function containerIn() {
   return container
 }
 
-describe('the React components', () => {
-  for (const kind of KINDS) {
-    for (const mode of MODES) {
-      test(`the ${kind}, its value the ${mode === 'app' ? "app's" : 'own'}, draws as the DOM renderer does`, async () => {
-        await drawsAsTheDomRenderer(react, kind, mode)
-      })
-    }
+describe('Select', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(react, 'select', mode)
+    })
   }
 
-  test('the select takes its items in place of a source, and is a field of its form', async () => {
+  test('takes items in place of a source in a form', async () => {
     await takesItemsInAForm(react, true)
   })
 
-  test('render on a server with ids from useId, and hydrate to the same DOM, which then runs', async () => {
-    const sources = { fruit: arraySource(FRUIT) }
-    const element = createElement(PickDialog, {
-      closeLabel: 'Close',
-      ignoreOutside: false,
-      content: { ...SELECT, defaultValue: 'Banana' },
-      defaultOpen: true,
-      outside: { label: 'fruit-label' },
-      sources,
-      title: 'Pick a fruit',
-    })
-    const html = renderToString(element)
-    expect(html).toContain('role="dialog"')
-    expect(html).toContain('aria-labelledby="fruit-label"')
-    expect(html).toContain('>Banana</div>')
-    const container = containerIn()
-    container.innerHTML = html
-    const trigger = container.querySelector('[role=combobox]')
-    const id = trigger?.id ?? ''
-    expect(trigger?.getAttribute('aria-controls')).toBe(container.querySelector('[role=listbox]')?.id)
-    /** @type {unknown[]} */
-    const errors = []
-    const root = hydrateRoot(container, element, {
-      onRecoverableError: (error) => {
-        errors.push(error)
-      },
-    })
-    await Bun.sleep(50)
-    expect(errors).toEqual([])
-    expect(container.querySelector('[role=combobox]')).toBe(trigger)
-    expect(document.activeElement?.id).toBe(id)
-    press(trigger, 'ArrowDown')
-    await settled()
-    expect(trigger?.getAttribute('aria-activedescendant')).toBe(
-      [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
-    )
-    expect(await violations(container)).toEqual([])
-    root.unmount()
-  })
-
-  test('draw a part the app replaces with the attributes and contents it is given, and run it', async () => {
+  test('draws and runs a part the app replaces', async () => {
     const container = containerIn()
     /** @type {unknown[]} */
     const heard = []
@@ -186,7 +142,7 @@ describe('the React components', () => {
     root.unmount()
   })
 
-  test.each([true, false])('undo a change the app refuses, the value its own: %p', async (own) => {
+  test.each([true, false])('undoes a change the app refuses (own value %p)', async (own) => {
     {
       const container = containerIn()
       const root = createRoot(container)
@@ -213,5 +169,53 @@ describe('the React components', () => {
       expect(trigger?.textContent).toBe(own ? 'Choose a fruit' : 'Apple')
       root.unmount()
     }
+  })
+})
+
+describe('dialog', () => {
+  for (const mode of MODES) {
+    test(`draws as the DOM renderer does with ${mode === 'app' ? "the app's" : 'its own'} value`, async () => {
+      await drawsAsTheDomRenderer(react, 'dialog', mode)
+    })
+  }
+
+  test('hydrates server HTML with ids from useId', async () => {
+    const sources = { fruit: arraySource(FRUIT) }
+    const element = createElement(PickDialog, {
+      closeLabel: 'Close',
+      ignoreOutside: false,
+      content: { ...SELECT, defaultValue: 'Banana' },
+      defaultOpen: true,
+      outside: { label: 'fruit-label' },
+      sources,
+      title: 'Pick a fruit',
+    })
+    const html = renderToString(element)
+    expect(html).toContain('role="dialog"')
+    expect(html).toContain('aria-labelledby="fruit-label"')
+    expect(html).toContain('>Banana</div>')
+    const container = containerIn()
+    container.innerHTML = html
+    const trigger = container.querySelector('[role=combobox]')
+    const id = trigger?.id ?? ''
+    expect(trigger?.getAttribute('aria-controls')).toBe(container.querySelector('[role=listbox]')?.id)
+    /** @type {unknown[]} */
+    const errors = []
+    const root = hydrateRoot(container, element, {
+      onRecoverableError: (error) => {
+        errors.push(error)
+      },
+    })
+    await Bun.sleep(50)
+    expect(errors).toEqual([])
+    expect(container.querySelector('[role=combobox]')).toBe(trigger)
+    expect(document.activeElement?.id).toBe(id)
+    press(trigger, 'ArrowDown')
+    await settled()
+    expect(trigger?.getAttribute('aria-activedescendant')).toBe(
+      [...container.querySelectorAll('[role=option]')].find((option) => option.textContent === 'Banana')?.id,
+    )
+    expect(await violations(container)).toEqual([])
+    root.unmount()
   })
 })

@@ -221,23 +221,23 @@ async function check(name, reference, made, runs, factory) {
   }
 }
 
-describe('generated code does what its source does, step for step', () => {
-  test('list: JavaScript and Lua, over the recorded runs and random ones', async () => {
+describe('generate', () => {
+  test('matches list in JavaScript and Lua', async () => {
     const runs = [...LIST_RUNS, ...listRuns(list, false, 1, RUNS, LENGTH)].map((run) => asDeliveries(run))
     await check('list', list, await generatedExport('list'), runs, null)
   })
 
-  test('reorderable list: JavaScript and Lua, over the recorded runs and random ones', async () => {
+  test('matches reorderList in JavaScript and Lua', async () => {
     const runs = [...REORDER_RUNS, ...listRuns(reorderList, true, 2, RUNS, LENGTH)].map((run) => asDeliveries(run))
     await check('reorderList', reorderList, await generatedExport('reorderList'), runs, null)
   })
 
-  test("menu: JavaScript and Lua, typeahead's case as JavaScript's", async () => {
+  test('matches menu in JavaScript and Lua', async () => {
     const runs = [...MENU_RUNS, ...menuRuns(menu, 3, RUNS, LENGTH)].map((run) => asDeliveries(run))
     await check('menu', menu, await generatedExport('menu'), runs, null)
   })
 
-  test("Lua's toLowerCase is JavaScript's for every code point, and Σ's final form after and before each", async () => {
+  test('lowercases every code point in Lua as JavaScript does', async () => {
     const lua = generated.get('menu')?.lua ?? ''
     const first = lua.indexOf('-- String.prototype.toLowerCase')
     const end = lua.indexOf('\nend\n', lua.indexOf('local function lower(s)')) + 5
@@ -277,17 +277,17 @@ io.write(table.concat(out, "\\255"))
     expect(made.length).toBe(expected.length)
   })
 
-  test('a binary search in a loop, a `let` changed in it and a shift: JavaScript and Lua', async () => {
+  test('matches a binary search loop in JavaScript and Lua', async () => {
     const runs = searchRuns(6, RUNS, LENGTH).map((run) => asDeliveries(run))
     await check('search', await sourceExport('search'), await generatedExport('search'), runs, null)
   })
 
-  test('bitwise operators on any number, as JavaScript converts them: JavaScript and Lua', async () => {
+  test('matches bitwise operators in JavaScript and Lua', async () => {
     const runs = bitsRuns(7, RUNS, LENGTH).map((run) => asDeliveries(run))
     await check('bits', await sourceExport('bits'), await generatedExport('bits'), runs, null)
   })
 
-  test('records a state owns changed in place, and not one an effect hands out: JavaScript and Lua', async () => {
+  test('changes in place only records the state owns', async () => {
     const runs = nestRuns(8, RUNS, LENGTH).map((run) => asDeliveries(run))
     await check('nest', await sourceExport('nest'), await generatedExport('nest'), runs, null)
     const made = generated.get('nest')?.js ?? ''
@@ -295,12 +295,12 @@ io.write(table.concat(out, "\\255"))
     expect(made).not.toContain('kept.x = ')
   })
 
-  test('select: JavaScript and Lua, through the runtime', async () => {
+  test('matches select through the runtime', async () => {
     const runs = [...SELECT_RUNS, ...selectRuns(select, [], false, 4, RUNS, LENGTH)]
     await check('select', select, await generatedExport('select'), runs, null)
   })
 
-  test('dialog around a select: JavaScript and Lua, through the runtime', async () => {
+  test('matches dialog through the runtime', async () => {
     const madeSelect = await generatedExport('select')
     const madeDialog = await generatedExport('dialog')
     if (typeof madeDialog !== 'function') {

@@ -146,8 +146,8 @@ const ORDER = {
   source: 'fruit',
 }
 
-describe('the DOM renderer', () => {
-  test('gives every part the attributes its view means, and a listener for each input it takes', async () => {
+describe('renderDom', () => {
+  test("draws each part's attributes and listeners", async () => {
     const { container, host, stop } = draw(select, SELECT)
     cleanup.push(stop)
     const trigger = container.querySelector('[role=combobox]')
@@ -207,7 +207,7 @@ describe('the DOM renderer', () => {
     }
   })
 
-  test('runs the select: keys on the trigger, a click on an option, and change to the app', async () => {
+  test('runs the select from keys and clicks', async () => {
     const { container, heard, stop } = draw(select, SELECT)
     cleanup.push(stop)
     const trigger = container.querySelector('[role=combobox]')
@@ -231,7 +231,7 @@ describe('the DOM renderer', () => {
     expect(container.querySelector('[role=listbox]')?.hasAttribute('hidden')).toBe(true)
   })
 
-  test('passes axe for the select open and closed, the menu, the reorderable list and the dialog', async () => {
+  test('passes axe for every widget', async () => {
     const picked = draw(select, SELECT)
     cleanup.push(picked.stop)
     expect(await violations(picked.container)).toEqual([])
@@ -264,7 +264,7 @@ describe('the DOM renderer', () => {
     expect(await violations(modal.container)).toEqual([])
   })
 
-  test('the dialog: focus goes in when it opens, the rest is inert, and focus comes back when it closes', () => {
+  test('moves focus into an open dialog and back', () => {
     const opener = document.createElement('button')
     document.body.append(opener)
     opener.focus()
@@ -281,7 +281,7 @@ describe('the DOM renderer', () => {
     expect([opener.hasAttribute('inert'), document.activeElement]).toEqual([false, opener])
   })
 
-  test('a label outside the select names its trigger and list by id, and a click on it focuses the trigger', () => {
+  test('names a select by a label outside it', () => {
     const label = document.createElement('span')
     label.id = 'fruit-label'
     label.textContent = 'Fruit'
@@ -304,7 +304,7 @@ describe('the DOM renderer', () => {
     label.remove()
   })
 
-  test('the dialog: a press released outside it closes it, unless it ignores outside; it locks scrolling', () => {
+  test('closes a dialog on a press outside it', () => {
     const props = { closeLabel: 'Close', content: SELECT, ignoreOutside: false, open: true, title: 'Pick a fruit' }
     const modal = draw(dialog(select, ['content', 'trigger']), props)
     cleanup.push(modal.stop)
@@ -330,7 +330,7 @@ describe('the DOM renderer', () => {
     expect(modal.heard()).toEqual([{ id: 1, type: 'change', value: false }])
   })
 
-  test('the reorderable list: a drag shows at once, the host source takes it, and Alt+ArrowDown goes on from it', async () => {
+  test('reorders a list by drag and Alt+ArrowDown', async () => {
     const ordered = draw(reorderList, ORDER)
     cleanup.push(ordered.stop)
     await settled()

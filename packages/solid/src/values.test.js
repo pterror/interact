@@ -8,7 +8,7 @@ import { adapter, batch, flush, fromObservable, toObservable, toRenderedKeys, to
 /** @import { Signal } from 'solid-js' */
 
 describe('toObservable', () => {
-  test('tells a listener each change, as the write happens, and only when the value is another one', () => {
+  test('tells a listener each change as it is written', () => {
     const [count, setCount] = createSignal(1)
     const parity = toObservable(() => count() % 2)
     /** @type {number[]} */
@@ -38,7 +38,7 @@ describe('toObservable', () => {
     expect(heard).toEqual([0, 1])
   })
 
-  test('is read without being tracked by the computation that reads it, nor by what its listener reads', () => {
+  test('is read without being tracked', () => {
     const [shown, setShown] = createSignal('a')
     const [other, setOther] = createSignal(0)
     const value = toObservable(shown)
@@ -67,7 +67,7 @@ describe('toObservable', () => {
     expect([runs, listened]).toEqual([1, 1])
   })
 
-  test('stops telling its listeners when the owner it was made in goes, for a watcher that never stops', () => {
+  test('stops telling its listeners when its owner goes', () => {
     const [count, setCount] = createSignal(1)
     /** @type {number[]} */
     const heard = []
@@ -85,8 +85,10 @@ describe('toObservable', () => {
     flush()
     expect(heard).toEqual([2])
   })
+})
 
-  test('gives a memo of keys as RenderedKeys', () => {
+describe('toRenderedKeys', () => {
+  test('watches a memo of keys', () => {
     const [keys, setKeys] = createSignal(['a', 'b'])
     const rendered = toRenderedKeys(createRoot(() => createMemo(keys)))
     /** @type {(readonly string[])[]} */
@@ -100,8 +102,8 @@ describe('toObservable', () => {
   })
 })
 
-describe('toValue and toSet', () => {
-  test('read a signal untracked, and store a function as a value rather than calling it', () => {
+describe('toValue', () => {
+  test('reads a function toSet stored without tracking', () => {
     /** @type {Signal<(() => string) | undefined>} */
     const [action, setAction] = createSignal()
     const value = toValue(action)
@@ -127,7 +129,7 @@ describe('toValue and toSet', () => {
 })
 
 describe('fromObservable', () => {
-  test('follows an Observable, reruns only for another value, and stops listening with its owner', () => {
+  test('follows an Observable while its owner lives', () => {
     const active = observable('a')
     let listening = 0
     const counted = {

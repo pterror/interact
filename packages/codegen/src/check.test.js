@@ -72,8 +72,8 @@ export const widget = {
   return checkWidths(lowered.widgets, source.checker, '/v/').diagnostics.map((one) => one.split(':').slice(3).join(':'))
 }
 
-describe('the integer width checker', () => {
-  test('takes integers shown to fit, and the wraps and clamps the source writes', () => {
+describe('checkWidths', () => {
+  test('accepts integers shown to fit', () => {
     for (const value of [
       'input.by',
       '(state.n + input.by) | 0',
@@ -87,7 +87,7 @@ describe('the integer width checker', () => {
     }
   })
 
-  test('reports a value that may leave the width or not be an integer', () => {
+  test('reports a value that may not be an i32', () => {
     expect(widths('state.n + 1')[0]).toStartWith(' `state.n + 1` may be integers [-2147483647, 2147483648], not an i32')
     expect(widths('input.at')[0]).toStartWith(' `input.at` may be any number, not an i32')
     expect(widths('state.n / 2')[0]).toStartWith(' `state.n / 2` may be numbers')
@@ -97,14 +97,14 @@ describe('the integer width checker', () => {
   })
 })
 
-describe('the subset checker', () => {
+describe('check', () => {
   test("finds nothing in the core's widgets", () => {
     expect(
       check({ index: `${ROOT}packages/core/src/index.js`, root: ROOT, tsconfig: `${ROOT}packages/core/tsconfig.json` }),
     ).toEqual([])
   })
 
-  test('takes plain data, conditions and calls of its own functions', () => {
+  test('accepts plain data conditions and local calls', () => {
     expect(
       diagnose(
         "if (input.by > 0 && state.list.includes(input.by)) {\n  return [{ ...state, n: state.n + 1 }, []]\n}\nreturn [state, [{ n: state.n, type: 'said' }]]",
@@ -185,11 +185,11 @@ describe('the subset checker', () => {
       'return step(state, input)',
       'widget.js:13:8: `step` is reached from itself: the generator takes no recursion',
     ],
-  ])('reports %s, where it is', (_, body, message) => {
+  ])('reports %s where it is', (_, body, message) => {
     expect(diagnose(body)).toContain(message)
   })
 
-  test('reports an optional field of the data, at the field', () => {
+  test('reports an optional field at the field', () => {
     expect(
       diagnose(
         'return [state, []]',
@@ -205,7 +205,7 @@ describe('the subset checker', () => {
     )
   })
 
-  test('reports a type that is not known', () => {
+  test('reports an unknown type', () => {
     const unknown = ['/** @param {a', 'ny} given - It\n * @returns {number} It */'].join('')
     expect(
       diagnose(
