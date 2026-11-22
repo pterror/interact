@@ -18,14 +18,14 @@
  * keys whose item changed (none: any)
  * @template K
  * @typedef {Readonly<{
- *   together: (before: K, key: K) => boolean,
+ *   sameRun: (before: K, key: K) => boolean,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- * }>} Together
+ * }>} SameRun
  */
 
 /**
  * @template K
- * @typedef {Readonly<{ before: Adjacent<K>, together: Together<K> }>} RunsOptions
+ * @typedef {Readonly<{ before: Adjacent<K>, sameRun: SameRun<K> }>} RunsOptions
  */
 
 /**
@@ -35,11 +35,11 @@
  * @returns {Readonly<{ has: (key: K) => boolean, watch: (listener: (keys?: readonly K[]) => void) => () => void }>}
  *   The test
  */
-function runs({ before, together }) {
+function runs({ before, sameRun }) {
   return {
     has(key) {
       const near = before.of(key)?.key
-      return near !== undefined && together.together(near, key)
+      return near !== undefined && sameRun.sameRun(near, key)
     },
     watch(listener) {
       const stops = [
@@ -47,7 +47,7 @@ function runs({ before, together }) {
           listener(keys)
         }),
         // An item that changed changes the answer for the key after it too, which isn't known here
-        together.watch(() => {
+        sameRun.watch(() => {
           listener()
         }),
       ]

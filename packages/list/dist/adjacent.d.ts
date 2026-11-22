@@ -8,7 +8,7 @@ export type Step<K> = (key: K, by: number) => Promise<K | undefined>;
 export type Changes<K> = Readonly<{
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
 }>;
-export type Drawn<K> = Readonly<{
+export type RenderedKeys<K> = Readonly<{
     keys: () => readonly K[];
     watch: (listener: () => void) => () => void;
 }>;
@@ -16,7 +16,7 @@ export type AdjacentOptions<K> = Readonly<{
     step: Step<K>;
     by: 1 | -1;
     changes: Changes<K>;
-    drawn: Drawn<K>;
+    rendered: RenderedKeys<K>;
 }>;
 export type Adjacent<K> = Readonly<{
     of: (key: K) => Readonly<{
@@ -38,11 +38,11 @@ export type Adjacent<K> = Readonly<{
 /**
  * The keys drawn, and hearing them change
  * @template K
- * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} Drawn
+ * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} RenderedKeys
  */
 /**
  * @template K
- * @typedef {Readonly<{ step: Step<K>, by: 1 | -1, changes: Changes<K>, drawn: Drawn<K> }>} AdjacentOptions
+ * @typedef {Readonly<{ step: Step<K>, by: 1 | -1, changes: Changes<K>, rendered: RenderedKeys<K> }>} AdjacentOptions
  */
 /**
  * A key's neighbour: `undefined` until known, then `{ key }`, whose key is none at the list's edge; hearing the keys
@@ -61,5 +61,5 @@ export type Adjacent<K> = Readonly<{
  *   change, and the keys drawn
  * @returns {Adjacent<K>} Each key's neighbour, asked for the first time it is wanted
  */
-declare function adjacent<K>({ by, changes, drawn, step }: AdjacentOptions<K>): Adjacent<K>;
+declare function adjacent<K>({ by, changes, rendered, step }: AdjacentOptions<K>): Adjacent<K>;
 export { adjacent };

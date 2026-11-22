@@ -9,12 +9,12 @@ import {
   arrayKeysAt,
   arrayList,
   arrayLocate,
-  observable,
   flowMount,
-  keepInPlace,
+  observable,
   place,
   render,
   rows,
+  scrollAnchor,
   sizer,
   stickToBottom,
   topIn,
@@ -68,18 +68,18 @@ function putChat() {
   /** @type {typeof observable<readonly string[]>} */
   const keysObservable = observable
   const kept = keysObservable([])
-  const drawn = windowing({
-    keep: kept,
+  const rendered = windowing({
+    pinned: kept,
     keysAt: arrayKeysAt(list),
     locate: async (key) => arrayLocate(list.keys)(key),
     ranks: visibleRanks({ count, layout, visible: view }),
   })
   sizer({ count, element: box, layout })
-  render({ create, drawn, facets: [place({ edge: 'bottom', layout, rank: drawn })], mount: flowMount(box) })
+  render({ create, rendered, facets: [place({ edge: 'bottom', layout, rank: rendered })], mount: flowMount(box) })
   scroller.scrollTop = scroller.scrollHeight
-  keepInPlace({
-    drawn,
-    hold: (key) => {
+  scrollAnchor({
+    rendered,
+    setAnchor: (key) => {
       kept.set(key === undefined ? [] : [key])
     },
     layout,
@@ -87,7 +87,7 @@ function putChat() {
     scrollBy: view.scrollBy,
     visible: view,
   })
-  stickToBottom({ drawn, element: scroller, layout, scrollBy: view.scrollBy, visible: view })
+  stickToBottom({ rendered, element: scroller, layout, scrollBy: view.scrollBy, visible: view })
   chat = { list, scroller }
 }
 

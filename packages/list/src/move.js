@@ -7,9 +7,9 @@
  * What a move needs: the key now, the key `n` on from another (none: from an edge), and setting the key
  * @template K
  * @typedef {Readonly<{
- *   from: () => K | undefined,
+ *   get: () => K | undefined,
  *   step: (from: K | undefined, by: number) => Promise<K | undefined>,
- *   to: (key: K | undefined) => void,
+ *   set: (key: K | undefined) => void,
  * }>} MoveOptions
  */
 
@@ -25,7 +25,7 @@
  * @param {MoveOptions<K>} options - The key now, the steps, and setting the key
  * @returns {Move} The moves
  */
-function move({ from, step, to }) {
+function move({ get, set, step }) {
   /** @type {Promise<Readonly<{ key: K | undefined }> | undefined> | undefined} */
   let tail = undefined
 
@@ -36,17 +36,17 @@ function move({ from, step, to }) {
    * @returns {Promise<void>} When it is made or dropped
    */
   const queue = async (start, n) => {
-    const previous = tail ?? Promise.resolve({ key: from() })
+    const previous = tail ?? Promise.resolve({ key: get() })
     const link = previous.then(
       async (made) => {
-        if (made === undefined || from() !== made.key) {
+        if (made === undefined || get() !== made.key) {
           return undefined
         }
         const found = await step(start(made.key), n)
-        if (from() !== made.key) {
+        if (get() !== made.key) {
           return undefined
         }
-        to(found)
+        set(found)
         return { key: found }
       },
       () => undefined,

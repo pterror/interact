@@ -6,7 +6,7 @@ import { hoverIntent } from './hover-intent.js'
 import { observable } from './observable.js'
 import { popover } from './popover.js'
 
-const REST = 10
+const DELAY = 10
 const LONGER = 40
 
 /** @type {(() => void)[]} */
@@ -124,7 +124,7 @@ describe('dismiss', () => {
     menu.append(inner)
     const elsewhere = put()
     const open = observable(true)
-    cleanups.push(dismiss({ elements: [button, menu], to: open.set }))
+    cleanups.push(dismiss({ elements: [button, menu], setOpen: open.set }))
     inner.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))
     expect(open.get()).toBe(true)
@@ -156,7 +156,7 @@ describe('hoverIntent', () => {
       return item
     })
     /** @type {string[]} */
-    const rested = []
+    const hovered = []
     cleanups.push(
       hoverIntent({
         element: menu,
@@ -164,9 +164,9 @@ describe('hoverIntent', () => {
           const key = target instanceof HTMLElement ? target.dataset['key'] : undefined
           return key === undefined ? undefined : { key }
         },
-        rest: REST,
-        to: (key) => {
-          rested.push(key)
+        delay: DELAY,
+        onHover: (key) => {
+          hovered.push(key)
         },
       }),
     )
@@ -174,10 +174,10 @@ describe('hoverIntent', () => {
       item.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
     }
     await Bun.sleep(LONGER)
-    expect(rested).toEqual(['Share'])
+    expect(hovered).toEqual(['Share'])
     items[0]?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
     menu.dispatchEvent(new PointerEvent('pointerleave'))
     await Bun.sleep(LONGER)
-    expect(rested).toEqual(['Share'])
+    expect(hovered).toEqual(['Share'])
   })
 })

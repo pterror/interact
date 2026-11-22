@@ -9,7 +9,6 @@ import {
   activeDescendant,
   arrayList,
   arrayStep,
-  observable,
   dismiss,
   flowMount,
   focusWhen,
@@ -17,6 +16,7 @@ import {
   ids,
   mark,
   move,
+  observable,
   pick,
   popover,
   render,
@@ -30,7 +30,7 @@ const MENUS = new Map([
 ])
 
 /** How long the pointer rests on an item before it counts, kept short for the test */
-const REST_MS = 50
+const DELAY_MS = 50
 
 /**
  * What the menu shows a screen reader, and where focus is
@@ -93,11 +93,11 @@ function putMenu() {
     element.tabIndex = -1
     document.body.append(element)
     const list = arrayList(MENUS.get(name) ?? [])
-    const active = list.hold(undefined, 'next')
+    const active = list.track(undefined, 'next')
     const openChild = observable(NONE)
     /** @type {Map<string, Level>} */
     const children = new Map()
-    const rendered = render({
+    const handle = render({
       create: (key) => {
         const item = document.createElement('div')
         item.setAttribute('role', 'menuitem')
@@ -108,7 +108,7 @@ function putMenu() {
         }
         return item
       },
-      drawn: list,
+      rendered: list,
       facets: [
         ids((/** @type {string} */ key) => idOf(name, key)),
         activeDescendant({ active, element, idOf: (key) => idOf(name, key) }),
@@ -146,7 +146,7 @@ function putMenu() {
     })
     popover({ anchor, element, open, side })
     focusWhen({ element, when: { get: () => focus.get() === name, watch: focus.watch } })
-    const moves = move({ from: active.get, step: arrayStep(list.keys), to: active.set })
+    const moves = move({ get: active.get, step: arrayStep(list.keys), set: active.set })
 
     /**
      * Opens the submenu of an item, if it has one, and gives it the keyboard
@@ -184,17 +184,17 @@ function putMenu() {
 
     pick({
       element,
-      itemOf: rendered.itemOf,
-      to: (key) => {
+      itemOf: handle.itemOf,
+      onPick: (key) => {
         active.set(key)
         run(key)
       },
     })
     hoverIntent({
       element,
-      itemOf: rendered.itemOf,
-      rest: REST_MS,
-      to: (key) => {
+      itemOf: handle.itemOf,
+      delay: DELAY_MS,
+      onHover: (key) => {
         active.set(key)
         openChild.set(MENUS.has(key) ? key : undefined)
         focus.set(name)
@@ -247,7 +247,7 @@ function putMenu() {
       focus.set(undefined)
     }
   })
-  dismiss({ elements: [button, ...document.querySelectorAll('[role=menu]')], to: root.open.set })
+  dismiss({ elements: [button, ...document.querySelectorAll('[role=menu]')], setOpen: root.open.set })
   button.addEventListener('click', () => {
     root.open.set(!root.open.get())
     focus.set(root.open.get() ? 'Edit' : 'button')

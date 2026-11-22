@@ -1,6 +1,6 @@
 /**
  * An element slid by its `translate` from where it was drawn to where it rests, by a Web Animation, with the same
- * easing whichever module slides it (`follow`, `makeRoom`, `slideMoved`). An element has one slide at a time: starting
+ * easing whichever module slides it (`follow`, `displace`, `slideMoved`). An element has one slide at a time: starting
  * one, or stopping, ends the one under way, whoever started it.
  */
 
@@ -18,7 +18,7 @@ const slides = new WeakMap()
  * @param {Element} element - The element
  * @returns {Readonly<{ x: number, y: number }>} Its box's left and top in the viewport, in CSS pixels
  */
-function drawnAt(element) {
+function visualPosition(element) {
   const box = element.getBoundingClientRect()
   return { x: box.left, y: box.top }
 }
@@ -36,13 +36,13 @@ function stopSlide(element) {
 /**
  * Slides an element from where it was drawn to where it rests: where its layout and its own `translate` put it
  * @param {Element} element - The element
- * @param {Readonly<{ x: number, y: number }>} from - Where it was drawn (`drawnAt`)
+ * @param {Readonly<{ x: number, y: number }>} from - Where it was drawn (`visualPosition`)
  * @param {number} duration - How long, in ms, the slide takes (0: it jumps)
  * @returns {Animation | undefined} The slide; none when it jumps or wouldn't show
  */
 function slide(element, from, duration) {
   stopSlide(element)
-  const rest = drawnAt(element)
+  const rest = visualPosition(element)
   const x = from.x - rest.x
   const y = from.y - rest.y
   if (duration <= 0 || Math.hypot(x, y) < UNSEEN) {
@@ -74,4 +74,4 @@ function sliding(animation) {
   return animation?.playState === 'running'
 }
 
-export { drawnAt, slide, sliding, stopSlide }
+export { slide, sliding, stopSlide, visualPosition }

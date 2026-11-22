@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import { slideMoved } from './slide-moved.js'
 
 /**
- * Drawn keys whose change is told by hand
- * @returns {Readonly<{ drawn: import('./slide-moved.js').Drawn, change: () => void }>} The Drawn, and telling it
+ * RenderedKeys whose change is told by hand
+ * @returns {Readonly<{ rendered: import('./slide-moved.js').RenderedKeys, change: () => void }>} The RenderedKeys, and telling it
  */
 function changes() {
   /** @type {Set<() => void>} */
@@ -15,7 +15,7 @@ function changes() {
         listener()
       }
     },
-    drawn: {
+    rendered: {
       watch(listener) {
         listeners.add(listener)
         return () => {
@@ -66,8 +66,8 @@ describe('slideMoved', () => {
     document.body.append(parent)
     let order = ['a', 'b']
     const at = (/** @type {string} */ key) => () => ({ x: order.indexOf(key) * 110, y: 0 })
-    const { change, drawn } = changes()
-    const facet = slideMoved({ drawn, duration: 100 })
+    const { change, rendered } = changes()
+    const facet = slideMoved({ rendered, duration: 100 })
     const a = item(parent, at('a'))
     facet.apply('a', a.element)
     facet.watch(() => undefined)
@@ -84,8 +84,8 @@ describe('slideMoved', () => {
     let order = ['a', 'b', 'c']
     const at = (/** @type {string} */ key) => () => ({ x: order.indexOf(key) * 110, y: 0 })
     const items = new Map(['a', 'b', 'c'].map((key) => [key, item(parent, at(key))]))
-    const { change, drawn } = changes()
-    const facet = slideMoved({ drawn, duration: 100 })
+    const { change, rendered } = changes()
+    const facet = slideMoved({ rendered, duration: 100 })
     for (const [key, { element }] of items) {
       facet.apply(key, element)
     }
@@ -102,8 +102,8 @@ describe('slideMoved', () => {
     document.body.append(parent)
     let order = ['a', 'c']
     const at = (/** @type {string} */ key) => () => ({ x: 0, y: order.indexOf(key) * 40 })
-    const { change, drawn } = changes()
-    const facet = slideMoved({ drawn, duration: 100 })
+    const { change, rendered } = changes()
+    const facet = slideMoved({ rendered, duration: 100 })
     const a = item(parent, at('a'))
     const c = item(parent, at('c'))
     facet.apply('a', a.element)
@@ -123,9 +123,9 @@ describe('slideMoved', () => {
     document.body.append(parent)
     let order = ['a', 'b', 'c']
     const at = (/** @type {string} */ key) => () => ({ x: order.indexOf(key) * 110, y: 0 })
-    const { change, drawn } = changes()
+    const { change, rendered } = changes()
     const left = new Set(['a', 'b'])
-    const facet = slideMoved({ drawn, duration: 100, leave: { has: (/** @type {string} */ key) => left.has(key) } })
+    const facet = slideMoved({ rendered, duration: 100, skip: { has: (/** @type {string} */ key) => left.has(key) } })
     const a = item(parent, at('a'))
     const b = item(parent, at('b'))
     const c = item(parent, at('c'))
@@ -145,7 +145,7 @@ describe('slideMoved', () => {
     await settled()
     expect(c.slid.length).toBe(1)
 
-    const still = slideMoved({ drawn, duration: 0 })
+    const still = slideMoved({ rendered, duration: 0 })
     const d = item(parent, () => ({ x: order.indexOf('c') * 110, y: 0 }))
     still.apply('d', d.element)
     order = ['c', 'a', 'b']
@@ -158,11 +158,11 @@ describe('slideMoved', () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     let x = 0
-    const { change, drawn } = changes()
-    const facet = slideMoved({ drawn, duration: 100 })
+    const { change, rendered } = changes()
+    const facet = slideMoved({ rendered, duration: 100 })
     const a = item(parent, () => ({ x, y: 0 }))
     facet.apply('a', a.element)
-    facet.drop('a', a.element)
+    facet.destroy('a', a.element)
     x = 200
     change()
     await settled()

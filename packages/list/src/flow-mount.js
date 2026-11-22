@@ -5,12 +5,12 @@
 /**
  * A mount into one container, which holds only what is put there
  * @param {Element} container - The container
- * @returns {Readonly<{ put: (key: unknown, element: Element, before: Element | undefined) => void,
+ * @returns {Readonly<{ insert: (key: unknown, element: Element, before: Element | undefined) => void,
  *   remove: (element: Element) => void }>} The mount
  */
 function flowMount(container) {
   return {
-    put(_key, element, before) {
+    insert(_key, element, before) {
       if (before === undefined) {
         if (container.lastChild !== element) {
           container.append(element)

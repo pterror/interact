@@ -5,23 +5,23 @@
  *
  * Places are where items are laid out in their parent (their rect less their `translate`, from the parent's content
  * box's start, scrolled or not), kept from the last change, and again whenever the parent or an item is resized, so a
- * resize alone slides nothing. The items `leave` names (those a drag's facets draw) are left to what draws them.
+ * resize alone slides nothing. The items `skip` names (those a drag's facets draw) are left to what draws them.
  */
-export type Drawn = Readonly<{
+export type RenderedKeys = Readonly<{
     watch: (listener: () => void) => () => void;
 }>;
-export type Leave<K> = Readonly<{
+export type Skip<K> = Readonly<{
     has: (key: K) => boolean;
 }>;
 export type SlideMovedOptions<K> = Readonly<{
-    drawn: Drawn;
+    rendered: RenderedKeys;
     duration: number;
-    leave?: Leave<K>;
+    skip?: Skip<K>;
 }>;
 export type SlideMoved<K> = Readonly<{
     apply: (key: K, element: Element) => void;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
-    drop: (key: K, element: Element) => void;
+    destroy: (key: K, element: Element) => void;
     stop: () => void;
 }>;
 /**
@@ -32,5 +32,5 @@ export type SlideMoved<K> = Readonly<{
  *   motion); and the keys to leave alone when a change comes (left out: none)
  * @returns {SlideMoved<K>} The facet, which reports no keys; and stopping, after which no change slides anything
  */
-declare function slideMoved<K>({ drawn, duration, leave }: SlideMovedOptions<K>): SlideMoved<K>;
+declare function slideMoved<K>({ duration, rendered, skip }: SlideMovedOptions<K>): SlideMoved<K>;
 export { slideMoved };

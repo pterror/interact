@@ -7,7 +7,7 @@ import { drag } from './drag.js'
 describe('arrayReorder', () => {
   test('moves a key just before or after another, keeping what is held', () => {
     const list = arrayList(['a', 'b', 'c', 'd'])
-    const active = list.hold('a', 'next')
+    const active = list.track('a', 'next')
     const reorder = arrayReorder(list)
     reorder('a', 'c', true)
     expect(list.keys()).toEqual(['b', 'c', 'a', 'd'])
@@ -50,7 +50,7 @@ async function heard() {
  * Item a in a container, dragged in a list of a, b and c; the pointer over b and c beyond 20 and 40
  * @param {Readonly<{ reorder?: Reorder }>} [options] - Moving an item (left out: at once)
  * @returns {Readonly<{ a: HTMLElement, list: ReturnType<typeof arrayList<string>>, seen: string[], picked: string[],
- *   held: ReturnType<ReturnType<typeof arrayList<string>>['hold']>, stop: () => void }>} What happened
+ *   tracked: ReturnType<ReturnType<typeof arrayList<string>>['track']>, stop: () => void }>} What happened
  */
 function dragged(options = {}) {
   const element = document.createElement('div')
@@ -69,11 +69,11 @@ function dragged(options = {}) {
     picked.push('click')
   })
   const { reorder = now } = options
-  const held = list.hold(undefined, 'none')
+  const tracked = list.track(undefined, 'none')
   const stop = drag({
-    drawn: list,
+    rendered: list,
     element,
-    held,
+    dragged: tracked,
     gap: ({ x }) => {
       seen.push('asked')
       return { after: true, target: x > 40 ? 'c' : x > 20 ? 'b' : 'a' }
@@ -83,11 +83,11 @@ function dragged(options = {}) {
       seen.push(`reorder ${key}->${target}`)
       return reorder(key, target, after)
     },
-    showing: (at, { from, key, phase, point: { x } }) => {
+    onDrag: (at, { from, key, phase, point: { x } }) => {
       seen.push(`${phase} ${key} ${String(x - from.x)} ${at === undefined ? 'none' : at.target}`)
     },
   })
-  return { a, held, list, picked, seen, stop }
+  return { a, tracked, list, picked, seen, stop }
 }
 
 describe('drag', () => {
@@ -149,7 +149,7 @@ describe('drag', () => {
   test('ends a drop once a late reorder answers that it is applied, whatever changes before', async () => {
     /** @type {PromiseWithResolvers<boolean>} */
     const answer = Promise.withResolvers()
-    const { a, held, list, seen } = dragged({ reorder: async () => answer.promise })
+    const { a, tracked, list, seen } = dragged({ reorder: async () => answer.promise })
     point(a, 'pointerdown', 0)
     point(a, 'pointermove', 60)
     point(a, 'pointerup', 60)
@@ -158,12 +158,12 @@ describe('drag', () => {
     list.set(['a', 'b', 'c', 'd'])
     await heard()
     expect(seen.at(-1)).toBe('reorder a->c')
-    expect(held.get()).toBe('a')
+    expect(tracked.get()).toBe('a')
     list.set(['b', 'c', 'a', 'd'])
     answer.resolve(true)
     await heard()
     expect(seen.at(-1)).toBe('ended a 60 none')
-    expect(held.get()).toBeUndefined()
+    expect(tracked.get()).toBeUndefined()
   })
 
   test('ends a drop, the list as it was, once its reorder is refused or fails', async () => {
@@ -222,10 +222,10 @@ describe('drag', () => {
     const moving = dragged()
     point(moving.a, 'pointerdown', 0)
     point(moving.a, 'pointermove', 30)
-    expect(moving.held.get()).toBe('a')
+    expect(moving.tracked.get()).toBe('a')
     moving.stop()
     expect(moving.seen.slice(-2)).toEqual(['cancelled a 30 none', 'ended a 30 none'])
-    expect(moving.held.get()).toBeUndefined()
+    expect(moving.tracked.get()).toBeUndefined()
     point(moving.a, 'pointermove', 60)
     expect(moving.seen.at(-1)).toBe('ended a 30 none')
 
@@ -237,7 +237,7 @@ describe('drag', () => {
     point(landing.a, 'pointerup', 60)
     landing.stop()
     expect(landing.seen.slice(-2)).toEqual(['reorder a->c', 'ended a 60 none'])
-    expect(landing.held.get()).toBeUndefined()
+    expect(landing.tracked.get()).toBeUndefined()
     answer.resolve(true)
     await heard()
     expect(landing.seen.at(-1)).toBe('ended a 60 none')
@@ -267,8 +267,8 @@ describe('drag', () => {
     a.setPointerCapture = () => undefined
     element.setPointerCapture = () => undefined
     drag({
-      drawn: arrayList(['a']),
-      held: arrayList(['a']).hold(undefined, 'none'),
+      rendered: arrayList(['a']),
+      dragged: arrayList(['a']).track(undefined, 'none'),
       element,
       gap: (_at, pressed) => {
         asked.push(pressed)
@@ -276,7 +276,7 @@ describe('drag', () => {
       },
       itemOf: (target) => (target === a ? { key: 'a' } : undefined),
       reorder: () => true,
-      showing: () => undefined,
+      onDrag: () => undefined,
     })
     point(a, 'pointerdown', 5)
     point(a, 'pointermove', 15)
@@ -300,8 +300,8 @@ describe('drag', () => {
     /** @type {string[]} */
     const moves = []
     drag({
-      drawn: arrayList(['a', 'near', 'far']),
-      held: arrayList(['a', 'near', 'far']).hold(undefined, 'none'),
+      rendered: arrayList(['a', 'near', 'far']),
+      dragged: arrayList(['a', 'near', 'far']).track(undefined, 'none'),
       element,
       gap: () => ({ after: true, target: scrolled > 0 ? 'far' : 'near' }),
       itemOf: (target) => (target === a ? { key: 'a' } : undefined),
@@ -309,7 +309,7 @@ describe('drag', () => {
         moves.push(`${key}->${target}`)
         return true
       },
-      showing: () => undefined,
+      onDrag: () => undefined,
     })
     point(a, 'pointerdown', 0)
     point(a, 'pointermove', 60)

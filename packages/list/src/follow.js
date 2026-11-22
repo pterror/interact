@@ -7,7 +7,7 @@
  * other style.
  */
 
-import { drawnAt, slide, sliding, stopSlide } from './slide.js'
+import { slide, sliding, stopSlide, visualPosition } from './slide.js'
 import { translated } from './translated.js'
 
 /**
@@ -28,13 +28,13 @@ import { translated } from './translated.js'
  */
 
 /**
- * The facet; showing it a drag (drag's `showing`); and whether it draws a key's `translate` now
+ * The facet; showing it a drag (drag's `onDrag`); and whether it draws a key's `translate` now
  * @template K
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- *   drop: (key: K, element: Element) => void,
- *   showing: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
+ *   destroy: (key: K, element: Element) => void,
+ *   onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
  *   has: (key: K) => boolean,
  * }>} Follow
  */
@@ -134,7 +134,7 @@ function follow({ axis, duration }) {
         moved = undefined
       }
     },
-    drop(key, element) {
+    destroy(key, element) {
       if (elements.get(key) === element) {
         elements.delete(key)
       }
@@ -151,7 +151,7 @@ function follow({ axis, duration }) {
       const element = elements.get(key)
       return element !== undefined && sliding(settling.get(element))
     },
-    showing(_at, { from, key, phase, point }) {
+    onDrag(_at, { from, key, phase, point }) {
       const element = elements.get(key)
       if (phase === 'moving') {
         dragged = key
@@ -160,7 +160,7 @@ function follow({ axis, duration }) {
           return
         }
         if (anchor === undefined) {
-          anchor = drawnAt(element)
+          anchor = visualPosition(element)
           settled(element)
         }
         const rect = element.getBoundingClientRect()
@@ -186,7 +186,7 @@ function follow({ axis, duration }) {
           settle(element, before)
         }
       } else {
-        letGo = element === undefined ? undefined : drawnAt(element)
+        letGo = element === undefined ? undefined : visualPosition(element)
       }
     },
     watch(listener) {

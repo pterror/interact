@@ -9,7 +9,7 @@ describe('fromTest', () => {
   test('reruns only the computations reading the keys a change names', () => {
     const keys = Array.from({ length: 100 }, (_, index) => `k${String(index)}`)
     const list = arrayList(keys)
-    const active = list.hold('k0', 'next')
+    const active = list.track('k0', 'next')
     /** @type {Map<string, number>} */
     const runs = new Map()
     createRoot(() => {

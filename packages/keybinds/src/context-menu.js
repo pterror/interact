@@ -16,7 +16,6 @@ import {
   activeDescendant,
   arrayList,
   arrayStep,
-  observable,
   dismiss,
   flowMount,
   focusWhen,
@@ -24,6 +23,7 @@ import {
   ids,
   mark,
   move,
+  observable,
   popover,
   render,
   wrapStep,
@@ -104,8 +104,8 @@ function contextMenu({ element, layout, rest, strings }) {
   const enabled = new Set()
   /** @type {Anchor} */
   let at = element
-  const active = items.hold(undefined, 'next')
-  const moves = move({ from: active.get, step: wrapStep(arrayStep(items.keys)), to: active.set })
+  const active = items.track(undefined, 'next')
+  const moves = move({ get: active.get, step: wrapStep(arrayStep(items.keys)), set: active.set })
   /** @type {Map<string, number>} */
   const numbers = new Map()
   /** @type {(id: string) => string} */
@@ -114,13 +114,13 @@ function contextMenu({ element, layout, rest, strings }) {
     numbers.set(id, number)
     return `${prefix}-${String(number)}`
   }
-  const rendered = render({
+  const handle = render({
     create() {
       const item = document.createElement('div')
       item.setAttribute('role', 'menuitem')
       return item
     },
-    drawn: items,
+    rendered: items,
     facets: [
       ids(idOf),
       cheatsheetRow({
@@ -169,7 +169,7 @@ function contextMenu({ element, layout, rest, strings }) {
    * @returns {void}
    */
   const clicked = (event) => {
-    const item = rendered.itemOf(event.target)
+    const item = handle.itemOf(event.target)
     if (item !== undefined) {
       choose(item.key, event)
     }
@@ -179,7 +179,7 @@ function contextMenu({ element, layout, rest, strings }) {
     getBoundingClientRect: () => at.getBoundingClientRect(),
   }
   const stops = [
-    rendered.stop,
+    handle.stop,
     open.watch(() => {
       if (!open.get()) {
         items.set(NONE)
@@ -190,8 +190,13 @@ function contextMenu({ element, layout, rest, strings }) {
     focusReturn({ element, open }),
     popover({ anchor, element, open, side: 'below' }),
     focusWhen({ element, when: open }),
-    dismiss({ elements: [element], to: open.set }),
-    hoverIntent({ element, itemOf: rendered.itemOf, to: active.set, ...(rest === undefined ? {} : { rest }) }),
+    dismiss({ elements: [element], setOpen: open.set }),
+    hoverIntent({
+      element,
+      itemOf: handle.itemOf,
+      onHover: active.set,
+      ...(rest === undefined ? {} : { delay: rest }),
+    }),
     keybinds(
       [
         {

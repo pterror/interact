@@ -4,28 +4,28 @@
 
 /**
  * @template K
- * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} Drawn
+ * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} RenderedKeys
  */
 
 /**
  * @template K, G
- * @typedef {Readonly<{ drawn: Drawn<K>, groupOf: (key: K) => G, headerOf: (group: G) => K }>} WithHeadersOptions
+ * @typedef {Readonly<{ rendered: RenderedKeys<K>, groupOf: (key: K) => G, headerOf: (group: G) => K }>} WithHeadersOptions
  */
 
 /**
  * Adds a header row before each group
  * @template K, G
  * @param {WithHeadersOptions<K, G>} options - The keys, each key's group, and each group's header key
- * @returns {Drawn<K>} The keys with headers
+ * @returns {RenderedKeys<K>} The keys with headers
  */
-function withHeaders({ drawn, groupOf, headerOf }) {
+function withHeaders({ groupOf, headerOf, rendered }) {
   /** @type {readonly K[] | undefined} */
   let from = undefined
   /** @type {readonly K[]} */
   let made = []
   return {
     keys() {
-      const keys = drawn.keys()
+      const keys = rendered.keys()
       if (keys !== from) {
         from = keys
         /** @type {K[]} */
@@ -44,7 +44,7 @@ function withHeaders({ drawn, groupOf, headerOf }) {
       }
       return made
     },
-    watch: (listener) => drawn.watch(listener),
+    watch: (listener) => rendered.watch(listener),
   }
 }
 

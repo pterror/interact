@@ -25,12 +25,12 @@ export type ActiveDescendantOptions<K> = Readonly<{
  * Names the active key's element on the element with focus
  * @template K
  * @param {ActiveDescendantOptions<K>} options - The element with focus, the active key, and a key's element id
- * @returns {Readonly<{ apply: (key: K, item: Element) => void, drop: (key: K) => void,
+ * @returns {Readonly<{ apply: (key: K, item: Element) => void, destroy: (key: K) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void }>} The facet
  */
 declare function activeDescendant<K>({ active, element, idOf }: ActiveDescendantOptions<K>): Readonly<{
     apply: (key: K, item: Element) => void;
-    drop: (key: K) => void;
+    destroy: (key: K) => void;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
 }>;
 export { activeDescendant };

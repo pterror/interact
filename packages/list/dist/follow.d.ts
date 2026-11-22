@@ -30,8 +30,8 @@ export type FollowOptions = Readonly<{
 export type Follow<K> = Readonly<{
     apply: (key: K, element: Element) => void;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
-    drop: (key: K, element: Element) => void;
-    showing: (at: Dragging<K> | undefined, motion: Motion<K>) => void;
+    destroy: (key: K, element: Element) => void;
+    onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void;
     has: (key: K) => boolean;
 }>;
 /**

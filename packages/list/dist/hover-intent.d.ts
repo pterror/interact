@@ -7,16 +7,16 @@ export type HoverIntentOptions<K> = Readonly<{
     itemOf: (target: EventTarget | null) => Readonly<{
         key: K;
     }> | undefined;
-    to: (key: K) => void;
-    rest?: number;
+    onHover: (key: K) => void;
+    delay?: number;
 }>;
 /**
  * @template K
  * @typedef {Readonly<{
  *   element: EventTarget,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K }> | undefined,
- *   to: (key: K) => void,
- *   rest?: number,
+ *   onHover: (key: K) => void,
+ *   delay?: number,
  * }>} HoverIntentOptions
  */
 /**
@@ -26,5 +26,5 @@ export type HoverIntentOptions<K> = Readonly<{
  *   and how long it rests first (default 100 ms)
  * @returns {() => void} Stops
  */
-declare function hoverIntent<K>({ element, itemOf, rest, to }: HoverIntentOptions<K>): () => void;
+declare function hoverIntent<K>({ delay, element, itemOf, onHover }: HoverIntentOptions<K>): () => void;
 export { hoverIntent };

@@ -480,13 +480,13 @@ const SOLID_GLUE = [
   { bound: true, module: 'component', name: 'component' },
   { bound: false, module: 'component-items', name: 'componentItems' },
   { bound: true, module: 'from-keyed', name: 'fromKeyed' },
-  { bound: true, module: 'from-test', name: 'fromTest' },
   { bound: true, module: 'from-observable', name: 'fromObservable' },
+  { bound: true, module: 'from-test', name: 'fromTest' },
   { bound: true, module: 'interact', name: 'Interact' },
-  { bound: true, module: 'to-drawn', name: 'toDrawn' },
+  { bound: true, module: 'to-observable', name: 'toObservable' },
+  { bound: true, module: 'to-rendered-keys', name: 'toRenderedKeys' },
   { bound: false, module: 'to-set', name: 'toSet' },
   { bound: false, module: 'to-value', name: 'toValue' },
-  { bound: true, module: 'to-observable', name: 'toObservable' },
 ]
 
 /**
@@ -570,7 +570,7 @@ ${widgets.map((widget) => `export { ${widget.name}With } from './${fileName(widg
 `,
   )
   const about =
-    "Solid and interact's abstractions, both ways: signals and memos as Values, Observables, Drawn and Sets; Observables and Tests as accessors; a component as what render draws; `Interact`, any interact core widget drawn by Solid; and a component for each of the core's widgets, generated from it."
+    "Solid and interact's abstractions, both ways: signals and memos as Values, Observables, RenderedKeys and Sets; Observables and Tests as accessors; a component as what render draws; `Interact`, any interact core widget drawn by Solid; and a component for each of the core's widgets, generated from it."
   files.set(
     'index.js',
     solidEntry(widgets, header, `${about} For Solid 1.8+ (\`solid-js\` and \`solid-js/web\`).`, './solid-1/adapter.js'),

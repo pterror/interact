@@ -11,7 +11,7 @@
  */
 
 /**
- * @typedef {Readonly<{ elements: readonly Element[], to: SetOpen }>} DismissOptions
+ * @typedef {Readonly<{ elements: readonly Element[], setOpen: SetOpen }>} DismissOptions
  */
 
 /**
@@ -19,7 +19,7 @@
  * @param {DismissOptions} options - What it is made of, and setting whether it is open
  * @returns {() => void} Stops
  */
-function dismiss({ elements, to }) {
+function dismiss({ elements, setOpen }) {
   const document = elements[0]?.ownerDocument
   if (document === undefined) {
     return () => undefined
@@ -31,7 +31,7 @@ function dismiss({ elements, to }) {
   const pressed = (event) => {
     const path = event.composedPath()
     if (!elements.some((element) => path.includes(element))) {
-      to(false)
+      setOpen(false)
     }
   }
   /**
@@ -40,7 +40,7 @@ function dismiss({ elements, to }) {
    */
   const keyed = (event) => {
     if (event instanceof KeyboardEvent && event.key === 'Escape' && !event.defaultPrevented) {
-      to(false)
+      setOpen(false)
     }
   }
   document.addEventListener('pointerdown', pressed, { capture: true })

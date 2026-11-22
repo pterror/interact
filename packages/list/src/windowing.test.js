@@ -72,26 +72,26 @@ describe('windowing', () => {
     const ranks = observable({ from: 500, to: 510 })
     /** @type {readonly string[]} */
     const last = ['k999999999']
-    const keep = observable(last)
-    const drawn = windowing({ keep, keysAt: computedKeysAt(huge), locate: computedLocate(rankOf), ranks })
+    const pinned = observable(last)
+    const rendered = windowing({ pinned, keysAt: computedKeysAt(huge), locate: computedLocate(rankOf), ranks })
     await settle()
-    expect(drawn.keys()).toHaveLength(31)
-    expect(drawn.keys()[0]).toBe('k490')
-    expect(drawn.keys().at(-1)).toBe('k999999999')
-    expect(drawn.rank('k999999999')).toBe(999_999_999)
+    expect(rendered.keys()).toHaveLength(31)
+    expect(rendered.keys()[0]).toBe('k490')
+    expect(rendered.keys().at(-1)).toBe('k999999999')
+    expect(rendered.rank('k999999999')).toBe(999_999_999)
     ranks.set({ from: 0, to: 10 })
-    keep.set([])
+    pinned.set([])
     await settle()
-    expect(drawn.keys()).toHaveLength(20)
-    expect(drawn.rank('k0')).toBe(0)
+    expect(rendered.keys()).toHaveLength(20)
+    expect(rendered.rank('k0')).toBe(0)
   })
 
   test('uses only the answer to its latest question', async () => {
     /** @type {((keys: readonly string[]) => void)[]} */
     const answers = []
     const ranks = observable({ from: 0, to: 1 })
-    const drawn = windowing({
-      keep: fixed([]),
+    const rendered = windowing({
+      pinned: fixed([]),
       keysAt: {
         keysAt: async () => {
           /** @type {PromiseWithResolvers<readonly string[]>} */
@@ -108,22 +108,22 @@ describe('windowing', () => {
     answers[1]?.(['new'])
     answers[0]?.(['old'])
     await settle()
-    expect(drawn.keys()).toEqual(['new'])
+    expect(rendered.keys()).toEqual(['new'])
   })
 
   test('asks again when the list changes', async () => {
     const list = arrayList(['a', 'b', 'c'])
-    const drawn = windowing({
-      keep: fixed([]),
+    const rendered = windowing({
+      pinned: fixed([]),
       keysAt: arrayKeysAt(list),
       locate: arrayLocate(list.keys),
       ranks: fixed({ from: 0, to: 2 }),
     })
     await settle()
-    expect(drawn.keys()).toEqual(['a', 'b', 'c'])
+    expect(rendered.keys()).toEqual(['a', 'b', 'c'])
     list.set(['c', 'a'])
     await settle()
-    expect(drawn.keys()).toEqual(['c', 'a'])
+    expect(rendered.keys()).toEqual(['c', 'a'])
   })
 })
 

@@ -49,7 +49,7 @@ function server(keys, size) {
       }
     },
     source: {
-      async read(from, count) {
+      async fetch(from, count) {
         asked.push({ count, from })
         const waited = gate
         if (waited !== undefined) {
@@ -153,11 +153,11 @@ describe('cursorPages', () => {
     const served = server(KEYS, 3)
     let failing = false
     const list = cursorPages({
-      async read(/** @type {string | undefined} */ from, /** @type {number} */ count) {
+      async fetch(/** @type {string | undefined} */ from, /** @type {number} */ count) {
         if (failing) {
           throw new Error('gone')
         }
-        return served.source.read(from, count)
+        return served.source.fetch(from, count)
       },
       watch: served.source.watch,
     })

@@ -8,13 +8,13 @@ export type Adjacent<K> = Readonly<{
     }> | undefined;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
 }>;
-export type Together<K> = Readonly<{
-    together: (before: K, key: K) => boolean;
+export type SameRun<K> = Readonly<{
+    sameRun: (before: K, key: K) => boolean;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
 }>;
 export type RunsOptions<K> = Readonly<{
     before: Adjacent<K>;
-    together: Together<K>;
+    sameRun: SameRun<K>;
 }>;
 /**
  * A key's neighbour (`undefined`: not known yet; a key of none: there is none), and hearing the keys whose neighbour
@@ -30,13 +30,13 @@ export type RunsOptions<K> = Readonly<{
  * keys whose item changed (none: any)
  * @template K
  * @typedef {Readonly<{
- *   together: (before: K, key: K) => boolean,
+ *   sameRun: (before: K, key: K) => boolean,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- * }>} Together
+ * }>} SameRun
  */
 /**
  * @template K
- * @typedef {Readonly<{ before: Adjacent<K>, together: Together<K> }>} RunsOptions
+ * @typedef {Readonly<{ before: Adjacent<K>, sameRun: SameRun<K> }>} RunsOptions
  */
 /**
  * Tests whether a key continues a run
@@ -45,7 +45,7 @@ export type RunsOptions<K> = Readonly<{
  * @returns {Readonly<{ has: (key: K) => boolean, watch: (listener: (keys?: readonly K[]) => void) => () => void }>}
  *   The test
  */
-declare function runs<K>({ before, together }: RunsOptions<K>): Readonly<{
+declare function runs<K>({ before, sameRun }: RunsOptions<K>): Readonly<{
     has: (key: K) => boolean;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
 }>;

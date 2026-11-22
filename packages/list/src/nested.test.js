@@ -6,12 +6,12 @@ import { content } from './content.js'
 import { flowMount } from './flow-mount.js'
 import { ids } from './ids.js'
 import { items } from './items.js'
-import { keepInPlace } from './keep-in-place.js'
 import { measure } from './measure.js'
 import { measuredRows } from './measured-rows.js'
 import { nest } from './nest.js'
 import { observable } from './observable.js'
 import { render } from './render.js'
+import { scrollAnchor } from './scroll-anchor.js'
 import { treeCache } from './tree-cache.js'
 
 /**
@@ -92,7 +92,7 @@ describe('measure', () => {
 
 /**
  * Rows of ten pixels over keys a..z, a view from pixel `start` 50 high, and the keys drawn with their ranks
- * @returns {Readonly<{ ranks: Map<string, number>, view: { start: number }, held: (string | undefined)[],
+ * @returns {Readonly<{ ranks: Map<string, number>, view: { start: number }, anchors: (string | undefined)[],
  *   layout: ReturnType<typeof measuredRows<string>>, moved: () => void, userScroll: (to: number) => void }>} The
  *   setup
  */
@@ -105,11 +105,11 @@ function setup() {
   /** @type {Set<() => void>} */
   const scrollListeners = new Set()
   /** @type {(string | undefined)[]} */
-  const held = []
+  const anchors = []
   /** @type {ReturnType<typeof measuredRows<string>>} */
   const layout = measuredRows(10)
-  keepInPlace({
-    drawn: {
+  scrollAnchor({
+    rendered: {
       keys: () => [...ranks.keys()],
       rank: (key) => ranks.get(key),
       watchRanks(listener) {
@@ -117,8 +117,8 @@ function setup() {
         return () => undefined
       },
     },
-    hold: (key) => {
-      held.push(key)
+    setAnchor: (key) => {
+      anchors.push(key)
     },
     layout,
     prefer: () => undefined,
@@ -134,7 +134,7 @@ function setup() {
     },
   })
   return {
-    held,
+    anchors,
     layout,
     moved() {
       for (const listener of rankListeners) {
@@ -152,10 +152,10 @@ function setup() {
   }
 }
 
-describe('keepInPlace', () => {
+describe('scrollAnchor', () => {
   test('holds the first item in view by key when items are added or removed above it', async () => {
-    const { held, moved, ranks, view } = setup()
-    expect(held).toEqual(['d'])
+    const { anchors, moved, ranks, view } = setup()
+    expect(anchors).toEqual(['d'])
     for (const [key, rank] of ranks) {
       ranks.set(key, rank + 4)
     }
@@ -171,12 +171,12 @@ describe('keepInPlace', () => {
   })
 
   test('holds it when rows above it are measured, and picks again when the view is scrolled', async () => {
-    const { held, layout, userScroll, view } = setup()
+    const { anchors, layout, userScroll, view } = setup()
     layout.measure('a', 0, 25)
     await Promise.resolve()
     expect(view.start).toBe(45)
     userScroll(60)
-    expect(held.at(-1)).toBe('f')
+    expect(anchors.at(-1)).toBe('f')
     layout.measure('j', 9, 40)
     await Promise.resolve()
     expect(view.start).toBe(60)
@@ -264,11 +264,11 @@ describe('treeCache and content', () => {
     const box = document.createElement('div')
     render({
       create: () => document.createElement('div'),
-      drawn: cache.children('a'),
+      rendered: cache.children('a'),
       facets: [
         content({
           changes: { watch: cache.watchNodes },
-          show: (key, element) => {
+          render: (key, element) => {
             element.textContent = cache.node(key)?.label ?? ''
           },
         }),
@@ -306,19 +306,19 @@ describe('nest, items and activeDescendant across nested lists', () => {
       if (inner === undefined || inner.length === 0) {
         return undefined
       }
-      const rendered = render({
+      const handle = render({
         create: (child) => {
           const made = document.createElement('div')
           made.textContent = child
           return made
         },
-        drawn: { keys: () => inner, watch: () => () => undefined },
+        rendered: { keys: () => inner, watch: () => () => undefined },
         facets: [ids((/** @type {string} */ child) => `i-${child.replaceAll('/', '-')}`), named, all],
         mount: flowMount(element),
       })
       return () => {
         stopped.push(key)
-        rendered.stop()
+        handle.stop()
       }
     })
     /** @type {readonly string[]} */
@@ -330,7 +330,7 @@ describe('nest, items and activeDescendant across nested lists', () => {
         made.dataset['key'] = key
         return made
       },
-      drawn: { keys: top.get, watch: (listener) => top.watch(listener) },
+      rendered: { keys: top.get, watch: (listener) => top.watch(listener) },
       facets: [ids((key) => `i-${key}`), named, all, nested],
       mount: flowMount(box),
     })

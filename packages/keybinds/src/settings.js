@@ -129,7 +129,7 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
   const keys = settingsKeys(schema, words)
   const headers = categoryHeaders({
     categoryOf: keys.groupOf,
-    drawn: keys,
+    rendered: keys,
     prefix: `keybinds-settings-${String(made)}`,
   })
   const groups = document.createElement('div')
@@ -139,9 +139,9 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
   resetAll.textContent = words.resetAll
   resetAll.addEventListener('click', edits.resetAll)
   element.append(resetAll, groups)
-  const rendered = render({
+  const handle = render({
     create: (key) => headers.header(key) ?? document.createElement('div'),
-    drawn: headers.drawn,
+    rendered: headers.rendered,
     facets: [
       settingsRow({
         ask: settingsQuestion({
@@ -191,7 +191,7 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
   return () => {
     recorded.stop()
     stopRecorder()
-    rendered.stop()
+    handle.stop()
     resetAll.remove()
     groups.remove()
   }

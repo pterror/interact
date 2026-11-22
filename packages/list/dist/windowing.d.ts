@@ -16,7 +16,7 @@ export type WindowingOptions<K> = Readonly<{
         to: number;
     }>>;
     keysAt: KeysAt<K>;
-    keep: Observable<readonly K[]>;
+    pinned: Observable<readonly K[]>;
     locate: (key: K) => Promise<number | undefined>;
 }>;
 export type Windowed<K> = Readonly<{
@@ -35,5 +35,5 @@ export type Drawing<K> = Readonly<{
  * @param {WindowingOptions<K>} options - The ranks in view, the keys at ranks, the keys to keep drawn, and a key's rank
  * @returns {Windowed<K>} The keys to draw, and their ranks
  */
-declare function windowing<K>({ keep, keysAt, locate, ranks }: WindowingOptions<K>): Windowed<K>;
+declare function windowing<K>({ keysAt, locate, pinned, ranks }: WindowingOptions<K>): Windowed<K>;
 export { windowing };

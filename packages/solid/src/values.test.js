@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { observable } from '@pterror/interact-list'
 import { createMemo, createRoot, createSignal } from 'solid-js'
 
-import { adapter, batch, flush, fromObservable, toDrawn, toObservable, toSet, toValue } from '#test-solid'
+import { adapter, batch, flush, fromObservable, toObservable, toRenderedKeys, toSet, toValue } from '#test-solid'
 
 /** @import { Signal } from 'solid-js' */
 
@@ -86,13 +86,13 @@ describe('toObservable', () => {
     expect(heard).toEqual([2])
   })
 
-  test('gives a memo of keys as a Drawn', () => {
+  test('gives a memo of keys as RenderedKeys', () => {
     const [keys, setKeys] = createSignal(['a', 'b'])
-    const drawn = toDrawn(createRoot(() => createMemo(keys)))
+    const rendered = toRenderedKeys(createRoot(() => createMemo(keys)))
     /** @type {(readonly string[])[]} */
     const heard = []
-    drawn.watch(() => {
-      heard.push(drawn.keys())
+    rendered.watch(() => {
+      heard.push(rendered.keys())
     })
     setKeys(['b'])
     flush()

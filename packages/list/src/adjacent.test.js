@@ -13,7 +13,7 @@ async function settle() {
  * @returns {{
  *   step: import('./adjacent.js').Step<string>,
  *   changes: import('./adjacent.js').Changes<string>,
- *   drawn: import('./adjacent.js').Drawn<string>,
+ *   rendered: import('./adjacent.js').RenderedKeys<string>,
  *   set: (next: readonly string[], changed?: readonly string[]) => void,
  *   waiting: Readonly<{ key: string, answer: () => void }>[],
  * }} The Step, its changes, the keys drawn (all of them), an edit, and the answers not yet given
@@ -35,7 +35,7 @@ function source(keys) {
         }
       },
     },
-    drawn: {
+    rendered: {
       keys: () => list,
       watch(listener) {
         shown.add(listener)
@@ -72,7 +72,7 @@ function source(keys) {
 describe('adjacent', () => {
   test('asks for a key the first time it is wanted, and knows none at the edge', async () => {
     const served = source(['a', 'b', 'c'])
-    const before = adjacent({ by: -1, changes: served.changes, drawn: served.drawn, step: served.step })
+    const before = adjacent({ by: -1, changes: served.changes, rendered: served.rendered, step: served.step })
     /** @type {(readonly string[] | undefined)[]} */
     const heard = []
     before.watch((keys) => {
@@ -91,7 +91,7 @@ describe('adjacent', () => {
 
   test("keeps a key's last answer after a change until the new one comes, and takes only the latest question's", async () => {
     const served = source(['a', 'b', 'c'])
-    const before = adjacent({ by: -1, changes: served.changes, drawn: served.drawn, step: served.step })
+    const before = adjacent({ by: -1, changes: served.changes, rendered: served.rendered, step: served.step })
     before.of('c')
     served.waiting.splice(0)[0]?.answer()
     await settle()
@@ -115,7 +115,7 @@ describe('adjacent', () => {
 
   test('asks again for every key on a change that names none', async () => {
     const served = source(['a', 'b'])
-    const after = adjacent({ by: 1, changes: served.changes, drawn: served.drawn, step: served.step })
+    const after = adjacent({ by: 1, changes: served.changes, rendered: served.rendered, step: served.step })
     after.of('a')
     served.waiting.splice(0)[0]?.answer()
     await settle()
@@ -129,7 +129,7 @@ describe('adjacent', () => {
 describe('adjacent, as keys stop being drawn', () => {
   test('lets go of a key no longer drawn, drops its answer under way, and asks again if it is drawn again', async () => {
     const served = source(['a', 'b', 'c'])
-    const before = adjacent({ by: -1, changes: served.changes, drawn: served.drawn, step: served.step })
+    const before = adjacent({ by: -1, changes: served.changes, rendered: served.rendered, step: served.step })
     before.of('b')
     before.of('c')
     served.waiting.splice(0)[0]?.answer()
@@ -154,7 +154,7 @@ describe('adjacent, when a question fails', () => {
     const before = adjacent({
       by: -1,
       changes: { watch: () => () => undefined },
-      drawn: { keys: () => ['a', 'b'], watch: () => () => undefined },
+      rendered: { keys: () => ['a', 'b'], watch: () => () => undefined },
       step(key) {
         asked += 1
         return fail ? Promise.reject(new Error('offline')) : Promise.resolve(key === 'b' ? 'a' : key)

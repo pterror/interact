@@ -6,14 +6,14 @@ export type PickOptions<K> = Readonly<{
     itemOf: (target: EventTarget | null) => Readonly<{
         key: K;
     }> | undefined;
-    to: (key: K) => void;
+    onPick: (key: K) => void;
 }>;
 /**
  * @template K
  * @typedef {Readonly<{
  *   element: EventTarget,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K }> | undefined,
- *   to: (key: K) => void,
+ *   onPick: (key: K) => void,
  * }>} PickOptions
  */
 /**
@@ -22,5 +22,5 @@ export type PickOptions<K> = Readonly<{
  * @param {PickOptions<K>} options - Where clicks are heard, the item a click's target is in, and where its key goes
  * @returns {() => void} Stops
  */
-declare function pick<K>({ element, itemOf, to }: PickOptions<K>): () => void;
+declare function pick<K>({ element, itemOf, onPick }: PickOptions<K>): () => void;
 export { pick };

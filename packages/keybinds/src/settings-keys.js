@@ -14,7 +14,7 @@ import { withStrings } from './strings.js'
  * @param {Readonly<Record<string, Entry>>} schema - The schema
  * @param {StringsOption} [strings] - The words to show in place of English
  * @returns {Readonly<{ keys: () => readonly string[], watch: (listener: () => void) => () => void,
- *   groupOf: (id: string) => string }>} The Drawn (it never changes), and an id's category
+ *   groupOf: (id: string) => string }>} The RenderedKeys (it never changes), and an id's category
  */
 function settingsKeys(schema, strings) {
   const other = withStrings(strings).other

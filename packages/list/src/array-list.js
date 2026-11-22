@@ -1,30 +1,30 @@
 /**
- * A list of keys held in memory, and the keys held from it. A held key is always one of the list's keys, or none: an
+ * A list of keys held in memory, and the keys tracked in it. A tracked key is always one of the list's keys, or none: an
  * edit that removes it moves it inside that edit, before anything hears of the edit.
  */
 
 /**
- * Where a held key goes when its item is removed: the next key kept (the previous at the end), the previous key kept
+ * Where a tracked key goes when its item is removed: the next key kept (the previous at the end), the previous key kept
  * (the next at the start), or none
  * @typedef {'next' | 'none' | 'previous'} WhenRemoved
  */
 
 /**
- * Hears a held key change: the key it left and the key it arrived at, those that aren't none
+ * Hears a tracked key change: the key it left and the key it arrived at, those that aren't none
  * @template K
- * @typedef {(keys: readonly K[]) => void} HeldListener
+ * @typedef {(keys: readonly K[]) => void} TrackedKeyListener
  */
 
 /**
- * A key held from a list. Setting a key the list doesn't have leaves it as it was: such a key can only come from an
+ * A key tracked in a list. Setting a key the list doesn't have leaves it as it was: such a key can only come from an
  * answer made before its item was removed
  * @template K
  * @typedef {Readonly<{
  *   get: () => K | undefined,
  *   set: (key: K | undefined) => void,
  *   has: (key: K) => boolean,
- *   watch: (listener: HeldListener<K>) => () => void,
- * }>} Held
+ *   watch: (listener: TrackedKeyListener<K>) => () => void,
+ * }>} TrackedKey
  */
 
 /**
@@ -34,7 +34,7 @@
  *   keys: () => readonly K[],
  *   set: (keys: readonly K[]) => void,
  *   watch: (listener: () => void) => () => void,
- *   hold: (initial: K | undefined, whenRemoved: WhenRemoved) => Held<K>,
+ *   track: (initial: K | undefined, whenRemoved: WhenRemoved) => TrackedKey<K>,
  * }>} ArrayList
  */
 
@@ -57,7 +57,7 @@ function survivor(old, { by, from }, kept) {
 }
 
 /**
- * Where a removed held key goes
+ * Where a removed tracked key goes
  * @template K
  * @param {readonly K[]} old - The keys before the edit
  * @param {number} index - Where the key was
@@ -78,17 +78,17 @@ function replacement(old, index, kept, whenRemoved) {
 }
 
 /**
- * One held key's state
+ * One tracked key's state
  * @template K
  */
-class HeldKey {
+class TrackedKeyState {
   /** @type {K | undefined} */
   #key
   /** @readonly */
   #whenRemoved
   /**
    * @readonly
-   * @type {Set<HeldListener<K>>}
+   * @type {Set<TrackedKeyListener<K>>}
    */
   #listeners = new Set()
 
@@ -132,7 +132,7 @@ class HeldKey {
   }
 
   /**
-   * @param {HeldListener<K>} listener - Hears it change
+   * @param {TrackedKeyListener<K>} listener - Hears it change
    * @returns {() => void} Stops
    */
   watch(listener) {
@@ -154,25 +154,25 @@ function arrayList(initial) {
   let present = new Set(current)
   /** @type {Set<() => void>} */
   const watchers = new Set()
-  /** @type {Set<HeldKey<K>>} */
-  const holds = new Set()
+  /** @type {Set<TrackedKeyState<K>>} */
+  const allTracked = new Set()
 
   return {
-    hold(start, whenRemoved) {
+    track(start, whenRemoved) {
       /** @type {K | undefined} */
       const kept = start !== undefined && present.has(start) ? start : undefined
-      /** @type {HeldKey<K>} */
-      const held = new HeldKey(kept, whenRemoved)
-      holds.add(held)
+      /** @type {TrackedKeyState<K>} */
+      const tracked = new TrackedKeyState(kept, whenRemoved)
+      allTracked.add(tracked)
       return {
-        get: () => held.key,
-        has: (key) => held.key === key,
+        get: () => tracked.key,
+        has: (key) => tracked.key === key,
         set(key) {
           if (key === undefined || present.has(key)) {
-            held.change(key)?.()
+            tracked.change(key)?.()
           }
         },
-        watch: (listener) => held.watch(listener),
+        watch: (listener) => tracked.watch(listener),
       }
     },
     keys: () => current,
@@ -181,12 +181,12 @@ function arrayList(initial) {
       current = [...keys]
       present = new Set(current)
       const kept = present
-      const tell = [...holds].flatMap((held) => {
-        const { key } = held
+      const tell = [...allTracked].flatMap((tracked) => {
+        const { key } = tracked
         if (key === undefined || kept.has(key)) {
           return []
         }
-        const told = held.change(replacement(old, old.indexOf(key), kept, held.whenRemoved))
+        const told = tracked.change(replacement(old, old.indexOf(key), kept, tracked.whenRemoved))
         return told === undefined ? [] : [told]
       })
       for (const watcher of watchers) {

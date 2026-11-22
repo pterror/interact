@@ -9,13 +9,13 @@ import {
   arrayList,
   arrayRank,
   arrayReorder,
-  observable,
+  displace,
   drag,
   flowMount,
   follow,
   leadingGaps,
-  makeRoom,
   mark,
+  observable,
   render,
   slideMoved,
 } from '@pterror/interact-list'
@@ -80,17 +80,17 @@ function putTabs(answers = 'now') {
   const keyObservable = observable
   const dragged = keyObservable(undefined)
   const followed = follow({ axis: 'x', duration: SETTLE_MS })
-  const room = makeRoom({ axis: 'x', duration: ROOM_MS, rank: arrayRank(list) })
-  const rendered = render({
+  const room = displace({ axis: 'x', duration: ROOM_MS, rank: arrayRank(list) })
+  const handle = render({
     create,
-    drawn: list,
+    rendered: list,
     facets: [
       followed,
       room,
       slideMoved({
-        drawn: list,
+        rendered: list,
         duration: ROOM_MS,
-        leave: { has: (/** @type {string} */ key) => followed.has(key) || room.has(key) },
+        skip: { has: (/** @type {string} */ key) => followed.has(key) || room.has(key) },
       }),
       mark({ attribute: 'data-dragging', on: '', test: dragged }),
     ],
@@ -119,16 +119,16 @@ function putTabs(answers = 'now') {
     return answered.promise
   }
   drag({
-    drawn: list,
+    rendered: list,
     element: strip,
-    held: list.hold(undefined, 'none'),
-    gap: leadingGaps({ axis: 'x', element: strip, itemOf: rendered.itemOf }),
-    itemOf: rendered.itemOf,
+    dragged: list.track(undefined, 'none'),
+    gap: leadingGaps({ axis: 'x', element: strip, itemOf: handle.itemOf }),
+    itemOf: handle.itemOf,
     reorder,
-    showing: (at, motion) => {
+    onDrag: (at, motion) => {
       dragged.set(motion.phase === 'moving' ? motion.key : undefined)
-      followed.showing(at, motion)
-      room.showing(at, motion)
+      followed.onDrag(at, motion)
+      room.onDrag(at, motion)
     },
   })
   tabs = { list, strip }
@@ -191,4 +191,4 @@ function loseTabs() {
   tabs?.strip.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: pressed }))
 }
 
-export { LATE_MS, ROOM_MS, SETTLE_MS, loseTabs, putTabs, scrollTabs, seenTabs, setTabs }
+export { LATE_MS, loseTabs, putTabs, ROOM_MS, scrollTabs, seenTabs, setTabs, SETTLE_MS }

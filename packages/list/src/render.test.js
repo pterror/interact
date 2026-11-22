@@ -28,7 +28,7 @@ describe('render', () => {
   test('draws each key in order, and follows the keys changing without remaking what stays', () => {
     const container = document.createElement('div')
     const list = arrayList(['a', 'b', 'c'])
-    render({ create, drawn: list, facets: [], mount: flowMount(container) })
+    render({ create, rendered: list, facets: [], mount: flowMount(container) })
     expect(shown(container)).toEqual(['a', 'b', 'c'])
     const b = container.children[1]
     list.set(['c', 'b', 'd'])
@@ -45,7 +45,7 @@ describe('render', () => {
     const applied = []
     render({
       create,
-      drawn: list,
+      rendered: list,
       facets: [
         {
           apply(key, element) {
@@ -69,28 +69,28 @@ describe('render', () => {
 
   test('finds the item an event target is in', () => {
     const container = document.createElement('div')
-    const rendered = render({
+    const handle = render({
       create: (key) => {
         const element = create(key)
         element.append(document.createElement('span'))
         return element
       },
-      drawn: arrayList(['a']),
+      rendered: arrayList(['a']),
       facets: [],
       mount: flowMount(container),
     })
     const item = container.children[0]
     const inside = item?.querySelector('span') ?? container
-    expect(rendered.itemOf(inside)?.key).toBe('a')
-    expect(rendered.itemOf(container)).toBeUndefined()
-    expect(rendered.itemOf(new EventTarget())).toBeUndefined()
+    expect(handle.itemOf(inside)?.key).toBe('a')
+    expect(handle.itemOf(container)).toBeUndefined()
+    expect(handle.itemOf(new EventTarget())).toBeUndefined()
   })
 
   test('stops following the keys', () => {
     const container = document.createElement('div')
     const list = arrayList(['a'])
-    const rendered = render({ create, drawn: list, facets: [], mount: flowMount(container) })
-    rendered.stop()
+    const handle = render({ create, rendered: list, facets: [], mount: flowMount(container) })
+    handle.stop()
     list.set(['b'])
     expect(shown(container)).toEqual(['a'])
   })
@@ -99,13 +99,13 @@ describe('render', () => {
     const container = document.createElement('div')
     /** @type {string[]} */
     const dropped = []
-    const rendered = render({
+    const handle = render({
       create,
-      drawn: arrayList(['a', 'b']),
+      rendered: arrayList(['a', 'b']),
       facets: [
         {
           apply: () => undefined,
-          drop: (key) => {
+          destroy: (key) => {
             dropped.push(key)
           },
           watch: () => () => undefined,
@@ -113,7 +113,7 @@ describe('render', () => {
       ],
       mount: flowMount(container),
     })
-    rendered.stop()
+    handle.stop()
     expect(dropped.toSorted()).toEqual(['a', 'b'])
   })
 
@@ -122,16 +122,16 @@ describe('render', () => {
     const list = arrayList(['a', 'b'])
     /** @type {string[]} */
     const heard = []
-    const rendered = render({
+    const handle = render({
       create,
-      drawn: list,
-      drop: (key, element) => {
+      rendered: list,
+      destroy: (key, element) => {
         heard.push(`made ${key}:${String(element.isConnected || element.parentNode === container)}`)
       },
       facets: [
         {
           apply: () => undefined,
-          drop: (key) => {
+          destroy: (key) => {
             heard.push(`facet ${key}`)
           },
           watch: () => () => undefined,
@@ -141,7 +141,7 @@ describe('render', () => {
     })
     list.set(['b'])
     expect(heard).toEqual(['facet a', 'made a:false'])
-    rendered.stop()
+    handle.stop()
     expect(heard).toEqual(['facet a', 'made a:false', 'facet b', 'made b:true'])
   })
 })

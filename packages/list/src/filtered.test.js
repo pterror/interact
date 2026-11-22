@@ -34,7 +34,7 @@ describe('filtered', () => {
     const list = arrayList(['Copy', 'Cut', 'Paste'])
     const query = observable('')
     const kept = filtered({ list, matches: startsWith, query })
-    const active = kept.hold('Paste', 'next')
+    const active = kept.track('Paste', 'next')
     /** @type {(string | undefined)[]} */
     const seen = []
     kept.watch(() => {

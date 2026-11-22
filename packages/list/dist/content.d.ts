@@ -3,7 +3,7 @@
  * item, kept, with new content.
  */
 export type ContentOptions<K> = Readonly<{
-    show: (key: K, element: Element) => void;
+    render: (key: K, element: Element) => void;
     changes: Readonly<{
         watch: (listener: (keys?: readonly K[]) => void) => () => void;
     }>;
@@ -11,7 +11,7 @@ export type ContentOptions<K> = Readonly<{
 /**
  * @template K
  * @typedef {Readonly<{
- *   show: (key: K, element: Element) => void,
+ *   render: (key: K, element: Element) => void,
  *   changes: Readonly<{ watch: (listener: (keys?: readonly K[]) => void) => () => void }>,
  * }>} ContentOptions
  */
@@ -23,7 +23,7 @@ export type ContentOptions<K> = Readonly<{
  * @returns {Readonly<{ apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void }>} The facet
  */
-declare function content<K>({ changes, show }: ContentOptions<K>): Readonly<{
+declare function content<K>({ changes, render }: ContentOptions<K>): Readonly<{
     apply: (key: K, element: Element) => void;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
 }>;

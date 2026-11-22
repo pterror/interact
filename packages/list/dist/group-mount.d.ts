@@ -16,11 +16,11 @@ export type GroupMountOptions<K, G> = Readonly<{
  * A mount into group elements
  * @template K, G
  * @param {GroupMountOptions<K, G>} options - The container, each key's group, and the id of what labels a group
- * @returns {Readonly<{ put: (key: K, element: Element, before: Element | undefined) => void,
+ * @returns {Readonly<{ insert: (key: K, element: Element, before: Element | undefined) => void,
  *   remove: (element: Element) => void }>} The mount
  */
 declare function groupMount<K, G>({ container, groupOf, labelIdOf }: GroupMountOptions<K, G>): Readonly<{
-    put: (key: K, element: Element, before: Element | undefined) => void;
+    insert: (key: K, element: Element, before: Element | undefined) => void;
     remove: (element: Element) => void;
 }>;
 export { groupMount };

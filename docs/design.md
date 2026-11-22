@@ -22,62 +22,62 @@ Every name and every UX choice here is a proposal for the owner, not decided. Pr
 
 Each is owned by the module(s) named, which declare it.
 
-| Abstraction | Shape                                                                       | Owned by                                                                                  |
-| ----------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Value       | `() → T`                                                                    | move (`from`), typeahead (`from`)                                                         |
-| Observable  | `get() → T`, `watch(fn) → stop`                                             | activeDescendant, popover, focusWhen, windowing, sizer, posInSet, viewFrom, stickToBottom |
-| Set         | `(T) → void`                                                                | move (`to`), typeahead (`to`), pick (`to`), dismiss (`to`), hoverIntent (`to`)            |
-| Step        | `step(k \| none, n) → later key \| none`                                    | move, adjacent, wrapStep                                                                  |
-| Find        | `find(prefix, after: k \| none) → later key \| none`                        | typeahead                                                                                 |
-| Drawn       | `keys() → Key[]`, `watch(fn)`                                               | render, adjacent, drag (`watch` only), slideMoved (`watch` only)                          |
-| Mount       | `put(key, element, before: element \| none)`, `remove(element)`             | render                                                                                    |
-| Facet       | `apply(key, element)`, `watch(fn(keys?))`, optional `drop(key, element)`    | render                                                                                    |
-| ItemOf      | `itemOf(eventTarget) → {key, element} \| none`                              | pick, drag, gaps, leadingGaps, hoverIntent                                                |
-| Test        | `has(key) → bool`, `watch(fn(keys?))`                                       | mark, slideMoved (`has` only)                                                             |
-| KeysAt      | `keysAt(fromRank, toRank) → later Key[]`, `watch(fn)`                       | windowing                                                                                 |
-| Locate      | `locate(key) → later rank \| none`                                          | windowing                                                                                 |
-| Rank        | `rank(key) → rank \| none` (immediate), `watchRanks(fn)`                    | place, posInSet, makeRoom (`rank` only)                                                   |
-| Compare     | `compare(a, b) → -1 \| 0 \| 1` (drawn or held keys only, immediate)         | rangeSelection                                                                            |
-| RanksIn     | `ranksIn(fromPx, toPx, count) → [fromRank, toRank)`, `watch(fn)`            | visibleRanks                                                                              |
-| Place       | `place(rank) → rect`, `watch(fn)`                                           | place                                                                                     |
-| Extent      | `extent(count) → size`, `watch(fn)`                                         | sizer                                                                                     |
-| Gap         | `gapAt(point, drag: {key, from}) → {target: key, after: bool} \| none`      | drag                                                                                      |
-| Showing     | `showing(at: Dragging \| none, motion: {key, from, point, phase})`          | drag                                                                                      |
-| Reorder     | `move(key, target: key, after: bool) → later bool`                          | drag                                                                                      |
-| Scroll      | `scrollBy(px)`                                                              | edgeScroll, viewFrom, stickToBottom                                                       |
-| Pages       | `read(from: cursor \| none, count) → later Page[]`, `watch(fn)`             | cursorPages                                                                               |
-| Removal     | `{key, next: key \| none, previous: key \| none}`, one per removed key      | heldKeys                                                                                  |
-| Adjacent    | `of(key) → {key: key \| none} \| not known` (immediate), `watch(fn(keys?))` | runs                                                                                      |
-| Together    | `together(before, key) → bool` (immediate), `watch(fn(keys?))`              | runs                                                                                      |
+| Abstraction  | Shape                                                                       | Owned by                                                                                      |
+| ------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Value        | `() → T`                                                                    | move (`get`), typeahead (`from`)                                                              |
+| Observable   | `get() → T`, `watch(fn) → stop`                                             | activeDescendant, popover, focusWhen, windowing, sizer, posInSet, viewFrom, stickToBottom     |
+| Set          | `(T) → void`                                                                | move (`set`), typeahead (`to`), pick (`onPick`), dismiss (`setOpen`), hoverIntent (`onHover`) |
+| Step         | `step(k \| none, n) → later key \| none`                                    | move, adjacent, wrapStep                                                                      |
+| Find         | `find(prefix, after: k \| none) → later key \| none`                        | typeahead                                                                                     |
+| RenderedKeys | `keys() → Key[]`, `watch(fn)`                                               | render, adjacent, drag (`watch` only), slideMoved (`watch` only)                              |
+| Mount        | `insert(key, element, before: element \| none)`, `remove(element)`          | render                                                                                        |
+| Facet        | `apply(key, element)`, `watch(fn(keys?))`, optional `destroy(key, element)` | render                                                                                        |
+| ItemOf       | `itemOf(eventTarget) → {key, element} \| none`                              | pick, drag, gaps, leadingGaps, hoverIntent                                                    |
+| Test         | `has(key) → bool`, `watch(fn(keys?))`                                       | mark, slideMoved (`has` only)                                                                 |
+| KeysAt       | `keysAt(fromRank, toRank) → later Key[]`, `watch(fn)`                       | windowing                                                                                     |
+| Locate       | `locate(key) → later rank \| none`                                          | windowing                                                                                     |
+| Rank         | `rank(key) → rank \| none` (immediate), `watchRanks(fn)`                    | place, posInSet, displace (`rank` only)                                                       |
+| Compare      | `compare(a, b) → -1 \| 0 \| 1` (drawn or tracked keys only, immediate)      | rangeSelection                                                                                |
+| RanksIn      | `ranksIn(fromPx, toPx, count) → [fromRank, toRank)`, `watch(fn)`            | visibleRanks                                                                                  |
+| Place        | `place(rank) → rect`, `watch(fn)`                                           | place                                                                                         |
+| Extent       | `extent(count) → size`, `watch(fn)`                                         | sizer                                                                                         |
+| Gap          | `gapAt(point, drag: {key, from}) → {target: key, after: bool} \| none`      | drag                                                                                          |
+| DragListener | `onDrag(at: Dragging \| none, motion: {key, from, point, phase})`           | drag                                                                                          |
+| Reorder      | `move(key, target: key, after: bool) → later bool`                          | drag                                                                                          |
+| Scroll       | `scrollBy(px)`                                                              | edgeScroll, viewFrom, stickToBottom                                                           |
+| Pages        | `fetch(from: cursor \| none, count) → later Page[]`, `watch(fn)`            | cursorPages                                                                                   |
+| Removal      | `{key, next: key \| none, previous: key \| none}`, one per removed key      | trackedKeys                                                                                   |
+| Adjacent     | `of(key) → {key: key \| none} \| not known` (immediate), `watch(fn(keys?))` | runs                                                                                          |
+| SameRun      | `sameRun(before, key) → bool` (immediate), `watch(fn(keys?))`               | runs                                                                                          |
 
 `Step`: `step(none, 1)` is the first key, `step(none, -1)` the last; `step(k, n)` goes `n` keys on and stops at the
 edge; `none` comes back only for an empty list. `Find` returns the first key after `after` (wrapping) whose text starts
-with `prefix`, ignoring case. `Drawn` draws every key the list holds for others (below) and at least every visible key.
-`Facet.watch` reports the keys whose facet changed, or nothing for "any". `render` mounts an element, then applies every
-facet to it in one synchronous pass, and applies a facet again to the keys it reports. `Reorder` answers `true` once the
-list is as the move left it and every listener to the list has heard, `false` if it won't move it; a failure counts as
-`false`.
+with `prefix`, ignoring case. `RenderedKeys` draws every key the list holds for others (below) and at least every
+visible key. `Facet.watch` reports the keys whose facet changed, or nothing for "any". `render` mounts an element, then
+applies every facet to it in one synchronous pass, and applies a facet again to the keys it reports. `Reorder` answers
+`true` once the list is as the move left it and every listener to the list has heard, `false` if it won't move it; a
+failure counts as `false`.
 
-**Held keys.** A list gives out held keys: `hold(initial, whenRemoved)` is an Observable, Set and Test whose key is
-always in that list, or none. The list updates it inside the edit that removes its key, to the next key (`next`), the
-previous (`previous`) or none (`none`), before anything hears of the edit. A held key never names a removed item.
+**Tracked keys.** A list gives out tracked keys: `track(initial, whenRemoved)` is an Observable, Set and Test whose key
+is always in that list, or none. The list updates it inside the edit that removes its key, to the next key (`next`), the
+previous (`previous`) or none (`none`), before anything hears of the edit. A tracked key never names a removed item.
 
 ## Case 1: a plain listbox
 
-| Module             | Does                                                                                                                                            | Parameters                                           | Gives                                        |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
-| `arrayList`        | holds keys in memory, and the keys held from it                                                                                                 | initial keys                                         | `set(keys)`, `keys()` (Value), Drawn, `hold` |
-| `arrayStep`        | steps through an array                                                                                                                          | keys (Value)                                         | Step                                         |
-| `move`             | moves a key by `n` steps, or from an edge; moves made while one is under way queue from its result, and a change from elsewhere drops the queue | from, step, to                                       | `by(n)`, `edge(n)`                           |
-| `render`           | keeps one element per drawn key, in order                                                                                                       | drawn, create (`key → element`), drop, mount, facets | ItemOf, `stop()`                             |
-| `flowMount`        | puts elements into one container in order                                                                                                       | container                                            | Mount                                        |
-| `mark`             | an attribute set while a test holds, and another or none while it doesn't                                                                       | test, attribute, on, off                             | Facet                                        |
-| `ids`              | gives each element an id from its key                                                                                                           | idOf (`key → string`)                                | Facet                                        |
-| `activeDescendant` | names the active key's element in an element's `aria-activedescendant`, only while render has it drawn                                          | element, active (Observable), idOf                   | Facet                                        |
-| `pick`             | a click on an item hands its key on                                                                                                             | element, itemOf, to                                  | `stop()`                                     |
-| `reveal`           | scrolls a key's element into view when the key changes, after the pass that applies it                                                          | target (Observable)                                  | Facet                                        |
+| Module             | Does                                                                                                                                            | Parameters                                                 | Gives                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| `arrayList`        | holds keys in memory, and the keys tracked in it                                                                                                | initial keys                                               | `set(keys)`, `keys()` (Value), RenderedKeys, `track` |
+| `arrayStep`        | steps through an array                                                                                                                          | keys (Value)                                               | Step                                                 |
+| `move`             | moves a key by `n` steps, or from an edge; moves made while one is under way queue from its result, and a change from elsewhere drops the queue | get, step, set                                             | `by(n)`, `edge(n)`                                   |
+| `render`           | keeps one element per drawn key, in order                                                                                                       | rendered, create (`key → element`), destroy, mount, facets | ItemOf, `stop()`                                     |
+| `flowMount`        | puts elements into one container in order                                                                                                       | container                                                  | Mount                                                |
+| `mark`             | an attribute set while a test holds, and another or none while it doesn't                                                                       | test, attribute, on, off                                   | Facet                                                |
+| `ids`              | gives each element an id from its key                                                                                                           | idOf (`key → string`)                                      | Facet                                                |
+| `activeDescendant` | names the active key's element in an element's `aria-activedescendant`, only while render has it drawn                                          | element, active (Observable), idOf                         | Facet                                                |
+| `pick`             | a click on an item hands its key on                                                                                                             | element, itemOf, onPick                                    | `stop()`                                             |
+| `reveal`           | scrolls a key's element into view when the key changes, after the pass that applies it                                                          | target (Observable)                                        | Facet                                                |
 
-Wiring (the app, by hand): `active = list.hold(none, next)`, `selected = list.hold(none, none)`. Down/Up are
+Wiring (the app, by hand): `active = list.track(none, next)`, `selected = list.track(none, none)`. Down/Up are
 `move.by(±1)`, Home/End `move.edge(±1)`, all on `active`; Enter and Space set `selected` to `active`; `pick` sets
 `active` then `selected`. Facets: `ids`, `mark(active, 'data-active')`,
 `mark(selected, 'aria-selected', 'true', 'false')`, `reveal(active)`. The container has `role=listbox`, `tabindex=0` and
@@ -93,12 +93,12 @@ removing the selected item leaves nothing selected.
 
 ## Case 2: multiple selection
 
-Adds `rangeSelection`: the selection as intervals between held keys (start held `next`, end held `previous`; an interval
-that empties is dropped), with `toggle(k)`, `extend(anchor, k)`, `all()`, `none()`, and Test. It takes the list's `hold`
-and a Compare, and costs nothing per item, so "all of a billion" is one interval. `arrayCompare` gives Compare from a
-key→position map. Wiring: Space toggles; Shift+arrows run `move`, then `extend(anchor, active)`; Ctrl+A is `all()`;
-`pick` hands on the event's modifiers with the key **(P)**; `anchor` is another held key. `mark` is unchanged. The
-container gets `aria-multiselectable`.
+Adds `rangeSelection`: the selection as intervals between tracked keys (start tracked `next`, end tracked `previous`; an
+interval that empties is dropped), with `toggle(k)`, `extend(anchor, k)`, `all()`, `none()`, and Test. It takes the
+list's `track` and a Compare, and costs nothing per item, so "all of a billion" is one interval. `arrayCompare` gives
+Compare from a key→position map. Wiring: Space toggles; Shift+arrows run `move`, then `extend(anchor, active)`; Ctrl+A
+is `all()`; `pick` hands on the event's modifiers with the key **(P)**; `anchor` is another tracked key. `mark` is
+unchanged. The container gets `aria-multiselectable`.
 
 ## Case 3: typeahead
 
@@ -126,11 +126,11 @@ opens it and moves its active key to the first item; Left/Escape closes it and f
 **As built** (the browser test's page, `test/page-menu.js`): `popover({ element, anchor, open, side })` shows a `manual`
 popover (closing is `dismiss`'s and the keys', never the browser's light dismiss) placed below or beside its anchor, and
 again on scroll and resize. `focusWhen({ element, when })` focuses in a microtask after `when` becomes true, so an
-element the same change shows is shown by then, whatever order the wiring heard it in. `dismiss({ elements, to })` sets
-`false` on a press outside every element, or on an Escape whose default nothing prevented: a level that binds Escape
-(keybinds prevents what a command takes) closes alone. `hoverIntent({ element, itemOf, to, rest })` hands on the key the
-pointer rests on **(P: 100 ms)**; a move restarts the wait. Focus is one `observable` naming the level (or the button)
-that has it; hovering an item gives its level focus, so the keys follow the pointer.
+element the same change shows is shown by then, whatever order the wiring heard it in. `dismiss({ elements, setOpen })`
+sets `false` on a press outside every element, or on an Escape whose default nothing prevented: a level that binds
+Escape (keybinds prevents what a command takes) closes alone. `hoverIntent({ element, itemOf, onHover, delay })` hands
+on the key the pointer rests on **(P: 100 ms)**; a move restarts the wait. Focus is one `observable` naming the level
+(or the button) that has it; hovering an item gives its level focus, so the keys follow the pointer.
 
 **Found while building:** a submenu's open state was first its own `observable`, which its parent's "which child is
 open" had to mirror; Left closed one and left the other. A submenu's open is now derived from its parent's choice, one
@@ -156,17 +156,17 @@ item mustn't carry) is a small facet in the page; open whether `mark` should tak
 ## Case 5: a combobox
 
 DOM focus stays in a text field; the list is a popover. Adds `textValue` (Observable and Set over a field's value). The
-list's Drawn and Step implementations read the query (an in-memory `filtered` over `arrayList` and `textValue`, with its
-own holds, or the server's). `activeDescendant` is given the field instead of the list. Keys are bound on the field and
-must work while typing. On a new query the active key becomes the first result **(P)**; Enter writes the active item's
-text into the field and closes the list **(P)**.
+list's RenderedKeys and Step implementations read the query (an in-memory `filtered` over `arrayList` and `textValue`,
+with its own holds, or the server's). `activeDescendant` is given the field instead of the list. Keys are bound on the
+field and must work while typing. On a new query the active key becomes the first result **(P)**; Enter writes the
+active item's text into the field and closes the list **(P)**.
 
 **As built** (keybinds' `palette`, below): `textValue({ field })` is the field's value as an Observable and a Set, heard
 on `input` and on its own sets. `filtered({ list, query, matches })` keeps the keys of a list (`keys`, `watch`) that
-`matches(key, query)` accepts, in the list's order, as an `arrayList` of its own, so its `hold` holds from the filtered
-keys and a key the query leaves out moves inside the change, as a removed key does. Step is `arrayStep` over its keys.
-Matching is the app's: the palette's default keeps a command when every word typed is in its label, ignoring case
-**(P)**; ranking matches is not built.
+`matches(key, query)` accepts, in the list's order, as an `arrayList` of its own, so its `track` tracks from the
+filtered keys and a key the query leaves out moves inside the change, as a removed key does. Step is `arrayStep` over
+its keys. Matching is the app's: the palette's default keeps a command when every word typed is in its label, ignoring
+case **(P)**; ranking matches is not built.
 
 ## Case 6: grouping
 
@@ -174,14 +174,14 @@ Matching is the app's: the palette's default keeps a command when every word typ
 elements needed that changed, so the container became the Mount abstraction and `flowMount` its first implementation.
 Adds `groupMount` (Mount: puts each element into its group's `role=group` element, making the group when its first row
 arrives and removing it with its last; parameters: container, groupOf, labelIdOf, the id of the row that labels a group)
-and `withHeaders` (Drawn: a header row before each group's first key; parameters: drawn, groupOf, headerOf, a group's
-header key, of the same key type so every facet applies to it). A group's keys must come together. Step has no headers
-in it, so navigation skips them. A header is `role=presentation`, so facets that mark options leave their "off" value
-out (`aria-selected` is not allowed on it) **(P)**.
+and `withHeaders` (RenderedKeys: a header row before each group's first key; parameters: rendered, groupOf, headerOf, a
+group's header key, of the same key type so every facet applies to it). A group's keys must come together. Step has no
+headers in it, so navigation skips them. A header is `role=presentation`, so facets that mark options leave their "off"
+value out (`aria-selected` is not allowed on it) **(P)**.
 
-**Changed while building:** Mount's `put(element, before)` became `put(key, element, before)`. `groupMount` can't tell
-an element's group from the element, and `rowMount` (case 9) can't tell its row; any Mount that places by what an item
-is needs its key. `flowMount` ignores it.
+**Changed while building:** Mount's `insert(element, before)` became `insert(key, element, before)`. `groupMount` can't
+tell an element's group from the element, and `rowMount` (case 9) can't tell its row; any Mount that places by what an
+item is needs its key. `flowMount` ignores it.
 
 **Runs** (found building the antisocial network's chat). A chat puts a message in the same run as the one before it when
 the two belong together, by the app's measure (one author, within five minutes). A run has no header and no element of
@@ -191,20 +191,20 @@ they are. Adds:
 
 - `adjacent`: each key's neighbour on one side. Parameters: step (a Step, as `move` takes; `step(k, by)` answering `k`
   itself means `k` is at the edge), by (`-1`: the key before), changes (hearing the keys whose neighbour may have
-  changed; none: any), drawn (a Drawn). Gives Adjacent: `of(key)`, not known until asked and answered, then `{key}`
-  (none at the edge); `watch(fn(keys?))`, the keys whose neighbour became known or changed; and `stop()`. A key is asked
-  about the first time it is wanted, and let go of once it is no longer drawn, as `windowing` lets go of its rank, so
-  only what is drawn costs anything. Each key takes only the answer to its latest question; after a change it keeps its
-  last answer until the new one comes, so nothing marked from it flickers while the list asks again. A failed question
-  is asked again the next time the key is wanted.
+  changed; none: any), rendered (RenderedKeys). Gives Adjacent: `of(key)`, not known until asked and answered, then
+  `{key}` (none at the edge); `watch(fn(keys?))`, the keys whose neighbour became known or changed; and `stop()`. A key
+  is asked about the first time it is wanted, and let go of once it is no longer drawn, as `windowing` lets go of its
+  rank, so only what is drawn costs anything. Each key takes only the answer to its latest question; after a change it
+  keeps its last answer until the new one comes, so nothing marked from it flickers while the list asks again. A failed
+  question is asked again the next time the key is wanted.
 - `runs`: a Test, whether a key continues the run of the key before it: its neighbour is known and the two belong
-  together. Parameters: before (an Adjacent), together (`together(before, key)`, false while what it needs isn't known,
-  and `watch(fn(keys?))`; a question about two keys, so not Test's `has`). A change `together` reports is heard as a
+  together. Parameters: before (an Adjacent), sameRun (`sameRun(before, key)`, false while what it needs isn't known,
+  and `watch(fn(keys?))`; a question about two keys, so not Test's `has`). A change `sameRun` reports is heard as a
   change to any key, since it changes the answer for the key after too.
 
 Wiring:
-`mark({ test: runs({ before: adjacent({ step, by: -1, changes, drawn }), together }), attribute: 'data-run', on: 'continues' })`
-**(P)**; the app styles a message that continues a run (no name, less space above). `together` is the app's, over its
+`mark({ test: runs({ before: adjacent({ step, by: -1, changes, rendered }), sameRun }), attribute: 'data-run', on: 'continues' })`
+**(P)**; the app styles a message that continues a run (no name, less space above). `sameRun` is the app's, over its
 items, and is heard when an item arrives. Over `cursorPages`, `step` is its Step and `changes` its `watch`; its Step
 answers a key outside the run it holds with that key, so such a key starts a run until it is in the run again. When rank
 0 is the newest message (a chat counted from the bottom, case 8), the message before is a rank later, so `by` is `1`.
@@ -216,12 +216,12 @@ first key, is known only from late answers.
 ## Case 7: drag to reorder
 
 Adds `drag`: a press becomes a drag after the pointer moves a few pixels **(P: 4)**; it asks Gap where the pointer is,
-hands the drag to `showing` (none when it ends), calls Reorder on release, and swallows the click that ends it.
-Parameters: element, drawn, held, itemOf, gap, reorder, showing (`drawn` and `held` since the tab strip, below). Adds
-`gaps` (Gap from the element under the pointer and `render`'s ItemOf: before or after that item by which half it is in,
-along `y` for a list or `x` for cards), `edgeScroll` (scrolls while the pointer is near the scroller's top or bottom
-during a drag; parameters: element, scrollBy, active), and `arrayReorder`. The drag is shown by marks over an
-`observable` that `showing` sets: `data-dragging`, `data-drop-before`, `data-drop-after` **(P)**. Keyboard: Alt+arrow
+hands the drag to `onDrag` (none when it ends), calls Reorder on release, and swallows the click that ends it.
+Parameters: element, rendered, dragged, itemOf, gap, reorder, onDrag (`rendered` and `dragged` since the tab strip,
+below). Adds `gaps` (Gap from the element under the pointer and `render`'s ItemOf: before or after that item by which
+half it is in, along `y` for a list or `x` for cards), `edgeScroll` (scrolls while the pointer is near the scroller's
+top or bottom during a drag; parameters: element, scrollBy, active), and `arrayReorder`. The drag is shown by marks over
+an `observable` that `onDrag` sets: `data-dragging`, `data-drop-before`, `data-drop-after` **(P)**. Keyboard: Alt+arrow
 moves the active item one place **(P)**.
 
 **Changed while building:** Gap was `before: key | none` and Reorder `move(key, before)`. `gaps` knows only the item
@@ -237,23 +237,23 @@ label on the dragged card says which as Alt goes down and up, with the pointer s
 was held between pointer events. Adds `modifierHeld` (keybinds): whether a modifier is held now, alone or with other
 keys, as an Observable over the modifier flags of every key and pointer event, let go when the window loses focus.
 
-**Found while building, open:** `drag` hands `showing` none while the pointer is over the dragged item itself, the same
-as when the drag ends, so an app can't tell the two apart from `showing` alone. SillyTavern's Gap never names the
-dragged item (it answers "into itself", which changes nothing), so its drag stays shown. Closed by Motion, below.
+**Found while building, open:** `drag` hands `onDrag` none while the pointer is over the dragged item itself, the same
+as when the drag ends, so an app can't tell the two apart from `onDrag` alone. SillyTavern's Gap never names the dragged
+item (it answers "into itself", which changes nothing), so its drag stays shown. Closed by Motion, below.
 
 **Found building a browser's tab strip:** the dragged tab follows the pointer, the tabs it passes move aside, it takes a
 place as soon as its leading edge, in the direction it travels, enters the tab holding that place, and a dropped tab
-slides from where it was let go into its new place. Gap and Showing lacked what that needs, and each was widened by an
-argument the existing implementations ignore, so they behave as before; drag gained two parameters, below:
+slides from where it was let go into its new place. Gap and DragListener lacked what that needs, and each was widened by
+an argument the existing implementations ignore, so they behave as before; drag gained two parameters, below:
 
 - **Gap** is asked `gap(point, drag)`, `drag` being `{key, from}` **(P)**: the dragged key and the point it was pressed
   at, the same record for every question of one drag and no other. A rule by the dragged item's edges needs which item
   is dragged, where it was grabbed and, from successive questions of one drag, which way it travels.
-- **Showing** is called `showing(at, motion)`, `motion` being `{key, from, point, phase}` **(P)**: on every move, over
-  the dragged item itself too (where `at` is none), with the phase `moving`; then once `dropped`, before Reorder is
+- **DragListener** is called `onDrag(at, motion)`, `motion` being `{key, from, point, phase}` **(P)**: on every move,
+  over the dragged item itself too (where `at` is none), with the phase `moving`; then once `dropped`, before Reorder is
   called, or once `cancelled`; then once `ended`. Drawing the item at the pointer needs the pointer while the drag is
   over itself; a settle needs to measure where the item was let go before the reorder, and to know when the list is as
-  the reorder left it. `at` is none for the last three, as before; `showing` is now also called with an unchanged `at`,
+  the reorder left it. `at` is none for the last three, as before; `onDrag` is now also called with an unchanged `at`,
   and twice with none at the end, which an `observable` ignores.
 
 **Changed while building the tab strip** (every answer may be late, and the items may change under a drag):
@@ -263,14 +263,15 @@ argument the existing implementations ignore, so they behave as before; drag gai
   move left it and every listener to it has heard (so render has drawn it), `false` if it won't move, a failure counting
   as `false`, at once or later; `arrayReorder` and `groupReorder` answer so. A drop ends on that answer, a microtask
   later, so what heard the change has looked at it first (`slideMoved`, below). What `ended` shows is the list as it is,
-  so `follow` and `makeRoom` slide from where things were let go to where they are laid out: into the new order, or back
-  to the old one when the reorder is refused or fails. drag takes **Drawn** for its `watch`, to ask Gap again when the
-  drawn keys change.
-- **Items changing under a drag.** drag takes a **held key** of the list (`hold(undefined, 'none')`), which it sets to
-  the dragged key while the drag lasts and to none when it ends. A list that draws its held keys keeps the dragged item
-  drawn; when the list removes the key, the held key moves off it and the drag is cancelled. Any other change to the
-  drawn keys asks Gap again, and `leadingGaps`, `follow` and `makeRoom` measure again, so the drag goes on with the
-  dragged item still under the pointer. A list that never moves a held key (a plain `observable`) never cancels a drag.
+  so `follow` and `displace` slide from where things were let go to where they are laid out: into the new order, or back
+  to the old one when the reorder is refused or fails. drag takes **RenderedKeys** for its `watch`, to ask Gap again
+  when the drawn keys change.
+- **Items changing under a drag.** drag takes a **tracked key** of the list (`track(undefined, 'none')`), which it sets
+  to the dragged key while the drag lasts and to none when it ends. A list that draws its tracked keys keeps the dragged
+  item drawn; when the list removes the key, the tracked key moves off it and the drag is cancelled. Any other change to
+  the drawn keys asks Gap again, and `leadingGaps`, `follow` and `displace` measure again, so the drag goes on with the
+  dragged item still under the pointer. A list that never moves a tracked key (a plain `observable`) never cancels a
+  drag.
 - **Scrolling.** `follow` and `leadingGaps` take the dragged item to be where it was drawn when the drag began, moved as
   far as the pointer since; each question measures where it is laid out now. So a scroll, or items added or taken out
   before it, leaves it under the pointer, and the gaps go by where it is drawn.
@@ -282,7 +283,7 @@ argument the existing implementations ignore, so they behave as before; drag gai
 - **Settling.** `follow` marks the dragged item `data-settling` **(P)** while it slides into place, so an app can raise
   it over its neighbours. Grabbing it mid-slide stops the slide, unmarks it, and drags it from where it is drawn.
 - **Stopping.** `stop()` during a drag cancels and ends it, and during a drop waiting for its answer ends it; either way
-  the held key is let go of, so nothing is left drawn as dragged.
+  the tracked key is let go of, so nothing is left drawn as dragged.
 
 drag and Reorder were already released (`list@0.1.0`), so the two required parameters and Reorder's answer break what
 worked: a minor version while below 1.0, as keybinds' rebuild was.
@@ -294,42 +295,42 @@ less their `translate`), so those drawn aside don't move the gaps; one place is 
 start to the next item's. Parameters: element (the items are its children, in order), itemOf, axis, turn. It answers the
 dragged item itself while it holds its own place.
 
-Adds two Facets that are also a Showing, as alternatives to the drop marks **(P)**:
+Adds two Facets that are also a DragListener, as alternatives to the drop marks **(P)**:
 
 - `follow`: the dragged item drawn by its `translate` where the pointer takes it, along one axis or both; once the drag
   ends, it slides from where it was let go to where it is laid out, dropped or cancelled alike, so a cancelled drag
   slides back to where it started, as an OS's drag and drop and a browser's tabs do on Escape; marked `data-settling`
   while it does. Parameters: axis, duration (ms; 0 jumps, which an app passes for reduced motion).
-- `makeRoom`: the items between the dragged item's place and where it would land drawn one place towards the place it
+- `displace`: the items between the dragged item's place and where it would land drawn one place towards the place it
   leaves, sliding there; kept where they are drawn through a drop or cancel until `ended`, then slid from there to where
   they are laid out (not at all, when the reorder put them where they were drawn). One place is measured when the drag
   begins and again when the dragged item's rank changes. Parameters: axis, rank (a Rank, `rank` only), duration.
 
-Each gives `showing`, and `has(key)`: whether it draws that key's `translate` now (`follow` from the drag's first move
-until its slide into place is over; `makeRoom` while the key is moved aside, held through a drop, or sliding). Between
-them they own the items' `translate` (`follow` the dragged item's, `makeRoom` the others'), which is the geometry the
+Each gives `onDrag`, and `has(key)`: whether it draws that key's `translate` now (`follow` from the drag's first move
+until its slide into place is over; `displace` while the key is moved aside, held through a drop, or sliding). Between
+them they own the items' `translate` (`follow` the dragged item's, `displace` the others'), which is the geometry the
 drag is. Every slide is one operation (`slide.js`), from where an element was drawn to where it rests, a Web Animation
 of `translate` eased out; an element has one slide at a time, so one started, or a grab, stops another's. No stylesheet
-transition is needed or wanted on `translate`. The app wires one `showing` that hands both the drag, and marks the
+transition is needed or wanted on `translate`. The app wires one `onDrag` that hands both the drag, and marks the
 dragged item from `motion` (`data-dragging` while `moving`). `test/page-tabs.js` builds a tab strip from `drag`,
-`leadingGaps`, `follow`, `makeRoom`, `mark`, `arrayReorder` and `render` alone.
+`leadingGaps`, `follow`, `displace`, `mark`, `arrayReorder` and `render` alone.
 
 `leadingGaps` measures only its element's children, so it is for items drawn in flow in one container; `leadingGaps`,
-`follow` and `makeRoom` take `translate` to be the only transform the items have. `test/page-tabs.js` also drives a late
+`follow` and `displace` take `translate` to be the only transform the items have. `test/page-tabs.js` also drives a late
 and a refused Reorder, a cancelled drag, a scroll and edits under a drag, and grabbing a settling tab.
 
 **Found building the antisocial network's tab strip:** outside a drag, items still move: the keys move a tab, a tab
 opens between others, one closes. A browser's strip slides the tabs that moved; here they jumped. Adds `slideMoved`, a
-Facet for any list, beside `follow` and `makeRoom`: when the drawn keys change, each item drawn is slid from where it
+Facet for any list, beside `follow` and `displace`: when the drawn keys change, each item drawn is slid from where it
 was drawn to where it is laid out now, by the one slide, and it sets no style. A change during a slide slides on from
 where the item is drawn. Places are where items are laid out in their parent (rect less `translate`, from the parent's
 start, scrolled or not), kept at each change and again when the parent or an item is resized, so a resize alone slides
-nothing. It looks once every listener to Drawn has heard (a microtask later), so render has drawn the change, whichever
-order the listeners were added in. The items `leave` names are left alone: the app passes one `has` over `follow`'s and
-`makeRoom`'s, so a drop is slid by them alone; a drop ends a microtask after the reorder's answer, so `slideMoved` has
-looked at the reorder's change while they still draw it. It hears Drawn from when it is made until `stop()`, and reports
-no keys. Parameters: drawn (Drawn's `watch`), duration (ms; 0 jumps), leave (a Test, `has` only). `test/page-tabs.js`
-adds it to the strip, every drag case unchanged, and moves tabs outside a drag.
+nothing. It looks once every listener to RenderedKeys has heard (a microtask later), so render has drawn the change,
+whichever order the listeners were added in. The items `skip` names are left alone: the app passes one `has` over
+`follow`'s and `displace`'s, so a drop is slid by them alone; a drop ends a microtask after the reorder's answer, so
+`slideMoved` has looked at the reorder's change while they still draw it. It hears RenderedKeys from when it is made
+until `stop()`, and reports no keys. Parameters: rendered (RenderedKeys' `watch`), duration (ms; 0 jumps), skip (a Test,
+`has` only). `test/page-tabs.js` adds it to the strip, every drag case unchanged, and moves tabs outside a drag.
 
 **Open, from `slideMoved`:** an item whose place changes without the drawn keys changing (an item above it grows) isn't
 slid; places are measured in the item's parent, so items spread over several parents (`groupMount`) slide only within
@@ -341,25 +342,26 @@ near end of the next group **(P)**.
 
 ## Case 8: long lists, drawn only partly (windowing)
 
-**Changed:** `arrayList` first answered every question (Step, Drawn, Compare, ...). Case 2 would have added Compare to
-it, which is a modification; so each question became its own module over the array (`arrayStep`, `arrayCompare`,
-`arrayFind`, `arrayKeysAt`, `arrayLocate`, `arrayReorder`), and `arrayList` only holds keys.
+**Changed:** `arrayList` first answered every question (Step, RenderedKeys, Compare, ...). Case 2 would have added
+Compare to it, which is a modification; so each question became its own module over the array (`arrayStep`,
+`arrayCompare`, `arrayFind`, `arrayKeysAt`, `arrayLocate`, `arrayReorder`), and `arrayList` only holds keys.
 
 Adds:
 
 - `viewport`: a scroll container's visible range (Observable) and Scroll.
 - `rows`: a layout of rows of one height **(P)**; gives RanksIn, Place and Extent.
 - `visibleRanks`: the ranks in view, from the visible range, RanksIn and the count (Observable).
-- `windowing`: the ranks in view plus an overscan **(P)** one screen each way, and every key in `keep` (the app's held
-  keys, as an Observable list), placed by Locate. Parameters: ranks, keysAt, keep, locate. Gives Drawn and Rank.
+- `windowing`: the ranks in view plus an overscan **(P)** one screen each way, and every key in `pinned` (the app's
+  tracked keys, as an Observable list), placed by Locate. Parameters: ranks, keysAt, pinned, locate. Gives RenderedKeys
+  and Rank.
 - `place`: Facet placing each element at `Place(Rank(key))`, so elements never move each other (no layout shift).
 - `sizer`: sets the scrollable size from Extent and the count.
 - `posInSet`: Facet setting `aria-posinset` and `aria-setsize` from a position (a Rank) and a count. With header rows in
   the ranks, the app gives each option's position among options, not `windowing`'s Rank.
 - `arrayKeysAt`, `arrayLocate`, `arrayCount`.
 - For a list worked out from ranks, never stored: `computedKeysAt`, `computedLocate`, `computedStep`, with `observable`s
-  as its held keys (it never changes, so nothing moves them). The browser test runs half a million grouped options this
-  way, drawing about thirty.
+  as its tracked keys (it never changes, so nothing moves them). The browser test runs half a million grouped options
+  this way, drawing about thirty.
 
 `render`, `move`, `mark`, `pick`, `reveal`, `drag` and `gaps` are unchanged: the active key is drawn, at its place, so
 `reveal` scrolls to it; the pointer is always over drawn items, so `gaps` needs no layout.
@@ -371,7 +373,7 @@ measured rows) changes. Rank gained `watchRanks`, since ranks move when items ar
 **Changed while building:** `activeDescendant` set the attribute when the active key changed, so between a move and
 `windowing` locating the new key (a round trip on a server) it named an element not yet drawn. Only `render` knows what
 is drawn, so `activeDescendant` became a Facet: it names a key when render applies it to that key's element, and clears
-the attribute when the key changes or render drops the element. Facet gained an optional `drop(key, element)`, which
+the attribute when the key changes or render drops the element. Facet gained an optional `destroy(key, element)`, which
 render calls before taking an element out; any facet holding an element needs it. Tested with a list that answers late.
 
 **Found while building, open:** revealing a group's first option scrolls its header out of view **(P: reveal the header
@@ -389,20 +391,21 @@ merged before ("Changed after review", Pairings), instead of a mirror-image modu
   from rank 0's edge as before.
 - `topIn(element, container, edge)`: with `'bottom'`, the element's bottom in its scroll container's content.
 - `viewFrom({ visible, top, edge })`: with `edge: 'bottom'`, the view counted up from the list's bottom (`top` is then
-  that bottom), and a Scroll whose positive amount scrolls up. `visibleRanks`, `windowing` and `keepInPlace` take it as
-  they take `viewport`, so `keepInPlace` holds an item at its distance from the view's bottom.
+  that bottom), and a Scroll whose positive amount scrolls up. `visibleRanks`, `windowing` and `scrollAnchor` take it as
+  they take `viewport`, so `scrollAnchor` holds an item at its distance from the view's bottom.
 
 Wiring: `viewFrom({ edge: 'bottom', visible: viewport(scroller), top: topIn(list, scroller, 'bottom') })`, and
 `place({ edge: 'bottom', ... })`. `edgeScroll` keeps `viewport`'s Scroll, since it scrolls toward the edge the pointer
 is near. Starting the view at the bottom is the app's (`scrollTop = scrollHeight` once).
 
-A new message at rank 0 shows while the view is at the bottom, as chats do. `keepInPlace` holds what is on screen, so
-alone it leaves a new message below the view. Adds `stickToBottom({ element, visible, scrollBy, layout, drawn })`: once
-the view (counted from the bottom) is at the list's bottom, a change to the layout, the ranks or the view scrolls it
-back there, two microtasks later, past what `keepInPlace` does for the same change. Whether the view is at the bottom is
-decided when the scroller scrolls, heard in the document's capture phase before `viewport`'s listener (microtasks run
-between listeners), so a person who scrolls up stays where they are until they scroll back down. `test/page-chat.js`
-builds a windowed chat from `windowing`, `place`, `viewFrom`, `topIn`, `keepInPlace` and `stickToBottom`.
+A new message at rank 0 shows while the view is at the bottom, as chats do. `scrollAnchor` holds what is on screen, so
+alone it leaves a new message below the view. Adds `stickToBottom({ element, visible, scrollBy, layout, rendered })`:
+once the view (counted from the bottom) is at the list's bottom, a change to the layout, the ranks or the view scrolls
+it back there, two microtasks later, past what `scrollAnchor` does for the same change. Whether the view is at the
+bottom is decided when the scroller scrolls, heard in the document's capture phase before `viewport`'s listener
+(microtasks run between listeners), so a person who scrolls up stays where they are until they scroll back down.
+`test/page-chat.js` builds a windowed chat from `windowing`, `place`, `viewFrom`, `topIn`, `scrollAnchor` and
+`stickToBottom`.
 
 ## Case 9: a grid of cards
 
@@ -418,8 +421,8 @@ round trips to a server) and a loop in `move`, so it became `step(k, n)`.
 
 Groups of cards, each under a header as wide as the grid, windowed (the worldbuilding page's entries by region). Adds:
 
-- `arrayGroups`: keys in groups in memory, with held keys; seen as rows (headers and cards, what `windowing` draws and
-  ranks) and options (cards alone, what Left/Right step through and `posInSet` counts), with each group's size.
+- `arrayGroups`: keys in groups in memory, with tracked keys; seen as rows (headers and cards, what `windowing` draws
+  and ranks) and options (cards alone, what Left/Right step through and `posInSet` counts), with each group's size.
 - `groupReorder`: Reorder over `arrayGroups`, into the target's group.
 - `groupedCards`: the layout; each group starts a row; gives RanksIn, Place, Extent, the column count, and `rowStep`
   (the rank some rows up or down: same column, the last card of a shorter row, past headers and empty groups).
@@ -442,14 +445,14 @@ recurs. Ranks exist only at the top level. Adds:
   rows cost anything.
 - `measure`: Facet measuring each element's height, handed on with its key and rank in the next frame, and again when
   ranks change.
-- `keepInPlace`: keeps what is on screen in place by key, whatever moves it (rows above measured, entries added or
+- `scrollAnchor`: keeps what is on screen in place by key, whatever moves it (rows above measured, entries added or
   removed above). It holds one drawn item at its distance from the view's top (the active item's top-level item while in
   view, else the first item in view), and after any change to the layout or the ranks scrolls it back there, once
   everything else has heard the change. It picks again when the view scrolls by other means or the preferred item comes
-  into view. It hands the held key on (`hold`); the app adds it to `windowing`'s `keep`, so it has a rank after an edit
-  however far it moved.
+  into view. It hands the tracked key on (`setAnchor`); the app adds it to `windowing`'s `pinned`, so it has a rank
+  after an edit however far it moved.
 - `treeCache`: holds the latest answers; gives `windowing` the top-level KeysAt and a Locate that fetches a far node
-  first; gives each node's children as a Drawn; and each node, for `create`.
+  first; gives each node's children as RenderedKeys; and each node, for `create`.
 - `nest`: Facet that builds a region's nested list inside its element (render, `flowMount`, the same facets, with `nest`
   itself, so regions nest the same way) and stops it when the element is dropped.
 - `items`: Facet that knows every drawn element across every render it is given to, so `pick`, `drag` and `gaps` find
@@ -471,44 +474,46 @@ one below the other in one scroller, under text that grows as it is edited. `vie
 its content's top, so each list needs the view from its own top, which moves when anything above it changes size. Adds
 `topIn` (an element's top in its scroll container's content, an Observable heard when the element or one of the
 container's children changes size) and `viewFrom` (a view and Scroll counted from an Observable top). `windowing`,
-`visibleRanks` and `keepInPlace` take the result as they take `viewport`.
+`visibleRanks` and `scrollAnchor` take the result as they take `viewport`.
 
 **Found while building SillyTavern's entry page:** the entry's text is committed on a pause in typing, and the page may
-not wait on timers itself. Adds `rested`: an Observable value handed on once it has stopped changing for a while **(P:
-800 ms)**, with `flush` (hand on a waiting change now, as when the field loses focus) and `waiting`.
+not wait on timers itself. Adds `debounce`: an Observable value handed on once it has stopped changing for a while **(P:
+800 ms)**, with `flush` (hand on a waiting change now, as when the field loses focus) and `pending`.
 
 **Found while building SillyTavern's search:** a search's results have no ranks and no total: they are read a page at a
 time after a cursor as the reader scrolls. Adds `cursorPages`, over Pages (the pages from a cursor, each the page after
 the one before, at most `count` of them, in one question; a Page is `{cursor, keys, next}`): KeysAt and Locate over
 ranks counted from the pages read so far, a `count` (Observable) that grows as later pages are read, `ended` (whether
-the last page has been read), and a Step through the held keys that stops at their ends. It holds one run of consecutive
-pages, the run the latest question needs (asking past the pages known reads on, guessing the pages needed from the
-largest page seen), and keeps every page's cursor and size, so ranks stay put when a page is dropped and a dropped page
-is read again by its cursor. A run is read in one question so its pages always follow one another; when the source
-changes, the held run is read again, and the pages known after a page whose `next` moved are forgotten. Reads go one at
-a time; only the latest question's answer is used, and a read that fails answers with what is held.
+the last page has been read), and a Step through the tracked keys that stops at their ends. It holds one run of
+consecutive pages, the run the latest question needs (asking past the pages known reads on, guessing the pages needed
+from the largest page seen), and keeps every page's cursor and size, so ranks stay put when a page is dropped and a
+dropped page is read again by its cursor. A run is read in one question so its pages always follow one another; when the
+source changes, the held run is read again, and the pages known after a page whose `next` moved are forgotten. Reads go
+one at a time; only the latest question's answer is used, and a read that fails answers with what is held.
 
-**Found while building the antisocial network's chat:** `cursorPages` gives no `hold`, so a removed message stayed
+**Found while building the antisocial network's chat:** `cursorPages` gives no `track`, so a removed message stayed
 selected (an `observable`). It can't give one. Pages carries no removals, and it holds one run of pages: after a change,
 a key missing from the run read again may be removed, or only moved past the run's end by items added before it, and it
-can't tell which. The huge case already says where held keys come from on a server: its removals carry each removed
+can't tell which. The huge case already says where tracked keys come from on a server: its removals carry each removed
 key's neighbours. Adds, beside `cursorPages`, which is unchanged:
 
-- `heldKeys`: held keys moved by reported removals. No parameters. Gives `hold(initial, whenRemoved)` (a held key as
-  above: Observable, Set and Test), `remove(removals)`, a Removal being a removed key with its neighbours before the
-  edit (`{key, next, previous}`), and `add(keys)`, keys the list has again (a removal undone, an item put back under its
-  key). A neighbour removed in the same edit is passed over, whatever order the removals come in. The app calls `remove`
-  inside the edit, before it tells Pages' listeners, so no held key names a removed item when `windowing` asks again.
+- `trackedKeys`: tracked keys moved by reported removals. No parameters. Gives `track(initial, whenRemoved)` (a tracked
+  key as above: Observable, Set and Test), `remove(removals)`, a Removal being a removed key with its neighbours before
+  the edit (`{key, next, previous}`), and `add(keys)`, keys the list has again (a removal undone, an item put back under
+  its key). A neighbour removed in the same edit is passed over, whatever order the removals come in. The app calls
+  `remove` inside the edit, before it tells Pages' listeners, so no tracked key names a removed item when `windowing`
+  asks again.
 
-`arrayList` keeps its own holds, since it sees each edit whole. Wiring: `selected = holds.hold(none, none)`,
-`active = holds.hold(none, next)`; `windowing`'s `keep` and `move`'s `from`/`to` take them as they take `arrayList`'s.
+`arrayList` keeps its own holds, since it sees each edit whole. Wiring: `selected = tracking.track(none, none)`,
+`active = tracking.track(none, next)`; `windowing`'s `pinned` and `move`'s `get`/`set` take them as they take
+`arrayList`'s.
 
-**Fixed after review:** `arrayList` holds only keys it has now: setting a held key to one it doesn't have leaves the
-hold as it was, since such a key can only come from an answer made before its item was removed, and a key put back can
-be held again. `heldKeys` refused every key it had ever removed, for its lifetime, so an item put back under its key
-could never be held. Knowing no membership but what is reported, it now refuses the keys reported removed and not since
-reported back (`add`), and takes every other key to be in the list. The removed keys are kept until added back, for the
-holds' lifetime (see "Releasing a held key").
+**Fixed after review:** `arrayList` holds only keys it has now: setting a tracked key to one it doesn't have leaves the
+tracked key as it was, since such a key can only come from an answer made before its item was removed, and a key put
+back can be tracked again. `trackedKeys` refused every key it had ever removed, for its lifetime, so an item put back
+under its key could never be tracked. Knowing no membership but what is reported, it now refuses the keys reported
+removed and not since reported back (`add`), and takes every other key to be in the list. The removed keys are kept
+until added back, for the tracked keys' lifetime (see "Releasing a tracked key").
 
 The server sends removals, each with its neighbours, as the huge case says; the antisocial network's server doesn't yet
 (its `page` reads and its version say only that something changed), so nothing there calls `remove` until it does.
@@ -516,8 +521,9 @@ The server sends removals, each with its neighbours, as the huge case says; the 
 **Unchanged and verified:** one `active`, and one `activeDescendant` facet given to every nested render, works as is:
 its state is per facet, so whichever render draws the active key names it, and the others clear nothing.
 
-**Fixed after review:** `render.stop()` didn't call `drop` for the elements it drew, so a nested list's elements left
-with their parent without facets hearing it. `drop` is render's own contract ("no longer drawn"); `stop` now keeps it.
+**Fixed after review:** `render.stop()` didn't call `destroy` for the elements it drew, so a nested list's elements left
+with their parent without facets hearing it. `destroy` is render's own contract ("no longer drawn"); `stop` now keeps
+it.
 
 **Fixed after review:** an item whose content changed under the same key (a "+N more" count) wasn't shown again. Adds
 `content`: a Facet that shows a key's content in its element, and again for the keys its source says changed.
@@ -530,7 +536,7 @@ it), and `measure` reports again when ranks change, so heights move with their i
 positions; taking them from `measure` rather than from `windowing` avoids a cycle (`windowing` needs the layout first).
 A height measured far away keeps its last rank until its item is drawn again.
 
-**Fixed after review:** an insert or removal at the top level above the view moved what was on screen. `keepInPlace`
+**Fixed after review:** an insert or removal at the top level above the view moved what was on screen. `scrollAnchor`
 first applied measured height changes as deltas; that was one cause of movement among several. It now holds an item by
 key and scrolls it back to where it was after any change, so measurements and edits are one case, and `measuredRows` no
 longer reports shifts. Tested in the browser by inserting and removing above the view while scrolled to the middle of
@@ -563,27 +569,28 @@ neither drawn nor in Up/Down's reading order. Heads carry `aria-expanded`. Adds:
   Left and Right are `move`s like the others.
 
 The source answers with the closed set taken into account: a closed region comes back with no members and its count, so
-`nest`, `content`, `windowing`, `measure` and `keepInPlace` need nothing new; the view stays in place when a region
+`nest`, `content`, `windowing`, `measure` and `scrollAnchor` need nothing new; the view stays in place when a region
 above it closes or opens.
 
 ## Changed after review
 
-- **Pairings.** `elementReveal`/`rankReveal` and `flowGaps`/`layoutGaps` each worked with only one kind of Drawn. Now
-  Drawn's contract says it draws every held key and every visible key (`arrayList` draws all; `windowing` takes the held
-  keys, which absorbed `pinned`). With that, one `reveal` (a Facet: scroll the element when render applies the changed
-  key) and one `gaps` (over ItemOf) are right in both cases. ElementOf, `pinned`, rank-at-point and the second reveal
-  and gap modules are gone.
+- **Pairings.** `elementReveal`/`rankReveal` and `flowGaps`/`layoutGaps` each worked with only one kind of RenderedKeys.
+  Now RenderedKeys's contract says it draws every tracked key and every visible key (`arrayList` draws all; `windowing`
+  takes the tracked keys, which absorbed `pinned`). With that, one `reveal` (a Facet: scroll the element when render
+  applies the changed key) and one `gaps` (over ItemOf) are right in both cases. ElementOf, `pinned`, rank-at-point and
+  the second reveal and gap modules are gone.
 - **A removed active key.** `active` and `selected` were `observable`s, which can hold a key the list no longer has.
-  They are now held keys, which the list moves inside the removing edit.
+  They are now tracked keys, which the list moves inside the removing edit.
 - **Compare.** Compare needed keys that carried their position, against "nothing reads their contents", and reordering
   changed them. Now Compare is asked only about keys the list draws or holds (Test is asked only for drawn keys;
   selection endpoints are held), and the list answers it: the array by position, the server by sending, with each
-  window, where each held key lies relative to it. Keys stay opaque and survive a reorder.
+  window, where each tracked key lies relative to it. Keys stay opaque and survive a reorder.
 - **ItemOf** (found building case 1). `render` gave KeyOf for `pick` and ItemAt for `gaps`; the second, added in case 7,
   would have modified `render`. It now gives one `itemOf(target) → {key, element}`, and `gaps` finds the element under
   the pointer itself.
-- **Releasing a held key** (found building case 1). A list keeps every held key it gave out, for the list's lifetime. A
-  short-lived hold (a closed menu's active key) needs `release()`; not built, as case 1 never drops one. Open.
+- **Releasing a tracked key** (found building case 1). A list keeps every tracked key it gave out, for the list's
+  lifetime. A short-lived hold (a closed menu's active key) needs `release()`; not built, as case 1 never drops one.
+  Open.
 - **Typeahead.** It read key events itself. Now it takes characters, and keybinds gains a `printed` key (below).
 - **Keys inside an open popover** (found building case 4). keybinds took an open `<dialog>`, popover or
   `[data-keybinds-modal][open]` anywhere on a key's path to mean the key wasn't its to handle, so a menu level, an open
@@ -618,17 +625,17 @@ above it closes or opens.
 
 ## Solid (`packages/solid`)
 
-One bridge per abstraction, none per module: `toValue`, `toObservable`, `toDrawn` and `toSet` make a signal or memo a
-Value, Observable, Drawn or Set; `fromObservable`, `fromTest` and `fromKeyed` make an Observable, a Test, or any answer
-per key with its changed keys, a Solid accessor; `componentItems` makes a component what `render` draws. Reads of either
-side are untracked by the other; an Observable is told only of a new value. The per-key accessors follow only the keys a
-computation reads, so their cost is what is drawn. Each item is a root of its own, owned (for context and disposal) by
-the owner `componentItems` is called in, as Solid's own lists own their rows.
+One bridge per abstraction, none per module: `toValue`, `toObservable`, `toRenderedKeys` and `toSet` make a signal or
+memo a Value, Observable, RenderedKeys or Set; `fromObservable`, `fromTest` and `fromKeyed` make an Observable, a Test,
+or any answer per key with its changed keys, a Solid accessor; `componentItems` makes a component what `render` draws.
+Reads of either side are untracked by the other; an Observable is told only of a new value. The per-key accessors follow
+only the keys a computation reads, so their cost is what is drawn. Each item is a root of its own, owned (for context
+and disposal) by the owner `componentItems` is called in, as Solid's own lists own their rows.
 
 **Changed while building:** render told facets that an element was no longer drawn, but not what made it. A maker that
 holds something per element (a framework's root, a pool) had no way to hear it: as a facet beside `create` it is two
-parameters that must be passed together. Render gained `drop(key, element)`, called once per element `create` made,
-after the facets' drops, when render takes it out or stops.
+parameters that must be passed together. Render gained `destroy(key, element)`, called once per element `create` made,
+after each facet's `destroy`, when render takes it out or stops.
 
 **Found while building SillyTavern's overview:** `toObservable` made a root per watch, stopped only by the watcher; a
 module that never stops watching (`windowing`, `sizer`, `visibleRanks`) kept a component's signals running after the
@@ -647,10 +654,10 @@ Only implementations change; every module above stays as is.
 | Step                          | "the key `n` after `k`" from an ordered index: a range read of `n` keys from `k`                                                                                           |
 | KeysAt, Locate, count         | an order-statistic index (each node counts its subtree), so rank → key and key → rank are logarithmic                                                                      |
 | Find                          | an index over (text prefix, position), answering "the first match after `k`"                                                                                               |
-| Compare                       | each window's answer says where every held key lies relative to it; nothing else is compared                                                                               |
-| held keys                     | the server's removals carry each removed key's neighbours; the client moves its holds inside that edit                                                                     |
+| Compare                       | each window's answer says where every tracked key lies relative to it; nothing else is compared                                                                            |
+| tracked keys                  | the server's removals carry each removed key's neighbours; the client moves its holds inside that edit                                                                     |
 | Reorder                       | the moved item gets a position between its new neighbours (fractional); its key is unchanged                                                                               |
-| Drawn, count changes          | the server pushes changes; `windowing` asks again                                                                                                                          |
+| RenderedKeys, count changes   | the server pushes changes; `windowing` asks again                                                                                                                          |
 | Scroll / visible range, Place | a `scaledViewport` that maps a capped physical scroll height onto the full extent (browsers cap element height), and the Place that `place` uses near the current position |
 
 Each server module asks for what a window needs in one request, and caches what it has seen. Selection is intervals, so
@@ -899,8 +906,8 @@ when the piece is no longer drawn, as with list's `render`.
   before it, below the last after it. Heights are the editor's own (`lineBlockAt`), so segments outside the drawn part
   answer by CodeMirror's estimate. list's `gaps` can't serve: it asks which element the point is over, and a segment is
   lines of the editor, which no element of its own stands for and which the editor redraws as it likes. `drag` itself
-  needs no change: its `itemOf` is the app's (the handle beside the hovered segment), its Drawn is the segments' keys
-  heard through `viewUpdates`, its Reorder is `segments`' `reorder`, and `showing` draws a drop line.
+  needs no change: its `itemOf` is the app's (the handle beside the hovered segment), its RenderedKeys is the segments'
+  keys heard through `viewUpdates`, its Reorder is `segments`' `reorder`, and `onDrag` draws a drop line.
 - **Decorations.** Elements, marks and pieces are built for `view.visibleRanges`. They're rebuilt when the text, the
   viewport or the tree changes, and from scratch when the app dispatches `lookChanged`: what the Look draws changed with
   the text unchanged (a macro's value arrived, macros shown as written). While an IME composes, they're only moved with
@@ -1113,35 +1120,35 @@ The textarea proxy (`mount.js`) goes once nothing reads a textarea's `value` for
 S = one responsibility, O = new cases added modules only, L = substitutable, I = depends on no more than it uses, D =
 owns what it uses.
 
-| Module                                             | Uses (owns)                                                       | Implements                   | S                              | O                                           | L                                                | I                                           | D            |
-| -------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------- | ------------------------------ | ------------------------------------------- | ------------------------------------------------ | ------------------------------------------- | ------------ |
-| arrayList                                          | —                                                                 | Value, Drawn, held keys      | the list's state               | split in case 8                             | draws all                                        | each consumer takes one face                | owns nothing |
-| heldKeys                                           | Removal                                                           | held keys                    | holds over reported removals   | beside cursorPages, unchanged               | moves holds inside the edit, as arrayList does   | removals and additions only, no list        | owns all     |
-| arrayStep/Compare/Find/KeysAt/Locate/Reorder       | Value of keys                                                     | one each                     | one question                   | one module per question                     | answers now, which a later answer may equally do | one shape each                              | —            |
-| move                                               | Value, Step, Set                                                  | `by`, `edge`                 | moving                         | unchanged across 9 cases                    | applies only its latest answer                   | three narrow shapes                         | owns all     |
-| wrapStep                                           | Step                                                              | Step                         | wrapping                       | a Step over a Step                          | any Step                                         | one shape                                   | owns all     |
-| render                                             | Drawn, Mount, Facet                                               | ItemOf                       | elements for keys              | Mount extracted (case 6)                    | never relies on which keys are drawn             | no selection, focus or layout               | owns all     |
-| flowMount, groupMount, rowMount                    | —                                                                 | Mount                        | where an element goes          | new Mounts                                  | render behaves alike                             | —                                           | —            |
-| mark, ids, reveal, place, posInSet                 | Test / Observable / Rank, Place                                   | Facet                        | one attribute, style or scroll | new Facets                                  | apply depends on no other facet                  | one shape each                              | owns all     |
-| activeDescendant                                   | Observable, idOf                                                  | Facet                        | one attribute                  | field or list, by parameter                 | names only what render has applied it to         | —                                           | owns all     |
-| pick, hoverIntent                                  | ItemOf, Set                                                       | —                            | pointer → key                  | —                                           | —                                                | —                                           | owns all     |
-| rangeSelection                                     | held keys, Compare                                                | Test, toggle/extend/all      | selected intervals             | —                                           | any Compare                                      | —                                           | owns all     |
-| typeahead                                          | Find, Value, Set                                                  | `type`, Observable           | prefix → key                   | —                                           | late answers dropped if superseded               | —                                           | owns all     |
-| observable, popover, focusWhen, dismiss, textValue | Observable / Set                                                  | Observable, Set              | one DOM behaviour each         | popover fits by its own placing             | —                                                | —                                           | owns all     |
-| filtered                                           | keys and watch, Observable query                                  | Drawn, Value, held keys      | the keys a query keeps         | beside arrayList, unchanged                 | any list, any query                              | `keys` and `watch` only, of the list        | owns all     |
-| withHeaders                                        | Drawn                                                             | Drawn                        | one transform                  | new Drawn                                   | —                                                | —                                           | owns all     |
-| adjacent                                           | Step, changes, Drawn                                              | Adjacent                     | one neighbour per drawn key    | added for runs                              | applies only each key's latest answer            | one Step direction                          | owns all     |
-| runs                                               | Adjacent, Together                                                | Test                         | one predicate over pairs       | new Test; withHeaders, groupMount unchanged | any answer timing                                | no items, no layout                         | owns all     |
-| drag, gaps, edgeScroll                             | ItemOf, Gap, Reorder, Showing, Drawn, held keys / ItemOf / Scroll | Gap                          | the gesture / gap / scrolling  | Gap and Showing widened (tab strip)         | any Gap, any Drawn                               | —                                           | owns all     |
-| leadingGaps                                        | ItemOf                                                            | Gap                          | the gap by the leading edge    | beside gaps, unchanged                      | any Gap's answer: a key and a side               | the drag's key and press only               | owns all     |
-| follow, makeRoom                                   | Showing / Showing, Rank                                           | Facet, Showing, Test (`has`) | one `translate` each           | beside the drop marks, which are unchanged  | apply depends on no other facet                  | `rank` only, of Rank                        | owns all     |
-| slideMoved                                         | Drawn, Test                                                       | Facet                        | one `translate` slide          | beside follow and makeRoom, unchanged       | any Drawn; leaves what it is told to             | `watch` only, of Drawn; `has` only, of Test | owns all     |
-| viewport, scaledViewport                           | —                                                                 | Observable range, Scroll     | the scroller                   | scaled added                                | coarse px in scaled is within contract           | —                                           | —            |
-| rows, cards                                        | —                                                                 | RanksIn, Place, Extent       | one layout                     | cards added                                 | sizes are never assumed                          | three faces                                 | —            |
-| visibleRanks, windowing                            | Observable, RanksIn / KeysAt, Locate                              | Observable, Drawn, Rank      | what to draw                   | unchanged by cards                          | any layout, any answer timing                    | —                                           | owns all     |
-| sizer                                              | Extent, Observable                                                | —                            | scroll size                    | —                                           | —                                                | —                                           | owns all     |
-| stickToBottom                                      | Observable range, Scroll, Observable                              | —                            | one view kept at the bottom    | beside keepInPlace, unchanged               | taken wherever viewport is                       | `watch` only, of the layout and ranks       | owns all     |
-| server modules                                     | a transport function                                              | Step, KeysAt, ...            | one question each              | —                                           | late answers                                     | —                                           | —            |
+| Module                                             | Uses (owns)                                                                      | Implements                        | S                              | O                                           | L                                                | I                                                  | D            |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------- | ------------------------------ | ------------------------------------------- | ------------------------------------------------ | -------------------------------------------------- | ------------ |
+| arrayList                                          | —                                                                                | Value, RenderedKeys, tracked keys | the list's state               | split in case 8                             | draws all                                        | each consumer takes one face                       | owns nothing |
+| trackedKeys                                        | Removal                                                                          | tracked keys                      | holds over reported removals   | beside cursorPages, unchanged               | moves holds inside the edit, as arrayList does   | removals and additions only, no list               | owns all     |
+| arrayStep/Compare/Find/KeysAt/Locate/Reorder       | Value of keys                                                                    | one each                          | one question                   | one module per question                     | answers now, which a later answer may equally do | one shape each                                     | —            |
+| move                                               | Value, Step, Set                                                                 | `by`, `edge`                      | moving                         | unchanged across 9 cases                    | applies only its latest answer                   | three narrow shapes                                | owns all     |
+| wrapStep                                           | Step                                                                             | Step                              | wrapping                       | a Step over a Step                          | any Step                                         | one shape                                          | owns all     |
+| render                                             | RenderedKeys, Mount, Facet                                                       | ItemOf                            | elements for keys              | Mount extracted (case 6)                    | never relies on which keys are drawn             | no selection, focus or layout                      | owns all     |
+| flowMount, groupMount, rowMount                    | —                                                                                | Mount                             | where an element goes          | new Mounts                                  | render behaves alike                             | —                                                  | —            |
+| mark, ids, reveal, place, posInSet                 | Test / Observable / Rank, Place                                                  | Facet                             | one attribute, style or scroll | new Facets                                  | apply depends on no other facet                  | one shape each                                     | owns all     |
+| activeDescendant                                   | Observable, idOf                                                                 | Facet                             | one attribute                  | field or list, by parameter                 | names only what render has applied it to         | —                                                  | owns all     |
+| pick, hoverIntent                                  | ItemOf, Set                                                                      | —                                 | pointer → key                  | —                                           | —                                                | —                                                  | owns all     |
+| rangeSelection                                     | tracked keys, Compare                                                            | Test, toggle/extend/all           | selected intervals             | —                                           | any Compare                                      | —                                                  | owns all     |
+| typeahead                                          | Find, Value, Set                                                                 | `type`, Observable                | prefix → key                   | —                                           | late answers dropped if superseded               | —                                                  | owns all     |
+| observable, popover, focusWhen, dismiss, textValue | Observable / Set                                                                 | Observable, Set                   | one DOM behaviour each         | popover fits by its own placing             | —                                                | —                                                  | owns all     |
+| filtered                                           | keys and watch, Observable query                                                 | RenderedKeys, Value, tracked keys | the keys a query keeps         | beside arrayList, unchanged                 | any list, any query                              | `keys` and `watch` only, of the list               | owns all     |
+| withHeaders                                        | RenderedKeys                                                                     | RenderedKeys                      | one transform                  | new RenderedKeys                            | —                                                | —                                                  | owns all     |
+| adjacent                                           | Step, changes, RenderedKeys                                                      | Adjacent                          | one neighbour per drawn key    | added for runs                              | applies only each key's latest answer            | one Step direction                                 | owns all     |
+| runs                                               | Adjacent, SameRun                                                                | Test                              | one predicate over pairs       | new Test; withHeaders, groupMount unchanged | any answer timing                                | no items, no layout                                | owns all     |
+| drag, gaps, edgeScroll                             | ItemOf, Gap, Reorder, DragListener, RenderedKeys, tracked keys / ItemOf / Scroll | Gap                               | the gesture / gap / scrolling  | Gap and DragListener widened (tab strip)    | any Gap, any RenderedKeys                        | —                                                  | owns all     |
+| leadingGaps                                        | ItemOf                                                                           | Gap                               | the gap by the leading edge    | beside gaps, unchanged                      | any Gap's answer: a key and a side               | the drag's key and press only                      | owns all     |
+| follow, displace                                   | DragListener / DragListener, Rank                                                | Facet, DragListener, Test (`has`) | one `translate` each           | beside the drop marks, which are unchanged  | apply depends on no other facet                  | `rank` only, of Rank                               | owns all     |
+| slideMoved                                         | RenderedKeys, Test                                                               | Facet                             | one `translate` slide          | beside follow and displace, unchanged       | any RenderedKeys; leaves what it is told to      | `watch` only, of RenderedKeys; `has` only, of Test | owns all     |
+| viewport, scaledViewport                           | —                                                                                | Observable range, Scroll          | the scroller                   | scaled added                                | coarse px in scaled is within contract           | —                                                  | —            |
+| rows, cards                                        | —                                                                                | RanksIn, Place, Extent            | one layout                     | cards added                                 | sizes are never assumed                          | three faces                                        | —            |
+| visibleRanks, windowing                            | Observable, RanksIn / KeysAt, Locate                                             | Observable, RenderedKeys, Rank    | what to draw                   | unchanged by cards                          | any layout, any answer timing                    | —                                                  | owns all     |
+| sizer                                              | Extent, Observable                                                               | —                                 | scroll size                    | —                                           | —                                                | —                                                  | owns all     |
+| stickToBottom                                      | Observable range, Scroll, Observable                                             | —                                 | one view kept at the bottom    | beside scrollAnchor, unchanged              | taken wherever viewport is                       | `watch` only, of the layout and ranks              | owns all     |
+| server modules                                     | a transport function                                                             | Step, KeysAt, ...                 | one question each              | —                                           | late answers                                     | —                                                  | —            |
 
 Each abstraction in the first table is owned by the modules listed there, implemented by those in this one, and is one
 question (I); its implementations are listed above (L); none was widened after its first case, except the recorded

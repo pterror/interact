@@ -26,7 +26,7 @@ export type CheatsheetKeysOptions = Readonly<{
  * @param {CheatsheetKeysOptions} options - The bindings in effect, by id; whether the cheatsheet is open; and the
  *   words to show in place of English
  * @returns {Readonly<{ keys: () => readonly string[], watch: (listener: () => void) => () => void,
- *   groupOf: (id: string) => string }>} The Drawn, and an id's category
+ *   groupOf: (id: string) => string }>} The RenderedKeys, and an id's category
  */
 declare function cheatsheetKeys({ bindings, open, strings }: CheatsheetKeysOptions): Readonly<{
     keys: () => readonly string[];

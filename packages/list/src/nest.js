@@ -7,7 +7,7 @@
  * @template K
  * @param {(key: K, element: Element) => (() => void) | undefined} build - Builds inside an element, if its key has
  *   anything to build; gives how to stop
- * @returns {Readonly<{ apply: (key: K, element: Element) => void, drop: (key: K, element: Element) => void,
+ * @returns {Readonly<{ apply: (key: K, element: Element) => void, destroy: (key: K, element: Element) => void,
  *   watch: () => () => void }>} The facet
  */
 function nest(build) {
@@ -22,7 +22,7 @@ function nest(build) {
         }
       }
     },
-    drop(_key, element) {
+    destroy(_key, element) {
       built.get(element)?.()
       built.delete(element)
     },

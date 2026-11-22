@@ -7,7 +7,7 @@
  * @template K
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
- *   drop: (key: K, element: Element) => void,
+ *   destroy: (key: K, element: Element) => void,
  *   watch: () => () => void,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K, element: Element }> | undefined,
  * }>} Items
@@ -25,7 +25,7 @@ function items() {
     apply(key, element) {
       keys.set(element, key)
     },
-    drop(_key, element) {
+    destroy(_key, element) {
       keys.delete(element)
     },
     itemOf(target) {

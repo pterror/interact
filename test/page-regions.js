@@ -13,17 +13,17 @@ import {
   arrayLocate,
   arrayRank,
   arrayStep,
-  observable,
   drag,
   edgeScroll,
   gaps,
   gridStep,
+  groupedCards,
   groupMount,
   groupReorder,
-  groupedCards,
   ids,
   mark,
   move,
+  observable,
   pick,
   place,
   posInSet,
@@ -152,8 +152,8 @@ function putRegions() {
   scroller.append(box)
   document.body.append(scroller)
   grid = box
-  const active = groups.hold(undefined, 'next')
-  const selected = groups.hold(undefined, 'none')
+  const active = groups.track(undefined, 'next')
+  const selected = groups.track(undefined, 'none')
   /** @type {typeof observable<Dragging | undefined>} */
   const dragObservable = observable
   const dragging = dragObservable(undefined)
@@ -167,8 +167,8 @@ function putRegions() {
   const shown = viewport(scroller)
   const keysAt = arrayKeysAt(groups.rows)
   const locate = arrayLocate(groups.rows.keys)
-  const drawn = windowing({
-    keep: {
+  const rendered = windowing({
+    pinned: {
       get() {
         const key = active.get()
         return key === undefined ? [] : [key]
@@ -180,13 +180,13 @@ function putRegions() {
     ranks: visibleRanks({ count: arrayCount(groups.rows), layout, visible: shown }),
   })
   sizer({ count: arrayCount(groups.rows), element: box, layout })
-  const rendered = render({
+  const handle = render({
     create,
-    drawn,
+    rendered,
     facets: [
       ids(idOf),
       activeDescendant({ active, element: box, idOf }),
-      place({ layout, rank: drawn }),
+      place({ layout, rank: rendered }),
       posInSet({ count: arrayCount(groups.options), position: arrayRank(groups.options) }),
       mark({ attribute: 'data-active', on: '', test: active }),
       mark({ attribute: 'aria-selected', on: 'true', test: selected }),
@@ -211,21 +211,21 @@ function putRegions() {
   })
   pick({
     element: box,
-    itemOf: rendered.itemOf,
-    to: (key) => {
+    itemOf: handle.itemOf,
+    onPick: (key) => {
       active.set(key)
       selected.set(key)
     },
   })
   const reorder = groupReorder(groups)
   drag({
-    drawn,
+    rendered,
     element: box,
-    held: groups.hold(undefined, 'none'),
-    gap: gaps({ axis: 'x', itemOf: rendered.itemOf }),
-    itemOf: rendered.itemOf,
+    dragged: groups.track(undefined, 'none'),
+    gap: gaps({ axis: 'x', itemOf: handle.itemOf }),
+    itemOf: handle.itemOf,
     reorder,
-    showing: dragging.set,
+    onDrag: dragging.set,
   })
   edgeScroll({
     active: {
@@ -239,11 +239,11 @@ function putRegions() {
     scrollBy: shown.scrollBy,
   })
   const across = arrayStep(groups.options.keys)
-  const sideways = move({ from: active.get, step: across, to: active.set })
+  const sideways = move({ get: active.get, step: across, set: active.set })
   const vertical = move({
-    from: active.get,
+    get: active.get,
     step: gridStep({ keysAt, locate, rowStep: layout.rowStep }),
-    to: active.set,
+    set: active.set,
   })
   /**
    * Moves the active entry one place along: next to its neighbour in its region, or to the near end of the next one

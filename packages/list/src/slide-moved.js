@@ -5,26 +5,26 @@
  *
  * Places are where items are laid out in their parent (their rect less their `translate`, from the parent's content
  * box's start, scrolled or not), kept from the last change, and again whenever the parent or an item is resized, so a
- * resize alone slides nothing. The items `leave` names (those a drag's facets draw) are left to what draws them.
+ * resize alone slides nothing. The items `skip` names (those a drag's facets draw) are left to what draws them.
  */
 
-import { drawnAt, slide, stopSlide } from './slide.js'
+import { slide, stopSlide, visualPosition } from './slide.js'
 import { translated } from './translated.js'
 
 /**
  * Hearing the drawn keys change
- * @typedef {Readonly<{ watch: (listener: () => void) => () => void }>} Drawn
+ * @typedef {Readonly<{ watch: (listener: () => void) => () => void }>} RenderedKeys
  */
 
 /**
  * The keys something else draws by their `translate` now
  * @template K
- * @typedef {Readonly<{ has: (key: K) => boolean }>} Leave
+ * @typedef {Readonly<{ has: (key: K) => boolean }>} Skip
  */
 
 /**
  * @template K
- * @typedef {Readonly<{ drawn: Drawn, duration: number, leave?: Leave<K> }>} SlideMovedOptions
+ * @typedef {Readonly<{ rendered: RenderedKeys, duration: number, skip?: Skip<K> }>} SlideMovedOptions
  */
 
 /**
@@ -33,7 +33,7 @@ import { translated } from './translated.js'
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- *   drop: (key: K, element: Element) => void,
+ *   destroy: (key: K, element: Element) => void,
  *   stop: () => void,
  * }>} SlideMoved
  */
@@ -62,7 +62,7 @@ function placeOf(element) {
  *   motion); and the keys to leave alone when a change comes (left out: none)
  * @returns {SlideMoved<K>} The facet, which reports no keys; and stopping, after which no change slides anything
  */
-function slideMoved({ drawn, duration, leave }) {
+function slideMoved({ duration, rendered, skip }) {
   /** @type {Map<K, Element>} */
   const elements = new Map()
   /** @type {WeakMap<Element, Readonly<{ x: number, y: number }>>} */
@@ -83,10 +83,10 @@ function slideMoved({ drawn, duration, leave }) {
       const was = places.get(element)
       const now = placeOf(element)
       places.set(element, now)
-      if (was === undefined || duration <= 0 || leave?.has(key) === true) {
+      if (was === undefined || duration <= 0 || skip?.has(key) === true) {
         continue
       }
-      const at = drawnAt(element)
+      const at = visualPosition(element)
       const animation = slide(element, { x: at.x + was.x - now.x, y: at.y + was.y - now.y }, duration)
       if (animation !== undefined) {
         slides.set(element, animation)
@@ -94,7 +94,7 @@ function slideMoved({ drawn, duration, leave }) {
     }
   }
 
-  const stopHearing = drawn.watch(() => {
+  const stopHearing = rendered.watch(() => {
     queueMicrotask(look)
   })
 
@@ -107,7 +107,7 @@ function slideMoved({ drawn, duration, leave }) {
       places.set(element, placeOf(element))
       resized?.observe(element)
     },
-    drop(key, element) {
+    destroy(key, element) {
       if (elements.get(key) === element) {
         elements.delete(key)
       }

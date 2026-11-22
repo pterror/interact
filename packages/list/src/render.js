@@ -1,35 +1,35 @@
 /**
  * One element per drawn key, in the order drawn. Where an element goes is the mount's; what it shows beyond what
  * `create` made is the facets'. Each new element is mounted, then every facet is applied to it in one synchronous
- * pass; a facet that reports keys changed is applied again to theirs. `drop` hears once that an element `create` made
+ * pass; a facet that reports keys changed is applied again to theirs. `destroy` hears once that an element `create` made
  * is done with, after the facets have: taken out, or render stopping.
  */
 
 /**
  * The keys to draw, in order, each once, and hearing them change
  * @template K
- * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} Drawn
+ * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} RenderedKeys
  */
 
 /**
  * Where elements go: putting a key's element before another (none: at the end), taking one out
  * @template K
- * @typedef {Readonly<{ put: (key: K, element: Element, before: Element | undefined) => void,
+ * @typedef {Readonly<{ insert: (key: K, element: Element, before: Element | undefined) => void,
  *   remove: (element: Element) => void }>} Mount
  */
 
 /**
- * Something an element shows for its key. `watch` hears the keys whose state changed, or none for any; `drop` hears
+ * Something an element shows for its key. `watch` hears the keys whose state changed, or none for any; `destroy` hears
  * that an element is no longer drawn: about to be taken out, or render stopping
  * @template K
  * @typedef {Readonly<{ apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- *   drop?: (key: K, element: Element) => void }>} Facet
+ *   destroy?: (key: K, element: Element) => void }>} Facet
  */
 
 /**
  * @template K
- * @typedef {Readonly<{ drawn: Drawn<K>, create: (key: K) => Element, drop?: (key: K, element: Element) => void,
+ * @typedef {Readonly<{ rendered: RenderedKeys<K>, create: (key: K) => Element, destroy?: (key: K, element: Element) => void,
  *   mount: Mount<K>, facets: readonly Facet<K>[] }>} RenderOptions
  */
 
@@ -42,7 +42,7 @@
 /**
  * What render gives: the drawn item an event target is in, and stopping
  * @template K
- * @typedef {Readonly<{ itemOf: (target: EventTarget | null) => Item<K> | undefined, stop: () => void }>} Rendered
+ * @typedef {Readonly<{ itemOf: (target: EventTarget | null) => Item<K> | undefined, stop: () => void }>} RenderHandle
  */
 
 /**
@@ -50,25 +50,25 @@
  * @template K
  * @param {RenderOptions<K>} options - What to draw, how to make an element and hear it is done with, where it goes,
  *   and what it shows
- * @returns {Rendered<K>} The items drawn, and stopping
+ * @returns {RenderHandle<K>} The items drawn, and stopping
  */
-function render({ create, drawn, drop, facets, mount }) {
+function render({ create, destroy, facets, mount, rendered }) {
   /** @type {Map<K, Element>} */
   const elements = new Map()
   /** @type {WeakMap<Node, K>} */
   const keyOf = new WeakMap()
 
   const draw = () => {
-    const keys = drawn.keys()
+    const keys = rendered.keys()
     const wanted = new Set(keys)
     for (const [key, element] of elements) {
       if (!wanted.has(key)) {
         for (const facet of facets) {
-          facet.drop?.(key, element)
+          facet.destroy?.(key, element)
         }
         elements.delete(key)
         mount.remove(element)
-        drop?.(key, element)
+        destroy?.(key, element)
       }
     }
     /** @type {Item<K>[]} */
@@ -83,7 +83,7 @@ function render({ create, drawn, drop, facets, mount }) {
         keyOf.set(element, key)
         made.push({ element, key })
       }
-      mount.put(key, element, before)
+      mount.insert(key, element, before)
       before = element
     }
     for (const item of made) {
@@ -116,7 +116,7 @@ function render({ create, drawn, drop, facets, mount }) {
 
   draw()
   const stops = [
-    drawn.watch(draw),
+    rendered.watch(draw),
     ...facets.map((facet) =>
       facet.watch((keys) => {
         reapply(facet, keys)
@@ -142,9 +142,9 @@ function render({ create, drawn, drop, facets, mount }) {
       }
       for (const [key, element] of elements) {
         for (const facet of facets) {
-          facet.drop?.(key, element)
+          facet.destroy?.(key, element)
         }
-        drop?.(key, element)
+        destroy?.(key, element)
       }
       elements.clear()
     },

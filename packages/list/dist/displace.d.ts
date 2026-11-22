@@ -18,18 +18,18 @@ export type Motion<K> = Readonly<{
     key: K;
     phase: 'moving' | 'dropped' | 'cancelled' | 'ended';
 }>;
-export type MakeRoomOptions<K> = Readonly<{
+export type DisplaceOptions<K> = Readonly<{
     axis: 'x' | 'y';
     rank: Readonly<{
         rank: (key: K) => number | undefined;
     }>;
     duration: number;
 }>;
-export type MakeRoom<K> = Readonly<{
+export type Displace<K> = Readonly<{
     apply: (key: K, element: Element) => void;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
-    drop: (key: K, element: Element) => void;
-    showing: (at: Dragging<K> | undefined, motion: Motion<K>) => void;
+    destroy: (key: K, element: Element) => void;
+    onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void;
     has: (key: K) => boolean;
 }>;
 /**
@@ -48,26 +48,26 @@ export type MakeRoom<K> = Readonly<{
  *   axis: 'x' | 'y',
  *   rank: Readonly<{ rank: (key: K) => number | undefined }>,
  *   duration: number,
- * }>} MakeRoomOptions
+ * }>} DisplaceOptions
  */
 /**
- * The facet; showing it a drag (drag's `showing`); and whether it draws a key's `translate` now
+ * The facet; showing it a drag (drag's `onDrag`); and whether it draws a key's `translate` now
  * @template K
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- *   drop: (key: K, element: Element) => void,
- *   showing: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
+ *   destroy: (key: K, element: Element) => void,
+ *   onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
  *   has: (key: K) => boolean,
- * }>} MakeRoom
+ * }>} Displace
  */
 /**
  * Moves aside the items a drag would pass
  * @template K
- * @param {MakeRoomOptions<K>} options - Which way the items run, across (`x`) or down (`y`); each key's rank, at
+ * @param {DisplaceOptions<K>} options - Which way the items run, across (`x`) or down (`y`); each key's rank, at
  *   once; and how long, in ms, items slide (0: they jump)
- * @returns {MakeRoom<K>} The facet, showing it a drag, and whether it draws a key: while the key is moved aside, or
+ * @returns {Displace<K>} The facet, showing it a drag, and whether it draws a key: while the key is moved aside, or
  *   held through a drop, or sliding
  */
-declare function makeRoom<K>({ axis, duration, rank }: MakeRoomOptions<K>): MakeRoom<K>;
-export { makeRoom };
+declare function displace<K>({ axis, duration, rank }: DisplaceOptions<K>): Displace<K>;
+export { displace };

@@ -20,7 +20,7 @@
  * @typedef {Readonly<{
  *   ranks: Observable<Readonly<{ from: number, to: number }>>,
  *   keysAt: KeysAt<K>,
- *   keep: Observable<readonly K[]>,
+ *   pinned: Observable<readonly K[]>,
  *   locate: (key: K) => Promise<number | undefined>,
  * }>} WindowingOptions
  */
@@ -61,7 +61,7 @@ function same(one, other) {
  * @param {WindowingOptions<K>} options - The ranks in view, the keys at ranks, the keys to keep drawn, and a key's rank
  * @returns {Windowed<K>} The keys to draw, and their ranks
  */
-function windowing({ keep, keysAt, locate, ranks }) {
+function windowing({ keysAt, locate, pinned, ranks }) {
   /** @type {Readonly<{ from: number, keys: readonly K[] }>} */
   let window = { from: 0, keys: [] }
   /** @type {ReadonlyMap<K, number>} */
@@ -114,7 +114,7 @@ function windowing({ keep, keysAt, locate, ranks }) {
   const locateKept = async () => {
     located += 1
     const question = located
-    const keys = keep.get()
+    const keys = pinned.get()
     const found = await Promise.all(keys.map(async (key) => locate(key)))
     if (question === located) {
       /** @type {Map<K, number>} */
@@ -135,7 +135,7 @@ function windowing({ keep, keysAt, locate, ranks }) {
   ranks.watch(() => {
     void ask()
   })
-  keep.watch(() => {
+  pinned.watch(() => {
     void locateKept()
   })
   keysAt.watch(() => {

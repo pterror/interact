@@ -40,7 +40,7 @@ function grouped(keys) {
       element.textContent = key
       return element
     },
-    drawn: withHeaders({ drawn: list, groupOf, headerOf: (group) => `#${group}` }),
+    rendered: withHeaders({ rendered: list, groupOf, headerOf: (group) => `#${group}` }),
     facets: [],
     mount: groupMount({ container, groupOf, labelIdOf: (group) => `header-${group}` }),
   })
@@ -50,9 +50,9 @@ function grouped(keys) {
 describe('withHeaders', () => {
   test('puts a header before each group, and gives the same keys while nothing changed', () => {
     const list = arrayList(['a1', 'a2', 'b1'])
-    const drawn = withHeaders({ drawn: list, groupOf, headerOf: (group) => `#${group}` })
-    expect(drawn.keys()).toEqual(['#a', 'a1', 'a2', '#b', 'b1'])
-    expect(drawn.keys()).toBe(drawn.keys())
+    const rendered = withHeaders({ rendered: list, groupOf, headerOf: (group) => `#${group}` })
+    expect(rendered.keys()).toEqual(['#a', 'a1', 'a2', '#b', 'b1'])
+    expect(rendered.keys()).toBe(rendered.keys())
   })
 })
 

@@ -145,7 +145,7 @@ import { observable, dismiss, focusWhen, groupMount, popover, render } from '@pt
 const open = observable(false)
 const bindings = { get: () => bound(schema, overrides.get()), watch: overrides.watch }
 const keys = cheatsheetKeys({ bindings, open })
-const headers = categoryHeaders({ categoryOf: keys.groupOf, drawn: keys, prefix: 'sheet' })
+const headers = categoryHeaders({ categoryOf: keys.groupOf, rendered: keys, prefix: 'sheet' })
 const firstOnly = {
   apply(key, row) {
     const entry = bindings.get()[key]
@@ -155,7 +155,7 @@ const firstOnly = {
 }
 render({
   create: (key) => headers.header(key) ?? document.createElement('div'),
-  drawn: headers.drawn,
+  rendered: headers.rendered,
   facets: [firstOnly],
   mount: groupMount({ container: element, groupOf: headers.groupOf, labelIdOf: headers.labelIdOf }),
 })
@@ -164,7 +164,7 @@ element.tabIndex = -1
 focusReturn({ element, open })
 popover({ anchor: viewport, element, open, side: 'center' })
 focusWhen({ element, when: open })
-dismiss({ elements: [element], to: open.set })
+dismiss({ elements: [element], setOpen: open.set })
 cheatsheetTrigger({ open, to: open.set })
 ```
 

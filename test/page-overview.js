@@ -9,7 +9,6 @@ import { keybinds } from '@pterror/interact-keybinds'
 import {
   activeDescendant,
   byEntry,
-  observable,
   collapse,
   content,
   drag,
@@ -19,18 +18,19 @@ import {
   ids,
   items,
   keySet,
-  keepInPlace,
   mark,
   measure,
   measuredRows,
   move,
   nest,
+  observable,
   pick,
-  relationStep,
   place,
   posInSet,
+  relationStep,
   render,
   reveal,
+  scrollAnchor,
   sizer,
   treeCache,
   viewport,
@@ -576,13 +576,13 @@ function putOverview() {
     },
   }
   const shown = viewport(scroller)
-  const held = keyObservable(undefined)
+  const anchor = keyObservable(undefined)
   const activeTop = () => active.get()?.split('/')[0]
-  const drawn = windowing({
-    keep: {
-      get: () => [...new Set([activeTop(), held.get()])].filter((key) => key !== undefined),
+  const rendered = windowing({
+    pinned: {
+      get: () => [...new Set([activeTop(), anchor.get()])].filter((key) => key !== undefined),
       watch(listener) {
-        const stops = [active.watch(listener), held.watch(listener)]
+        const stops = [active.watch(listener), anchor.watch(listener)]
         return () => {
           for (const stop of stops) {
             stop()
@@ -595,7 +595,7 @@ function putOverview() {
     ranks: visibleRanks({ count, layout, visible: shown }),
   })
   sizer({ count, element: box, layout })
-  keepInPlace({ drawn, hold: held.set, layout, prefer: activeTop, scrollBy: shown.scrollBy, visible: shown })
+  scrollAnchor({ rendered, setAnchor: anchor.set, layout, prefer: activeTop, scrollBy: shown.scrollBy, visible: shown })
 
   /**
    * An occurrence's element: a treeitem, holding its region's members in a group
@@ -630,14 +630,14 @@ function putOverview() {
     if (group === null) {
       return undefined
     }
-    const inner = render({ create, drawn: cache.children(key), facets, mount: flowMount(group) })
+    const inner = render({ create, rendered: cache.children(key), facets, mount: flowMount(group) })
     return inner.stop
   })
   facets.push(
     ids(idOf),
     content({
       changes: { watch: cache.watchNodes },
-      show(key, element) {
+      render(key, element) {
         const node = cache.node(key)
         const head = element.firstElementChild
         if (head !== null) {
@@ -673,31 +673,31 @@ function putOverview() {
   )
   render({
     create,
-    drawn,
+    rendered,
     facets: [
       ...facets,
-      place({ layout, rank: drawn }),
-      posInSet({ count, position: drawn }),
-      measure({ measure: layout.measure, rank: drawn }),
+      place({ layout, rank: rendered }),
+      posInSet({ count, position: rendered }),
+      measure({ measure: layout.measure, rank: rendered }),
     ],
     mount: flowMount(box),
   })
   pick({
     element: box,
     itemOf: all.itemOf,
-    to: (key) => {
+    onPick: (key) => {
       active.set(key)
       selectedEntry.set(entryOf(key))
     },
   })
   drag({
-    drawn,
+    rendered,
     element: box,
-    held: keyObservable(undefined),
+    dragged: keyObservable(undefined),
     gap: gaps({ axis: 'y', itemOf: all.itemOf }),
     itemOf: all.itemOf,
     reorder,
-    showing: dragging.set,
+    onDrag: dragging.set,
   })
   edgeScroll({
     active: {
@@ -710,9 +710,9 @@ function putOverview() {
     element: scroller,
     scrollBy: shown.scrollBy,
   })
-  const moves = move({ from: active.get, step, to: active.set })
-  const out = move({ from: active.get, step: relationStep(parentKey), to: active.set })
-  const into = move({ from: active.get, step: relationStep(firstChildKey), to: active.set })
+  const moves = move({ get: active.get, step, set: active.set })
+  const out = move({ get: active.get, step: relationStep(parentKey), set: active.set })
+  const into = move({ get: active.get, step: relationStep(firstChildKey), set: active.set })
   regions = collapse({ active, closed, inside: (key, region) => Promise.resolve(key.startsWith(`${region}/`)) })
   const opening = regions
   /**
@@ -892,13 +892,13 @@ function regionAboveView() {
 
 export {
   closeRegion,
-  openRegion,
-  regionAboveView,
   firstInView,
   idOf,
   insertTop,
   membersNow,
+  openRegion,
   putOverview,
+  regionAboveView,
   removeTop,
   scrollToFraction,
   seenOverview,

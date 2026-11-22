@@ -9,7 +9,7 @@
  * render, groupMount, mark, popover, focusWhen and dismiss.
  */
 
-import { observable, dismiss, focusWhen, groupMount, mark, popover, render } from '@pterror/interact-list'
+import { dismiss, focusWhen, groupMount, mark, observable, popover, render } from '@pterror/interact-list'
 
 import { bindingParts } from './binding-parts.js'
 import { bound } from './bound.js'
@@ -93,10 +93,10 @@ function cheatsheet({
     watch: overrides.watch,
   }
   const keys = cheatsheetKeys({ bindings, open, strings })
-  const headers = categoryHeaders({ categoryOf: keys.groupOf, drawn: keys, prefix })
-  const rendered = render({
+  const headers = categoryHeaders({ categoryOf: keys.groupOf, rendered: keys, prefix })
+  const handle = render({
     create: (key) => headers.header(key) ?? document.createElement('div'),
-    drawn: headers.drawn,
+    rendered: headers.rendered,
     facets: [
       cheatsheetRow({
         entryOf: (id) => bindings.get()[id],
@@ -126,11 +126,11 @@ function cheatsheet({
   }
   element.tabIndex = -1
   const stops = [
-    rendered.stop,
+    handle.stop,
     focusReturn({ element, open }),
     popover({ anchor: viewport, element, open, side: 'center' }),
     focusWhen({ element, when: open }),
-    dismiss({ elements: [element], to: open.set }),
+    dismiss({ elements: [element], setOpen: open.set }),
     cheatsheetTrigger({ delay, modifier, open, target, to: open.set }),
   ]
   return {

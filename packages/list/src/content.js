@@ -6,7 +6,7 @@
 /**
  * @template K
  * @typedef {Readonly<{
- *   show: (key: K, element: Element) => void,
+ *   render: (key: K, element: Element) => void,
  *   changes: Readonly<{ watch: (listener: (keys?: readonly K[]) => void) => () => void }>,
  * }>} ContentOptions
  */
@@ -19,8 +19,8 @@
  * @returns {Readonly<{ apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void }>} The facet
  */
-function content({ changes, show }) {
-  return { apply: show, watch: (listener) => changes.watch(listener) }
+function content({ changes, render }) {
+  return { apply: render, watch: (listener) => changes.watch(listener) }
 }
 
 export { content }

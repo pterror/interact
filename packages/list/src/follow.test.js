@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { displace } from './displace.js'
 import { follow } from './follow.js'
-import { makeRoom } from './make-room.js'
 
 /**
  * Elements for keys, each `apply`d again for the keys a facet reports, as render does
@@ -97,13 +97,13 @@ describe('follow', () => {
     const elements = drawn(['a', 'b'], followed)
     const a = elementOf(elements, 'a')
     layOut(a, () => ({ x: 0, y: 0 }))
-    followed.showing(undefined, motion(40, 'moving'))
+    followed.onDrag(undefined, motion(40, 'moving'))
     expect(a.style.translate).toBe('30px 0px')
-    followed.showing(undefined, motion(55, 'moving'))
+    followed.onDrag(undefined, motion(55, 'moving'))
     expect(a.style.translate).toBe('45px 0px')
     expect(elementOf(elements, 'b').style.translate).toBe('')
-    followed.showing(undefined, motion(55, 'dropped'))
-    followed.showing(undefined, motion(55, 'ended'))
+    followed.onDrag(undefined, motion(55, 'dropped'))
+    followed.onDrag(undefined, motion(55, 'ended'))
     expect(a.style.translate).toBe('')
   })
 
@@ -112,10 +112,10 @@ describe('follow', () => {
     const a = elementOf(drawn(['a'], followed), 'a')
     let left = 0
     layOut(a, () => ({ x: left, y: 0 }))
-    followed.showing(undefined, motion(40, 'moving'))
+    followed.onDrag(undefined, motion(40, 'moving'))
     const before = a.getBoundingClientRect().left
     left = -50
-    followed.showing(undefined, motion(40, 'moving'))
+    followed.onDrag(undefined, motion(40, 'moving'))
     expect(a.getBoundingClientRect().left).toBe(before)
     expect(a.style.translate).toBe('80px 15px')
   })
@@ -126,11 +126,11 @@ describe('follow', () => {
     let left = 0
     layOut(a, () => ({ x: left, y: 0 }))
     const { last, slid } = animated(a)
-    followed.showing(undefined, motion(40, 'moving'))
+    followed.onDrag(undefined, motion(40, 'moving'))
     expect(a.style.translate).toBe('30px 15px')
-    followed.showing(undefined, motion(40, 'dropped'))
+    followed.onDrag(undefined, motion(40, 'dropped'))
     left = 110
-    followed.showing(undefined, motion(40, 'ended'))
+    followed.onDrag(undefined, motion(40, 'ended'))
     expect(slid).toEqual([[{ translate: '-80px 15px' }, { translate: '0px 0px' }]])
     expect(a.dataset['settling']).toBe('')
     last()?.dispatchEvent(new Event('finish'))
@@ -144,11 +144,11 @@ describe('follow', () => {
     layOut(a, () => ({ x: 0, y: 0 }))
     const { last, slid } = animated(a)
     expect(followed.has('a')).toBe(false)
-    followed.showing(undefined, motion(40, 'moving'))
+    followed.onDrag(undefined, motion(40, 'moving'))
     expect(followed.has('a')).toBe(true)
-    followed.showing(undefined, motion(40, 'cancelled'))
+    followed.onDrag(undefined, motion(40, 'cancelled'))
     expect(followed.has('a')).toBe(true)
-    followed.showing(undefined, motion(40, 'ended'))
+    followed.onDrag(undefined, motion(40, 'ended'))
     expect(a.style.translate).toBe('')
     expect(slid).toEqual([[{ translate: '30px 15px' }, { translate: '0px 0px' }]])
     expect(followed.has('a')).toBe(true)
@@ -164,10 +164,10 @@ describe('follow', () => {
     const { last } = animated(a)
     let left = 0
     layOut(a, () => ({ x: left, y: 0 }))
-    followed.showing(undefined, motion(40, 'moving'))
-    followed.showing(undefined, motion(40, 'dropped'))
+    followed.onDrag(undefined, motion(40, 'moving'))
+    followed.onDrag(undefined, motion(40, 'dropped'))
     left = 110
-    followed.showing(undefined, motion(40, 'ended'))
+    followed.onDrag(undefined, motion(40, 'ended'))
     let cancelled = false
     Object.assign(last() ?? {}, {
       cancel: () => {
@@ -175,23 +175,23 @@ describe('follow', () => {
       },
     })
     a.getBoundingClientRect = () => new globalThis.window.DOMRect(70, 0, 100, 30)
-    followed.showing(undefined, motion(20, 'moving'))
+    followed.onDrag(undefined, motion(20, 'moving'))
     expect(cancelled).toBe(true)
     expect('settling' in a.dataset).toBe(false)
     layOut(a, () => ({ x: left, y: 0 }))
-    followed.showing(undefined, motion(20, 'moving'))
+    followed.onDrag(undefined, motion(20, 'moving'))
     expect(a.getBoundingClientRect().left).toBe(80)
   })
 })
 
 /**
  * Four items 100 wide with 10 between, across a row
- * @returns {Readonly<{ room: ReturnType<typeof makeRoom<string>>, shifts: () => string[] }>} The facet, and each
+ * @returns {Readonly<{ room: ReturnType<typeof displace<string>>, shifts: () => string[] }>} The facet, and each
  *   item's translate
  */
 function row() {
   const keys = ['a', 'b', 'c', 'd']
-  const room = makeRoom({ axis: 'x', duration: 0, rank: { rank: (/** @type {string} */ key) => keys.indexOf(key) } })
+  const room = displace({ axis: 'x', duration: 0, rank: { rank: (/** @type {string} */ key) => keys.indexOf(key) } })
   const elements = drawn(keys, room)
   for (const [index, element] of [...elements.values()].entries()) {
     layOut(element, () => ({ x: index * 110, y: 0 }))
@@ -199,24 +199,24 @@ function row() {
   return { room, shifts: () => [...elements.values()].map((element) => element.style.translate) }
 }
 
-describe('makeRoom', () => {
+describe('displace', () => {
   test('moves the items a drag would pass one place back, and back again once a cancelled drag ends', () => {
     const { room, shifts } = row()
-    room.showing(undefined, motion(20, 'moving'))
+    room.onDrag(undefined, motion(20, 'moving'))
     expect(shifts()).toEqual(['', '', '', ''])
-    room.showing({ after: true, key: 'a', target: 'c' }, motion(240, 'moving'))
+    room.onDrag({ after: true, key: 'a', target: 'c' }, motion(240, 'moving'))
     expect(shifts()).toEqual(['', '-110px 0px', '-110px 0px', ''])
-    room.showing({ after: false, key: 'a', target: 'c' }, motion(130, 'moving'))
+    room.onDrag({ after: false, key: 'a', target: 'c' }, motion(130, 'moving'))
     expect(shifts()).toEqual(['', '-110px 0px', '', ''])
-    room.showing(undefined, motion(130, 'cancelled'))
+    room.onDrag(undefined, motion(130, 'cancelled'))
     expect(shifts()).toEqual(['', '-110px 0px', '', ''])
-    room.showing(undefined, motion(130, 'ended'))
+    room.onDrag(undefined, motion(130, 'ended'))
     expect(shifts()).toEqual(['', '', '', ''])
   })
 
   test('draws the items it moves aside until they are back, a cancelled drag sliding them back', () => {
     const keys = ['a', 'b', 'c']
-    const room = makeRoom({
+    const room = displace({
       axis: 'x',
       duration: 100,
       rank: { rank: (/** @type {string} */ key) => keys.indexOf(key) },
@@ -228,11 +228,11 @@ describe('makeRoom', () => {
       layOut(element, () => ({ x: index * 110, y: 0 }))
       slides.set(key, animated(element))
     }
-    room.showing({ after: true, key: 'a', target: 'b' }, motion(130, 'moving'))
+    room.onDrag({ after: true, key: 'a', target: 'b' }, motion(130, 'moving'))
     expect([room.has('a'), room.has('b'), room.has('c')]).toEqual([false, true, false])
     expect(slides.get('b')?.slid).toEqual([[{ translate: '0px 0px' }, { translate: '-110px 0px' }]])
-    room.showing(undefined, motion(130, 'cancelled'))
-    room.showing(undefined, motion(130, 'ended'))
+    room.onDrag(undefined, motion(130, 'cancelled'))
+    room.onDrag(undefined, motion(130, 'ended'))
     expect(elementOf(elements, 'b').style.translate).toBe('')
     expect(slides.get('b')?.slid.at(-1)).toEqual([{ translate: '-110px 0px' }, { translate: '0px 0px' }])
     expect(room.has('b')).toBe(true)
@@ -243,11 +243,11 @@ describe('makeRoom', () => {
   test('keeps the room made through a drop until the drag ends', () => {
     const { room, shifts } = row()
     const d = { ...motion(0, 'moving'), key: 'd' }
-    room.showing({ after: false, key: 'd', target: 'b' }, d)
+    room.onDrag({ after: false, key: 'd', target: 'b' }, d)
     expect(shifts()).toEqual(['', '110px 0px', '110px 0px', ''])
-    room.showing(undefined, { ...d, phase: 'dropped' })
+    room.onDrag(undefined, { ...d, phase: 'dropped' })
     expect(shifts()).toEqual(['', '110px 0px', '110px 0px', ''])
-    room.showing(undefined, { ...d, phase: 'ended' })
+    room.onDrag(undefined, { ...d, phase: 'ended' })
     expect(shifts()).toEqual(['', '', '', ''])
   })
 })

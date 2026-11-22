@@ -4,15 +4,15 @@
  */
 
 /** How long the pointer rests before its item counts, in milliseconds **(P)** */
-const REST_MS = 100
+const DELAY_MS = 100
 
 /**
  * @template K
  * @typedef {Readonly<{
  *   element: EventTarget,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K }> | undefined,
- *   to: (key: K) => void,
- *   rest?: number,
+ *   onHover: (key: K) => void,
+ *   delay?: number,
  * }>} HoverIntentOptions
  */
 
@@ -23,7 +23,7 @@ const REST_MS = 100
  *   and how long it rests first (default 100 ms)
  * @returns {() => void} Stops
  */
-function hoverIntent({ element, itemOf, rest = REST_MS, to }) {
+function hoverIntent({ delay = DELAY_MS, element, itemOf, onHover }) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let waiting = undefined
   const cancel = () => {
@@ -40,8 +40,8 @@ function hoverIntent({ element, itemOf, rest = REST_MS, to }) {
     if (item !== undefined) {
       waiting = setTimeout(() => {
         waiting = undefined
-        to(item.key)
-      }, rest)
+        onHover(item.key)
+      }, delay)
     }
   }
   element.addEventListener('pointermove', moved)

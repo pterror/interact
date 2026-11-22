@@ -13,7 +13,6 @@ import {
   arrayReorder,
   arrayStep,
   cards,
-  observable,
   drag,
   edgeScroll,
   flowMount,
@@ -21,6 +20,7 @@ import {
   ids,
   mark,
   move,
+  observable,
   pick,
   place,
   posInSet,
@@ -128,8 +128,8 @@ function putCards() {
   scroller.append(box)
   document.body.append(scroller)
   const list = arrayList(Array.from({ length: CARDS }, (_, index) => `Card ${String(index + 1)}`))
-  const active = list.hold(undefined, 'next')
-  const selected = list.hold(undefined, 'none')
+  const active = list.track(undefined, 'next')
+  const selected = list.track(undefined, 'none')
   const count = arrayCount(list)
   /** @type {typeof observable<Dragging | undefined>} */
   const dragObservable = observable
@@ -138,8 +138,8 @@ function putCards() {
   const step = arrayStep(list.keys)
   const shown = viewport(scroller)
   const layout = cards({ cardHeight: CARD_HEIGHT, cardWidth: CARD_WIDTH, width: widthOf(box) })
-  const drawn = windowing({
-    keep: {
+  const rendered = windowing({
+    pinned: {
       get() {
         const key = active.get()
         return key === undefined ? [] : [key]
@@ -151,14 +151,14 @@ function putCards() {
     ranks: visibleRanks({ count, layout, visible: shown }),
   })
   sizer({ count, element: box, layout })
-  const rendered = render({
+  const handle = render({
     create,
-    drawn,
+    rendered,
     facets: [
       ids(idOf),
       activeDescendant({ active, element: box, idOf }),
-      place({ layout, rank: drawn }),
-      posInSet({ count, position: drawn }),
+      place({ layout, rank: rendered }),
+      posInSet({ count, position: rendered }),
       mark({ attribute: 'data-active', on: '', test: active }),
       mark({ attribute: 'aria-selected', on: 'true', test: selected }),
       mark({ attribute: 'data-dragging', on: '', test: dragTest(dragging, (at, key) => at.key === key) }),
@@ -178,20 +178,20 @@ function putCards() {
   })
   pick({
     element: box,
-    itemOf: rendered.itemOf,
-    to: (key) => {
+    itemOf: handle.itemOf,
+    onPick: (key) => {
       active.set(key)
       selected.set(key)
     },
   })
   drag({
-    drawn,
+    rendered,
     element: box,
-    held: list.hold(undefined, 'none'),
-    gap: gaps({ axis: 'x', itemOf: rendered.itemOf }),
-    itemOf: rendered.itemOf,
+    dragged: list.track(undefined, 'none'),
+    gap: gaps({ axis: 'x', itemOf: handle.itemOf }),
+    itemOf: handle.itemOf,
     reorder,
-    showing: dragging.set,
+    onDrag: dragging.set,
   })
   edgeScroll({
     active: {
@@ -216,7 +216,7 @@ function putCards() {
       reorder(key, target, by > 0)
     }
   }
-  const moves = move({ from: active.get, step, to: active.set })
+  const moves = move({ get: active.get, step, set: active.set })
   keybinds(
     [
       moving('ArrowRight', async () => moves.by(1)),

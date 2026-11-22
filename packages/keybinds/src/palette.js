@@ -17,7 +17,6 @@ import {
   activeDescendant,
   arrayList,
   arrayStep,
-  observable,
   dismiss,
   filtered,
   flowMount,
@@ -26,6 +25,7 @@ import {
   ids,
   mark,
   move,
+  observable,
   popover,
   render,
   reveal,
@@ -144,8 +144,8 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
     },
     query,
   })
-  const active = shown.hold(undefined, 'next')
-  const moves = move({ from: active.get, step: wrapStep(arrayStep(shown.keys)), to: active.set })
+  const active = shown.track(undefined, 'next')
+  const moves = move({ get: active.get, step: wrapStep(arrayStep(shown.keys)), set: active.set })
   /** @type {Map<string, number>} */
   const numbers = new Map()
   /** @type {(id: string) => string} */
@@ -154,13 +154,13 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
     numbers.set(id, number)
     return `${prefix}-${String(number)}`
   }
-  const rendered = render({
+  const handle = render({
     create() {
       const option = document.createElement('div')
       option.setAttribute('role', 'option')
       return option
     },
-    drawn: shown,
+    rendered: shown,
     facets: [
       ids(idOf),
       cheatsheetRow({
@@ -197,7 +197,7 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
    * @returns {void}
    */
   const clicked = (event) => {
-    const item = rendered.itemOf(event.target)
+    const item = handle.itemOf(event.target)
     if (item !== undefined) {
       choose(item.key, event)
     }
@@ -213,7 +213,7 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
     },
   }
   const stops = [
-    rendered.stop,
+    handle.stop,
     shown.stop,
     query.watch(first),
     open.watch(() => {
@@ -232,8 +232,13 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
     focusReturn({ element, open }),
     popover({ anchor: viewport, element, open, side: 'center' }),
     focusWhen({ element: field, when: open }),
-    dismiss({ elements: [element], to: open.set }),
-    hoverIntent({ element: options, itemOf: rendered.itemOf, to: active.set, ...(rest === undefined ? {} : { rest }) }),
+    dismiss({ elements: [element], setOpen: open.set }),
+    hoverIntent({
+      element: options,
+      itemOf: handle.itemOf,
+      onHover: active.set,
+      ...(rest === undefined ? {} : { delay: rest }),
+    }),
     keybinds(
       [
         {

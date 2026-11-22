@@ -1,10 +1,10 @@
 /**
  * The keys of a list that match a query, in the list's order, held in memory: a list (keys, watch, hold) of its own,
- * kept in step with the list and the query. Its held keys are held from the filtered keys, so a key the query leaves
+ * kept in step with the list and the query. Its tracked keys are tracked in the filtered keys, so a key the query leaves
  * out moves as a removed key does, inside the change, before anything hears of it.
  */
 export type WhenRemoved = import('./array-list.js').WhenRemoved;
-export type Held<K> = import('./array-list.js').Held<K>;
+export type TrackedKey<K> = import('./array-list.js').TrackedKey<K>;
 export type Keys<K> = Readonly<{
     keys: () => readonly K[];
     watch: (listener: () => void) => () => void;
@@ -21,7 +21,7 @@ export type FilteredOptions<K, Q> = Readonly<{
 /** @typedef {import('./array-list.js').WhenRemoved} WhenRemoved */
 /**
  * @template K
- * @typedef {import('./array-list.js').Held<K>} Held
+ * @typedef {import('./array-list.js').TrackedKey<K>} TrackedKey
  */
 /**
  * The keys to filter, and hearing them change
@@ -44,15 +44,15 @@ export type FilteredOptions<K, Q> = Readonly<{
  * @returns {Readonly<{
  *   keys: () => readonly K[],
  *   watch: (listener: () => void) => () => void,
- *   hold: (initial: K | undefined, whenRemoved: WhenRemoved) => Held<K>,
+ *   track: (initial: K | undefined, whenRemoved: WhenRemoved) => TrackedKey<K>,
  *   stop: () => void,
- * }>} The matching keys (a Drawn, and a Value for arrayStep()); holding one; and no longer following the list and the
+ * }>} The matching keys (RenderedKeys, and a Value for arrayStep()); tracking one; and no longer following the list and the
  *   query
  */
 declare function filtered<K, Q>({ list, matches, query }: FilteredOptions<K, Q>): Readonly<{
     keys: () => readonly K[];
     watch: (listener: () => void) => () => void;
-    hold: (initial: K | undefined, whenRemoved: WhenRemoved) => Held<K>;
+    track: (initial: K | undefined, whenRemoved: WhenRemoved) => TrackedKey<K>;
     stop: () => void;
 }>;
 export { filtered };

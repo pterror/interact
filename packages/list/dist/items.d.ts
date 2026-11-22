@@ -4,7 +4,7 @@
  */
 export type Items<K> = Readonly<{
     apply: (key: K, element: Element) => void;
-    drop: (key: K, element: Element) => void;
+    destroy: (key: K, element: Element) => void;
     watch: () => () => void;
     itemOf: (target: EventTarget | null) => Readonly<{
         key: K;
@@ -15,7 +15,7 @@ export type Items<K> = Readonly<{
  * @template K
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
- *   drop: (key: K, element: Element) => void,
+ *   destroy: (key: K, element: Element) => void,
  *   watch: () => () => void,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K, element: Element }> | undefined,
  * }>} Items

@@ -99,11 +99,11 @@ function putListbox({ grouped = false } = {}) {
   box.tabIndex = 0
   box.style.cssText = 'height: 6em; overflow: auto'
   document.body.append(box)
-  const active = list.hold(undefined, 'next')
-  const selected = list.hold(undefined, 'none')
-  const rendered = render({
+  const active = list.track(undefined, 'next')
+  const selected = list.track(undefined, 'none')
+  const handle = render({
     create,
-    drawn: grouped ? withHeaders({ drawn: list, groupOf: kindOf, headerOf }) : list,
+    rendered: grouped ? withHeaders({ rendered: list, groupOf: kindOf, headerOf }) : list,
     facets: [
       ids(idOf),
       activeDescendant({ active, element: box, idOf }),
@@ -117,13 +117,13 @@ function putListbox({ grouped = false } = {}) {
   })
   pick({
     element: box,
-    itemOf: rendered.itemOf,
-    to: (key) => {
+    itemOf: handle.itemOf,
+    onPick: (key) => {
       active.set(key)
       selected.set(key)
     },
   })
-  const moves = move({ from: active.get, step: arrayStep(list.keys), to: active.set })
+  const moves = move({ get: active.get, step: arrayStep(list.keys), set: active.set })
   keybinds(
     [
       {

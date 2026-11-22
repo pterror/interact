@@ -7,19 +7,19 @@
 export type SetOpen = (open: boolean) => void;
 export type DismissOptions = Readonly<{
     elements: readonly Element[];
-    to: SetOpen;
+    setOpen: SetOpen;
 }>;
 /**
  * Setting whether it is open
  * @typedef {(open: boolean) => void} SetOpen
  */
 /**
- * @typedef {Readonly<{ elements: readonly Element[], to: SetOpen }>} DismissOptions
+ * @typedef {Readonly<{ elements: readonly Element[], setOpen: SetOpen }>} DismissOptions
  */
 /**
  * Sets `false` on a press outside the elements, or an Escape left untaken
  * @param {DismissOptions} options - What it is made of, and setting whether it is open
  * @returns {() => void} Stops
  */
-declare function dismiss({ elements, to }: DismissOptions): () => void;
+declare function dismiss({ elements, setOpen }: DismissOptions): () => void;
 export { dismiss };

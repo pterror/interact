@@ -53,7 +53,7 @@ async function answerEach(it, times) {
 describe('move', () => {
   test('moves by steps and from an edge', async () => {
     const it = later()
-    const moves = move({ from: it.key, step: it.step, to: it.set })
+    const moves = move({ get: it.key, step: it.step, set: it.set })
     const first = moves.by(2)
     await settle()
     it.answer()
@@ -68,7 +68,7 @@ describe('move', () => {
 
   test('queues moves made while one is under way, each from the one before', async () => {
     const it = later()
-    const moves = move({ from: it.key, step: it.step, to: it.set })
+    const moves = move({ get: it.key, step: it.step, set: it.set })
     const all = Promise.all([moves.by(1), moves.by(1), moves.by(1)])
     await answerEach(it, 3)
     await all
@@ -77,7 +77,7 @@ describe('move', () => {
 
   test('drops what is queued when the key changes from elsewhere', async () => {
     const it = later()
-    const moves = move({ from: it.key, step: it.step, to: it.set })
+    const moves = move({ get: it.key, step: it.step, set: it.set })
     const all = Promise.all([moves.by(1), moves.by(1)])
     await settle()
     it.set(7)
@@ -89,9 +89,9 @@ describe('move', () => {
   test('rejects a move whose step fails, and drops what is queued after it', async () => {
     let key = 0
     const moves = move({
-      from: () => key,
+      get: () => key,
       step: () => Promise.reject(new Error('offline')),
-      to: (next) => {
+      set: (next) => {
         key = next ?? -1
       },
     })

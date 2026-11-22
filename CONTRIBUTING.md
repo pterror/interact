@@ -23,7 +23,7 @@ that makes it, naming each package it changes (by its directory) and how far its
 list: minor
 ---
 
-list: render takes `drop(key, element)`, called once for each element `create` made when render is done with it.
+list: render takes `destroy(key, element)`, called once for each element `create` made when render is done with it.
 ```
 
 `major` breaks something that worked, `minor` adds something, `patch` changes neither (a fix, docs that ship). The text

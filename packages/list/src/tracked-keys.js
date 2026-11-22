@@ -1,13 +1,13 @@
 /**
- * Keys held from a list that isn't held in memory (read in pages, or from a server), moved by the removals its source
- * reports. A held key is always one of the list's keys, or none: `remove` moves it inside the edit, and the app calls
+ * Keys tracked in a list that isn't held in memory (read in pages, or from a server), moved by the removals its source
+ * reports. A tracked key is always one of the list's keys, or none: `remove` moves it inside the edit, and the app calls
  * it before the list's other listeners hear of the edit. As `arrayList` holds only keys it has, a key removed can't be
- * held until the source reports it back (`add`: a removal undone, an item put back under its key); every other key is
+ * tracked until the source reports it back (`add`: a removal undone, an item put back under its key); every other key is
  * taken to be in the list, since nothing else here knows it.
  */
 
 /**
- * Where a held key goes when its item is removed: the next key kept (the previous at the end), the previous key kept
+ * Where a tracked key goes when its item is removed: the next key kept (the previous at the end), the previous key kept
  * (the next at the start), or none
  * @typedef {'next' | 'none' | 'previous'} WhenRemoved
  */
@@ -19,30 +19,30 @@
  */
 
 /**
- * Hears a held key change: the key it left and the key it arrived at, those that aren't none
+ * Hears a tracked key change: the key it left and the key it arrived at, those that aren't none
  * @template K
- * @typedef {(keys: readonly K[]) => void} HeldListener
+ * @typedef {(keys: readonly K[]) => void} TrackedKeyListener
  */
 
 /**
- * A held key. Setting a key removed, and not since added back, leaves it as it was: such a key can only come from an
+ * A tracked key. Setting a key removed, and not since added back, leaves it as it was: such a key can only come from an
  * answer made before its item was removed
  * @template K
  * @typedef {Readonly<{
  *   get: () => K | undefined,
  *   set: (key: K | undefined) => void,
  *   has: (key: K) => boolean,
- *   watch: (listener: HeldListener<K>) => () => void,
- * }>} Held
+ *   watch: (listener: TrackedKeyListener<K>) => () => void,
+ * }>} TrackedKey
  */
 
 /**
  * @template K
  * @typedef {Readonly<{
- *   hold: (initial: K | undefined, whenRemoved: WhenRemoved) => Held<K>,
+ *   track: (initial: K | undefined, whenRemoved: WhenRemoved) => TrackedKey<K>,
  *   remove: (removals: readonly Removal<K>[]) => void,
  *   add: (keys: readonly K[]) => void,
- * }>} HeldKeys
+ * }>} TrackedKeys
  */
 
 /**
@@ -65,17 +65,17 @@ function kept(removed, start, side) {
 }
 
 /**
- * One held key's state
+ * One tracked key's state
  * @template K
  */
-class HeldKey {
+class TrackedKeyState {
   /** @type {K | undefined} */
   #key
   /** @readonly */
   #whenRemoved
   /**
    * @readonly
-   * @type {Set<HeldListener<K>>}
+   * @type {Set<TrackedKeyListener<K>>}
    */
   #listeners = new Set()
 
@@ -132,7 +132,7 @@ class HeldKey {
   }
 
   /**
-   * @param {HeldListener<K>} listener - Hears it change
+   * @param {TrackedKeyListener<K>} listener - Hears it change
    * @returns {() => void} Stops
    */
   watch(listener) {
@@ -144,16 +144,16 @@ class HeldKey {
 }
 
 /**
- * Keys held from a list whose removals are reported. Keys are compared with `===`, and are never undefined
+ * Keys tracked in a list whose removals are reported. Keys are compared with `===`, and are never undefined
  * @template K
- * @returns {HeldKeys<K>} Holding a key; taking in an edit's removals; and taking in keys the list has again, which
+ * @returns {TrackedKeys<K>} Tracking a key; taking in an edit's removals; and taking in keys the list has again, which
  *   it forgets having removed
  */
-function heldKeys() {
+function trackedKeys() {
   /** @type {Set<K>} */
   const gone = new Set()
-  /** @type {Set<HeldKey<K>>} */
-  const holds = new Set()
+  /** @type {Set<TrackedKeyState<K>>} */
+  const allTracked = new Set()
 
   return {
     add(keys) {
@@ -161,19 +161,19 @@ function heldKeys() {
         gone.delete(key)
       }
     },
-    hold(initial, whenRemoved) {
-      /** @type {HeldKey<K>} */
-      const held = new HeldKey(initial !== undefined && gone.has(initial) ? undefined : initial, whenRemoved)
-      holds.add(held)
+    track(initial, whenRemoved) {
+      /** @type {TrackedKeyState<K>} */
+      const tracked = new TrackedKeyState(initial !== undefined && gone.has(initial) ? undefined : initial, whenRemoved)
+      allTracked.add(tracked)
       return {
-        get: () => held.key,
-        has: (key) => held.key === key,
+        get: () => tracked.key,
+        has: (key) => tracked.key === key,
         set(key) {
           if (key === undefined || !gone.has(key)) {
-            held.change(key)?.()
+            tracked.change(key)?.()
           }
         },
-        watch: (listener) => held.watch(listener),
+        watch: (listener) => tracked.watch(listener),
       }
     },
     remove(removals) {
@@ -182,8 +182,8 @@ function heldKeys() {
       for (const { key } of removals) {
         gone.add(key)
       }
-      const tell = [...holds].flatMap((held) => {
-        const told = held.change(held.replacement(removed))
+      const tell = [...allTracked].flatMap((tracked) => {
+        const told = tracked.change(tracked.replacement(removed))
         return told === undefined ? [] : [told]
       })
       for (const told of tell) {
@@ -193,4 +193,4 @@ function heldKeys() {
   }
 }
 
-export { heldKeys }
+export { trackedKeys }

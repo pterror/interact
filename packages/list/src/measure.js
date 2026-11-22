@@ -15,7 +15,7 @@
  * Measures elements that have a rank
  * @template K
  * @param {MeasureOptions<K>} options - Each drawn key's rank, and where heights go
- * @returns {Readonly<{ apply: (key: K, element: Element) => void, drop: (key: K, element: Element) => void,
+ * @returns {Readonly<{ apply: (key: K, element: Element) => void, destroy: (key: K, element: Element) => void,
  *   watch: () => () => void }>} The facet; it never asks render to apply it again
  */
 function measure({ measure: measured, rank }) {
@@ -50,7 +50,7 @@ function measure({ measure: measured, rank }) {
         observer?.observe(element)
       }
     },
-    drop(_key, element) {
+    destroy(_key, element) {
       watched.delete(element)
       observer?.unobserve(element)
     },

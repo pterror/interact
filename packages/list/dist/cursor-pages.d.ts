@@ -13,7 +13,7 @@ export type Page<K, C> = Readonly<{
     next: C | undefined;
 }>;
 export type Pages<K, C> = Readonly<{
-    read: (from: C | undefined, count: number) => Promise<readonly Page<K, C>[]>;
+    fetch: (from: C | undefined, count: number) => Promise<readonly Page<K, C>[]>;
     watch: (listener: () => void) => () => void;
 }>;
 export type CursorPages<K> = Readonly<{
@@ -24,7 +24,7 @@ export type CursorPages<K> = Readonly<{
     count: Observable<number>;
     ended: Observable<boolean>;
 }>;
-export type Known<C> = Readonly<{
+export type LoadedPage<C> = Readonly<{
     cursor: C | undefined;
     size: number;
     next: C | undefined;
@@ -33,10 +33,10 @@ export type Run = Readonly<{
     start: number;
     count: number;
 }>;
-export type Question<K> = Readonly<{
+export type PendingRange<K> = Readonly<{
     from: number;
     to: number;
-    answer: (keys: readonly K[]) => void;
+    resolve: (keys: readonly K[]) => void;
 }>;
 /**
  * Reads a list by its pages' cursors

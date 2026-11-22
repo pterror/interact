@@ -74,7 +74,7 @@ describe('arrayGroups and groupReorder', () => {
     expect(groups.rows.keys()).toEqual(['#a', 'a1', 'a2', '#b', '#c', 'c1'])
     expect(groups.options.keys()).toEqual(['a1', 'a2', 'c1'])
     expect(groups.sizes.get()).toEqual([2, 0, 1])
-    const active = groups.hold('a1', 'next')
+    const active = groups.track('a1', 'next')
     const reorder = groupReorder(groups)
     reorder('a1', 'c1', true)
     expect(shown(groups)).toEqual([['a', 'a2'], ['b'], ['c', 'c1', 'a1']])

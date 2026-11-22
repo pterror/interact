@@ -1,5 +1,5 @@
 /**
- * Keys held in memory in groups, each group in order and the groups in order, and the keys held from them. Its keys
+ * Keys held in memory in groups, each group in order and the groups in order, and the keys tracked in them. Its keys
  * are seen two ways: the rows (each group's header key, then its keys) and the options (the keys alone).
  */
 import { arrayList } from './array-list.js';
@@ -20,7 +20,7 @@ export type ArrayGroups<G, K> = Readonly<{
     }>;
     groupOf: (key: K) => G | undefined;
     headerOf: (group: G) => K;
-    hold: ReturnType<typeof arrayList<K>>['hold'];
+    track: ReturnType<typeof arrayList<K>>['track'];
 }>;
 export type Views<G, K> = Readonly<{
     rows: readonly K[];

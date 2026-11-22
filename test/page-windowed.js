@@ -6,7 +6,6 @@
 import { keybinds } from '@pterror/interact-keybinds'
 import {
   activeDescendant,
-  observable,
   computedKeysAt,
   computedLocate,
   computedStep,
@@ -14,6 +13,7 @@ import {
   ids,
   mark,
   move,
+  observable,
   pick,
   place,
   posInSet,
@@ -203,8 +203,8 @@ function putWindowed({ late = false } = {}) {
   const rowsAt = computedKeysAt({ count: count.get(), keyAt: rowAt })
   const locateRow = computedLocate(rowOf)
   watchNamed(box)
-  const drawn = windowing({
-    keep: {
+  const rendered = windowing({
+    pinned: {
       get() {
         const key = active.get()
         return key === undefined ? [] : [key]
@@ -219,13 +219,13 @@ function putWindowed({ late = false } = {}) {
     ranks: visibleRanks({ count, layout, visible: shown }),
   })
   sizer({ count, element: box, layout })
-  const rendered = render({
+  const handle = render({
     create,
-    drawn,
+    rendered,
     facets: [
       ids(idOf),
       activeDescendant({ active, element: box, idOf }),
-      place({ layout, rank: drawn }),
+      place({ layout, rank: rendered }),
       posInSet({ count: fixed(OPTIONS), position: { rank: optionIndex, watchRanks: () => () => undefined } }),
       mark({ attribute: 'data-active', on: '', test: active }),
       mark({ attribute: 'aria-selected', on: 'true', test: selected }),
@@ -235,8 +235,8 @@ function putWindowed({ late = false } = {}) {
   })
   pick({
     element: box,
-    itemOf: rendered.itemOf,
-    to: (key) => {
+    itemOf: handle.itemOf,
+    onPick: (key) => {
       if (key.startsWith('o')) {
         active.set(key)
         selected.set(key)
@@ -244,9 +244,9 @@ function putWindowed({ late = false } = {}) {
     },
   })
   const moves = move({
-    from: active.get,
+    get: active.get,
     step: computedStep({ count: OPTIONS, keyAt: (index) => `o${String(index)}`, rankOf: optionIndex }),
-    to: active.set,
+    set: active.set,
   })
   keybinds(
     [

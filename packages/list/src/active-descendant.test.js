@@ -42,10 +42,10 @@ describe('activeDescendant', () => {
   test('names the active key once drawn, follows it, and stops when its item is removed', () => {
     const box = document.createElement('div')
     const list = arrayList(['a', 'b', 'c'])
-    const active = list.hold(undefined, 'none')
+    const active = list.track(undefined, 'none')
     render({
       create,
-      drawn: list,
+      rendered: list,
       facets: [ids(idOf), activeDescendant({ active, element: box, idOf })],
       mount: flowMount(box),
     })
@@ -85,8 +85,8 @@ describe('activeDescendant', () => {
     const keyObservable = observable
     const active = keyObservable('k0')
     const ranks = observable({ from: 0, to: 5 })
-    const drawn = windowing({
-      keep: {
+    const rendered = windowing({
+      pinned: {
         get() {
           const key = active.get()
           return key === undefined ? [] : [key]
@@ -103,7 +103,7 @@ describe('activeDescendant', () => {
     })
     render({
       create,
-      drawn,
+      rendered,
       facets: [ids(idOf), activeDescendant({ active, element: box, idOf })],
       mount: flowMount(box),
     })

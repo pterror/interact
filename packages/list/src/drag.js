@@ -1,8 +1,8 @@
 /**
  * Dragging an item to another place with the pointer. A press becomes a drag once the pointer moves a few pixels;
  * where it would land is asked again whenever the pointer moves, anything scrolls under it or the drawn keys change;
- * the click that ends a drag is swallowed, so it doesn't also pick. The dragged key is held while the drag lasts, so
- * a list that draws its held keys keeps it drawn, and the drag is cancelled if the list removes it (the held key
+ * the click that ends a drag is swallowed, so it doesn't also pick. The dragged key is tracked while the drag lasts, so
+ * a list that draws its tracked keys keeps it drawn, and the drag is cancelled if the list removes it (the tracked key
  * moves off it). A drop ends once the reorder answers, whether it applied the change, refused it or failed. A press
  * lasts only while its button is held: a release anywhere ends it (dropping a drag), and a cancel, the pointer's
  * capture being lost or a move with the button up let it go (cancelling a drag).
@@ -55,26 +55,26 @@ const THRESHOLD = 4
  * @template K
  * @typedef {Readonly<{
  *   element: Element,
- *   drawn: Readonly<{ watch: (listener: () => void) => () => void }>,
- *   held: Readonly<{ get: () => K | undefined, set: (key: K | undefined) => void,
+ *   rendered: Readonly<{ watch: (listener: () => void) => () => void }>,
+ *   dragged: Readonly<{ get: () => K | undefined, set: (key: K | undefined) => void,
  *     watch: (listener: () => void) => () => void }>,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K }> | undefined,
  *   gap: (point: Point, drag: Pressed<K>) => Readonly<{ target: K, after: boolean }> | undefined,
  *   reorder: Reorder<K>,
- *   showing: (drag: Dragging<K> | undefined, motion: Motion<K>) => void,
+ *   onDrag: (drag: Dragging<K> | undefined, motion: Motion<K>) => void,
  * }>} DragOptions
  */
 
 /**
  * Lets items be dragged
  * @template K
- * @param {DragOptions<K>} options - Where items are; hearing the keys drawn change; a key the list holds (set to the
- *   dragged key, and none when the drag ends), to hold the dragged key with; the item an element is in; the gap at a
+ * @param {DragOptions<K>} options - Where items are; hearing the keys drawn change; a key the list tracks (set to the
+ *   dragged key, and none when the drag ends), to track the dragged key with; the item an element is in; the gap at a
  *   point during a drag (a gap at the dragged item itself lands nowhere); moving an item; and showing where the drag
  *   would land (none: nowhere, or no longer moving) with where the pointer is and how the drag stands
  * @returns {() => void} Stops; a drag under way is cancelled and ended, and a drop waiting for its reorder ended
  */
-function drag({ drawn, element, gap, held, itemOf, reorder, showing }) {
+function drag({ dragged, element, gap, itemOf, onDrag, rendered, reorder }) {
   /** @type {Press<K> | undefined} */
   let press = undefined
   /**
@@ -87,13 +87,13 @@ function drag({ drawn, element, gap, held, itemOf, reorder, showing }) {
   let captor = undefined
 
   /**
-   * @param {Readonly<Press<K>>} dragged - The drag
+   * @param {Readonly<Press<K>>} gesture - The drag
    * @param {Motion<K>['phase']} phase - How it stands
    * @returns {void}
    */
-  const show = (dragged, phase) => {
-    const { from, key } = dragged.pressed
-    showing(phase === 'moving' ? dragged.at : undefined, { from, key, phase, point: dragged.point })
+  const show = (gesture, phase) => {
+    const { from, key } = gesture.pressed
+    onDrag(phase === 'moving' ? gesture.at : undefined, { from, key, phase, point: gesture.point })
   }
 
   /**
@@ -105,34 +105,34 @@ function drag({ drawn, element, gap, held, itemOf, reorder, showing }) {
     if (ending === undefined || (only !== undefined && ending !== only)) {
       return
     }
-    const dragged = ending
+    const gesture = ending
     ending = undefined
-    held.set(undefined)
-    show(dragged, 'ended')
+    dragged.set(undefined)
+    show(gesture, 'ended')
   }
 
   /**
    * Ends a drag waiting for its end once every listener has heard what is under way now
-   * @param {Readonly<Press<K>>} dragged - The drag
+   * @param {Readonly<Press<K>>} gesture - The drag
    * @returns {void}
    */
-  const endSoon = (dragged) => {
-    if (ending !== dragged) {
+  const endSoon = (gesture) => {
+    if (ending !== gesture) {
       return
     }
     queueMicrotask(() => {
-      end(dragged)
+      end(gesture)
     })
   }
 
   /**
-   * @param {Readonly<Press<K>>} dragged - The drag
+   * @param {Readonly<Press<K>>} gesture - The drag
    * @returns {void}
    */
-  const cancel = (dragged) => {
+  const cancel = (gesture) => {
     swallow = true
-    show(dragged, 'cancelled')
-    ending = dragged
+    show(gesture, 'cancelled')
+    ending = gesture
   }
 
   /**
@@ -210,7 +210,7 @@ function drag({ drawn, element, gap, held, itemOf, reorder, showing }) {
     }
     if (!press.moved) {
       press.moved = true
-      held.set(press.pressed.key)
+      dragged.set(press.pressed.key)
       captor = element
       element.setPointerCapture(event.pointerId)
     }
@@ -289,11 +289,11 @@ function drag({ drawn, element, gap, held, itemOf, reorder, showing }) {
   page.addEventListener('scroll', aim, { capture: true, passive: true })
   const stops = [
     // After every listener to the drawn keys has heard them change, so the gap measures them as drawn
-    drawn.watch(() => {
+    rendered.watch(() => {
       queueMicrotask(aim)
     }),
-    held.watch(() => {
-      if (press?.moved === true && held.get() !== press.pressed.key) {
+    dragged.watch(() => {
+      if (press?.moved === true && dragged.get() !== press.pressed.key) {
         const gone = press
         press = undefined
         cancel(gone)

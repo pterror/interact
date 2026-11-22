@@ -21,8 +21,8 @@ describe('runs', () => {
     )
     const continues = runs({
       before: { of: (/** @type {string} */ key) => known.get(key), watch: () => () => undefined },
-      together: {
-        together: (/** @type {string} */ before, /** @type {string} */ key) =>
+      sameRun: {
+        sameRun: (/** @type {string} */ before, /** @type {string} */ key) =>
           authors.get().get(before) === authors.get().get(key),
         watch: (listener) =>
           authors.watch(() => {
@@ -47,8 +47,8 @@ describe('runs', () => {
           }
         },
       },
-      together: {
-        together: () => true,
+      sameRun: {
+        sameRun: () => true,
         watch: (listener) =>
           items.watch(() => {
             listener(['b'])

@@ -7,7 +7,7 @@
  * @typedef {Readonly<{
  *   element: EventTarget,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K }> | undefined,
- *   to: (key: K) => void,
+ *   onPick: (key: K) => void,
  * }>} PickOptions
  */
 
@@ -17,7 +17,7 @@
  * @param {PickOptions<K>} options - Where clicks are heard, the item a click's target is in, and where its key goes
  * @returns {() => void} Stops
  */
-function pick({ element, itemOf, to }) {
+function pick({ element, itemOf, onPick }) {
   /**
    * @param {Event} event - The click
    * @returns {void}
@@ -25,7 +25,7 @@ function pick({ element, itemOf, to }) {
   const clicked = (event) => {
     const item = itemOf(event.target)
     if (item !== undefined) {
-      to(item.key)
+      onPick(item.key)
     }
   }
   element.addEventListener('click', clicked)

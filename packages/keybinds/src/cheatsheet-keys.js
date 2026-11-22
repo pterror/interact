@@ -45,7 +45,7 @@ function categoryOf(entry, other) {
  * @param {CheatsheetKeysOptions} options - The bindings in effect, by id; whether the cheatsheet is open; and the
  *   words to show in place of English
  * @returns {Readonly<{ keys: () => readonly string[], watch: (listener: () => void) => () => void,
- *   groupOf: (id: string) => string }>} The Drawn, and an id's category
+ *   groupOf: (id: string) => string }>} The RenderedKeys, and an id's category
  */
 function cheatsheetKeys({ bindings, open, strings }) {
   const { other } = withStrings(strings)

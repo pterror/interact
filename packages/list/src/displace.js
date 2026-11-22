@@ -10,7 +10,7 @@
  * rank changes under it.
  */
 
-import { drawnAt, slide, sliding } from './slide.js'
+import { slide, sliding, visualPosition } from './slide.js'
 import { laidOut } from './translated.js'
 
 /**
@@ -31,30 +31,30 @@ import { laidOut } from './translated.js'
  *   axis: 'x' | 'y',
  *   rank: Readonly<{ rank: (key: K) => number | undefined }>,
  *   duration: number,
- * }>} MakeRoomOptions
+ * }>} DisplaceOptions
  */
 
 /**
- * The facet; showing it a drag (drag's `showing`); and whether it draws a key's `translate` now
+ * The facet; showing it a drag (drag's `onDrag`); and whether it draws a key's `translate` now
  * @template K
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
- *   drop: (key: K, element: Element) => void,
- *   showing: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
+ *   destroy: (key: K, element: Element) => void,
+ *   onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
  *   has: (key: K) => boolean,
- * }>} MakeRoom
+ * }>} Displace
  */
 
 /**
  * Moves aside the items a drag would pass
  * @template K
- * @param {MakeRoomOptions<K>} options - Which way the items run, across (`x`) or down (`y`); each key's rank, at
+ * @param {DisplaceOptions<K>} options - Which way the items run, across (`x`) or down (`y`); each key's rank, at
  *   once; and how long, in ms, items slide (0: they jump)
- * @returns {MakeRoom<K>} The facet, showing it a drag, and whether it draws a key: while the key is moved aside, or
+ * @returns {Displace<K>} The facet, showing it a drag, and whether it draws a key: while the key is moved aside, or
  *   held through a drop, or sliding
  */
-function makeRoom({ axis, duration, rank }) {
+function displace({ axis, duration, rank }) {
   /** @type {Map<K, Element>} */
   const elements = new Map()
   /** @type {Set<(keys?: readonly K[]) => void>} */
@@ -161,7 +161,7 @@ function makeRoom({ axis, duration, rank }) {
     if (!(element instanceof HTMLElement || element instanceof SVGElement)) {
       return
     }
-    const from = drawnAt(element)
+    const from = visualPosition(element)
     element.style.translate = by === 0 ? '' : axis === 'x' ? `${String(by)}px 0px` : `0px ${String(by)}px`
     if (by === 0) {
       shifted.delete(element)
@@ -184,7 +184,7 @@ function makeRoom({ axis, duration, rank }) {
         moveAside(element, now)
       }
     },
-    drop(key, element) {
+    destroy(key, element) {
       if (elements.get(key) === element) {
         elements.delete(key)
       }
@@ -203,7 +203,7 @@ function makeRoom({ axis, duration, rank }) {
         ((shifted.get(element) ?? 0) !== 0 || letGo.has(element) || sliding(slides.get(element)))
       )
     },
-    showing(at, { key, phase }) {
+    onDrag(at, { key, phase }) {
       if (phase === 'moving') {
         const from = rank.rank(key)
         const step = drag?.key === key && drag.from === from ? drag.step : from === undefined ? 0 : stepOf(key, from)
@@ -227,7 +227,7 @@ function makeRoom({ axis, duration, rank }) {
       } else {
         for (const element of elements.values()) {
           if ((shifted.get(element) ?? 0) !== 0) {
-            letGo.set(element, drawnAt(element))
+            letGo.set(element, visualPosition(element))
           }
         }
       }
@@ -241,4 +241,4 @@ function makeRoom({ axis, duration, rank }) {
   }
 }
 
-export { makeRoom }
+export { displace }

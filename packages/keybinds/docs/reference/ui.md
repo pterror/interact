@@ -44,9 +44,9 @@ Every bound id not hidden, grouped by category (`role=group`, labelled by its he
 ms, until let go, or tapped twice, until tapped twice again; Escape or a press outside closes it. Open, it is a manual
 popover centred on the viewport with focus, given back as it closes.
 
-Pieces: `cheatsheetKeys({ bindings, open })` (the ids, as a Drawn), `cheatsheetRow({ entryOf, parts, watch })` (a row's
-contents, as a Facet), `cheatsheetTrigger({ open, to, modifier?, delay?, target? })` (when it opens),
-`categoryHeaders({ drawn, categoryOf, prefix })` (a header row before each category, for groupMount),
+Pieces: `cheatsheetKeys({ bindings, open })` (the ids, as RenderedKeys), `cheatsheetRow({ entryOf, parts, watch })` (a
+row's contents, as a Facet), `cheatsheetTrigger({ open, to, modifier?, delay?, target? })` (when it opens),
+`categoryHeaders({ rendered, categoryOf, prefix })` (a header row before each category, for groupMount),
 `focusReturn({ element, open })` (focus back on closing), and `bindingParts`.
 
 ## radialMenu(options)
@@ -204,7 +204,7 @@ connected; `rebindAxes({ pads?, syntax?, layout? })` records an axis.
 
 ## settingsKeys(schema), settingsRow(options), settingsChip(options), settingsPrompt(options), settingsQuestion(options), settingsRecorder(options), conflictQuestion(options)
 
-The settings panel's pieces: the ids shown (a Drawn), a row's contents (a Facet), one binding's chip, the prompt in
+The settings panel's pieces: the ids shown (RenderedKeys), a row's contents (a Facet), one binding's chip, the prompt in
 place of the binding being recorded, the question asked when a binding is another id's, the recorder that follows a
 `recording()`, and the question's state (`offer(slot, binding)`, `accept()`, `cancel()`) over `rebind()`'s `put` and
 `replace`.

@@ -16,35 +16,35 @@ describe('arrayList', () => {
 
   test('holds only keys it has', () => {
     const list = arrayList(['a', 'b'])
-    expect(list.hold('z', 'next').get()).toBeUndefined()
-    const held = list.hold('a', 'next')
-    held.set('z')
-    expect(held.get()).toBe('a')
-    held.set('b')
-    expect(held.has('b')).toBe(true)
-    held.set(undefined)
-    expect(held.get()).toBeUndefined()
+    expect(list.track('z', 'next').get()).toBeUndefined()
+    const tracked = list.track('a', 'next')
+    tracked.set('z')
+    expect(tracked.get()).toBe('a')
+    tracked.set('b')
+    expect(tracked.has('b')).toBe(true)
+    tracked.set(undefined)
+    expect(tracked.get()).toBeUndefined()
   })
 
   test('tells a held key change with the key it left and the key it arrived at', () => {
     const list = arrayList(['a', 'b'])
-    const held = list.hold('a', 'next')
+    const tracked = list.track('a', 'next')
     /** @type {(readonly string[])[]} */
     const heard = []
-    held.watch((keys) => {
+    tracked.watch((keys) => {
       heard.push(keys)
     })
-    held.set('b')
-    held.set('b')
-    held.set(undefined)
+    tracked.set('b')
+    tracked.set('b')
+    tracked.set(undefined)
     expect(heard).toEqual([['a', 'b'], ['b']])
   })
 
   test('moves a held key whose item is removed, before anyone hears of the edit', () => {
     const list = arrayList(['a', 'b', 'c', 'd'])
-    const next = list.hold('b', 'next')
-    const previous = list.hold('c', 'previous')
-    const none = list.hold('b', 'none')
+    const next = list.track('b', 'next')
+    const previous = list.track('c', 'previous')
+    const none = list.track('b', 'none')
     /** @type {(string | undefined)[]} */
     const seen = []
     list.watch(() => {
@@ -56,8 +56,8 @@ describe('arrayList', () => {
 
   test('moves a held key the other way at the ends, and to none when the list empties', () => {
     const list = arrayList(['a', 'b', 'c'])
-    const last = list.hold('c', 'next')
-    const first = list.hold('a', 'previous')
+    const last = list.track('c', 'next')
+    const first = list.track('a', 'previous')
     list.set(['b'])
     expect([last.get(), first.get()]).toEqual(['b', 'b'])
     list.set([])

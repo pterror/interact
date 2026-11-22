@@ -1,6 +1,6 @@
 /**
  * The keys of a list that match a query, in the list's order, held in memory: a list (keys, watch, hold) of its own,
- * kept in step with the list and the query. Its held keys are held from the filtered keys, so a key the query leaves
+ * kept in step with the list and the query. Its tracked keys are tracked in the filtered keys, so a key the query leaves
  * out moves as a removed key does, inside the change, before anything hears of it.
  */
 
@@ -10,7 +10,7 @@ import { arrayList } from './array-list.js'
 
 /**
  * @template K
- * @typedef {import('./array-list.js').Held<K>} Held
+ * @typedef {import('./array-list.js').TrackedKey<K>} TrackedKey
  */
 
 /**
@@ -37,9 +37,9 @@ import { arrayList } from './array-list.js'
  * @returns {Readonly<{
  *   keys: () => readonly K[],
  *   watch: (listener: () => void) => () => void,
- *   hold: (initial: K | undefined, whenRemoved: WhenRemoved) => Held<K>,
+ *   track: (initial: K | undefined, whenRemoved: WhenRemoved) => TrackedKey<K>,
  *   stop: () => void,
- * }>} The matching keys (a Drawn, and a Value for arrayStep()); holding one; and no longer following the list and the
+ * }>} The matching keys (RenderedKeys, and a Value for arrayStep()); tracking one; and no longer following the list and the
  *   query
  */
 function filtered({ list, matches, query }) {
@@ -53,7 +53,7 @@ function filtered({ list, matches, query }) {
   }
   const stops = [list.watch(update), query.watch(update)]
   return {
-    hold: kept.hold,
+    track: kept.track,
     keys: kept.keys,
     stop() {
       for (const stop of stops) {

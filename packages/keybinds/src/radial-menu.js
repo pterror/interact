@@ -13,7 +13,6 @@
 
 import {
   activeDescendant,
-  observable,
   dismiss,
   flowMount,
   focusWhen,
@@ -21,6 +20,7 @@ import {
   ids,
   mark,
   move,
+  observable,
   pick,
   place,
   popover,
@@ -116,14 +116,14 @@ function radialMenu({ element, items, radius, rest, size }) {
   }
   /** @type {(item: Item) => string} */
   const idOf = (item) => `${prefix}-${String(rankOf(item))}`
-  const rendered = render({
+  const handle = render({
     create(item) {
       const slot = document.createElement('div')
       slot.setAttribute('role', 'menuitem')
       slot.textContent = item.label
       return slot
     },
-    drawn: { keys, watch: open.watch },
+    rendered: { keys, watch: open.watch },
     facets: [
       ids(idOf),
       activeDescendant({ active, element, idOf }),
@@ -138,7 +138,7 @@ function radialMenu({ element, items, radius, rest, size }) {
     mount: flowMount(element),
   })
   const slots = radialStep(keys)
-  const moves = move({ from: active.get, step: slots.step, to: active.set })
+  const moves = move({ get: active.get, step: slots.step, set: active.set })
   /**
    * Runs an item, if it applies, closing the menu first
    * @param {Item | undefined} item - The item
@@ -163,7 +163,7 @@ function radialMenu({ element, items, radius, rest, size }) {
   element.style.width = `${String(layout.extent)}px`
   element.style.height = `${String(layout.extent)}px`
   const stops = [
-    rendered.stop,
+    handle.stop,
     open.watch(() => {
       if (!open.get()) {
         active.set(undefined)
@@ -171,10 +171,15 @@ function radialMenu({ element, items, radius, rest, size }) {
     }),
     focusReturn({ element, open }),
     popover({ anchor, element, open, side: 'center' }),
-    pick({ element, itemOf: rendered.itemOf, to: choose }),
-    hoverIntent({ element, itemOf: rendered.itemOf, to: active.set, ...(rest === undefined ? {} : { rest }) }),
+    pick({ element, itemOf: handle.itemOf, onPick: choose }),
+    hoverIntent({
+      element,
+      itemOf: handle.itemOf,
+      onHover: active.set,
+      ...(rest === undefined ? {} : { delay: rest }),
+    }),
     focusWhen({ element, when: open }),
-    dismiss({ elements: [element], to: open.set }),
+    dismiss({ elements: [element], setOpen: open.set }),
     keybinds(
       [
         ...ARROWS.map(([key, slot]) => ({

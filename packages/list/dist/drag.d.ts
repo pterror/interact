@@ -1,8 +1,8 @@
 /**
  * Dragging an item to another place with the pointer. A press becomes a drag once the pointer moves a few pixels;
  * where it would land is asked again whenever the pointer moves, anything scrolls under it or the drawn keys change;
- * the click that ends a drag is swallowed, so it doesn't also pick. The dragged key is held while the drag lasts, so
- * a list that draws its held keys keeps it drawn, and the drag is cancelled if the list removes it (the held key
+ * the click that ends a drag is swallowed, so it doesn't also pick. The dragged key is tracked while the drag lasts, so
+ * a list that draws its tracked keys keeps it drawn, and the drag is cancelled if the list removes it (the tracked key
  * moves off it). A drop ends once the reorder answers, whether it applied the change, refused it or failed. A press
  * lasts only while its button is held: a release anywhere ends it (dropping a drag), and a cancel, the pointer's
  * capture being lost or a move with the button up let it go (cancelling a drag).
@@ -36,10 +36,10 @@ export type Press<K> = {
 };
 export type DragOptions<K> = Readonly<{
     element: Element;
-    drawn: Readonly<{
+    rendered: Readonly<{
         watch: (listener: () => void) => () => void;
     }>;
-    held: Readonly<{
+    dragged: Readonly<{
         get: () => K | undefined;
         set: (key: K | undefined) => void;
         watch: (listener: () => void) => () => void;
@@ -52,7 +52,7 @@ export type DragOptions<K> = Readonly<{
         after: boolean;
     }> | undefined;
     reorder: Reorder<K>;
-    showing: (drag: Dragging<K> | undefined, motion: Motion<K>) => void;
+    onDrag: (drag: Dragging<K> | undefined, motion: Motion<K>) => void;
 }>;
 /**
  * A drag under way: what is dragged, and where it would land
@@ -92,23 +92,23 @@ export type DragOptions<K> = Readonly<{
  * @template K
  * @typedef {Readonly<{
  *   element: Element,
- *   drawn: Readonly<{ watch: (listener: () => void) => () => void }>,
- *   held: Readonly<{ get: () => K | undefined, set: (key: K | undefined) => void,
+ *   rendered: Readonly<{ watch: (listener: () => void) => () => void }>,
+ *   dragged: Readonly<{ get: () => K | undefined, set: (key: K | undefined) => void,
  *     watch: (listener: () => void) => () => void }>,
  *   itemOf: (target: EventTarget | null) => Readonly<{ key: K }> | undefined,
  *   gap: (point: Point, drag: Pressed<K>) => Readonly<{ target: K, after: boolean }> | undefined,
  *   reorder: Reorder<K>,
- *   showing: (drag: Dragging<K> | undefined, motion: Motion<K>) => void,
+ *   onDrag: (drag: Dragging<K> | undefined, motion: Motion<K>) => void,
  * }>} DragOptions
  */
 /**
  * Lets items be dragged
  * @template K
- * @param {DragOptions<K>} options - Where items are; hearing the keys drawn change; a key the list holds (set to the
- *   dragged key, and none when the drag ends), to hold the dragged key with; the item an element is in; the gap at a
+ * @param {DragOptions<K>} options - Where items are; hearing the keys drawn change; a key the list tracks (set to the
+ *   dragged key, and none when the drag ends), to track the dragged key with; the item an element is in; the gap at a
  *   point during a drag (a gap at the dragged item itself lands nowhere); moving an item; and showing where the drag
  *   would land (none: nowhere, or no longer moving) with where the pointer is and how the drag stands
  * @returns {() => void} Stops; a drag under way is cancelled and ended, and a drop waiting for its reorder ended
  */
-declare function drag<K>({ drawn, element, gap, held, itemOf, reorder, showing }: DragOptions<K>): () => void;
+declare function drag<K>({ dragged, element, gap, itemOf, onDrag, rendered, reorder }: DragOptions<K>): () => void;
 export { drag };

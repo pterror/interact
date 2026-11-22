@@ -60,10 +60,10 @@ function toolbarKeys({ buttons, element, orientation = 'horizontal' }) {
     }
   }
   const moves = move({
-    from: stopOf,
+    get: stopOf,
     // Wrapping is a proposal (docs/design.md); the Practices leave it to the toolbar
     step: wrapStep(arrayStep(all)),
-    to: (button) => {
+    set: (button) => {
       if (button !== undefined) {
         current = button
         settle()

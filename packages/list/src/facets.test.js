@@ -10,7 +10,7 @@ import { reveal } from './reveal.js'
 describe('mark', () => {
   test('sets one value while its test holds and another, or none, while it does not', () => {
     const list = arrayList(['a', 'b'])
-    const selected = list.hold('a', 'none')
+    const selected = list.track('a', 'none')
     const element = document.createElement('div')
     const both = mark({ attribute: 'aria-selected', off: 'false', on: 'true', test: selected })
     const one = mark({ attribute: 'data-active', on: '', test: selected })
@@ -47,7 +47,7 @@ describe('pick', () => {
     const stop = pick({
       element,
       itemOf: (target) => (target === item ? { key: 'a' } : undefined),
-      to: (key) => {
+      onPick: (key) => {
         picked.push(key)
       },
     })
@@ -62,7 +62,7 @@ describe('pick', () => {
 describe('reveal', () => {
   test('scrolls the element of a key that changed, once, after the pass that applies it', async () => {
     const list = arrayList(['a', 'b'])
-    const active = list.hold(undefined, 'next')
+    const active = list.track(undefined, 'next')
     const facet = reveal(active)
     /** @type {(readonly string[] | undefined)[]} */
     const reported = []
@@ -89,7 +89,7 @@ describe('reveal', () => {
 describe('revealPart', () => {
   test("scrolls the part of a changed key's element that stands for it, or the element when it has none", async () => {
     const list = arrayList(['a', 'b'])
-    const active = list.hold(undefined, 'next')
+    const active = list.track(undefined, 'next')
     const facet = revealPart({ part: (_key, element) => element.querySelector('.head') ?? undefined, target: active })
     facet.watch(() => undefined)
     const region = document.createElement('div')

@@ -1,20 +1,20 @@
 /**
- * A list of keys held in memory, and the keys held from it. A held key is always one of the list's keys, or none: an
+ * A list of keys held in memory, and the keys tracked in it. A tracked key is always one of the list's keys, or none: an
  * edit that removes it moves it inside that edit, before anything hears of the edit.
  */
 export type WhenRemoved = 'next' | 'none' | 'previous';
-export type HeldListener<K> = (keys: readonly K[]) => void;
-export type Held<K> = Readonly<{
+export type TrackedKeyListener<K> = (keys: readonly K[]) => void;
+export type TrackedKey<K> = Readonly<{
     get: () => K | undefined;
     set: (key: K | undefined) => void;
     has: (key: K) => boolean;
-    watch: (listener: HeldListener<K>) => () => void;
+    watch: (listener: TrackedKeyListener<K>) => () => void;
 }>;
 export type ArrayList<K> = Readonly<{
     keys: () => readonly K[];
     set: (keys: readonly K[]) => void;
     watch: (listener: () => void) => () => void;
-    hold: (initial: K | undefined, whenRemoved: WhenRemoved) => Held<K>;
+    track: (initial: K | undefined, whenRemoved: WhenRemoved) => TrackedKey<K>;
 }>;
 /**
  * A list of keys in memory. Keys are compared with `===`, and are never undefined

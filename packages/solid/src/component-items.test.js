@@ -3,7 +3,16 @@ import { describe, expect, test } from 'bun:test'
 import { arrayList, computedKeysAt, computedLocate, flowMount, mark, render, windowing } from '@pterror/interact-list'
 import { createContext, createRoot, createSignal, onCleanup, useContext } from 'solid-js'
 
-import { adapter, componentItems, flush, fromTest, provide, SETTLES_IN_PLACE, toDrawn, toObservable } from '#test-solid'
+import {
+  adapter,
+  componentItems,
+  flush,
+  fromTest,
+  provide,
+  SETTLES_IN_PLACE,
+  toObservable,
+  toRenderedKeys,
+} from '#test-solid'
 
 const Theme = createContext('none')
 
@@ -50,8 +59,8 @@ describe('componentItems', () => {
           })
           return element
         })
-        const rendered = render({ ...items, drawn: list, facets: [], mount: flowMount(container) })
-        onCleanup(rendered.stop)
+        const handle = render({ ...items, rendered: list, facets: [], mount: flowMount(container) })
+        onCleanup(handle.stop)
         return undefined
       })
       return disposeRoot
@@ -79,7 +88,7 @@ describe('componentItems', () => {
         element.textContent = props.key
         return element
       })
-      render({ ...items, drawn: toDrawn(keys), facets: [], mount: flowMount(container) })
+      render({ ...items, rendered: toRenderedKeys(keys), facets: [], mount: flowMount(container) })
     })
     setKeys(['a', 'b'])
     flush()
@@ -98,7 +107,7 @@ describe('componentItems', () => {
         })
         return document.createElement('div')
       })
-      render({ ...items, drawn: arrayList(['a', 'b']), facets: [], mount: flowMount(document.createElement('div')) })
+      render({ ...items, rendered: arrayList(['a', 'b']), facets: [], mount: flowMount(document.createElement('div')) })
       return disposeRoot
     })
     dispose()
@@ -128,8 +137,8 @@ describe('componentItems', () => {
         })
         return element
       })
-      render({ ...items, drawn: toDrawn(keys), facets: [], mount: flowMount(container) })
-      render({ ...items, drawn: list, facets: [], mount: flowMount(container) })
+      render({ ...items, rendered: toRenderedKeys(keys), facets: [], mount: flowMount(container) })
+      render({ ...items, rendered: list, facets: [], mount: flowMount(container) })
     })
     flush()
     mounted.length = 0
@@ -171,20 +180,20 @@ describe('componentItems', () => {
       const element = document.createElement('div')
       provide(Theme, props.key, () => {
         const items = componentItems(Member)
-        const rendered = render({
+        const handle = render({
           ...items,
-          drawn: arrayList([`${props.key}1`, `${props.key}2`]),
+          rendered: arrayList([`${props.key}1`, `${props.key}2`]),
           facets: [],
           mount: flowMount(element),
         })
-        onCleanup(rendered.stop)
+        onCleanup(handle.stop)
         return undefined
       })
       return element
     }
     createRoot(() => {
       const items = componentItems(Region)
-      render({ ...items, drawn: outer, facets: [], mount: flowMount(container) })
+      render({ ...items, rendered: outer, facets: [], mount: flowMount(container) })
     })
     expect(shown(container)).toEqual(['r1 in rr2 in r'])
     outer.set([])
@@ -198,11 +207,11 @@ describe('a billion keys drawn by Solid components', () => {
     const [ranks, setRanks] = createSignal({ from: 0, to: 20 })
     /** @type {readonly string[]} */
     const none = []
-    const [keep] = createSignal(none)
+    const [pinned] = createSignal(none)
     const list = arrayList(['k0'])
-    const active = list.hold('k0', 'none')
-    const drawn = windowing({
-      keep: toObservable(keep),
+    const active = list.track('k0', 'none')
+    const rendered = windowing({
+      pinned: toObservable(pinned),
       keysAt: computedKeysAt({ count, keyAt }),
       locate: computedLocate(rankOf),
       ranks: toObservable(ranks),
@@ -227,7 +236,7 @@ describe('a billion keys drawn by Solid components', () => {
       })
       render({
         ...items,
-        drawn,
+        rendered,
         facets: [mark({ attribute: 'data-active', on: '', test: active })],
         mount: flowMount(container),
       })

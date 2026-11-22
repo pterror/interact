@@ -20,12 +20,12 @@
 /**
  * The keys drawn, and hearing them change
  * @template K
- * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} Drawn
+ * @typedef {Readonly<{ keys: () => readonly K[], watch: (listener: () => void) => () => void }>} RenderedKeys
  */
 
 /**
  * @template K
- * @typedef {Readonly<{ step: Step<K>, by: 1 | -1, changes: Changes<K>, drawn: Drawn<K> }>} AdjacentOptions
+ * @typedef {Readonly<{ step: Step<K>, by: 1 | -1, changes: Changes<K>, rendered: RenderedKeys<K> }>} AdjacentOptions
  */
 
 /**
@@ -46,7 +46,7 @@
  *   change, and the keys drawn
  * @returns {Adjacent<K>} Each key's neighbour, asked for the first time it is wanted
  */
-function adjacent({ by, changes, drawn, step }) {
+function adjacent({ by, changes, rendered, step }) {
   /** @type {Map<K, { key: K | undefined, fresh: boolean }>} */
   const known = new Map()
   /** @type {Map<K, number>} */
@@ -102,8 +102,8 @@ function adjacent({ by, changes, drawn, step }) {
       }
       tell(keys)
     }),
-    drawn.watch(() => {
-      const shown = new Set(drawn.keys())
+    rendered.watch(() => {
+      const shown = new Set(rendered.keys())
       for (const key of [...known.keys(), ...asking.keys()]) {
         if (!shown.has(key)) {
           known.delete(key)

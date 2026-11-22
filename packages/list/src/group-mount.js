@@ -13,7 +13,7 @@
  * A mount into group elements
  * @template K, G
  * @param {GroupMountOptions<K, G>} options - The container, each key's group, and the id of what labels a group
- * @returns {Readonly<{ put: (key: K, element: Element, before: Element | undefined) => void,
+ * @returns {Readonly<{ insert: (key: K, element: Element, before: Element | undefined) => void,
  *   remove: (element: Element) => void }>} The mount
  */
 function groupMount({ container, groupOf, labelIdOf }) {
@@ -54,7 +54,7 @@ function groupMount({ container, groupOf, labelIdOf }) {
   }
 
   return {
-    put(key, element, before) {
+    insert(key, element, before) {
       const was = element.parentElement
       const group = elementOf(groupOf(key))
       const beforeGroup = before?.parentElement ?? undefined

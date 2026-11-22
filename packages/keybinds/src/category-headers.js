@@ -10,7 +10,7 @@ import { withHeaders } from '@pterror/interact-list'
 
 /**
  * @typedef {Readonly<{
- *   drawn: Readonly<{ keys: () => readonly string[], watch: (listener: () => void) => () => void }>,
+ *   rendered: Readonly<{ keys: () => readonly string[], watch: (listener: () => void) => () => void }>,
  *   categoryOf: (id: string) => string,
  *   prefix: string,
  * }>} CategoryHeadersOptions
@@ -21,14 +21,14 @@ import { withHeaders } from '@pterror/interact-list'
  * @param {CategoryHeadersOptions} options - The ids, those of a category together; each id's category; and what
  *   the headers' element ids start with, unique in the page
  * @returns {Readonly<{
- *   drawn: Readonly<{ keys: () => readonly (string | Header)[], watch: (listener: () => void) => () => void }>,
+ *   rendered: Readonly<{ keys: () => readonly (string | Header)[], watch: (listener: () => void) => () => void }>,
  *   groupOf: (key: string | Header) => string,
  *   labelIdOf: (category: string) => string,
  *   header: (key: string | Header) => Element | undefined,
  * }>} The ids with headers; each key's category; the id of a category's header row; and a header key's row (none
  *   for an id)
  */
-function categoryHeaders({ categoryOf, drawn, prefix }) {
+function categoryHeaders({ categoryOf, prefix, rendered }) {
   /** @type {Map<string, Readonly<{ header: Header, id: string }>>} */
   const headers = new Map()
   /**
@@ -44,7 +44,7 @@ function categoryHeaders({ categoryOf, drawn, prefix }) {
   /** @type {(key: string | Header) => string} */
   const groupOf = (key) => (typeof key === 'string' ? categoryOf(key) : key.category)
   return {
-    drawn: withHeaders({ drawn, groupOf, headerOf: (category) => headerOf(category).header }),
+    rendered: withHeaders({ rendered, groupOf, headerOf: (category) => headerOf(category).header }),
     groupOf,
     header(key) {
       if (typeof key === 'string') {

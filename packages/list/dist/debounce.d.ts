@@ -6,10 +6,10 @@ export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
-export type RestedOptions<T> = Readonly<{
+export type DebounceOptions<T> = Readonly<{
     value: Observable<T>;
-    to: (value: T) => void;
-    rest?: number;
+    set: (value: T) => void;
+    delay?: number;
 }>;
 /**
  * @template T
@@ -17,18 +17,18 @@ export type RestedOptions<T> = Readonly<{
  */
 /**
  * @template T
- * @typedef {Readonly<{ value: Observable<T>, to: (value: T) => void, rest?: number }>} RestedOptions
+ * @typedef {Readonly<{ value: Observable<T>, set: (value: T) => void, delay?: number }>} DebounceOptions
  */
 /**
  * Hands on a value once it rests
  * @template T
- * @param {RestedOptions<T>} options - The value, where it goes, and how long it rests first (default 800 ms)
- * @returns {Readonly<{ flush: () => void, waiting: () => boolean, stop: () => void }>} Handing on what waits now,
+ * @param {DebounceOptions<T>} options - The value, where it goes, and how long it rests first (default 800 ms)
+ * @returns {Readonly<{ flush: () => void, pending: () => boolean, stop: () => void }>} Handing on what waits now,
  *   whether a change waits, and stopping
  */
-declare function rested<T>({ rest, to, value }: RestedOptions<T>): Readonly<{
+declare function debounce<T>({ delay, set, value }: DebounceOptions<T>): Readonly<{
     flush: () => void;
-    waiting: () => boolean;
+    pending: () => boolean;
     stop: () => void;
 }>;
-export { rested };
+export { debounce };
