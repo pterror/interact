@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import { keybinds } from './keybinds.js'
 import { kbd } from './test-keys.js'
 
-describe('key pairs', () => {
-  test('give a position from -1 to 1, held through Shift, and losing focus lets go of them', () => {
+describe('keyPairAxis', () => {
+  test('reads the pair from -1 to 1', () => {
     const target = document.createElement('div')
     const strafe = { axes: ['keys:a/d'] }
     const kb = keybinds([strafe], { target })
@@ -22,7 +22,7 @@ describe('key pairs', () => {
     expect(at).toEqual([0, 1, 0, -1, 0])
   })
 
-  test("follow the layout: a key is held by what it types, and doesn't run the page's bindings twice", () => {
+  test('follows the layout without running bindings twice', () => {
     const target = document.createElement('div')
     const strafe = { axes: ['keys:a/d'] }
     let runs = 0

@@ -55,7 +55,7 @@ function listen(blocked) {
 }
 
 describe('padButtons', () => {
-  test('makes a button going down a press by its name, and coming up its end', () => {
+  test('reports a button press and release by name', () => {
     const faked = onePad()
     const log = listen()
     faked.frame()
@@ -66,7 +66,7 @@ describe('padButtons', () => {
     expect(log).toEqual(['down 0:7 rt gamepadbuttondown', 'up 0:7'])
   })
 
-  test("doesn't make a button already down when the pad is first seen a press", () => {
+  test('ignores a button already down when first seen', () => {
     const faked = onePad()
     faked.set([BUTTON_A])
     const log = listen()
@@ -75,7 +75,7 @@ describe('padButtons', () => {
     expect(log).toEqual([])
   })
 
-  test('lets go of the buttons of a pad that goes away', () => {
+  test('releases the buttons of a removed pad', () => {
     const faked = onePad()
     const log = listen()
     faked.frame()
@@ -86,7 +86,7 @@ describe('padButtons', () => {
     expect(log).toEqual(['down 0:7 rt gamepadbuttondown', 'up 0:7'])
   })
 
-  test('presses nothing while blocked, and says so of a release', () => {
+  test('skips blocked presses and flags blocked releases', () => {
     const faked = onePad()
     let blocking = true
     const log = listen(() => blocking)
@@ -101,10 +101,8 @@ describe('padButtons', () => {
     faked.frame()
     expect(log).toEqual(['up 0:0 blocked', 'down 0:0 a gamepadbuttondown'])
   })
-})
 
-describe('gamepad bindings', () => {
-  test('run as a button is pressed and let go', () => {
+  test('runs pad bindings on press and release', () => {
     const faked = onePad()
     const log = notes()
     cleanups.push(keybinds([{ pad: ['south', 'a:up'], run: log.as('jump') }], { releases: true }))
@@ -116,7 +114,7 @@ describe('gamepad bindings', () => {
     expect(log.entries).toEqual(['jump:gamepadbuttondown', 'jump:gamepadbuttonup'])
   })
 
-  test("don't run while an overlay outside where they listen holds focus", () => {
+  test('ignores pads while an outside overlay holds focus', () => {
     const faked = onePad()
     const log = notes()
     const dialog = document.createElement('dialog')

@@ -31,7 +31,7 @@ function names(handlers) {
 }
 
 describe('anyOf', () => {
-  test('finds through each in order, each handler once', () => {
+  test('finds through each table in order without repeats', () => {
     const [exact, loose] = [handler('exact'), handler('loose')]
     /** @type {(query: Query) => readonly Readonly<{ name: string, run: () => void }>[]} */
     const exactly = bindingTable([['shift+x', exact]])

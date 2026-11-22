@@ -43,7 +43,7 @@ function listen(options = {}) {
 }
 
 describe('keyListen', () => {
-  test('makes a key a press known by its physical key, repeats going on with it', () => {
+  test('reports presses by code with repeats', () => {
     const { log, target } = listen()
     target.dispatchEvent(kbd('keydown', { code: 'KeyQ', key: 'a' }))
     target.dispatchEvent(kbd('keydown', { code: 'KeyQ', key: 'a', repeat: true }))
@@ -52,14 +52,14 @@ describe('keyListen', () => {
     expect(log).toEqual(['down KeyQ', 'down KeyQ repeat', 'up KeyQ keyup'])
   })
 
-  test('never makes a modifier on its own a press', () => {
+  test('ignores a modifier pressed alone', () => {
     const { log, target } = listen()
     target.dispatchEvent(kbd('keydown', { code: 'ShiftLeft', key: 'Shift', shiftKey: true }))
     target.dispatchEvent(kbd('keyup', { code: 'ShiftLeft', key: 'Shift' }))
     expect(log).toEqual([])
   })
 
-  test('knows a key typed into a field, an editable element, or a field inside a shadow root', () => {
+  test('marks keys typed into fields', () => {
     const { log, target } = listen()
     const field = document.createElement('textarea')
     const host = document.createElement('div')
@@ -72,7 +72,7 @@ describe('keyListen', () => {
     expect(log).toEqual(['down KeyA typing', 'down KeyB typing', 'down KeyC'])
   })
 
-  test('releases every held key when the window loses focus, and a later keyup has nothing to release', () => {
+  test('releases held keys when the window loses focus', () => {
     const { log, target } = listen()
     target.dispatchEvent(kbd('keydown', { code: 'KeyK', key: 'k' }))
     globalThis.dispatchEvent(new Event('blur'))
@@ -81,7 +81,7 @@ describe('keyListen', () => {
     expect(log).toEqual(['down KeyK', 'up KeyK keyup', 'down KeyK'])
   })
 
-  test('leaves blocked keys alone going down, and says so of them coming up', () => {
+  test('skips blocked presses and flags blocked releases', () => {
     let blocking = true
     const { log, target } = listen({ blocked: () => blocking })
     target.dispatchEvent(kbd('keydown', { code: 'KeyA', key: 'a' }))
@@ -93,7 +93,7 @@ describe('keyListen', () => {
     expect(log).toEqual(['down KeyB', 'up KeyB keyup blocked'])
   })
 
-  test('holds a key by its lookups without modifiers while it is down, unless typed into a field', () => {
+  test('holds keys outside fields by their bare lookups', () => {
     const { held, target } = listen()
     const field = document.createElement('input')
     target.append(field)

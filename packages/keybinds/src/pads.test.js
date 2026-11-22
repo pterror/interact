@@ -27,7 +27,7 @@ function fake() {
 }
 
 describe('pads', () => {
-  test('are the ones connected, each with its buttons', () => {
+  test('lists connected pads with their buttons', () => {
     fake().set([BUTTON_A, BUTTON_Y], [])
     const read = pads().get()
     expect(read.map((pad) => [pad.index, pad.buttons.filter((button) => button.pressed).length])).toEqual([
@@ -36,7 +36,7 @@ describe('pads', () => {
     ])
   })
 
-  test('are read each frame while one is connected and something watches, and no longer', () => {
+  test('polls each frame only while connected and watched', () => {
     const faked = fake()
     const observable = pads()
     let calls = 0
@@ -57,7 +57,7 @@ describe('pads', () => {
     expect(faked.frames()).toBe(0)
   })
 
-  test("aren't read without a gamepad binding", () => {
+  test('is not polled without a pad binding', () => {
     const faked = fake()
     faked.set([])
     cleanups.push(keybinds([{ keys: ['k'], run: () => undefined }]))

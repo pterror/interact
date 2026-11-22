@@ -6,11 +6,11 @@ import { byPlatform } from './platform.js'
 describe('byPlatform', () => {
   const choices = { mac: ['alt+Escape'], other: ['ctrl+Space'] }
 
-  test('chooses the Mac binding on a Mac and the other elsewhere', () => {
+  test('picks the Mac binding only on a Mac', () => {
     expect([byPlatform(choices, true), byPlatform(choices, false)]).toEqual([['alt+Escape'], ['ctrl+Space']])
   })
 
-  test('decides by the platform $mod does when not told', () => {
+  test('defaults to the platform $mod uses', () => {
     expect(byPlatform(choices)).toEqual(formatModifier('$mod') === '⌘' ? choices.mac : choices.other)
   })
 })

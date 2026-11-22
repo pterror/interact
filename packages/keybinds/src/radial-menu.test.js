@@ -76,8 +76,8 @@ function slots(element) {
   ]
 }
 
-describe('a radial menu', () => {
-  test('is a popover centred on the point while open, showing its first eight items in slots round it', () => {
+describe('radialMenu', () => {
+  test('opens as a centred popover with eight slots', () => {
     const { element, menu } = opened(Array.from({ length: 10 }, (_unused, index) => ({ id: `c${String(index)}` })))
     expect(slots(element)).toEqual(['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', undefined])
     expect([element.matches(':popover-open[role=menu]'), element.popover]).toEqual([true, 'manual'])
@@ -89,7 +89,7 @@ describe('a radial menu', () => {
     expect([element.children.length, element.matches(':popover-open')]).toEqual([0, false])
   })
 
-  test('runs the slot an arrow chose on Enter, closing first; Tab goes round', () => {
+  test('runs the arrow-chosen slot on Enter after closing', () => {
     const { element, menu, ran } = opened([{ id: 'up' }, { id: 'next' }, { id: 'right' }])
     press(element, 'ArrowRight')
     expect(slots(element).at(-1)).toBe('RIGHT')
@@ -104,7 +104,7 @@ describe('a radial menu', () => {
     expect([ran, closed, menu.open.get()]).toEqual([['right'], true, false])
   })
 
-  test('goes round with Tab and Shift+Tab', async () => {
+  test('cycles slots with Tab and Shift+Tab', async () => {
     const { element } = opened([{ id: 'a' }, { id: 'b' }])
     press(element, 'Tab')
     await Bun.sleep(0)
@@ -114,7 +114,7 @@ describe('a radial menu', () => {
     expect(slots(element).at(-1)).toBe('B')
   })
 
-  test('runs a slot clicked, but not one whose item does not apply, which is marked', () => {
+  test('runs a clicked slot unless inactive', () => {
     const { element, ran } = opened([{ id: 'yes' }, { id: 'no', when: () => false }])
     expect([...element.querySelectorAll('[aria-disabled=true]')].map((slot) => slot.textContent)).toEqual(['NO'])
     for (const slot of [...element.querySelectorAll('[role=menuitem]')].toReversed()) {
@@ -123,7 +123,7 @@ describe('a radial menu', () => {
     expect(ran).toEqual(['yes'])
   })
 
-  test("closes on Escape, keeps the page's bindings from firing while open, and gives focus back", async () => {
+  test('holds focus until Escape then gives it back', async () => {
     const outside = mock(() => undefined)
     const stop = keybinds([{ keys: ['Enter', 'Escape'], run: outside }], { target: document })
     cleanups.push(stop)

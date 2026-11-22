@@ -17,7 +17,7 @@ function recorded(options = {}) {
 }
 
 describe('recording', () => {
-  test('records a press into the slot started, then ends; heard while not recording is nothing', () => {
+  test('records one press into the started slot', () => {
     const { done, rec } = recorded()
     rec.receive('k')
     rec.start('save')
@@ -26,7 +26,7 @@ describe('recording', () => {
     expect([done.mock.calls, rec.get()]).toEqual([[['save', 'ctrl+s']], undefined])
   })
 
-  test('captures a hold or a tap with its suffix, a release as the recorder writes it, and back to a press', () => {
+  test('applies the captured suffix to the binding', () => {
     const { done, rec } = recorded()
     rec.start('a')
     rec.capture(':hold')
@@ -45,7 +45,7 @@ describe('recording', () => {
     ])
   })
 
-  test("leaves out what can't take the suffix captured (a scroll)", () => {
+  test('skips bindings that cannot take the suffix', () => {
     const { done, rec } = recorded({ takesSuffix: (_slot, binding) => !binding.startsWith('scroll') })
     rec.start('a')
     rec.capture(':hold')
@@ -54,7 +54,7 @@ describe('recording', () => {
     expect(done.mock.calls).toEqual([['a', 'middle:hold']])
   })
 
-  test('takes steps one after another until finished, and steps and a suffix never go together', () => {
+  test('records steps until finished', () => {
     const { done, rec } = recorded()
     rec.start('a')
     rec.capture(':up')
@@ -72,7 +72,7 @@ describe('recording', () => {
     expect(rec.get()).toEqual({ slot: 'b', suffix: ':hold' })
   })
 
-  test('takes the steps so far after a pause, and not once stopped', async () => {
+  test('finishes steps after a pause unless stopped', async () => {
     const { done, rec } = recorded()
     rec.start('a')
     rec.toggleSteps()
@@ -86,7 +86,7 @@ describe('recording', () => {
     expect(done.mock.calls).toEqual([['a', 'g']])
   })
 
-  test('is heard at each change', () => {
+  test('notifies watchers at each change', () => {
     const { rec } = recorded()
     const listener = mock(() => undefined)
     const stop = rec.watch(listener)

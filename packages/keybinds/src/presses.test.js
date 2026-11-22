@@ -46,7 +46,7 @@ function inTable(table) {
 }
 
 describe('presses', () => {
-  test('runs the first handler that applies and does not return false, which takes the event', () => {
+  test('runs the first handler that takes the press', () => {
     const { handler, log } = noted()
     const off = handler('off', { when: () => false })
     const passes = handler('passes', { returns: false })
@@ -58,20 +58,20 @@ describe('presses', () => {
     expect([log, pressed.event.defaultPrevented]).toEqual([['passes', 'takes'], true])
   })
 
-  test('leaves an event none takes alone', () => {
+  test('leaves an event no handler takes', () => {
     const running = presses(inTable({ k: [noted().handler('off', { when: () => false })] }))
     const pressed = press('KeyK', ['k'])
     expect([running.down(pressed), pressed.event.defaultPrevented]).toEqual([undefined, false])
   })
 
-  test('runs only handlers that may run while typing, where text is typed', () => {
+  test('runs only allowInInput handlers while typing', () => {
     const { handler, log } = noted()
     const running = presses(inTable({ k: [handler('plain'), handler('typing', { allowInInput: true })] }))
     running.down(press('KeyK', ['k'], { inInput: true }))
     expect(log).toEqual(['typing'])
   })
 
-  test('holds a handler from the press it took until that comes up, repeats and all', () => {
+  test('holds a handler until its press comes up', () => {
     const forward = noted().handler('forward')
     const running = presses(inTable({ w: [forward] }))
     /** @type {(readonly unknown[] | undefined)[]} */
@@ -87,7 +87,7 @@ describe('presses', () => {
     expect([running.held.has(forward), running.handledBy('KeyW'), changes]).toEqual([false, [], [[forward], [forward]]])
   })
 
-  test("doesn't hold a handler for a press it didn't take", () => {
+  test('holds no handler for an untaken press', () => {
     const off = noted().handler('off', { when: () => false })
     const passes = noted().handler('passes', { returns: false })
     const running = presses(inTable({ a: [off], b: [passes] }))
@@ -96,7 +96,7 @@ describe('presses', () => {
     expect([running.held.has(off), running.held.has(passes)]).toEqual([false, false])
   })
 
-  test('runs a repeat again, as the press it repeats', () => {
+  test('runs a repeat as the press it repeats', () => {
     const { handler, log } = noted()
     const running = presses(inTable({ 'shift+w': [handler('shifted')], w: [handler('w')] }))
     running.down(press('KeyW', ['w']))

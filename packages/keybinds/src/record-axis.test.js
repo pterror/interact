@@ -52,7 +52,7 @@ function pushed(right) {
 }
 
 describe('recordAxis', () => {
-  test('takes the mouse once it has moved far enough one way', () => {
+  test('takes the mouse once moved far enough', () => {
     const got = recording()
     globalThis.dispatchEvent(new MouseEvent('mousemove', { movementX: SOME, movementY: SOME }))
     expect(got).toEqual([])
@@ -60,7 +60,7 @@ describe('recordAxis', () => {
     expect(got).toEqual(['mouse:y'])
   })
 
-  test('takes two different keys as a pair, toward -1 then toward 1', () => {
+  test('takes two different keys as a pair', () => {
     const got = recording()
     globalThis.dispatchEvent(kbd('keydown', { code: 'KeyJ', key: 'j' }))
     globalThis.dispatchEvent(kbd('keydown', { code: 'KeyJ', key: 'j' }))
@@ -69,7 +69,7 @@ describe('recordAxis', () => {
     expect(got).toEqual(['keys:j/l'])
   })
 
-  test('takes a stick pushed well past where it rested', () => {
+  test('takes a stick pushed well past rest', () => {
     const faked = fakePads()
     cleanups.push(faked.restore)
     faked.setPads([pushed(0)])

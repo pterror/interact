@@ -6,7 +6,7 @@ import { formatSteps } from './format-steps.js'
 import { isMac } from './modifiers.js'
 
 describe('formatMouse', () => {
-  test('shows each button by its name, and modifiers', () => {
+  test('names each button with its modifiers', () => {
     expect(['Click', 'RightClick', 'MiddleClick', 'Back', 'scrollup'].map((each) => formatMouse(each))).toEqual([
       ['Click'],
       ['Right'],
@@ -20,7 +20,7 @@ describe('formatMouse', () => {
 })
 
 describe('formatPad', () => {
-  test('shows each button by its standard name, whatever name the binding used', () => {
+  test('shows each button by its standard name', () => {
     expect(formatPad('rt')).toEqual(['RT'])
     expect(formatSteps('south:up', formatPad)).toEqual(['A', 'Release'])
     expect(formatPad('dpadUp')).toEqual(['D-pad ↑'])

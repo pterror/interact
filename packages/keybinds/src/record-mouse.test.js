@@ -31,7 +31,7 @@ function mouse(type, button, init = {}) {
 }
 
 describe('mouseBinding', () => {
-  test('names each button, with modifiers before it', () => {
+  test('names each button after its modifiers', () => {
     expect(
       [LEFT, MIDDLE, RIGHT, BACK, FORWARD, UNNAMED].map((button) => mouseBinding(mouse('mousedown', button))),
     ).toEqual(['click', 'middle', 'right', 'back', 'forward', undefined])
@@ -63,30 +63,21 @@ function recording(release) {
 }
 
 describe('recordMouse', () => {
-  test('takes the next click, keeping it from anything else', () => {
+  test('takes the next click', () => {
     const got = recording(false)
     const click = mouse('mousedown', MIDDLE)
     globalThis.dispatchEvent(click)
     expect([got, click.defaultPrevented]).toEqual([['middle'], true])
   })
 
-  test('with a release, waits for the same button to come up', () => {
-    const got = recording(true)
-    globalThis.dispatchEvent(mouse('mousedown', MIDDLE))
-    globalThis.dispatchEvent(mouse('mouseup', LEFT))
-    expect(got).toEqual([])
-    globalThis.dispatchEvent(mouse('mouseup', MIDDLE))
-    expect(got).toEqual(['middle:up'])
-  })
-
-  test('takes a scroll, which has no release', () => {
+  test('takes a scroll only as a press', () => {
     const scrolled = recording(false)
     const released = recording(true)
     globalThis.dispatchEvent(new WheelEvent('wheel', { cancelable: true, deltaY: 1 }))
     expect([scrolled, released]).toEqual([['scrolldown'], []])
   })
 
-  test('hears nothing once stopped, nor what it is told to leave alone', () => {
+  test('ignores events once stopped or when told', () => {
     /** @type {string[]} */
     const got = []
     const stop = recordMouse({
@@ -99,5 +90,16 @@ describe('recordMouse', () => {
     stop()
     globalThis.dispatchEvent(mouse('mousedown', MIDDLE))
     expect(got).toEqual([])
+  })
+
+  describe('with release', () => {
+    test('waits for the same button to come up', () => {
+      const got = recording(true)
+      globalThis.dispatchEvent(mouse('mousedown', MIDDLE))
+      globalThis.dispatchEvent(mouse('mouseup', LEFT))
+      expect(got).toEqual([])
+      globalThis.dispatchEvent(mouse('mouseup', MIDDLE))
+      expect(got).toEqual(['middle:up'])
+    })
   })
 })

@@ -5,21 +5,21 @@ import { axisParse } from './axis-parse.js'
 import { keybinds } from './keybinds.js'
 
 describe('axisParse', () => {
-  test('reads mouse, stick, trigger and key sources, and an inversion', () => {
+  test('parses every source kind and an inversion', () => {
     expect(axisParse('-Mouse:Y')).toEqual({ axis: 'y', invert: true, kind: 'mouse', lookup: 'mouse:y' })
     expect(axisParse('pad:rt')).toEqual({ axis: 'rt', invert: false, kind: 'pad', lookup: 'pad:rt' })
     expect(axisParse('keys:A/d').lookup).toBe('keys:a/d')
     expect(axisParse('keys:left/right', [aliases()])).toMatchObject({ negative: 'arrowleft', positive: 'arrowright' })
   })
 
-  test('rejects a source that names none, and a key pair that is not two keys', () => {
+  test('throws on an unknown source or bad pair', () => {
     expect(() => axisParse('mouse:z')).toThrow('Unknown axis')
     expect(() => axisParse('keys:a')).toThrow('Unknown axis')
     expect(() => axisParse('keys:a/d/w')).toThrow('Unknown axis')
     expect(() => axisParse('keys:a/banana')).toThrow('Axis "keys:a/banana": Unknown key "banana"')
   })
 
-  test('is checked by keybinds() before it listens', () => {
+  test('validates axes when keybinds() is called', () => {
     expect(() => {
       keybinds([{ axes: ['mouse:x', '-pad:ry', 'keys:a/d', 'pad:rt'] }])()
     }).not.toThrow()

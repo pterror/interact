@@ -128,8 +128,15 @@ const SCHEMA = {
   save: { category: 'File', keys: ['$mod+s'], label: 'Save' },
 }
 
-describe('a settings panel', () => {
-  test('groups the ids that are not hidden by category under headers, with their bindings', () => {
+const RELEASES = {
+  hold: { category: 'A', keys: ['space'], label: 'Hold', mouse: ['middle', 'scrollup'] },
+  other: { category: 'A', keys: ['o:up'], label: 'Other' },
+}
+
+const GO = { go: { keys: ['space'], label: 'Go', mouse: ['scrollup'] } }
+
+describe('settings', () => {
+  test('groups visible ids by category with their bindings', () => {
     const { element } = panel(SCHEMA)
     const groups = [...element.querySelectorAll('[role=group]')].map((group) => [
       group.querySelector(`#${group.getAttribute('aria-labelledby') ?? ''}`)?.textContent,
@@ -142,13 +149,13 @@ describe('a settings panel', () => {
     expect(chips(element)[0]).toEqual(['⌫'])
   })
 
-  test('removes a binding, keeping as the override only the fields that differ from the defaults', () => {
+  test('removes a binding keeping only changed fields', () => {
     const { element, overrides } = panel(SCHEMA)
     click(element, 'remove')
     expect(overrides.get()).toEqual({ delete: { keys: [] } })
   })
 
-  test('resets one id to its defaults, or all of them, marking the rows that differ', () => {
+  test('resets one or all ids marking changed rows', () => {
     const { element, field, overrides } = panel(SCHEMA)
     const changed = () =>
       [...element.querySelectorAll('[data-changed]')].map((row) => row.firstElementChild?.textContent)
@@ -166,13 +173,13 @@ describe('a settings panel', () => {
     expect(overrides.get()).toEqual({})
   })
 
-  test('shows sequences as steps, and holds as what they wait for', () => {
+  test('shows sequences as steps and holds by suffix', () => {
     const { element, overrides } = panel({ go: { keys: ['space'], label: 'Go', mouse: ['scrollup'] } }, { holds: true })
     overrides.set({ go: { keys: ['ctrl+k ctrl+s', 'k:hold'] } })
     expect(chips(element)).toEqual([['Ctrl', 'K', 'then', 'Ctrl', 'S'], ['K', 'Hold'], ['Scroll ↑']])
   })
 
-  test('records a binding from the next key, in place of one clicked or added; Escape stops', () => {
+  test('records the next key until Escape', () => {
     const { element, field } = panel(SCHEMA)
     click(element, 'keys')
     expect(named(element, 'prompt').map((prompt) => prompt.textContent)).toEqual(['Press a key...'])
@@ -183,7 +190,7 @@ describe('a settings panel', () => {
     expect([field('delete', 'keys'), named(element, 'prompt')]).toEqual([['d'], []])
   })
 
-  test('asks before taking a binding another id has, and replaces it, or not', () => {
+  test("confirms before taking another id's binding", () => {
     const { element, field } = panel(SCHEMA)
     click(element, 'add', '+ Key')
     keyInWindow('keydown', 's', { ctrlKey: true })
@@ -198,98 +205,8 @@ describe('a settings panel', () => {
     click(element, 'replace')
     expect([field('delete', 'keys'), field('save', 'keys')]).toEqual([['backspace', '$mod+s'], []])
   })
-})
 
-const RELEASES = {
-  hold: { category: 'A', keys: ['space'], label: 'Hold', mouse: ['middle', 'scrollup'] },
-  other: { category: 'A', keys: ['o:up'], label: 'Other' },
-}
-
-describe('recording a release', () => {
-  test('is a switch in the prompt, off at first, only while releases are on', () => {
-    const off = panel(RELEASES)
-    click(off.element, 'add', '+ Key')
-    expect(named(off.element, 'record-release')).toEqual([])
-    const { element } = panel(RELEASES, { releases: true })
-    click(element, 'add', '+ Key')
-    expect(named(element, 'record-release').map((each) => each.getAttribute('aria-pressed'))).toEqual(['false'])
-    click(element, 'record-release')
-    expect(named(element, 'record-release').map((each) => each.getAttribute('aria-pressed'))).toEqual(['true'])
-  })
-
-  test('takes the key when it comes up, with the modifiers held as it went down, not one that was already down', () => {
-    const { element, field } = panel(RELEASES, { releases: true })
-    click(element, 'add', '+ Key')
-    click(element, 'record-release')
-    keyInWindow('keyup', 'j')
-    keyInWindow('keydown', 'k', { ctrlKey: true })
-    expect(field('hold', 'keys')).toEqual(['space'])
-    keyInWindow('keyup', 'k')
-    expect(field('hold', 'keys')).toEqual(['space', '$mod+k:up'])
-  })
-
-  test('with the switch off, takes the press', () => {
-    const { element, field } = panel(RELEASES, { releases: true })
-    click(element, 'add', '+ Key')
-    keyInWindow('keydown', 'k')
-    expect(field('hold', 'keys')).toEqual(['space', 'k'])
-  })
-
-  test('of a mouse button, takes it when it comes up, but not scrolling or a press on the switch', () => {
-    const { element, field } = panel(RELEASES, { releases: true })
-    click(element, 'add', '+ Mouse')
-    click(element, 'record-release')
-    globalThis.dispatchEvent(new WheelEvent('wheel', { cancelable: true, deltaY: SCROLL_UP }))
-    named(element, 'record-release')[0]?.dispatchEvent(
-      new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true }),
-    )
-    expect(field('hold', 'mouse')).toEqual(['middle', 'scrollup'])
-    mouseInWindow('mousedown', BACK)
-    mouseInWindow('mouseup', BACK)
-    expect(field('hold', 'mouse')).toEqual(['middle', 'scrollup', 'back:up'])
-  })
-
-  test('again, in place of a binding, can take its release', () => {
-    const { element, field } = panel(RELEASES, { releases: true })
-    click(element, 'keys')
-    click(element, 'record-release')
-    tapInWindow('j')
-    expect(field('hold', 'keys')).toEqual(['j:up'])
-  })
-})
-
-describe("a binding's Release switch", () => {
-  test('is only on a release, which it turns back into a press', () => {
-    const { element, field } = panel(RELEASES, { releases: true })
-    const releases = () => named(element, 'release').map((each) => each.getAttribute('aria-pressed'))
-    expect(releases()).toEqual(['true'])
-    click(element, 'release')
-    expect([field('other', 'keys'), releases()]).toEqual([['o'], []])
-  })
-
-  test('into a binding another id has asks first, then replaces it', () => {
-    const { element, field, overrides } = panel(RELEASES, { releases: true })
-    overrides.set({ hold: { keys: ['o'] } })
-    click(element, 'release')
-    expect(named(element, 'conflict')).toHaveLength(1)
-    expect(field('other', 'keys')).toEqual(['o:up'])
-    click(element, 'replace')
-    expect([field('other', 'keys'), field('hold', 'keys')]).toEqual([['o'], []])
-  })
-
-  test('into a binding another id has, cancelled, leaves it', () => {
-    const { element, field, overrides } = panel(RELEASES, { releases: true })
-    overrides.set({ hold: { keys: ['o'] } })
-    click(element, 'release')
-    click(element, 'cancel')
-    expect([field('other', 'keys'), named(element, 'conflict'), named(element, 'prompt')]).toEqual([['o:up'], [], []])
-  })
-})
-
-const GO = { go: { keys: ['space'], label: 'Go', mouse: ['scrollup'] } }
-
-describe('recording holds, taps and steps', () => {
-  test('offers switches only for the syntax that is on', () => {
+  test('offers record switches only for enabled syntax', () => {
     const off = panel(GO)
     click(off.element, 'add', '+ Key')
     expect([...named(off.element, 'record-hold'), ...named(off.element, 'record-steps')]).toEqual([])
@@ -300,48 +217,7 @@ describe('recording holds, taps and steps', () => {
     ])
   })
 
-  test('takes a key as k:hold or k:tap, and a mouse button held, but not scrolling', () => {
-    const { element, field } = panel(GO, { holds: true })
-    click(element, 'add', '+ Key')
-    click(element, 'record-hold')
-    tapInWindow('k')
-    click(element, 'add', '+ Key')
-    click(element, 'record-tap')
-    tapInWindow('j')
-    click(element, 'add', '+ Mouse')
-    click(element, 'record-hold')
-    globalThis.dispatchEvent(new WheelEvent('wheel', { cancelable: true, deltaY: SCROLL_UP }))
-    mouseInWindow('mousedown', MIDDLE)
-    expect([field('go', 'keys'), field('go', 'mouse')]).toEqual([
-      ['space', 'k:hold', 'j:tap'],
-      ['scrollup', 'middle:hold'],
-    ])
-  })
-
-  test('takes steps one after another until Done', () => {
-    const { element, field } = panel(GO, { sequences: true })
-    click(element, 'add', '+ Key')
-    click(element, 'record-steps')
-    tapInWindow('g')
-    tapInWindow('i')
-    expect(named(element, 'prompt')[0]?.firstElementChild?.textContent).toBe('G then I then...')
-    click(element, 'record-done')
-    expect(field('go', 'keys')).toEqual(['space', 'g i'])
-  })
-
-  test('takes the steps so far after a pause', async () => {
-    const { element, field } = panel(GO, { pause: SHORT_PAUSE, sequences: true })
-    click(element, 'add', '+ Key')
-    click(element, 'record-steps')
-    tapInWindow('j')
-    tapInWindow('j')
-    await Bun.sleep(PAST_PAUSE)
-    expect(field('go', 'keys')).toEqual(['space', 'j j'])
-  })
-})
-
-describe('recording pads and axes', () => {
-  test('takes a gamepad button, offered only while a pad is connected', () => {
+  test('records a pad button while one is connected', () => {
     const faked = fakePads()
     cleanups.push(faked.restore)
     const without = panel({ jump: { keys: ['space'], label: 'Jump' } })
@@ -355,7 +231,7 @@ describe('recording pads and axes', () => {
     expect(overrides.get()).toEqual({ jump: { pad: ['y'] } })
   })
 
-  test('takes two keys as an axis, which has its own Invert switch and no Release switch', () => {
+  test('records two keys as an invertible axis', () => {
     const { element, field } = panel({ strafe: { axes: ['keys:a/d'], label: 'Strafe' } }, { releases: true })
     expect(named(element, 'add').map((add) => add.textContent)).toEqual(['+ Axis'])
     click(element, 'add', '+ Axis')
@@ -367,5 +243,127 @@ describe('recording pads and axes', () => {
     click(element, 'invert')
     expect(field('strafe', 'axes')).toEqual(['-keys:a/d', 'keys:j/l'])
     expect(named(element, 'invert').map((invert) => invert.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+  })
+
+  describe('with releases', () => {
+    test('offers a release switch that starts off', () => {
+      const off = panel(RELEASES)
+      click(off.element, 'add', '+ Key')
+      expect(named(off.element, 'record-release')).toEqual([])
+      const { element } = panel(RELEASES, { releases: true })
+      click(element, 'add', '+ Key')
+      expect(named(element, 'record-release').map((each) => each.getAttribute('aria-pressed'))).toEqual(['false'])
+      click(element, 'record-release')
+      expect(named(element, 'record-release').map((each) => each.getAttribute('aria-pressed'))).toEqual(['true'])
+    })
+
+    test('records a key release with its down modifiers', () => {
+      const { element, field } = panel(RELEASES, { releases: true })
+      click(element, 'add', '+ Key')
+      click(element, 'record-release')
+      keyInWindow('keyup', 'j')
+      keyInWindow('keydown', 'k', { ctrlKey: true })
+      expect(field('hold', 'keys')).toEqual(['space'])
+      keyInWindow('keyup', 'k')
+      expect(field('hold', 'keys')).toEqual(['space', '$mod+k:up'])
+    })
+
+    test('records the press with the switch off', () => {
+      const { element, field } = panel(RELEASES, { releases: true })
+      click(element, 'add', '+ Key')
+      keyInWindow('keydown', 'k')
+      expect(field('hold', 'keys')).toEqual(['space', 'k'])
+    })
+
+    test('records a mouse button on mouseup', () => {
+      const { element, field } = panel(RELEASES, { releases: true })
+      click(element, 'add', '+ Mouse')
+      click(element, 'record-release')
+      globalThis.dispatchEvent(new WheelEvent('wheel', { cancelable: true, deltaY: SCROLL_UP }))
+      named(element, 'record-release')[0]?.dispatchEvent(
+        new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true }),
+      )
+      expect(field('hold', 'mouse')).toEqual(['middle', 'scrollup'])
+      mouseInWindow('mousedown', BACK)
+      mouseInWindow('mouseup', BACK)
+      expect(field('hold', 'mouse')).toEqual(['middle', 'scrollup', 'back:up'])
+    })
+
+    test('records a release in place of a binding', () => {
+      const { element, field } = panel(RELEASES, { releases: true })
+      click(element, 'keys')
+      click(element, 'record-release')
+      tapInWindow('j')
+      expect(field('hold', 'keys')).toEqual(['j:up'])
+    })
+
+    test('turns a release back into a press', () => {
+      const { element, field } = panel(RELEASES, { releases: true })
+      const releases = () => named(element, 'release').map((each) => each.getAttribute('aria-pressed'))
+      expect(releases()).toEqual(['true'])
+      click(element, 'release')
+      expect([field('other', 'keys'), releases()]).toEqual([['o'], []])
+    })
+
+    test('confirms before flipping into a taken binding', () => {
+      const { element, field, overrides } = panel(RELEASES, { releases: true })
+      overrides.set({ hold: { keys: ['o'] } })
+      click(element, 'release')
+      expect(named(element, 'conflict')).toHaveLength(1)
+      expect(field('other', 'keys')).toEqual(['o:up'])
+      click(element, 'replace')
+      expect([field('other', 'keys'), field('hold', 'keys')]).toEqual([['o'], []])
+    })
+
+    test('keeps the release when the flip is cancelled', () => {
+      const { element, field, overrides } = panel(RELEASES, { releases: true })
+      overrides.set({ hold: { keys: ['o'] } })
+      click(element, 'release')
+      click(element, 'cancel')
+      expect([field('other', 'keys'), named(element, 'conflict'), named(element, 'prompt')]).toEqual([['o:up'], [], []])
+    })
+  })
+
+  describe('with holds', () => {
+    test('records keys and buttons as holds or taps', () => {
+      const { element, field } = panel(GO, { holds: true })
+      click(element, 'add', '+ Key')
+      click(element, 'record-hold')
+      tapInWindow('k')
+      click(element, 'add', '+ Key')
+      click(element, 'record-tap')
+      tapInWindow('j')
+      click(element, 'add', '+ Mouse')
+      click(element, 'record-hold')
+      globalThis.dispatchEvent(new WheelEvent('wheel', { cancelable: true, deltaY: SCROLL_UP }))
+      mouseInWindow('mousedown', MIDDLE)
+      expect([field('go', 'keys'), field('go', 'mouse')]).toEqual([
+        ['space', 'k:hold', 'j:tap'],
+        ['scrollup', 'middle:hold'],
+      ])
+    })
+  })
+
+  describe('with sequences', () => {
+    test('records steps until Done', () => {
+      const { element, field } = panel(GO, { sequences: true })
+      click(element, 'add', '+ Key')
+      click(element, 'record-steps')
+      tapInWindow('g')
+      tapInWindow('i')
+      expect(named(element, 'prompt')[0]?.firstElementChild?.textContent).toBe('G then I then...')
+      click(element, 'record-done')
+      expect(field('go', 'keys')).toEqual(['space', 'g i'])
+    })
+
+    test('records the steps so far after a pause', async () => {
+      const { element, field } = panel(GO, { pause: SHORT_PAUSE, sequences: true })
+      click(element, 'add', '+ Key')
+      click(element, 'record-steps')
+      tapInWindow('j')
+      tapInWindow('j')
+      await Bun.sleep(PAST_PAUSE)
+      expect(field('go', 'keys')).toEqual(['space', 'j j'])
+    })
   })
 })

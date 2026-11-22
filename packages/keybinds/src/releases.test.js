@@ -5,8 +5,8 @@ import { listening, nothing, notes } from './test-keys.js'
 
 const EVERY_OTHER = 2
 
-describe('release bindings', () => {
-  test('run when a pressed key comes up, once per press', () => {
+describe('releases', () => {
+  test('runs once when a pressed key comes up', () => {
     const up = mock(() => undefined)
     const keys = listening([{ keys: ['k:up'], run: up }], { releases: true })
     keys.down('k')
@@ -17,7 +17,7 @@ describe('release bindings', () => {
     keys.stop()
   })
 
-  test("don't run for a release whose press was never seen", () => {
+  test('skips a release whose press was not seen', () => {
     const up = mock(() => undefined)
     const keys = listening([{ keys: ['k:up'], run: up }], { releases: true })
     keys.up('k')
@@ -25,7 +25,7 @@ describe('release bindings', () => {
     keys.stop()
   })
 
-  test('match the modifiers held when the key went down', () => {
+  test('matches the modifiers held at key down', () => {
     const up = mock(() => undefined)
     const keys = listening([{ keys: ['ctrl+k:up'], run: up }], { releases: true })
     keys.down('k', { ctrlKey: true })
@@ -37,7 +37,7 @@ describe('release bindings', () => {
     keys.stop()
   })
 
-  test('leave press bindings as they were, and stop with the rest', () => {
+  test('leaves press bindings alone and stops with them', () => {
     const run = mock(() => undefined)
     const keys = listening([{ keys: ['k', 'k:up'], run }], { releases: true })
     keys.down('k')
@@ -46,10 +46,8 @@ describe('release bindings', () => {
     keys.up('k')
     expect(run).toHaveBeenCalledTimes(1)
   })
-})
 
-describe('releases and when', () => {
-  test('a release-only binding checks its own when as the key comes up', () => {
+  test("checks a release-only binding's when on key up", () => {
     const up = mock(() => undefined)
     let on = true
     const keys = listening([{ keys: ['k:up'], run: up, when: () => on }], { releases: true })
@@ -60,7 +58,7 @@ describe('releases and when', () => {
     keys.stop()
   })
 
-  test('a binding whose press ran always gets its release, even once its when is false', () => {
+  test('gives a ran press its release despite when', () => {
     const log = notes()
     let on = true
     const keys = listening([{ keys: ['space', 'space:up'], run: log.as('hold'), when: () => on }], {
@@ -74,7 +72,7 @@ describe('releases and when', () => {
     keys.stop()
   })
 
-  test('come even when another binding takes the release first', () => {
+  test('releases a ran press another binding took first', () => {
     const log = notes()
     const keys = listening(
       [
@@ -89,7 +87,7 @@ describe('releases and when', () => {
     keys.stop()
   })
 
-  test('come only to the binding whose press ran, not to another bound to the same release', () => {
+  test('gives the release only to the ran binding', () => {
     const log = notes()
     const keys = listening(
       [
@@ -104,7 +102,7 @@ describe('releases and when', () => {
     keys.stop()
   })
 
-  test('a held key repeating does not change which bindings ran', () => {
+  test('keeps the ran bindings through repeats', () => {
     const log = notes()
     let on = true
     const keys = listening([{ keys: ['k', 'k:up'], run: log.as('k'), when: () => on }], { releases: true })
@@ -115,10 +113,8 @@ describe('releases and when', () => {
     expect(log.entries).toEqual(['k:keydown', 'k:keyup'])
     keys.stop()
   })
-})
 
-describe('releases in text fields and overlays', () => {
-  test('skip text fields unless the binding runs while typing, but a press that ran still gets its release', () => {
+  test('skips field releases except for ran presses', () => {
     const plain = mock(() => undefined)
     const log = notes()
     const keys = listening(
@@ -138,7 +134,7 @@ describe('releases in text fields and overlays', () => {
     keys.stop()
   })
 
-  test('skip a release inside an overlay, but a press that ran still gets its release', () => {
+  test('skips overlay releases except for ran presses', () => {
     const log = notes()
     const keys = listening(
       [
@@ -158,10 +154,8 @@ describe('releases in text fields and overlays', () => {
     expect(log.entries).toEqual(['k:keydown', 'k:keyup'])
     keys.stop()
   })
-})
 
-describe('release syntax', () => {
-  test('accepts ":up" in any case, but not alone, and needs the releases option', () => {
+  test('validates ":up" and needs the releases option', () => {
     const run = nothing
     expect(() => {
       keybinds([{ keys: ['ctrl+k:up', 'Escape:UP'], run }], { releases: true })()

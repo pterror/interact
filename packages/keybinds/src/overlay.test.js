@@ -49,8 +49,8 @@ function page(run) {
   return { overlay, page: keys.target }
 }
 
-describe('overlays', () => {
-  test('keep keys typed inside them from bindings outside while they are open', () => {
+describe('outsideOverlay', () => {
+  test('blocks outside bindings for keys typed in overlays', () => {
     const run = mock(() => undefined)
     const { overlay } = page(run)
     overlay.setAttribute('open', '')
@@ -61,7 +61,7 @@ describe('overlays', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
-  test('leave keys typed inside them to bindings listening on them or inside them', () => {
+  test('leaves keys to bindings within the overlay', () => {
     const own = mock(() => undefined)
     const outer = mock(() => undefined)
     const { overlay } = page(outer)
@@ -78,7 +78,7 @@ describe('overlays', () => {
     insideIt.stop()
   })
 
-  test('are open dialogs, and elements marked and open whatever their tag', () => {
+  test('treats open dialogs and marked elements as overlays', () => {
     const marked = document.createElement('my-dialog')
     Object.assign(marked.dataset, { keybindsModal: '' })
     const dialog = document.createElement('dialog')
@@ -95,7 +95,7 @@ describe('overlays', () => {
     ])
   })
 
-  test('include an open dialog inside a shadow root', () => {
+  test('finds an open dialog inside a shadow root', () => {
     const host = document.createElement('div')
     document.body.append(host)
     const dialog = document.createElement('dialog')
@@ -110,8 +110,8 @@ describe('overlays', () => {
   })
 })
 
-describe('focus in an overlay', () => {
-  test('keeps listeners outside an open overlay from input with no target of its own, not those on it', () => {
+describe('focusInOverlay', () => {
+  test('is true outside an overlay holding focus', () => {
     const dialog = document.createElement('dialog')
     const field = document.createElement('input')
     dialog.append(field)

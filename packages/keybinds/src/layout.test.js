@@ -35,13 +35,13 @@ function fakeKeyboard(first) {
 }
 
 describe('layout', () => {
-  test('is unknown where the browser can not tell', async () => {
+  test('is undefined where the browser cannot tell', async () => {
     const unknown = layout()
     await Bun.sleep(0)
     expect(unknown.get()).toBeUndefined()
   })
 
-  test('loads, and looks again when the window gets focus back', async () => {
+  test('reloads when the window regains focus', async () => {
     const keyboard = fakeKeyboard(US)
     const followed = layout()
     let changes = 0
@@ -58,7 +58,7 @@ describe('layout', () => {
     keyboard.restore()
   })
 
-  test('looks again when a key types something the layout did not say', async () => {
+  test('reloads when a key types something unexpected', async () => {
     const keyboard = fakeKeyboard(US)
     const followed = layout()
     const stop = followed.watch(() => undefined)

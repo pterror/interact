@@ -9,7 +9,7 @@ const DELAY = 30
 const LONG = 60
 
 describe('holds', () => {
-  test('a hold binding runs once the key has been held long enough', async () => {
+  test('runs a hold binding once held long enough', async () => {
     const run = mock(() => undefined)
     const keys = listening([{ keys: ['k:hold'], run }], { holds: { delay: DELAY } })
     keys.down('k')
@@ -20,7 +20,7 @@ describe('holds', () => {
     keys.stop()
   })
 
-  test('a key let go before then is a tap, not a hold', async () => {
+  test('treats a key released early as a tap', async () => {
     const hold = mock(() => undefined)
     const tap = mock(() => undefined)
     const keys = listening(
@@ -40,7 +40,7 @@ describe('holds', () => {
     keys.stop()
   })
 
-  test("a press stopped before its hold doesn't run it", async () => {
+  test('skips a pending hold once stopped', async () => {
     const run = mock(() => undefined)
     const keys = listening([{ keys: ['k:hold'], run }], { holds: { delay: DELAY } })
     keys.down('k')
@@ -49,7 +49,7 @@ describe('holds', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
-  test('a hold binding is held until its press comes up', async () => {
+  test('holds a hold handler until key up', async () => {
     const pressing = presses(() => [])
     const charge = { run: () => undefined }
     const holding = holds({ delay: DELAY, hold: () => [charge], tap: () => [], sink: pressing })
@@ -60,7 +60,7 @@ describe('holds', () => {
     expect(holding.held.has(charge)).toBe(false)
   })
 
-  test('a binding whose hold ran gets its release, even once its when is false', async () => {
+  test('gives a ran hold its release despite when', async () => {
     const log = notes()
     let on = true
     const keys = listening([{ keys: ['k:hold', 'k:up'], run: log.as('charge'), when: () => on }], {
@@ -75,7 +75,7 @@ describe('holds', () => {
     keys.stop()
   })
 
-  test('holding and tapping need the holds option', () => {
+  test('throws without the holds option', () => {
     for (const binding of ['k:hold', 'k:tap']) {
       expect(() => keybinds([{ keys: [binding], run: () => undefined }])).toThrow('needs the holds option')
     }

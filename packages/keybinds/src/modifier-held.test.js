@@ -31,7 +31,7 @@ function following() {
 }
 
 describe('modifierHeld', () => {
-  test('is held from its press to its release, with other keys between', () => {
+  test('is held from press to release', () => {
     const { alt, listener, target } = following()
     expect(alt.get()).toBe(false)
     target.dispatchEvent(kbd('keydown', { altKey: true, code: 'AltLeft', key: 'Alt' }))
@@ -43,7 +43,7 @@ describe('modifierHeld', () => {
     expect(listener).toHaveBeenCalledTimes(2)
   })
 
-  test("catches up from a pointer event's modifier state, a press or a release it missed", () => {
+  test("catches up from a pointer event's modifiers", () => {
     const { alt, target } = following()
     target.dispatchEvent(new PointerEvent('pointermove', { altKey: true, bubbles: true }))
     expect(alt.get()).toBe(true)
@@ -51,7 +51,7 @@ describe('modifierHeld', () => {
     expect(alt.get()).toBe(false)
   })
 
-  test('lets go when the window loses focus, and hears nothing once stopped', () => {
+  test('lets go on blur and once stopped', () => {
     const { alt, listener, target } = following()
     target.dispatchEvent(kbd('keydown', { altKey: true, code: 'AltLeft', key: 'Alt' }))
     globalThis.dispatchEvent(new Event('blur'))

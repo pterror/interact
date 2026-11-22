@@ -9,25 +9,23 @@ const THREE = ['s0', 's1', 's2']
 /** @type {readonly string[]} */
 const EMPTY = []
 
-describe('toward a direction', () => {
+describe('radialStep', () => {
   test.each([
     [0, 's0'],
     [2, 's2'],
     [4, 's4'],
     [6, 's6'],
-  ])('is the slot pointed at (%d), when every slot is filled', (slot, key) => {
+  ])('points to slot %d when every slot is filled', (slot, key) => {
     expect(radialStep(() => FULL).toward(slot)).toBe(key)
   })
 
-  test('is the nearest filled one, clockwise first, when the one pointed at is empty; nothing when none is', () => {
+  test('points to the nearest filled slot clockwise first', () => {
     const slots = radialStep(() => THREE)
     expect([slots.toward(4), slots.toward(6)]).toEqual(['s2', 's0'])
     expect(radialStep(() => EMPTY).toward(0)).toBeUndefined()
   })
-})
 
-describe('round the slots', () => {
-  test('goes on from a slot and back, round the filled ones, from the first or the last with none', async () => {
+  test('steps round the filled slots both ways', async () => {
     const { step } = radialStep(() => THREE)
     expect(await Promise.all([step(undefined, 1), step('s2', 1), step('s0', -1), step(undefined, -1)])).toEqual([
       's0',
@@ -40,7 +38,7 @@ describe('round the slots', () => {
 })
 
 describe('radialPlace', () => {
-  test('puts eight squares round the centre of the box that holds them, the first at the top, on clockwise', () => {
+  test('places eight squares clockwise from the top', () => {
     const layout = radialPlace({ radius: 50, size: 10 })
     const at = (/** @type {number} */ rank) => {
       const { height, width, x, y } = layout.place(rank)

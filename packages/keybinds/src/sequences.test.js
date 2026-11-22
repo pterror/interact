@@ -7,7 +7,7 @@ const TIMEOUT = 20
 const TOO_LONG = 40
 
 describe('sequences', () => {
-  test('run on their last step, and earlier steps are theirs', () => {
+  test('runs on the last step taking earlier ones', () => {
     const run = mock(() => undefined)
     const keys = listening([{ keys: ['g i'], run }], { sequences: true })
     expect(keys.tap('g').defaultPrevented).toBe(true)
@@ -18,7 +18,7 @@ describe('sequences', () => {
     keys.stop()
   })
 
-  test('have steps with modifiers, and a double tap is the same key twice', () => {
+  test('supports modifier steps and double taps', () => {
     const save = mock(() => undefined)
     const twice = mock(() => undefined)
     const keys = listening(
@@ -36,7 +36,7 @@ describe('sequences', () => {
     keys.stop()
   })
 
-  test('let a press that does not go on from the steps so far be a press of its own', () => {
+  test('lets an off-sequence press run on its own', () => {
     const inbox = mock(() => undefined)
     const other = mock(() => undefined)
     const keys = listening(
@@ -53,7 +53,7 @@ describe('sequences', () => {
     keys.stop()
   })
 
-  test('need the next step within the timeout', async () => {
+  test('needs the next step within the timeout', async () => {
     const run = mock(() => undefined)
     const keys = listening([{ keys: ['g i'], run }], { sequences: { timeout: TIMEOUT } })
     keys.tap('g')
@@ -62,10 +62,8 @@ describe('sequences', () => {
     expect(run).not.toHaveBeenCalled()
     keys.stop()
   })
-})
 
-describe('sequences with other keys', () => {
-  test('carry on through Shift pressed between steps', () => {
+  test('continues through Shift between steps', () => {
     const run = mock(() => undefined)
     const keys = listening([{ keys: ['g shift+g'], run }], { sequences: true })
     keys.tap('g')
@@ -75,13 +73,13 @@ describe('sequences with other keys', () => {
     keys.stop()
   })
 
-  test("don't take their first step while their bindings don't apply", () => {
+  test('skips the first step while inactive', () => {
     const keys = listening([{ keys: ['g i'], run: () => undefined, when: () => false }], { sequences: true })
     expect(keys.tap('g').defaultPrevented).toBe(false)
     keys.stop()
   })
 
-  test("leave a last step to the key's own binding when theirs doesn't apply", () => {
+  test('leaves an inactive last step to its key', () => {
     const own = mock(() => undefined)
     let on = true
     const keys = listening(
@@ -98,7 +96,7 @@ describe('sequences with other keys', () => {
     keys.stop()
   })
 
-  test("swallow a step's auto-repeat", () => {
+  test("swallows a step's auto-repeat", () => {
     const keys = listening([{ keys: ['g i'], run: () => undefined }], { sequences: true })
     keys.down('g')
     expect(keys.down('g', { repeat: true }).defaultPrevented).toBe(true)
@@ -106,7 +104,7 @@ describe('sequences with other keys', () => {
     keys.stop()
   })
 
-  test('cannot start with a step that is a binding of its own, nor be used without the sequences option', () => {
+  test('throws on conflicting or unsupported sequences', () => {
     const run = nothing
     expect(() =>
       keybinds(

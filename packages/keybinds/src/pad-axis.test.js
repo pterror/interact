@@ -18,8 +18,8 @@ afterEach(() => {
   }
 })
 
-describe('sticks and triggers', () => {
-  test('ignore a stick drifting, read its tilt past that, and read a trigger pull, summed over pads', () => {
+describe('padAxis', () => {
+  test('reads sticks and triggers summed over pads', () => {
     const faked = fakePads()
     cleanups.push(faked.restore)
     const buttons = Array.from({ length: BUTTONS }, (_unused, index) => ({

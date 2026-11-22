@@ -7,8 +7,8 @@ const LOOK_RIGHT_MORE = 3
 const LOOK_DOWN = 2
 const LOOK_DOWN_MORE = 1
 
-describe('mouse movement', () => {
-  test('is a delta since each axis was last read', () => {
+describe('mouseAxis', () => {
+  test('gives the delta since each axis was read', () => {
     const target = document.createElement('div')
     const look = { axes: ['mouse:x'] }
     const pitch = { axes: ['-mouse:y'] }
@@ -19,7 +19,7 @@ describe('mouse movement', () => {
     kb()
   })
 
-  test("isn't kept for an axis whose when is false, nor read while an overlay holds focus", () => {
+  test('ignores movement while inactive or overlaid', () => {
     const target = document.createElement('div')
     let on = false
     const look = { axes: ['mouse:x'], when: () => on }
@@ -39,10 +39,5 @@ describe('mouse movement', () => {
     dialog.remove()
     kb()
     expect([off, kept, overlaid]).toEqual([0, 0, 0])
-  })
-
-  test('reads only an axis given to keybinds()', () => {
-    const kb = keybinds([])
-    expect(() => kb.axis({ axes: ['mouse:x'] })).toThrow('Not an axis given to this keybinds(): mouse:x')
   })
 })

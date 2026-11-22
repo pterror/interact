@@ -6,13 +6,15 @@ import { sumAxis } from './sum-axis.js'
 
 const at = (/** @type {number} */ position, /** @type {number} */ delta) => () => ({ delta, position })
 
-describe('axes as values', () => {
-  test('add up, the position kept from -1 to 1', () => {
+describe('sumAxis', () => {
+  test('sums positions kept from -1 to 1', () => {
     expect(sumAxis([at(1, 2), at(0.5, 3)])()).toEqual({ delta: 5, position: 1 })
     expect(sumAxis([])()).toEqual({ delta: 0, position: 0 })
   })
+})
 
-  test('scale, and read zero while they do not apply, read all the same', () => {
+describe('axisWhen', () => {
+  test('reads zero while inactive yet still reads', () => {
     let reads = 0
     const counted = () => {
       reads += 1

@@ -43,7 +43,7 @@ function memoryStorage(initial = {}) {
 }
 
 describe('bindingStore', () => {
-  test('starts from what the storage has, and saves what is set to it', () => {
+  test('loads from storage and saves what is set', () => {
     const { storage } = memoryStorage({ save: { keys: ['ctrl+s'] } })
     const store = bindingStore(storage)
     expect(store.get()).toEqual({ save: { keys: ['ctrl+s'] } })
@@ -51,7 +51,7 @@ describe('bindingStore', () => {
     expect([store.get(), storage.load()]).toEqual([{ open: { keys: ['ctrl+o'] } }, { open: { keys: ['ctrl+o'] } }])
   })
 
-  test('is heard changing once per change, from here or elsewhere, even when the storage echoes a save back', () => {
+  test('notifies watchers once per change', () => {
     const { change, storage } = memoryStorage()
     const store = bindingStore(storage)
     const listener = mock(() => undefined)
@@ -68,7 +68,7 @@ describe('bindingStore', () => {
     expect(store.get()).toEqual({ close: { mouse: ['back:up'] } })
   })
 
-  test('stops following the storage once stopped, and works over a storage that cannot say', () => {
+  test('keeps working without storage updates', () => {
     const { change, storage } = memoryStorage()
     const store = bindingStore(storage)
     store.stop()

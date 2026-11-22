@@ -48,7 +48,7 @@ function holding() {
 }
 
 describe('modifierHold', () => {
-  test('hears it held once long enough, and let go', async () => {
+  test('reports a long enough hold and its release', async () => {
     const { held, target } = holding()
     controlDown(target)
     await Bun.sleep(LONGER)
@@ -57,7 +57,7 @@ describe('modifierHold', () => {
     expect(held.mock.calls).toEqual([[true], [false]])
   })
 
-  test("doesn't count when another key or a click comes first", async () => {
+  test('ignores a hold a key or click interrupts', async () => {
     const { held, target } = holding()
     controlDown(target)
     target.dispatchEvent(kbd('keydown', { code: 'KeyK', ctrlKey: true, key: 'k' }))
@@ -69,7 +69,7 @@ describe('modifierHold', () => {
     expect(held).not.toHaveBeenCalled()
   })
 
-  test("doesn't count as part of a chord with another modifier already down", async () => {
+  test('ignores a hold with another modifier down', async () => {
     const { held, target } = holding()
     controlDown(target, { shiftKey: true })
     await Bun.sleep(LONGER)
@@ -78,7 +78,7 @@ describe('modifierHold', () => {
 })
 
 describe('modifierTaps', () => {
-  test('runs once it is tapped twice in quick succession', () => {
+  test('runs on a quick double tap', () => {
     const target = document.createElement('div')
     const run = mock(() => undefined)
     cleanups.push(modifierTaps({ modifiers: ['Control'], run, target }))
@@ -90,7 +90,7 @@ describe('modifierTaps', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
-  test('starts over when the window loses focus mid-tap', () => {
+  test('starts over when the window loses focus', () => {
     const target = document.createElement('div')
     const run = mock(() => undefined)
     cleanups.push(modifierTaps({ modifiers: ['Control'], run, target }))

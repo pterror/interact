@@ -4,7 +4,7 @@ import { keybinds } from './keybinds.js'
 import { mouseParse } from './mouse-parse.js'
 
 describe('mouseParse', () => {
-  test('reads every name for a button as one button', () => {
+  test('parses every name of a button alike', () => {
     expect(mouseParse('LeftClick').lookup).toBe('click')
     expect(mouseParse('ctrl+BackClick')).toEqual({
       bare: 'back',
@@ -19,7 +19,7 @@ describe('mouseParse', () => {
     ])
   })
 
-  test('rejects what names no button, and a scroll with a suffix', () => {
+  test('throws on a bad button or scroll suffix', () => {
     expect(() => mouseParse('ctrl')).toThrow('no button')
     expect(() => mouseParse('click+right')).toThrow('multiple buttons')
     expect(() => mouseParse('wheel')).toThrow('Unknown mouse button')

@@ -15,23 +15,23 @@ const keys = bindingLookup((step) => keyParse(step))
 const mouse = bindingLookup(mouseParse)
 
 describe('findConflict', () => {
-  test('finds nothing for a binding no id has', () => {
+  test('returns undefined for an unbound binding', () => {
     expect(findConflict(BINDINGS, { binding: '$mod+k', field: 'keys', lookup: keys })).toBeUndefined()
   })
 
-  test('finds the id a key or mouse binding is already bound to, but not the one being rebound', () => {
+  test('returns the other id that has the binding', () => {
     expect(findConflict(BINDINGS, { binding: '$mod+s', field: 'keys', lookup: keys })).toBe('save')
     expect(findConflict(BINDINGS, { binding: '$mod+click', field: 'mouse', lookup: mouse })).toBe('open')
     expect(findConflict(BINDINGS, { binding: '$mod+s', except: 'save', field: 'keys', lookup: keys })).toBeUndefined()
   })
 
-  test('compares bindings as they parse, and finds nothing for one that does not', () => {
+  test('compares bindings by their parsed form', () => {
     const ctrl = { save: { keys: ['ctrl+s'], label: 'Save' } }
     expect(findConflict(ctrl, { binding: 'Ctrl + S', field: 'keys', lookup: keys })).toBe('save')
     expect(findConflict(ctrl, { binding: 'ctrl+banana', field: 'keys', lookup: keys })).toBeUndefined()
   })
 
-  test('tells a press from its release, and steps from one', () => {
+  test('tells releases and steps from a press', () => {
     const bindings = { press: { keys: ['k', 'g i'], label: 'Press', mouse: ['middle'] } }
     expect(findConflict(bindings, { binding: 'k:up', field: 'keys', lookup: keys })).toBeUndefined()
     expect(findConflict(bindings, { binding: 'middle:up', field: 'mouse', lookup: mouse })).toBeUndefined()
@@ -44,7 +44,7 @@ describe('findConflict', () => {
 })
 
 describe('bindingLookup', () => {
-  test("is a binding's steps' lookups and its suffix, and refuses one with no steps", () => {
+  test("joins a binding's step lookups and suffix", () => {
     expect(keys('Ctrl + K:HOLD')).toBe('ctrl+k:hold')
     expect(keys('g i')).toBe('g i')
     expect(() => keys(':up')).toThrow('no steps')

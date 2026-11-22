@@ -10,13 +10,13 @@ beforeEach(() => {
 })
 
 describe('localStorageBindings', () => {
-  test('keeps overrides under its key', () => {
+  test('saves and loads overrides under its key', () => {
     localStorageBindings(KEY).save({ save: { keys: ['$mod+shift+s'] } })
     expect(localStorage.getItem(KEY)).toBe(JSON.stringify({ save: { keys: ['$mod+shift+s'] } }))
     expect(localStorageBindings(KEY).load()).toEqual({ save: { keys: ['$mod+shift+s'] } })
   })
 
-  test('reads what is not JSON as no overrides, and leaves out what is not a list of bindings', () => {
+  test('drops stored values that are not bindings', () => {
     localStorage.setItem(KEY, 'not json')
     expect(localStorageBindings(KEY).load()).toEqual({})
     localStorage.setItem(
@@ -26,7 +26,7 @@ describe('localStorageBindings', () => {
     expect(localStorageBindings(KEY).load()).toEqual({ open: {}, save: { mouse: ['click'], pad: ['a'] } })
   })
 
-  test('hears another tab saving under its key, until stopped', () => {
+  test('hears other tabs saving until stopped', () => {
     const view = new EventTarget()
     const listener = mock((/** @type {unknown} */ _overrides) => undefined)
     const stop = localStorageBindings(KEY, view).subscribe(listener)

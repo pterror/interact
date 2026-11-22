@@ -8,7 +8,7 @@ const SCHEMA = {
 }
 
 describe('bound', () => {
-  test("lays each field an override sets over its id's entry, in the schema's order, leaving the rest", () => {
+  test('lays override fields over the schema entries', () => {
     const now = bound(SCHEMA, { nonexistent: { keys: ['a'] }, open: { keys: ['$mod+p'] } })
     expect(Object.keys(now)).toEqual(['open', 'save'])
     expect(now['open']).toEqual({ keys: ['$mod+p'], label: 'Open', mouse: ['$mod+Click'] })

@@ -19,13 +19,13 @@ afterEach(() => {
 })
 
 describe('keyBinding', () => {
-  test('writes a key with its modifiers, $mod for the platform own', () => {
+  test('writes a key with its modifiers', () => {
     expect(keyBinding(kbd('keydown', { code: 'KeyK', key: 'k' }))).toBe('k')
     expect(keyBinding(kbd('keydown', { code: 'KeyK', key: 'K', shiftKey: true, ...OWN }))).toBe('$mod+shift+k')
     expect(keyBinding(kbd('keydown', { code: 'Space', key: ' ' }))).toBe('space')
   })
 
-  test('gives nothing for a modifier pressed alone, or a key that cannot be bound', () => {
+  test('returns undefined for unbindable keys', () => {
     /** @type {readonly KeyboardEventInit[]} */
     const inits = [
       { code: 'ShiftLeft', key: 'Shift', shiftKey: true },
@@ -37,11 +37,11 @@ describe('keyBinding', () => {
     expect(inits.map((init) => keyBinding(kbd('keydown', init)))).toEqual(inits.map(() => undefined))
   })
 
-  test('writes a letter key typing something no binding names as the letter (Option+A types "å" on a Mac)', () => {
+  test('writes a letter key as the letter', () => {
     expect(keyBinding(kbd('keydown', { altKey: true, code: 'KeyA', key: 'å' }))).toBe('alt+a')
   })
 
-  test('keeps a typed character as itself where the syntax reads it, the physical key otherwise', () => {
+  test('writes characters only where the syntax reads them', () => {
     const syntax = [symbols(), aliases()]
     const question = kbd('keydown', { code: 'Slash', key: '?', shiftKey: true })
     const plus = kbd('keydown', { code: 'Equal', key: '+', shiftKey: true, ...OWN })
@@ -75,7 +75,7 @@ function recording(release) {
 }
 
 describe('recordKey', () => {
-  test('takes the next key pressed, keeping it from anything else, but not Escape', () => {
+  test('takes the next key except Escape', () => {
     const got = recording(false)
     const escape = kbd('keydown', { code: 'Escape', key: 'Escape' })
     const key = kbd('keydown', { code: 'KeyS', key: 's', ...OWN })
@@ -84,12 +84,14 @@ describe('recordKey', () => {
     expect([got, escape.defaultPrevented, key.defaultPrevented]).toEqual([['$mod+s'], false, true])
   })
 
-  test('with a release, waits for the same key to come up, bound with the modifiers it went down with', () => {
-    const got = recording(true)
-    globalThis.dispatchEvent(kbd('keydown', { code: 'KeyK', key: 'k', ...OWN }))
-    globalThis.dispatchEvent(kbd('keyup', { code: 'KeyJ', key: 'j' }))
-    expect(got).toEqual([])
-    globalThis.dispatchEvent(kbd('keyup', { code: 'KeyK', key: 'k' }))
-    expect(got).toEqual(['$mod+k:up'])
+  describe('with release', () => {
+    test('waits for the same key to come up', () => {
+      const got = recording(true)
+      globalThis.dispatchEvent(kbd('keydown', { code: 'KeyK', key: 'k', ...OWN }))
+      globalThis.dispatchEvent(kbd('keyup', { code: 'KeyJ', key: 'j' }))
+      expect(got).toEqual([])
+      globalThis.dispatchEvent(kbd('keyup', { code: 'KeyK', key: 'k' }))
+      expect(got).toEqual(['$mod+k:up'])
+    })
   })
 })

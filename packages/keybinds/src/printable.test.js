@@ -24,13 +24,13 @@ function typedBy(event) {
 }
 
 describe('printable', () => {
-  test('is a key bound with no modifiers', () => {
+  test('binds only without modifiers', () => {
     expect(keyParse('printable', [printable()]).lookup).toBe('printable')
     expect(() => keyParse('ctrl+printable', [printable()])).toThrow(`Key "printable" can't be bound with modifiers`)
     expect(() => keyParse('shift+printable', [printable()])).toThrow("can't be bound with modifiers")
   })
 
-  test('is looked up last, for a key typing one character with no Ctrl, Alt or Meta', () => {
+  test('is looked up last for plain typed characters', () => {
     expect(lookups({ code: 'Slash', key: '?', shiftKey: true })).toEqual(['shift+?', 'shift+slash', '?', 'printable'])
     expect(lookups({ code: 'Space', key: ' ' })).toEqual([' ', 'space', 'printable'])
     expect(lookups({ code: 'KeyA', ctrlKey: true, key: 'a' })).not.toContain('printable')
@@ -38,7 +38,7 @@ describe('printable', () => {
     expect(lookups({ code: 'Enter', key: 'Enter' })).not.toContain('printable')
   })
 
-  test('gets the key typed, after the bindings to that key', () => {
+  test('gets typed keys after bound ones', () => {
     /** @type {string[]} */
     const typed = []
     const keys = listening(
@@ -66,7 +66,7 @@ describe('printable', () => {
     keys.stop()
   })
 
-  test('takes Space while typing is under way, when the binding to Space applies only when not typing', () => {
+  test('takes Space once typing has started', () => {
     /** @type {string[]} */
     const log = []
     let typing = false

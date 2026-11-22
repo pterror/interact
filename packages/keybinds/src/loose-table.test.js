@@ -24,7 +24,7 @@ function names(handlers) {
 }
 
 describe('looseTable', () => {
-  test('matches whatever other modifiers are held, its own still required', () => {
+  test('matches extra modifiers but requires its own', () => {
     const [w, shiftX] = [handler('w'), handler('shiftX')]
     const find = looseTable([
       ['w', NONE, w],

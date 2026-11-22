@@ -47,19 +47,21 @@ describe('recordPad', () => {
     expect(got).toEqual(['y'])
   })
 
-  test('with a release, waits for that button to be let go', () => {
-    const { faked, got } = recording(true)
-    faked.set([BUTTON_A])
-    faked.frame()
-    expect(got).toEqual([])
-    faked.set([])
-    faked.frame()
-    expect(got).toEqual(['a:up'])
-  })
-
-  test("doesn't count a button already down when recording starts", () => {
+  test('ignores a button already down at start', () => {
     const { faked, got } = recording(false, [BUTTON_A])
     faked.frame()
     expect(got).toEqual([])
+  })
+
+  describe('with release', () => {
+    test('waits for the button to be let go', () => {
+      const { faked, got } = recording(true)
+      faked.set([BUTTON_A])
+      faked.frame()
+      expect(got).toEqual([])
+      faked.set([])
+      faked.frame()
+      expect(got).toEqual(['a:up'])
+    })
   })
 })

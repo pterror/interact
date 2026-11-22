@@ -106,8 +106,8 @@ function shown(element) {
   ])
 }
 
-describe('holding the modifier', () => {
-  test('opens the cheatsheet for the chosen modifier, after the chosen time, until let go', async () => {
+describe('cheatsheet', () => {
+  test('opens while its modifier is held long enough', async () => {
     const { element, open, target } = sheet({ modifier: 'Alt' })
     key(target, 'keydown', 'Control')
     await Bun.sleep(LONGER)
@@ -129,10 +129,8 @@ describe('holding the modifier', () => {
     expect(open.get()).toBe(false)
     key(target, 'keyup', 'Control')
   })
-})
 
-describe('tapping the modifier', () => {
-  test('twice keeps it open; twice again closes it', () => {
+  test('toggles open on a double tap', () => {
     const { open, target } = sheet()
     tap(target, 'Control')
     expect(open.get()).toBe(false)
@@ -143,7 +141,7 @@ describe('tapping the modifier', () => {
     expect(open.get()).toBe(false)
   })
 
-  test('twice keeps it open until Escape, or a press outside', () => {
+  test('closes on Escape or a press outside', () => {
     const { open, target } = sheet()
     tap(target, 'Control')
     tap(target, 'Control')
@@ -154,10 +152,8 @@ describe('tapping the modifier', () => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     expect(open.get()).toBe(false)
   })
-})
 
-describe('an open cheatsheet', () => {
-  test("is a popover centred on the viewport that has focus, so the page's bindings don't fire", async () => {
+  test('opens as a focused centred popover', async () => {
     const outside = mock(() => undefined)
     cleanups.push(keybinds([{ keys: ['ctrl+k'], run: outside }], { target: document }))
     const { element, open } = sheet()
@@ -175,7 +171,7 @@ describe('an open cheatsheet', () => {
     expect(outside).not.toHaveBeenCalled()
   })
 
-  test("shows each category's bindings under its header, axes too, leaving out hidden and unbound ids", () => {
+  test('shows bound visible ids under category headers', () => {
     const { element, open } = sheet()
     expect(element.children).toHaveLength(0)
     open.set(true)
@@ -186,7 +182,7 @@ describe('an open cheatsheet', () => {
     ])
   })
 
-  test('marks the ids whose command does not apply now, as of opening', () => {
+  test('marks inactive ids as of opening', () => {
     let ready = false
     const { element, open } = sheet({ isActive: (id) => id !== 'save' || ready })
     open.set(true)
@@ -199,7 +195,7 @@ describe('an open cheatsheet', () => {
     expect(disabled()).toEqual([])
   })
 
-  test("shows a person's overrides as they change, and keys as the layout types them", () => {
+  test('updates with overrides and the layout', () => {
     const overrides = observable({})
     const layout = observable(dashOnSlash())
     const { element, open } = sheet({ layout, overrides, schema: { find: { keys: ['slash'], label: 'Find' } } })

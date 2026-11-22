@@ -214,14 +214,14 @@ function panel(strings) {
   return element
 }
 
-describe('a settings panel with strings', () => {
-  test('shows English without them', () => {
+describe('settings', () => {
+  test('shows English without strings', () => {
     const element = panel(undefined)
     expect(english(element)).not.toEqual([])
     expect(element.textContent).toContain('Reset all')
   })
 
-  test('shows its buttons, headers, binding parts and input names in them, not in English', () => {
+  test('shows every label in the given strings', () => {
     const element = panel(STRINGS)
     expect(english(element)).toEqual([])
     expect(element.querySelector('[data-keybinds="reset-all"]')?.textContent).toBe('«Reset all»')
@@ -233,7 +233,7 @@ describe('a settings panel with strings', () => {
     ])
   })
 
-  test('asks, and prompts, in them', () => {
+  test('prompts in the given strings', () => {
     const element = panel(STRINGS)
     const adds = [...element.querySelectorAll('[data-keybinds="add"]')]
     for (const add of adds) {
@@ -254,7 +254,7 @@ describe('a settings panel with strings', () => {
     expect(english(element)).toEqual([])
   })
 
-  test('asks before taking a binding another id has, in them', () => {
+  test('asks about conflicts in the given strings', () => {
     const element = panel(STRINGS)
     click(element, 'add', 'Key')
     press('x', { altKey: true })
@@ -264,8 +264,8 @@ describe('a settings panel with strings', () => {
   })
 })
 
-describe('a cheatsheet with strings', () => {
-  test('headers its uncategorised ids and shows binding parts in them', () => {
+describe('cheatsheet', () => {
+  test('shows headers and bindings in the given strings', () => {
     const element = document.createElement('div')
     document.body.append(element)
     const made = cheatsheet({ element, schema: SCHEMA, strings: STRINGS })
@@ -281,10 +281,10 @@ describe('a cheatsheet with strings', () => {
   })
 })
 
-describe('a palette and a menu with strings', () => {
-  const commands = [{ id: 'save', keys: ['escape', 'g tab'], label: 'Save', run: () => undefined }]
+const commands = [{ id: 'save', keys: ['escape', 'g tab'], label: 'Save', run: () => undefined }]
 
-  test('label the dialog and the field, and show bindings, in them', () => {
+describe('palette', () => {
+  test('labels dialog and field in the given strings', () => {
     const element = document.createElement('div')
     document.body.append(element)
     const made = palette({ commands: () => commands, element, strings: STRINGS })
@@ -299,7 +299,7 @@ describe('a palette and a menu with strings', () => {
     expect(english(element)).toEqual([])
   })
 
-  test('default to English', () => {
+  test('labels in English without strings', () => {
     const element = document.createElement('div')
     document.body.append(element)
     const made = palette({ commands: () => commands, element })
@@ -311,8 +311,10 @@ describe('a palette and a menu with strings', () => {
       'Type a command',
     ])
   })
+})
 
-  test('a menu is labelled in them, and shows bindings in them', () => {
+describe('contextMenu', () => {
+  test('labels and shows bindings in the given strings', () => {
     const element = document.createElement('div')
     document.body.append(element)
     const made = contextMenu({ element, strings: STRINGS })
@@ -325,8 +327,8 @@ describe('a palette and a menu with strings', () => {
   })
 })
 
-describe('the formats with strings', () => {
-  test('show names, suffixes and the separator in them, and leave symbols', () => {
+describe('formatKey', () => {
+  test('shows names and suffixes in the given strings', () => {
     expect([
       formatKey('escape', undefined, { escape: 'Échap' }),
       formatKey('space', undefined, { space: 'Espace' }),
@@ -355,19 +357,23 @@ describe('the formats with strings', () => {
     ])
   })
 
-  test('are English without them', () => {
+  test('shows English without strings', () => {
     expect([formatKey('escape'), formatSteps('g i', formatKey), formatAxis('-pad:ry')]).toEqual([
       ['Esc'],
       ['G', 'then', 'I'],
       ['Right stick ↕', 'Inverted'],
     ])
   })
+})
 
-  test('keep a Mac modifier a symbol and name the others', () => {
+describe('formatModifier', () => {
+  test('keeps Mac symbols and names others in strings', () => {
     expect(formatModifier('shift', { shift: 'Maj' })).toBe(navigator.platform.includes('Mac') ? '⇧' : 'Maj')
   })
+})
 
-  test('are merged over the English ones', () => {
+describe('withStrings', () => {
+  test('merges strings over the English ones', () => {
     expect([withStrings({ reset: 'Zurücksetzen' }).reset, withStrings({ reset: 'Zurücksetzen' }).remove]).toEqual([
       'Zurücksetzen',
       'Remove',

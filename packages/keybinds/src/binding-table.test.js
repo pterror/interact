@@ -21,7 +21,7 @@ function names(handlers) {
 }
 
 describe('bindingTable', () => {
-  test("finds every lookup's handlers, best first, each once", () => {
+  test("returns every lookup's handlers best first", () => {
     const [a, keyA, both, other] = [handler('a'), handler('keyA'), handler('both'), handler('other')]
     const find = bindingTable([
       ['keya', keyA],

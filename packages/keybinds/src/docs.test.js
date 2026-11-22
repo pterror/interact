@@ -65,8 +65,8 @@ async function unknownNames() {
   })
 }
 
-describe('the reference docs', () => {
-  test('name only functions the package exports and types it declares', async () => {
+describe('reference docs', () => {
+  test('names only exported functions and declared types', async () => {
     expect([...new Set(await unknownNames())]).toEqual([])
   })
 })
