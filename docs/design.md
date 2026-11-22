@@ -105,7 +105,7 @@ unchanged. The container gets `aria-multiselectable`.
 Adds `typeahead`: `type(character)` adds to a prefix that clears after a pause (**(P)** 500 ms), asks Find from the
 active key and sets the result; `typing` (Observable) is whether a prefix is under way. Parameters: find, from, to. Adds
 `arrayFind` (Find, over the array and a `textOf(key)`). Typing the same letter again cycles through the items starting
-with it **(P)**. The app binds `type` to the keybinds key `printed` (below), and gives Space's select command
+with it **(P)**. The app binds `type` to the keybinds key `printable` (below), and gives Space's select command
 `when: not typing`, so a Space inside a prefix is typed: one listener, and the precedence is in the wiring.
 
 ## Case 4: a menu with submenus
@@ -591,7 +591,7 @@ above it closes or opens.
 - **Releasing a tracked key** (found building case 1). A list keeps every tracked key it gave out, for the list's
   lifetime. A short-lived hold (a closed menu's active key) needs `release()`; not built, as case 1 never drops one.
   Open.
-- **Typeahead.** It read key events itself. Now it takes characters, and keybinds gains a `printed` key (below).
+- **Typeahead.** It read key events itself. Now it takes characters, and keybinds gains a `printable` key (below).
 - **Keys inside an open popover** (found building case 4). keybinds took an open `<dialog>`, popover or
   `[data-keybinds-modal][open]` anywhere on a key's path to mean the key wasn't its to handle, so a menu level, an open
   popover with its keys bound on itself, never got them. The rule meant that an overlay takes the keyboard from bindings
@@ -600,13 +600,13 @@ above it closes or opens.
   says whose keys it handles.
 
 - **Keybinds, from the review's proposed structure** (built in the rebuild):
-  - `Sink.down` returns the handler that took the press, not a boolean, and `up` takes `{ id, event, typing, blocked }`:
-    release bindings need to know which handler took the press, so a held key's release always comes, and an unrelated
-    release whose `when` fails doesn't run.
-  - `releases` takes `took(id)`; `holds` returns `held`, `took` and `stop`; the wiring order is
+  - `Sink.down` returns the handler that took the press, not a boolean, and `up` takes
+    `{ id, event, inInput, blocked }`: release bindings need to know which handler took the press, so a held key's
+    release always comes, and an unrelated release whose `when` fails doesn't run.
+  - `releases` takes `handledBy(id)`; `holds` returns `held`, `handledBy` and `stop`; the wiring order is
     `keyListen → sequences → releases → holds → presses`.
-  - A Handler has `typing?`: a `when()` can't know the press was in a text field, and the default must stay "not while
-    typing".
+  - A Handler has `allowInInput?`: a `when()` can't know the press was in a text field, and the default must stay "not
+    while typing".
   - `blocked` lives only on the listeners, since it depends on where they listen; `presses` has none. Pads have no event
     path, so they are blocked by `focusInOverlay(target)`, the same rule applied to the focused element.
   - `keyListen` takes `query: (event) → Query`, and its held keys are keyed by lookups without modifiers, so a
@@ -666,29 +666,29 @@ Each server module asks for what a window needs in one request, and caches what 
 ## Keybinds (`packages/keybinds`)
 
 No module of list depends on keybinds. The app binds `move.by`, `toggle` and the rest with keybinds, per element
-(`target`: the focused element of each level), `typing` on the combobox's field, and `run` returning false to pass a key
-on.
+(`target`: the focused element of each level), `allowInInput` on the combobox's field, and `run` returning false to pass
+a key on.
 
 **Shapes** (each module declares those it uses; keybinds' Find is its own, not typeahead's):
 
-| Shape   | Is                                                                                                       |
-| ------- | -------------------------------------------------------------------------------------------------------- |
-| Query   | `{ exact, bare, mods }`: a press's lookups best first, the same without modifiers, the modifiers held    |
-| Handler | `{ run(event) → bool \| void, when?, typing? }`: runs unless `when()` is false; `false` leaves the event |
-| Find    | `(query) → Handler[]`: every lookup's handlers, best first                                               |
-| Press   | `{ id, query, event, typing, repeat }`                                                                   |
-| Release | `{ id, event, typing, blocked }`                                                                         |
-| Sink    | `down(press) → Handler \| none` (the handler that took it), `up(release)`                                |
+| Shape   | Is                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------- |
+| Query   | `{ exact, bare, mods }`: a press's lookups best first, the same without modifiers, the modifiers held          |
+| Handler | `{ run(event) → bool \| void, when?, allowInInput? }`: runs unless `when()` is false; `false` leaves the event |
+| Find    | `(query) → Handler[]`: every lookup's handlers, best first                                                     |
+| Press   | `{ id, query, event, inInput, repeat }`                                                                        |
+| Release | `{ id, event, inInput, blocked }`                                                                              |
+| Sink    | `down(press) → Handler \| none` (the handler that took it), `up(release)`                                      |
 
 **Modules.**
 
-- Engine: `presses(find)` (runs the first handler that applies, takes the event; `held`, `took(id)`),
-  `releases({ find, to, took })`, `holds({ hold, tap, delay, to })`, `sequences({ entries, timeout, to })`, each a Sink
-  handing on to `to`; `bindingTable` (by `exact`), `looseTable` (by `bare`, the binding's own modifiers required),
-  `anyOf` (Finds in turn); `runFirst`, `applies`, `take`.
+- Engine: `presses(find)` (runs the first handler that applies, takes the event; `held`, `handledBy(id)`),
+  `releases({ find, sink, handledBy })`, `holds({ hold, tap, delay, sink })`, `sequences({ entries, timeout, sink })`,
+  each a Sink handing on to `sink`; `bindingTable` (by `exact`), `looseTable` (by `bare`, the binding's own modifiers
+  required), `anyOf` (Finds in turn); `runFirst`, `isActive`, `consume`.
 - Inputs: `keyListen` (keys by `event.code`; `held`, keyed by lookups without modifiers), `mouseListen` (buttons, and
   scrolling as steps with `wheel.bound(query)`), `pads` (one polling loop) and `padButtons`. Each takes `blocked`.
-- Syntax: `keyParse`/`keyQuery` with the pieces `symbols()`, `aliases()` and `printed()`; `mouseParse`, `padParse`,
+- Syntax: `keyParse`/`keyQuery` with the pieces `symbols()`, `aliases()` and `printable()`; `mouseParse`, `padParse`,
   `axisParse`; `splitBinding`, the one step/suffix splitter; `modifiers`; `punctuation`.
 - Axes, as Values `() → { position, delta }`: `keyPairAxis`, `mouseAxis`, `padAxis`, `sumAxis`, `scaleAxis`, `axisWhen`.
 - Display: `formatKey`, `formatMouse`, `formatPad`, `formatAxis` (one step each), `formatSteps`, `bindingParts`,
@@ -700,12 +700,12 @@ on.
 - Compositions: `keybinds(bindings, options)`, and the ready-made UI `cheatsheet`, `radialMenu`, `palette`,
   `contextMenu`, `settings`, each wiring exported pieces (`cheatsheetKeys`, `cheatsheetRow`, `cheatsheetTrigger`,
   `categoryHeaders`, `focusReturn`; `radialPlace`, a Place, and `radialStep`, a Step; `settingsKeys`, `settingsRow`,
-  `settingsChip`, `settingsPrompt`, `settingsQuestion`, `settingsRecorder`, `conflictQuestion`,
+  `settingsChip`, `settingsPrompt`, `settingsConflict`, `settingsRecorder`, `conflictPrompt`,
   `rebindKeys`/`Mouse`/`Pad`/`Axes`) with list's render, groupMount, mark, move, pick, hoverIntent, popover, focusWhen
   and dismiss.
 
-Wiring, for one input: `keyListen → sequences → releases → holds → presses`; `releases` is given `took` from holds and
-presses. Which table a binding goes in is the syntax it names (`k:up`, `k:hold`, `k:tap`, `g i`), decided in
+Wiring, for one input: `keyListen → sequences → releases → holds → presses`; `releases` is given `handledBy` from holds
+and presses. Which table a binding goes in is the syntax it names (`k:up`, `k:hold`, `k:tap`, `g i`), decided in
 `keybinds()`, not in the engine; no module lists phases or kinds of input.
 
 **The overlay rule.** An open `<dialog>`, popover or `[data-keybinds-modal][open]` blocks a listener when it lies
@@ -714,22 +714,22 @@ the overlay or inside it fire, so a menu level binds its keys on itself. Gamepad
 are blocked by `focusInOverlay(listener)`, the same rule from the focused element. The radial menu and the cheatsheet
 are manual popovers with focus while open, so the page's bindings don't fire then.
 
-**Typeahead.** `printed()` adds the key name `printed`: a fallback lookup, after every other, for a key typing one
+**Typeahead.** `printable()` adds the key name `printable`: a fallback lookup, after every other, for a key typing one
 character with no Ctrl, Alt or Meta. Find gives every lookup's handlers best first, so Space bound with
-`when: not typing` leaves a Space inside a prefix to the `printed` binding.
+`when: not typing` leaves a Space inside a prefix to the `printable` binding.
 
 **The palette and the right-click menu** (from "Decided from editor.md"). Both show commands: a command is one
 `keybinds()` binds (`run(event)`, `when`, its bindings), with an `id` and a `label` (the cheatsheet's Entry). An
 editor's Tool becomes one in the app (`run: () => tool.run(view)`, `when: () => tool.applies?.(view.state) ?? true`).
 Neither opens itself: the app binds a command that does (`palette.open.set(true)`, `menu.openAt(anchor, commands)`).
 
-- `palette({ element, commands, matches?, label?, placeholder?, layout?, rest? })` is case 5: a field and a listbox in a
-  manual popover centred on the viewport, its keys bound on the field with `typing` (Up, Down, Enter). It reads
-  `commands()` each time it opens and keeps those whose `when` holds. Running closes it first, so focus is back where it
-  was when the command runs, and passes `run` the press or click that chose it.
-- `contextMenu({ element, label?, layout?, rest? })` is case 4 without submenus: `openAt(anchor, commands)` opens a menu
-  below a point or an element, its keys bound on itself (Up, Down, Home, End, Enter, Space). A command whose `when`
-  doesn't hold is shown `aria-disabled`, as in the radial menu.
+- `palette({ element, commands, matches?, label?, placeholder?, layout?, hoverDelay? })` is case 5: a field and a
+  listbox in a manual popover centred on the viewport, its keys bound on the field with `allowInInput` (Up, Down,
+  Enter). It reads `commands()` each time it opens and keeps those whose `when` holds. Running closes it first, so focus
+  is back where it was when the command runs, and passes `run` the press or click that chose it.
+- `contextMenu({ element, label?, layout?, hoverDelay? })` is case 4 without submenus: `openAt(anchor, commands)` opens
+  a menu below a point or an element, its keys bound on itself (Up, Down, Home, End, Enter, Space). A command whose
+  `when` doesn't hold is shown `aria-disabled`, as in the radial menu.
 - Each row is `cheatsheetRow` over the command: its label, and its bindings through `bindingParts`.
 - **Changed while wiring SillyTavern:** a command's `when` is often about where focus is (the chat box, a message), and
   the palette and the menu hold focus while open, so a command chosen there didn't apply. Choosing one now closes the

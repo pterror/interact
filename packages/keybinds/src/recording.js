@@ -32,7 +32,7 @@
  *   stop: () => void,
  *   capture: (suffix: ':hold' | ':tap' | ':up') => void,
  *   toggleSteps: () => void,
- *   heard: (binding: string) => void,
+ *   receive: (binding: string) => void,
  *   finish: () => void,
  * }>} Recording
  */
@@ -43,7 +43,7 @@ const PAUSE = 1000
 /**
  * Recording, one slot at a time. `start` records a slot (in place of any other); `stop` ends without a binding;
  * `capture` switches to a suffix, or back to a press if it is the one captured; `toggleSteps` switches between one
- * step and several; `heard` takes what a recorder heard, a release with its ":up" as the recorder writes it; `finish`
+ * step and several; `receive` takes what a recorder heard, a release with its ":up" as the recorder writes it; `finish`
  * takes the steps so far
  * @template S
  * @param {RecordingOptions<S>} options - What gets each binding recorded, for its slot; how long a pause takes the
@@ -97,7 +97,7 @@ function recording({ done, pause = PAUSE, takesSuffix = () => true }) {
     },
     finish,
     get: () => state,
-    heard(binding) {
+    receive(binding) {
       if (state === undefined || (state.suffix !== '' && !takesSuffix(state.slot, binding))) {
         return
       }

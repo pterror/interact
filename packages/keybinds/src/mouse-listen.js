@@ -19,11 +19,11 @@ import { mouseName } from './mouse-parse.js'
  */
 
 /**
- * @typedef {Readonly<{ id: string, query: Query, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Query, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -40,7 +40,7 @@ import { mouseName } from './mouse-parse.js'
 /**
  * @typedef {Readonly<{
  *   target: EventTarget,
- *   to: Sink,
+ *   sink: Sink,
  *   capture?: boolean,
  *   blocked?: (event: Event) => boolean,
  *   wheel?: WheelOptions,
@@ -94,7 +94,7 @@ function wheelDistance(event) {
  *   to leave alone (default none); and, to listen to scrolling, how it steps
  * @returns {() => void} Stopping
  */
-function mouseListen({ blocked = () => false, capture = false, target, to, wheel }) {
+function mouseListen({ blocked = () => false, capture = false, sink, target, wheel }) {
   /** @type {Set<string>} */
   const down = new Set()
   /** @type {Set<string>} */
@@ -138,7 +138,7 @@ function mouseListen({ blocked = () => false, capture = false, target, to, wheel
    */
   const release = (name, event, isBlocked) => {
     down.delete(name)
-    to.up({ blocked: isBlocked, event, id: name, typing: false })
+    sink.up({ blocked: isBlocked, event, id: name, inInput: false })
     if (SIDE.has(name) && (swallowed.has(name) || event.defaultPrevented)) {
       event.preventDefault()
       swallowed.add(name)
@@ -172,10 +172,10 @@ function mouseListen({ blocked = () => false, capture = false, target, to, wheel
       swallowed.delete(name)
       down.add(name)
       const query = queryOf(name, eventModifiers(event))
-      const took = to.down({ event, id: name, query, repeat: false, typing: false }) !== undefined
-      if (took && SIDE.has(name)) {
+      const handled = sink.down({ event, id: name, inInput: false, query, repeat: false }) !== undefined
+      if (handled && SIDE.has(name)) {
         swallowed.add(name)
-      } else if (took && name === RIGHT) {
+      } else if (handled && name === RIGHT) {
         guardMenu(event.view ?? globalThis)
       }
     } else if (name !== undefined && event.type === 'mouseup' && down.has(name)) {
@@ -212,8 +212,8 @@ function mouseListen({ blocked = () => false, capture = false, target, to, wheel
     const scrolled = gesture.amount + wheelDistance(event)
     gesture.amount = scrolled < step ? scrolled : Math.min(scrolled - step, step)
     if (scrolled >= step) {
-      gesture.ours = to.down({ event, id: direction, query, repeat: false, typing: false }) !== undefined
-      to.up({ blocked: false, event, id: direction, typing: false })
+      gesture.ours = sink.down({ event, id: direction, inInput: false, query, repeat: false }) !== undefined
+      sink.up({ blocked: false, event, id: direction, inInput: false })
     }
   }
 

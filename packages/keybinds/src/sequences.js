@@ -5,10 +5,10 @@
  * on from no sequence, it goes on as a press of its own.
  */
 
-import { applies, runFirst, take } from './run-first.js'
+import { consume, isActive, runFirst } from './run-first.js'
 
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**
@@ -18,11 +18,11 @@ import { applies, runFirst, take } from './run-first.js'
 
 /**
  * @template Q
- * @typedef {Readonly<{ id: string, query: Q, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Q, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -33,7 +33,7 @@ import { applies, runFirst, take } from './run-first.js'
 /**
  * @template {Query} Q
  * @template H
- * @typedef {Readonly<{ entries: readonly (readonly [readonly string[], H])[], timeout?: number, to: Sink<Q, H> }>}
+ * @typedef {Readonly<{ entries: readonly (readonly [readonly string[], H])[], timeout?: number, sink: Sink<Q, H> }>}
  *   SequencesOptions
  */
 
@@ -64,7 +64,7 @@ function add(map, key, handler) {
  *   (default 1000); and where presses go on to
  * @returns {Sink<Q, H>} Where presses go
  */
-function sequences({ entries, timeout = DEFAULT_TIMEOUT, to }) {
+function sequences({ entries, sink, timeout = DEFAULT_TIMEOUT }) {
   /** @type {Map<string, H[]>} */
   const starts = new Map()
   /** @type {Map<string, H[]>} */
@@ -78,37 +78,41 @@ function sequences({ entries, timeout = DEFAULT_TIMEOUT, to }) {
   /** @type {Readonly<{ at: number, steps: string }> | undefined} */
   let pending = undefined
   /** @type {Set<string>} */
-  const taken = new Set()
+  const consumed = new Set()
 
   /**
    * A press as the start or continuation of a sequence, or as the end of one
    * @param {readonly string[]} lookups - The press's lookups, each after the steps so far if there are any
    * @param {Press<Q>} press - The press
    * @param {number} now - When it went down
-   * @returns {Readonly<{ took: H | undefined }> | undefined} The handler that took it if it ended a sequence; nothing
-   *   if it wasn't a sequence's
+   * @returns {Readonly<{ handler: H | undefined }> | undefined} The handler that took it if it ended a sequence;
+   *   nothing if it wasn't a sequence's
    */
   const step = (lookups, press, now) => {
     const started = lookups.find((lookup) =>
-      (starts.get(lookup) ?? []).some((handler) => applies(handler, press.typing)),
+      (starts.get(lookup) ?? []).some((handler) => isActive(handler, press.inInput)),
     )
     if (started !== undefined) {
       pending = { at: now, steps: started }
-      take(press.event)
-      return { took: undefined }
+      consume(press.event)
+      return { handler: undefined }
     }
-    const took = runFirst([...new Set(lookups.flatMap((lookup) => whole.get(lookup) ?? []))], press.event, press.typing)
-    return took === undefined ? undefined : { took }
+    const handler = runFirst(
+      [...new Set(lookups.flatMap((lookup) => whole.get(lookup) ?? []))],
+      press.event,
+      press.inInput,
+    )
+    return handler === undefined ? undefined : { handler }
   }
 
   return {
     down(press) {
-      if (press.repeat && taken.has(press.id)) {
-        take(press.event)
+      if (press.repeat && consumed.has(press.id)) {
+        consume(press.event)
         return undefined
       }
       if (press.repeat) {
-        return to.down(press)
+        return sink.down(press)
       }
       const now = performance.now()
       const before = pending !== undefined && now - pending.at <= timeout ? pending.steps : undefined
@@ -118,15 +122,15 @@ function sequences({ entries, timeout = DEFAULT_TIMEOUT, to }) {
       for (const each of tries) {
         const stepped = step(each, press, now)
         if (stepped !== undefined) {
-          taken.add(press.id)
-          return stepped.took
+          consumed.add(press.id)
+          return stepped.handler
         }
       }
-      return to.down(press)
+      return sink.down(press)
     },
     up(release) {
-      if (!taken.delete(release.id)) {
-        to.up(release)
+      if (!consumed.delete(release.id)) {
+        sink.up(release)
       }
     },
   }

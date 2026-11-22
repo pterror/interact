@@ -62,21 +62,21 @@ import { withStrings } from './strings.js'
  *   matches?: (command: Command, query: string) => boolean,
  *   strings?: StringsOption,
  *   layout?: Readonly<{ get: () => ReadonlyMap<string, string> | undefined }>,
- *   rest?: number,
+ *   hoverDelay?: number,
  * }>} PaletteOptions
  */
 
 /** @type {readonly string[]} */
 const NONE = []
 
-let made = 0
+let instances = 0
 
 /**
  * Whether a command applies now
  * @param {Command} command - The command
  * @returns {boolean} Whether its `when` holds, or it has none
  */
-function applies(command) {
+function isActive(command) {
   return command.when?.() ?? true
 }
 
@@ -108,11 +108,11 @@ function labelHasWords(command, query) {
  * const shown = palette({ commands: () => commands, element })
  * keybinds([...commands, { keys: ['$mod+k'], run: () => shown.open.set(true) }])
  */
-function palette({ commands, element, layout, matches = labelHasWords, rest, strings }) {
+function palette({ commands, element, hoverDelay, layout, matches = labelHasWords, strings }) {
   const words = withStrings(strings)
   const label = words.commands
-  made += 1
-  const prefix = `keybinds-palette-${String(made)}`
+  instances += 1
+  const prefix = `keybinds-palette-${String(instances)}`
   const open = observable(false)
   /** @type {Map<string, Command>} */
   const byId = new Map()
@@ -188,7 +188,7 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
       return
     }
     open.set(false)
-    if (applies(command)) {
+    if (isActive(command)) {
       command.run(event)
     }
   }
@@ -220,7 +220,7 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
       byId.clear()
       if (open.get()) {
         for (const command of commands()) {
-          if (applies(command)) {
+          if (isActive(command)) {
             byId.set(command.id, command)
           }
         }
@@ -237,7 +237,7 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
       element: options,
       itemOf: handle.itemOf,
       onHover: active.set,
-      ...(rest === undefined ? {} : { delay: rest }),
+      ...(hoverDelay === undefined ? {} : { delay: hoverDelay }),
     }),
     keybinds(
       [
@@ -246,21 +246,21 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
           run() {
             void moves.by(1)
           },
-          typing: true,
+          allowInInput: true,
         },
         {
           keys: ['ArrowUp'],
           run() {
             void moves.by(-1)
           },
-          typing: true,
+          allowInInput: true,
         },
         {
           keys: ['Enter'],
           run(event) {
             choose(active.get(), event)
           },
-          typing: true,
+          allowInInput: true,
         },
       ],
       { target: field },

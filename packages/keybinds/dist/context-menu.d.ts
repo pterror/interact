@@ -35,7 +35,7 @@ export type ContextMenuOptions = Readonly<{
     layout?: Readonly<{
         get: () => ReadonlyMap<string, string> | undefined;
     }>;
-    rest?: number;
+    hoverDelay?: number;
 }>;
 /**
  * Builds a right-click menu in an element
@@ -49,7 +49,7 @@ export type ContextMenuOptions = Readonly<{
  * const menu = contextMenu({ element })
  * keybinds([{ mouse: ['RightClick'], run: (event) => menu.openAt(pointOf(event), messageCommands) }])
  */
-declare function contextMenu({ element, layout, rest, strings }: ContextMenuOptions): Readonly<{
+declare function contextMenu({ element, hoverDelay, layout, strings }: ContextMenuOptions): Readonly<{
     openAt: (anchor: Anchor, commands: readonly Command[]) => void;
     close: () => void;
     open: Readonly<{

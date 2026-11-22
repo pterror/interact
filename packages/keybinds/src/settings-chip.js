@@ -2,7 +2,7 @@
  * A binding as a settings panel shows it, a `data-keybinds=binding` span: a button of its display parts as `<kbd>`s,
  * which records it again; an Invert switch, for an axis (`data-keybinds=invert`); a Release switch, only for a
  * release (`data-keybinds=release`, on), which turns it back into a press **(P)**; and a button that removes it
- * (`data-keybinds=remove`). A switch is `aria-pressed`; what it switches to is offered, as a recorded binding is.
+ * (`data-keybinds=remove`). A switch is `aria-pressed`; what it switches to is assigned, as a recorded binding is.
  */
 
 import { flipRelease } from './flip-release.js'
@@ -20,7 +20,7 @@ import { withStrings } from './strings.js'
  *   parts: (slot: Slot, binding: string) => readonly string[],
  *   record: (slot: Slot) => void,
  *   remove: (slot: Slot) => void,
- *   offer: (slot: Slot, binding: string) => void,
+ *   assign: (slot: Slot, binding: string) => void,
  *   strings?: StringsOption,
  * }>} SettingsChipOptions
  */
@@ -33,21 +33,21 @@ import { withStrings } from './strings.js'
  * @returns {HTMLButtonElement} The button
  */
 function button(name, text, click) {
-  const made = document.createElement('button')
-  made.type = 'button'
-  made.dataset['keybinds'] = name
-  made.textContent = text
-  made.addEventListener('click', click)
-  return made
+  const element = document.createElement('button')
+  element.type = 'button'
+  element.dataset['keybinds'] = name
+  element.textContent = text
+  element.addEventListener('click', click)
+  return element
 }
 
 /**
  * Makes chips
  * @param {SettingsChipOptions} options - A binding's display parts; recording a slot again; removing its binding;
- *   and offering a binding for it; and the words to show in place of English
+ *   and assigning a binding to it; and the words to show in place of English
  * @returns {(slot: Slot, binding: string) => HTMLElement} A binding's chip
  */
-function settingsChip({ offer, parts, record, remove, strings }) {
+function settingsChip({ assign, parts, record, remove, strings }) {
   const words = withStrings(strings)
   return (slot, binding) => {
     const keys = button('keys', '', () => {
@@ -66,14 +66,14 @@ function settingsChip({ offer, parts, record, remove, strings }) {
     if (slot.field === 'axes') {
       const inverted = trimmed.startsWith('-')
       const invert = button('invert', words.invert, () => {
-        offer(slot, inverted ? trimmed.slice('-'.length) : `-${trimmed}`)
+        assign(slot, inverted ? trimmed.slice('-'.length) : `-${trimmed}`)
       })
       invert.setAttribute('aria-pressed', String(inverted))
       switches.push(invert)
     }
     if (splitBinding(binding).suffix === ':up') {
       const release = button('release', words.release, () => {
-        offer(slot, flipRelease(binding))
+        assign(slot, flipRelease(binding))
       })
       release.setAttribute('aria-pressed', 'true')
       switches.push(release)

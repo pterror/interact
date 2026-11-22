@@ -39,9 +39,9 @@ describe('pads', () => {
   test('are read each frame while one is connected and something watches, and no longer', () => {
     const faked = fake()
     const observable = pads()
-    let heard = 0
+    let calls = 0
     const stop = observable.watch(() => {
-      heard += 1
+      calls += 1
     })
     expect(faked.frames()).toBe(0)
     faked.set([])
@@ -50,7 +50,7 @@ describe('pads', () => {
     faked.frame()
     faked.set()
     faked.frame()
-    expect([heard, faked.frames()]).toEqual([3, 0])
+    expect([calls, faked.frames()]).toEqual([3, 0])
     faked.set([])
     globalThis.dispatchEvent(new Event('gamepadconnected'))
     stop()

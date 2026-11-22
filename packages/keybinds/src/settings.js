@@ -6,7 +6,7 @@
  * light DOM: a Reset all button (`data-keybinds=reset-all`), then the groups (`role=group`, labelled by their
  * header); each piece names itself in `data-keybinds`. It is no overlay: an app shows it in its own dialog. An app
  * that wants one piece otherwise wires the rest itself: settingsKeys() (which ids), settingsRow() (a row),
- * settingsChip(), settingsPrompt(), settingsQuestion() (its parts), rebind() (the edits), conflictQuestion() (asking),
+ * settingsChip(), settingsPrompt(), settingsConflict() (its parts), rebind() (the edits), conflictPrompt() (asking),
  * recording() and settingsRecorder() (recording), categoryHeaders(), the inputs (rebindKeys(), ...), with list's
  * render and groupMount.
  */
@@ -14,13 +14,13 @@
 import { groupMount, render } from '@pterror/interact-list'
 
 import { categoryHeaders } from './category-headers.js'
-import { conflictQuestion } from './conflict-question.js'
+import { conflictPrompt } from './conflict-prompt.js'
 import { rebind } from './rebind.js'
 import { recording } from './recording.js'
 import { settingsChip } from './settings-chip.js'
+import { settingsConflict } from './settings-conflict.js'
 import { settingsKeys } from './settings-keys.js'
 import { settingsPrompt } from './settings-prompt.js'
-import { settingsQuestion } from './settings-question.js'
 import { settingsRecorder } from './settings-recorder.js'
 import { settingsRow } from './settings-row.js'
 import { splitBinding } from './split-binding.js'
@@ -76,7 +76,7 @@ import { withStrings } from './strings.js'
  * }>} SettingsOptions
  */
 
-let made = 0
+let instances = 0
 
 /**
  * Whether an event happened in a prompt, whose switches aren't recorded
@@ -100,15 +100,15 @@ function inPrompt(event) {
  */
 function settings({ element, holds, inputs, overrides, pause, releases, schema, sequences, strings }) {
   const words = withStrings(strings)
-  made += 1
+  instances += 1
   const edits = rebind({ overrides, schema })
   /** @type {(field: Field) => Input | undefined} */
   const inputOf = (field) => inputs.find((input) => input.field === field)
   /** @type {(field: Field) => (binding: string) => string} */
   const lookupOf = (field) => inputOf(field)?.lookup ?? ((binding) => binding)
-  const question = conflictQuestion({ bindings: edits.bindings, lookupOf, put: edits.put, replace: edits.replace })
+  const conflict = conflictPrompt({ bindings: edits.bindings, lookupOf, put: edits.put, replace: edits.replace })
   const recorded = recording({
-    done: question.offer,
+    done: conflict.assign,
     takesSuffix(slot, binding) {
       try {
         lookupOf(slot.field)(splitBinding(binding).suffix === '' ? `${binding}:up` : binding)
@@ -121,7 +121,7 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
   })
   /** @type {(slot: Slot) => void} */
   const record = (slot) => {
-    question.cancel()
+    conflict.cancel()
     recorded.start(slot)
   }
   /** @type {(slot: Slot, binding: string) => readonly string[]} */
@@ -130,7 +130,7 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
   const headers = categoryHeaders({
     categoryOf: keys.groupOf,
     rendered: keys,
-    prefix: `keybinds-settings-${String(made)}`,
+    prefix: `keybinds-settings-${String(instances)}`,
   })
   const groups = document.createElement('div')
   const resetAll = document.createElement('button')
@@ -144,14 +144,15 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
     rendered: headers.rendered,
     facets: [
       settingsRow({
-        ask: settingsQuestion({
-          accept: question.accept,
-          cancel: question.cancel,
+        changed: edits.changed,
+        chip: settingsChip({ assign: conflict.assign, parts, record, remove: edits.remove, strings: words }),
+        conflict,
+        conflictElement: settingsConflict({
+          accept: conflict.accept,
+          cancel: conflict.cancel,
           labelOf: (id) => schema[id]?.label ?? id,
           strings: words,
         }),
-        changed: edits.changed,
-        chip: settingsChip({ offer: question.offer, parts, record, remove: edits.remove, strings: words }),
         entryOf: (id) => {
           const entry = schema[id]
           return entry === undefined ? undefined : { ...edits.bindings.get()[id], label: entry.label }
@@ -166,7 +167,6 @@ function settings({ element, holds, inputs, overrides, pause, releases, schema, 
           ...(releases === undefined ? {} : { releases }),
           ...(sequences === undefined ? {} : { sequences }),
         }),
-        question,
         record,
         recording: recorded,
         reset: edits.reset,

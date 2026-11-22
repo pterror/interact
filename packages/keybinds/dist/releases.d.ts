@@ -6,19 +6,19 @@
 export type Handler = Readonly<{
     run: (event: Event) => boolean | void;
     when?: () => boolean;
-    typing?: boolean;
+    allowInInput?: boolean;
 }>;
 export type Press<Q> = Readonly<{
     id: string;
     query: Q;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     repeat: boolean;
 }>;
 export type Release = Readonly<{
     id: string;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     blocked: boolean;
 }>;
 export type Sink<Q, H> = Readonly<{
@@ -27,20 +27,20 @@ export type Sink<Q, H> = Readonly<{
 }>;
 export type ReleasesOptions<Q, H> = Readonly<{
     find: (query: Q) => readonly H[];
-    took: (id: string) => readonly H[];
-    to: Sink<Q, H>;
+    handledBy: (id: string) => readonly H[];
+    sink: Sink<Q, H>;
 }>;
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 /**
  * @template Q
- * @typedef {Readonly<{ id: string, query: Q, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Q, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 /**
  * A press coming up: its id, its event, whether it happened where text is typed, and whether it happened where
  * handlers don't run (inside an overlay), so only handlers its down ran run
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 /**
  * Where presses go on to; `down` gives the handler that took the press, if any
@@ -51,8 +51,8 @@ export type ReleasesOptions<Q, H> = Readonly<{
  * @template Q, H
  * @typedef {Readonly<{
  *   find: (query: Q) => readonly H[],
- *   took: (id: string) => readonly H[],
- *   to: Sink<Q, H>,
+ *   handledBy: (id: string) => readonly H[],
+ *   sink: Sink<Q, H>,
  * }>} ReleasesOptions
  */
 /**
@@ -63,5 +63,5 @@ export type ReleasesOptions<Q, H> = Readonly<{
  *   that is still down took; and where presses go on to
  * @returns {Sink<Q, H>} Where presses go
  */
-declare function releases<Q, H extends Handler>({ find, to, took }: ReleasesOptions<Q, H>): Sink<Q, H>;
+declare function releases<Q, H extends Handler>({ find, handledBy, sink }: ReleasesOptions<Q, H>): Sink<Q, H>;
 export { releases };

@@ -40,7 +40,7 @@ const sheet = cheatsheet({ element, overrides, schema })
 ```
 
 Every bound id not `hidden`, under a header per category (each group a `role=group` labelled by its header), its
-bindings as `<kbd>`s, axes included. An id whose command doesn't apply now (`applies(id)` false) is `aria-disabled`. It
+bindings as `<kbd>`s, axes included. An id whose command doesn't apply now (`isActive(id)` false) is `aria-disabled`. It
 opens while `$mod` is held on its own for `delay` ms (default 1000), until let go, or after it is tapped twice, until
 tapped twice again; `modifier` picks another. Escape or a press outside closes it. While open it is a manual popover
 centred on the viewport, and has focus (given back as it closes), so by the overlay rule the page's bindings don't fire.
@@ -165,9 +165,9 @@ focusReturn({ element, open })
 popover({ anchor: viewport, element, open, side: 'center' })
 focusWhen({ element, when: open })
 dismiss({ elements: [element], setOpen: open.set })
-cheatsheetTrigger({ open, to: open.set })
+cheatsheetTrigger({ open, setOpen: open.set })
 ```
 
-The settings panel's pieces are `settingsKeys`, `settingsRow`, `settingsChip`, `settingsPrompt`, `settingsQuestion`,
-`rebind`, `conflictQuestion`, `recording` and `settingsRecorder`; the radial menu's are `radialPlace` (a Place) and
+The settings panel's pieces are `settingsKeys`, `settingsRow`, `settingsChip`, `settingsPrompt`, `settingsConflict`,
+`rebind`, `conflictPrompt`, `recording` and `settingsRecorder`; the radial menu's are `radialPlace` (a Place) and
 `radialStep` (a Step), with list's `render`, `place`, `move`, `pick` and `hoverIntent`.

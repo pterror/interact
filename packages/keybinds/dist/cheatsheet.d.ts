@@ -32,7 +32,7 @@ export type CheatsheetOptions = Readonly<{
     element: HTMLElement;
     schema: Readonly<Record<string, Entry>>;
     overrides?: Observable<Overrides>;
-    applies?: (id: string) => boolean;
+    isActive?: (id: string) => boolean;
     layout?: Observable<ReadonlyMap<string, string> | undefined>;
     modifier?: string;
     delay?: number;
@@ -49,7 +49,7 @@ export type CheatsheetOptions = Readonly<{
  * @example
  * const sheet = cheatsheet({ element, overrides: bindingStore(localStorageBindings('app:keys')), schema })
  */
-declare function cheatsheet({ applies, delay, element, layout, modifier, overrides, schema, strings, target, }: CheatsheetOptions): Readonly<{
+declare function cheatsheet({ delay, element, isActive, layout, modifier, overrides, schema, strings, target, }: CheatsheetOptions): Readonly<{
     open: Readonly<{
         get: () => boolean;
         set: (open: boolean) => void;

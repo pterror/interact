@@ -4,7 +4,7 @@
  */
 
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**
@@ -19,13 +19,16 @@
 
 /**
  * Whether every modifier a binding needs is held
- * @param {Modifiers} needs - What the binding needs
+ * @param {Modifiers} required - What the binding needs
  * @param {Modifiers} held - What is held
  * @returns {boolean} Whether all of it is
  */
-function holdsAll(needs, held) {
+function holdsAll(required, held) {
   return (
-    (!needs.ctrl || held.ctrl) && (!needs.alt || held.alt) && (!needs.shift || held.shift) && (!needs.meta || held.meta)
+    (!required.ctrl || held.ctrl) &&
+    (!required.alt || held.alt) &&
+    (!required.shift || held.shift) &&
+    (!required.meta || held.meta)
   )
 }
 

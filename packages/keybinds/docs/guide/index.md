@@ -25,7 +25,7 @@ A command is what triggers it through each input (`keys`, `mouse`, `pad`) and wh
 | -------------- | --------------------------------------------------------------------------------------------------------- |
 | `run(event)`   | Runs when a binding fires. Returning `false` leaves the event to the next handler; otherwise it is taken. |
 | `when()`       | The command applies only while this is true.                                                              |
-| `typing`       | Also runs while text is typed into a field (default: it doesn't).                                         |
+| `allowInInput` | Also runs while text is typed into a field (default: it doesn't).                                         |
 | `anyModifiers` | Matches whatever other modifiers are held, its own still required (a game's `w` with Shift down).         |
 
 The first command found for a press that applies and doesn't return `false` takes it: its default is prevented and it
@@ -43,11 +43,11 @@ goes no further. A binding the inputs can't read, or syntax that isn't on, throw
 
 More syntax is opt-in, each piece its own module, passed as `syntax`:
 
-| Piece       | Adds                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| `symbols()` | any typed character as itself: `?` fires however it is typed (Shift+/ on a US layout)             |
-| `aliases()` | `up`, `down`, `left`, `right` for the arrows, `plus` for `+`                                      |
-| `printed()` | the key `printed`: any key typing one character with no Ctrl, Alt or Meta, found after all others |
+| Piece         | Adds                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `symbols()`   | any typed character as itself: `?` fires however it is typed (Shift+/ on a US layout)               |
+| `aliases()`   | `up`, `down`, `left`, `right` for the arrows, `plus` for `+`                                        |
+| `printable()` | the key `printable`: any key typing one character with no Ctrl, Alt or Meta, found after all others |
 
 The suffixes and steps are options, so a page that doesn't use them can't write them by mistake:
 

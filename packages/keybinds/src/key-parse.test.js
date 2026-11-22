@@ -101,7 +101,7 @@ describe('key binding errors', () => {
     expect(() => keyParse('?')).toThrow('Unknown key "?" in binding "?" (needs symbols())')
     expect(() => keyParse('up')).toThrow('Unknown key "up" in binding "up" (needs aliases())')
     expect(() => keyParse('plus', [aliases()])).toThrow('(needs symbols())')
-    expect(() => keyParse('printed')).toThrow('(needs printed())')
+    expect(() => keyParse('printable')).toThrow('(needs printable())')
     expect(keyParse('shift+slash').lookup).toBe('shift+slash')
   })
 })

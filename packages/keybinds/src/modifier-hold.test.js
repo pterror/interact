@@ -43,7 +43,7 @@ function controlUp(target) {
 function holding() {
   const target = document.createElement('div')
   const held = mock((/** @type {boolean} */ _held) => undefined)
-  cleanups.push(modifierHold({ delay: SHORT, modifiers: ['Control'], target, to: held }))
+  cleanups.push(modifierHold({ delay: SHORT, modifiers: ['Control'], setHeld: held, target }))
   return { held, target }
 }
 

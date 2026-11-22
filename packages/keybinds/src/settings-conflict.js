@@ -1,5 +1,5 @@
 /**
- * The question a settings panel asks when a binding is another id's, a `data-keybinds=conflict` span (`role=alert`):
+ * The conflict a settings panel shows when a binding is another id's, a `data-keybinds=conflict` span (`role=alert`):
  * whose it is, and buttons to replace that one (`data-keybinds=replace`) or cancel (`data-keybinds=cancel`).
  */
 
@@ -10,7 +10,7 @@ import { withStrings } from './strings.js'
 /**
  * @typedef {Readonly<{ labelOf: (id: string) => string, accept: () => void, cancel: () => void,
  *   strings?: StringsOption }>}
- *   SettingsQuestionOptions
+ *   SettingsConflictOptions
  */
 
 /**
@@ -21,28 +21,28 @@ import { withStrings } from './strings.js'
  * @returns {HTMLButtonElement} The button
  */
 function button(name, text, click) {
-  const made = document.createElement('button')
-  made.type = 'button'
-  made.dataset['keybinds'] = name
-  made.textContent = text
-  made.addEventListener('click', click)
-  return made
+  const element = document.createElement('button')
+  element.type = 'button'
+  element.dataset['keybinds'] = name
+  element.textContent = text
+  element.addEventListener('click', click)
+  return element
 }
 
 /**
- * Makes the question
- * @param {SettingsQuestionOptions} options - An id's label; answering (conflictQuestion()'s); and the words to show
+ * Makes the conflict's element
+ * @param {SettingsConflictOptions} options - An id's label; answering (conflictPrompt()'s); and the words to show
  *   in place of English
- * @returns {(question: Readonly<{ taken: string }>) => HTMLElement} The question, for the id that has the binding
+ * @returns {(conflict: Readonly<{ owner: string }>) => HTMLElement} The conflict, for the id that has the binding
  */
-function settingsQuestion({ accept, cancel, labelOf, strings }) {
+function settingsConflict({ accept, cancel, labelOf, strings }) {
   const words = withStrings(strings)
-  return ({ taken }) => {
+  return ({ owner }) => {
     const element = document.createElement('span')
     element.dataset['keybinds'] = 'conflict'
     element.setAttribute('role', 'alert')
     element.append(
-      `${words.alreadyBound(labelOf(taken))} `,
+      `${words.alreadyBound(labelOf(owner))} `,
       button('replace', words.replace, accept),
       button('cancel', words.cancel, cancel),
     )
@@ -50,4 +50,4 @@ function settingsQuestion({ accept, cancel, labelOf, strings }) {
   }
 }
 
-export { settingsQuestion }
+export { settingsConflict }

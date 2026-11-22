@@ -7,7 +7,7 @@ export type CheatsheetTriggerOptions = Readonly<{
         get: () => boolean;
         watch: (listener: () => void) => () => void;
     }>;
-    to: (open: boolean) => void;
+    setOpen: (open: boolean) => void;
     modifier?: string | undefined;
     delay?: number | undefined;
     target?: EventTarget | undefined;
@@ -19,5 +19,5 @@ export type CheatsheetTriggerOptions = Readonly<{
  *   ms (default 1000); and where to listen (default the window)
  * @returns {() => void} Stopping
  */
-declare function cheatsheetTrigger({ delay, modifier, open, target, to }: CheatsheetTriggerOptions): () => void;
+declare function cheatsheetTrigger({ delay, modifier, open, setOpen, target }: CheatsheetTriggerOptions): () => void;
 export { cheatsheetTrigger };

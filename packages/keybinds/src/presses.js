@@ -6,14 +6,14 @@
 import { runFirst } from './run-first.js'
 
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**
  * A press going down, or repeating: the id it is known by until it comes up, what it is looked up by, its event, and
  * whether it happened where text is typed
  * @template Q
- * @typedef {Readonly<{ id: string, query: Q, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Q, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
@@ -29,20 +29,20 @@ import { runFirst } from './run-first.js'
  *   down: (press: Press<Q>) => H | undefined,
  *   up: (release: Readonly<{ id: string }>) => void,
  *   held: Test<H>,
- *   took: (id: string) => readonly H[],
+ *   handledBy: (id: string) => readonly H[],
  * }>} Presses
  */
 
 /**
  * Runs presses' handlers. `down` gives the handler that took the press; `held` holds for a handler while a press it
- * took is down; `took` is the handlers a press that is down took
+ * took is down; `handledBy` is the handlers a press that is down took
  * @template Q
  * @template {Handler} H
  * @param {(query: Q) => readonly H[]} find - The handlers bound to a press, best first
  * @returns {Presses<Q, H>} The presses
  */
 function presses(find) {
-  /** @type {Map<string, Readonly<{ press: Press<Q>, took: Set<H> }>>} */
+  /** @type {Map<string, Readonly<{ press: Press<Q>, handlers: Set<H> }>>} */
   const going = new Map()
   /** @type {Set<(values?: readonly H[]) => void>} */
   const listeners = new Set()
@@ -63,21 +63,22 @@ function presses(find) {
   return {
     down(press) {
       const known = press.repeat ? going.get(press.id) : undefined
-      const entry = known ?? { press, took: new Set() }
+      const entry = known ?? { handlers: new Set(), press }
       if (known === undefined) {
         const replaced = going.get(press.id)
         going.set(press.id, entry)
-        tell([...(replaced?.took ?? [])])
+        tell([...(replaced?.handlers ?? [])])
       }
-      const handler = runFirst(find(entry.press.query), press.event, entry.press.typing)
-      if (handler !== undefined && !entry.took.has(handler)) {
-        entry.took.add(handler)
+      const handler = runFirst(find(entry.press.query), press.event, entry.press.inInput)
+      if (handler !== undefined && !entry.handlers.has(handler)) {
+        entry.handlers.add(handler)
         tell([handler])
       }
       return handler
     },
+    handledBy: (id) => [...(going.get(id)?.handlers ?? [])],
     held: {
-      has: (handler) => [...going.values()].some((each) => each.took.has(handler)),
+      has: (handler) => [...going.values()].some((each) => each.handlers.has(handler)),
       watch(listener) {
         listeners.add(listener)
         return () => {
@@ -85,11 +86,10 @@ function presses(find) {
         }
       },
     },
-    took: (id) => [...(going.get(id)?.took ?? [])],
     up({ id }) {
       const ended = going.get(id)
       going.delete(id)
-      tell([...(ended?.took ?? [])])
+      tell([...(ended?.handlers ?? [])])
     },
   }
 }

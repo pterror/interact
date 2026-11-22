@@ -15,7 +15,7 @@ export type Recording<S> = Readonly<{
         suffix: Suffix;
     }> | undefined;
     watch: (listener: () => void) => () => void;
-    heard: (binding: string) => void;
+    receive: (binding: string) => void;
     stop: () => void;
 }>;
 export type SettingsRecorderOptions<S> = Readonly<{

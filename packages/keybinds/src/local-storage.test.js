@@ -28,13 +28,13 @@ describe('localStorageBindings', () => {
 
   test('hears another tab saving under its key, until stopped', () => {
     const view = new EventTarget()
-    const heard = mock((/** @type {unknown} */ _overrides) => undefined)
-    const stop = localStorageBindings(KEY, view).subscribe(heard)
+    const listener = mock((/** @type {unknown} */ _overrides) => undefined)
+    const stop = localStorageBindings(KEY, view).subscribe(listener)
     localStorage.setItem(KEY, JSON.stringify({ save: { keys: ['k'] } }))
     view.dispatchEvent(Object.assign(new Event('storage'), { key: 'other' }))
     view.dispatchEvent(Object.assign(new Event('storage'), { key: KEY }))
     stop()
     view.dispatchEvent(Object.assign(new Event('storage'), { key: KEY }))
-    expect(heard.mock.calls).toEqual([[{ save: { keys: ['k'] } }]])
+    expect(listener.mock.calls).toEqual([[{ save: { keys: ['k'] } }]])
   })
 })

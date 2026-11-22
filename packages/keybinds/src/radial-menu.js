@@ -45,7 +45,7 @@ import { radialStep } from './radial-step.js'
  *   items: () => readonly Item[],
  *   radius?: number,
  *   size?: number,
- *   rest?: number,
+ *   hoverDelay?: number,
  * }>} RadialMenuOptions
  */
 
@@ -68,14 +68,14 @@ const ARROWS = [
 /** @type {Item | undefined} */
 const NO_ITEM = undefined
 
-let made = 0
+let instances = 0
 
 /**
  * Whether an item applies now
  * @param {Item} item - The item
  * @returns {boolean} Whether its `when` holds, or it has none
  */
-function applies(item) {
+function isActive(item) {
   return item.when?.() ?? true
 }
 
@@ -88,9 +88,9 @@ function applies(item) {
  *   open: Readonly<{ get: () => boolean, watch: (listener: () => void) => () => void }>, stop: () => void }>}
  *   Opening it around a point (default the viewport's centre), afresh if it is open; closing it; whether it is open; and stopping
  */
-function radialMenu({ element, items, radius, rest, size }) {
-  made += 1
-  const prefix = `keybinds-radial-${String(made)}`
+function radialMenu({ element, hoverDelay, items, radius, size }) {
+  instances += 1
+  const prefix = `keybinds-radial-${String(instances)}`
   const open = observable(false)
   /** @type {Point | undefined} */
   let point = undefined
@@ -131,7 +131,7 @@ function radialMenu({ element, items, radius, rest, size }) {
       mark({
         attribute: 'aria-disabled',
         on: 'true',
-        test: { has: (/** @type {Item} */ item) => !applies(item), watch: () => () => undefined },
+        test: { has: (/** @type {Item} */ item) => !isActive(item), watch: () => () => undefined },
       }),
       place({ layout, rank: { rank: rankOf, watchRanks: open.watch } }),
     ],
@@ -145,7 +145,7 @@ function radialMenu({ element, items, radius, rest, size }) {
    * @returns {void}
    */
   const choose = (item) => {
-    if (item !== undefined && applies(item)) {
+    if (item !== undefined && isActive(item)) {
       open.set(false)
       item.run()
     }
@@ -176,7 +176,7 @@ function radialMenu({ element, items, radius, rest, size }) {
       element,
       itemOf: handle.itemOf,
       onHover: active.set,
-      ...(rest === undefined ? {} : { delay: rest }),
+      ...(hoverDelay === undefined ? {} : { delay: hoverDelay }),
     }),
     focusWhen({ element, when: open }),
     dismiss({ elements: [element], setOpen: open.set }),

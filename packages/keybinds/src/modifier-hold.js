@@ -8,7 +8,7 @@ import { modifierAlone } from './modifier-alone.js'
 /**
  * @typedef {Readonly<{
  *   modifiers: readonly string[],
- *   to: (held: boolean) => void,
+ *   setHeld: (held: boolean) => void,
  *   delay?: number,
  *   target?: EventTarget,
  * }>} ModifierHoldOptions
@@ -22,9 +22,9 @@ const DEFAULT_DELAY = 200
  *   go; how long a hold takes, in ms (default 200); and where to listen (default the window)
  * @returns {() => void} Stopping
  * @example
- * const stop = modifierHold({ modifiers: ['Control'], to: (held) => cheatsheet.set(held) })
+ * const stop = modifierHold({ modifiers: ['Control'], setHeld: (held) => cheatsheet.set(held) })
  */
-function modifierHold({ delay = DEFAULT_DELAY, modifiers, target = globalThis, to }) {
+function modifierHold({ delay = DEFAULT_DELAY, modifiers, setHeld, target = globalThis }) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer = undefined
   let held = false
@@ -34,7 +34,7 @@ function modifierHold({ delay = DEFAULT_DELAY, modifiers, target = globalThis, t
     timer = undefined
     if (held) {
       held = false
-      to(false)
+      setHeld(false)
     }
   }
 
@@ -44,11 +44,11 @@ function modifierHold({ delay = DEFAULT_DELAY, modifiers, target = globalThis, t
       timer = setTimeout(() => {
         timer = undefined
         held = true
-        to(true)
+        setHeld(true)
       }, delay)
     },
+    cancel: letGo,
     modifiers,
-    spoiled: letGo,
     target,
     up: letGo,
   })

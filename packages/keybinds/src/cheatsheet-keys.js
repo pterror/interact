@@ -50,7 +50,7 @@ function categoryOf(entry, other) {
 function cheatsheetKeys({ bindings, open, strings }) {
   const { other } = withStrings(strings)
   /** @type {Readonly<{ from: Readonly<Record<string, Entry>>, keys: readonly string[] }> | undefined} */
-  let made = undefined
+  let cached = undefined
   return {
     groupOf: (id) => categoryOf(bindings.get()[id], other),
     keys() {
@@ -58,7 +58,7 @@ function cheatsheetKeys({ bindings, open, strings }) {
         return NONE
       }
       const from = bindings.get()
-      if (made?.from !== from) {
+      if (cached?.from !== from) {
         /** @type {Map<string, string[]>} */
         const groups = new Map()
         for (const [id, entry] of Object.entries(from)) {
@@ -67,9 +67,9 @@ function cheatsheetKeys({ bindings, open, strings }) {
             groups.set(category, [...(groups.get(category) ?? []), id])
           }
         }
-        made = { from, keys: [...groups.values()].flat() }
+        cached = { from, keys: [...groups.values()].flat() }
       }
-      return made.keys
+      return cached.keys
     },
     watch(listener) {
       const stops = [bindings.watch(listener), open.watch(listener)]

@@ -8,10 +8,10 @@ kebab-case name: `key-listen` for `keyListen`). The ready-made UI and its pieces
 ```ts
 type Modifiers = Readonly<{ ctrl: boolean; alt: boolean; shift: boolean; meta: boolean }>
 type Query = Readonly<{ exact: readonly string[]; bare: readonly string[]; mods: Modifiers }>
-type Handler = Readonly<{ run: (event: Event) => boolean | void; when?: () => boolean; typing?: boolean }>
+type Handler = Readonly<{ run: (event: Event) => boolean | void; when?: () => boolean; allowInInput?: boolean }>
 type Find = (query: Query) => readonly Handler[]
-type Press = Readonly<{ id: string; query: Query; event: Event; typing: boolean; repeat: boolean }>
-type Release = Readonly<{ id: string; event: Event; typing: boolean; blocked: boolean }>
+type Press = Readonly<{ id: string; query: Query; event: Event; inInput: boolean; repeat: boolean }>
+type Release = Readonly<{ id: string; event: Event; inInput: boolean; blocked: boolean }>
 type Sink = Readonly<{ down: (press: Press) => Handler | undefined; up: (release: Release) => void }>
 type Test<T> = Readonly<{
   has: (value: T) => boolean
@@ -38,7 +38,7 @@ type Command = Readonly<{
   pad?: readonly string[]
   run: (event: Event) => boolean | void
   when?: () => boolean
-  typing?: boolean
+  allowInInput?: boolean
   anyModifiers?: boolean
 }>
 type Axis = Readonly<{ axes: readonly string[]; when?: () => boolean }>
@@ -64,46 +64,46 @@ that is also the start of a sequence, or `axis()` given an axis it wasn't.
 
 ```ts
 function presses(find: Find): Presses
-type Presses = Sink & Readonly<{ held: Test<Handler>; took: (id: string) => readonly Handler[] }>
+type Presses = Sink & Readonly<{ held: Test<Handler>; handledBy: (id: string) => readonly Handler[] }>
 ```
 
 Runs the first handler that applies and doesn't return `false`, and takes the event (prevents its default, stops it). A
 repeat runs again; an up ends the press. `held` holds a handler while a press it took is down.
 
-## releases({ find, to, took })
+## releases({ find, sink, handledBy })
 
 ```ts
 function releases(options: ReleasesOptions): Sink
-type ReleasesOptions = Readonly<{ find: Find; to: Sink; took: (id: string) => readonly Handler[] }>
+type ReleasesOptions = Readonly<{ find: Find; sink: Sink; handledBy: (id: string) => readonly Handler[] }>
 ```
 
 Release handlers (`k:up`), found by the press's query as it went down, run as it comes up. A handler that took the
-press's down (`took`) gets its release whatever its `when` says; the others run as usual, not while `blocked`.
+press's down (`handledBy`) gets its release whatever its `when` says; the others run as usual, not while `blocked`.
 
-## holds({ hold, tap, delay?, to })
+## holds({ hold, tap, delay?, sink })
 
 ```ts
 function holds(options: HoldsOptions): Holds
-type HoldsOptions = Readonly<{ hold: Find; tap: Find; delay?: number; to: Sink }>
-type Holds = Sink & Readonly<{ held: Test<Handler>; took: (id: string) => readonly Handler[]; stop: () => void }>
+type HoldsOptions = Readonly<{ hold: Find; tap: Find; delay?: number; sink: Sink }>
+type Holds = Sink & Readonly<{ held: Test<Handler>; handledBy: (id: string) => readonly Handler[]; stop: () => void }>
 ```
 
 Hold handlers run once a press lasts `delay` ms (default 500); tap handlers on an up before that. The press goes on to
-`to` as usual.
+`sink` as usual.
 
-## sequences({ entries, timeout?, to })
+## sequences({ entries, timeout?, sink })
 
 ```ts
 function sequences(options: SequencesOptions): Sink
 type SequencesOptions = Readonly<{
   entries: readonly (readonly [readonly string[], Handler])[]
   timeout?: number
-  to: Sink
+  sink: Sink
 }>
 ```
 
 Bindings of several steps, each a lookup. A press that starts or continues a sequence that may run is taken; one that
-completes it runs its first handler that applies; others go on to `to`. Each step within `timeout` ms (default 1000).
+completes it runs its first handler that applies; others go on to `sink`. Each step within `timeout` ms (default 1000).
 
 ## bindingTable(entries), looseTable(entries), anyOf(...finds)
 
@@ -116,24 +116,24 @@ function anyOf(...finds: readonly Find[]): Find
 `bindingTable` finds every one of `query.exact`'s lookups' handlers, best first. `looseTable` finds by `query.bare`,
 whatever other modifiers are held, the binding's own required. `anyOf` is each in turn, each handler once.
 
-## runFirst(handlers, event, typing), applies(handler, typing), take(event)
+## runFirst(handlers, event, inInput), isActive(handler, inInput), consume(event)
 
 ```ts
-function runFirst(handlers: readonly Handler[], event: Event, typing: boolean): Handler | undefined
-function applies(handler: Handler, typing: boolean): boolean
-function take(event: Event): void
+function runFirst(handlers: readonly Handler[], event: Event, inInput: boolean): Handler | undefined
+function isActive(handler: Handler, inInput: boolean): boolean
+function consume(event: Event): void
 ```
 
-The rule the engine runs by: a handler applies when its `when` holds and, while typing, it has `typing`. `take` prevents
-the default and stops the event.
+The rule the engine runs by: a handler applies when its `when` holds and, while typing, it has `allowInInput`. `consume`
+prevents the default and stops the event.
 
-## keyListen({ target, to, capture?, blocked?, query? })
+## keyListen({ target, sink, capture?, blocked?, query? })
 
 ```ts
 function keyListen(options: KeyListenOptions): Readonly<{ held: Test<string>; stop: () => void }>
 type KeyListenOptions = Readonly<{
   target: EventTarget
-  to: Sink
+  sink: Sink
   capture?: boolean
   blocked?: (event: Event) => boolean
   query?: (event: KeyboardEvent) => Query
@@ -144,13 +144,13 @@ Keys as presses, known by `event.code`; typing is a press in an input, textarea 
 never presses; every held key is released when the window loses focus. `held` has each held key's lookups without
 modifiers (for `keyPairAxis`).
 
-## mouseListen({ target, to, capture?, blocked?, wheel? })
+## mouseListen({ target, sink, capture?, blocked?, wheel? })
 
 ```ts
 function mouseListen(options: MouseListenOptions): () => void
 type MouseListenOptions = Readonly<{
   target: EventTarget
-  to: Sink
+  sink: Sink
   capture?: boolean
   blocked?: (event: Event) => boolean
   wheel?: WheelOptions
@@ -162,7 +162,7 @@ Buttons as presses; a side button whose press or release was taken doesn't navig
 per notch or per `step` px (default 50); the page is held still while `bound` says a step has a binding, and a pause of
 `idle` ms (default 200) ends the gesture.
 
-## pads(view?), padButtons({ pads, to, blocked? })
+## pads(view?), padButtons({ pads, sink, blocked? })
 
 ```ts
 function pads(view?: EventTarget): Pads
@@ -173,7 +173,7 @@ type Pad = Readonly<{
   buttons: readonly Readonly<{ pressed: boolean; value: number }>[]
 }>
 function padButtons(options: PadButtonsOptions): () => void
-type PadButtonsOptions = Readonly<{ pads: Pads; to: Sink; blocked?: () => boolean }>
+type PadButtonsOptions = Readonly<{ pads: Pads; sink: Sink; blocked?: () => boolean }>
 ```
 
 `pads` reads the connected gamepads each animation frame, only while one is connected and something watches.
@@ -207,16 +207,16 @@ type KeySyntax = Readonly<{
 One step of a key binding, and a key event's lookups (the key typed, its code, its letter, then the syntax's, then the
 syntax's fallbacks). Syntax whose piece isn't given throws, naming the piece.
 
-## symbols(), aliases(), printed()
+## symbols(), aliases(), printable()
 
 ```ts
 function symbols(): Symbols
 function aliases(): KeySyntax
-function printed(): Printed
+function printable(): Printable
 ```
 
 Key syntax pieces: any typed character as itself; `up`/`down`/`left`/`right`/`plus` (also `keyAliases`); the key
-`printed`, a fallback lookup for any key typing one character with no Ctrl, Alt or Meta.
+`printable`, a fallback lookup for any key typing one character with no Ctrl, Alt or Meta.
 
 ## mouseParse(binding, suffix?), padParse(binding), splitBinding(binding)
 
@@ -274,7 +274,7 @@ where the browser can't tell. `punctuation` is the table of punctuation keys par
 function modifierHold(options: ModifierHoldOptions): () => void
 type ModifierHoldOptions = Readonly<{
   modifiers: readonly string[]
-  to: (held: boolean) => void
+  setHeld: (held: boolean) => void
   delay?: number
   target?: EventTarget
 }>

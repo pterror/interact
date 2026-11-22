@@ -24,7 +24,7 @@ export type RadialMenuOptions = Readonly<{
     items: () => readonly Item[];
     radius?: number;
     size?: number;
-    rest?: number;
+    hoverDelay?: number;
 }>;
 /**
  * Builds a radial menu in an element
@@ -35,7 +35,7 @@ export type RadialMenuOptions = Readonly<{
  *   open: Readonly<{ get: () => boolean, watch: (listener: () => void) => () => void }>, stop: () => void }>}
  *   Opening it around a point (default the viewport's centre), afresh if it is open; closing it; whether it is open; and stopping
  */
-declare function radialMenu({ element, items, radius, rest, size }: RadialMenuOptions): Readonly<{
+declare function radialMenu({ element, hoverDelay, items, radius, size }: RadialMenuOptions): Readonly<{
     openAt: (point?: Point) => void;
     close: () => void;
     open: Readonly<{

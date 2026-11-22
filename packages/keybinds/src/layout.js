@@ -48,15 +48,15 @@ function same(first, second) {
 function layout(view = globalThis) {
   /** @type {Layout} */
   let current = undefined
-  let asked = 0
+  let latestRequest = 0
   /** @type {Set<() => void>} */
   const listeners = new Set()
 
   const loaded = async () => {
-    asked += 1
-    const mine = asked
+    latestRequest += 1
+    const request = latestRequest
     const next = await load()
-    if (mine === asked && !same(next, current)) {
+    if (request === latestRequest && !same(next, current)) {
       current = next
       for (const listener of listeners) {
         listener()

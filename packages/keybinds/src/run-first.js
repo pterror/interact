@@ -5,17 +5,17 @@
 
 /**
  * What runs for an event, when it applies, and whether it also runs while text is typed into a field
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**
  * Whether a handler applies now
  * @param {Handler} handler - The handler
- * @param {boolean} typing - Whether the event happened where text is typed
+ * @param {boolean} inInput - Whether the event happened where text is typed
  * @returns {boolean} Whether its `when` holds (or it has none) and it may run there
  */
-function applies(handler, typing) {
-  return (!typing || handler.typing === true) && (handler.when?.() ?? true)
+function isActive(handler, inInput) {
+  return (!inInput || handler.allowInInput === true) && (handler.when?.() ?? true)
 }
 
 /**
@@ -23,7 +23,7 @@ function applies(handler, typing) {
  * @param {Event} event - The event
  * @returns {void}
  */
-function take(event) {
+function consume(event) {
   event.preventDefault()
   event.stopPropagation()
 }
@@ -33,17 +33,17 @@ function take(event) {
  * @template {Handler} H
  * @param {readonly H[]} handlers - The handlers, best first
  * @param {Event} event - The event
- * @param {boolean} typing - Whether it happened where text is typed
+ * @param {boolean} inInput - Whether it happened where text is typed
  * @returns {H | undefined} The handler that took it, if any
  */
-function runFirst(handlers, event, typing) {
+function runFirst(handlers, event, inInput) {
   for (const handler of handlers) {
-    if (applies(handler, typing) && handler.run(event) !== false) {
-      take(event)
+    if (isActive(handler, inInput) && handler.run(event) !== false) {
+      consume(event)
       return handler
     }
   }
   return undefined
 }
 
-export { applies, runFirst, take }
+export { consume, isActive, runFirst }

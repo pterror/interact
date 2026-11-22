@@ -1,18 +1,18 @@
 /**
  * Handlers bound by lookup, found for a press by every one of its lookups, best first: a handler bound to the first
  * lookup that doesn't apply leaves the press to those bound to later ones (Space with `when: not typing` falls
- * through to `printed`).
+ * through to `printable`).
  */
 export type Handler = Readonly<{
     run: (event: Event) => boolean | void;
     when?: () => boolean;
-    typing?: boolean;
+    allowInInput?: boolean;
 }>;
 export type Query = Readonly<{
     exact: readonly string[];
 }>;
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 /**
  * A press's lookups, best first

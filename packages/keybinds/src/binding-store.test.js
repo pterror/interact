@@ -54,12 +54,12 @@ describe('bindingStore', () => {
   test('is heard changing once per change, from here or elsewhere, even when the storage echoes a save back', () => {
     const { change, storage } = memoryStorage()
     const store = bindingStore(storage)
-    const heard = mock(() => undefined)
-    store.watch(heard)
+    const listener = mock(() => undefined)
+    store.watch(listener)
     change({ save: { keys: ['ctrl+shift+s'] } })
     expect(store.get()).toEqual({ save: { keys: ['ctrl+shift+s'] } })
     store.set({ open: { keys: ['ctrl+o'] } })
-    expect(heard).toHaveBeenCalledTimes(2)
+    expect(listener).toHaveBeenCalledTimes(2)
   })
 
   test('keeps release bindings as written', () => {

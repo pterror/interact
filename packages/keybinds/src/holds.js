@@ -6,16 +6,16 @@
 import { runFirst } from './run-first.js'
 
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**
  * @template Q
- * @typedef {Readonly<{ id: string, query: Q, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Q, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -32,14 +32,14 @@ import { runFirst } from './run-first.js'
 /**
  * @template Q, H
  * @typedef {Readonly<{ hold: (query: Q) => readonly H[], tap: (query: Q) => readonly H[], delay?: number,
- *   to: Sink<Q, H> }>} HoldsOptions
+ *   sink: Sink<Q, H> }>} HoldsOptions
  */
 
 /**
- * What holds() gives: where presses go; `held` holds for a hold handler while the press it took is down, `took` is
+ * What holds() gives: where presses go; `held` holds for a hold handler while the press it took is down, `handledBy` is
  * the hold handler a press that is down took, and `stop` drops the presses being timed
  * @template Q, H
- * @typedef {Sink<Q, H> & Readonly<{ held: Test<H>, took: (id: string) => readonly H[], stop: () => void }>} Holds
+ * @typedef {Sink<Q, H> & Readonly<{ handledBy: (id: string) => readonly H[], held: Test<H>, stop: () => void }>} Holds
  */
 
 /**
@@ -58,7 +58,7 @@ const DEFAULT_DELAY = 500
  *   lasts before it is a hold, in ms (default 500); and where presses go on to
  * @returns {Holds<Q, H>} Where presses go, and what is held
  */
-function holds({ delay = DEFAULT_DELAY, hold, tap, to }) {
+function holds({ delay = DEFAULT_DELAY, hold, sink, tap }) {
   /** @type {Map<string, Timed<Q>>} */
   const timed = new Map()
   /** @type {Map<string, H>} */
@@ -99,15 +99,19 @@ function holds({ delay = DEFAULT_DELAY, hold, tap, to }) {
       if (!press.repeat || !timed.has(press.id)) {
         end(press.id)
         const timer = setTimeout(() => {
-          const took = runFirst(hold(press.query), press.event, press.typing)
-          if (took !== undefined) {
-            holding.set(press.id, took)
-            tell(took)
+          const handler = runFirst(hold(press.query), press.event, press.inInput)
+          if (handler !== undefined) {
+            holding.set(press.id, handler)
+            tell(handler)
           }
         }, delay)
         timed.set(press.id, { at: performance.now(), press, timer })
       }
-      return to.down(press)
+      return sink.down(press)
+    },
+    handledBy(id) {
+      const handler = holding.get(id)
+      return handler === undefined ? [] : [handler]
     },
     held: {
       has: (handler) => [...holding.values()].includes(handler),
@@ -123,17 +127,13 @@ function holds({ delay = DEFAULT_DELAY, hold, tap, to }) {
         end(id)
       }
     },
-    took(id) {
-      const took = holding.get(id)
-      return took === undefined ? [] : [took]
-    },
     up(release) {
       const entry = timed.get(release.id)
       end(release.id)
       if (entry !== undefined && performance.now() - entry.at < delay && !release.blocked) {
-        runFirst(tap(entry.press.query), release.event, release.typing)
+        runFirst(tap(entry.press.query), release.event, release.inInput)
       }
-      to.up(release)
+      sink.up(release)
     },
   }
 }

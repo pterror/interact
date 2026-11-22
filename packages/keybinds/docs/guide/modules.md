@@ -9,12 +9,12 @@ Each module takes small functions and records (the shapes it declares) and gives
 type Modifiers = Readonly<{ ctrl: boolean; alt: boolean; shift: boolean; meta: boolean }>
 // A press's lookups, best first; the same without modifiers; and the modifiers held
 type Query = Readonly<{ exact: readonly string[]; bare: readonly string[]; mods: Modifiers }>
-// Runs unless when() is false; returning false leaves the event to others; typing: also in a text field
-type Handler = Readonly<{ run: (event: Event) => boolean | void; when?: () => boolean; typing?: boolean }>
+// Runs unless when() is false; returning false leaves the event to others; allowInInput: also in a text field
+type Handler = Readonly<{ run: (event: Event) => boolean | void; when?: () => boolean; allowInInput?: boolean }>
 // Every handler bound to a query, best first
 type Find = (query: Query) => readonly Handler[]
-type Press = Readonly<{ id: string; query: Query; event: Event; typing: boolean; repeat: boolean }>
-type Release = Readonly<{ id: string; event: Event; typing: boolean; blocked: boolean }>
+type Press = Readonly<{ id: string; query: Query; event: Event; inInput: boolean; repeat: boolean }>
+type Release = Readonly<{ id: string; event: Event; inInput: boolean; blocked: boolean }>
 // down gives the handler that took the press, if one did
 type Sink = Readonly<{ down: (press: Press) => Handler | undefined; up: (release: Release) => void }>
 ```
@@ -33,8 +33,8 @@ const find = bindingTable([[keyParse('$mod+s').lookup, { run: () => save() }]])
 const listening = keyListen({
   blocked: outsideOverlay(window),
   query: (event) => keyQuery(event),
+  sink: presses(find),
   target: window,
-  to: presses(find),
 })
 // listening.stop(); listening.held is the keys down, for axes
 ```
@@ -53,47 +53,47 @@ keyListen → sequences → releases → holds → presses
 
 ```js
 const pressing = presses(bindingTable(pressBindings))
-const holding = holds({ hold: bindingTable(holdBindings), tap: bindingTable(tapBindings), to: pressing })
-const took = (id) => [...holding.took(id), ...pressing.took(id)]
-const releasing = releases({ find: bindingTable(upBindings), to: holding, took })
-const sequenced = sequences({ entries: [[['g', 'i'], { run: goToInbox }]], to: releasing })
-keyListen({ blocked: outsideOverlay(window), query: (event) => keyQuery(event), target: window, to: sequenced })
+const holding = holds({ hold: bindingTable(holdBindings), tap: bindingTable(tapBindings), sink: pressing })
+const handledBy = (id) => [...holding.handledBy(id), ...pressing.handledBy(id)]
+const releasing = releases({ find: bindingTable(upBindings), handledBy, sink: holding })
+const sequenced = sequences({ entries: [[['g', 'i'], { run: goToInbox }]], sink: releasing })
+keyListen({ blocked: outsideOverlay(window), query: (event) => keyQuery(event), sink: sequenced, target: window })
 ```
 
 - `presses(find)` runs the first handler that applies (its `when` holds, it may run while typing, it doesn't return
-  `false`), prevents the event's default and stops it. A repeat runs again. `held` and `took(id)` say what a press that
-  is down took.
-- `releases({ find, to, took })` runs release handlers as a press comes up. A handler that took the press's down
-  (`took(id)`) always gets its release, so a hold can't be left open; the others run only if they apply.
-- `holds({ hold, tap, delay, to })` runs hold handlers once a press lasts `delay` ms (default 500), tap handlers on a
+  `false`), prevents the event's default and stops it. A repeat runs again. `held` and `handledBy(id)` say what a press
+  that is down took.
+- `releases({ find, sink, handledBy })` runs release handlers as a press comes up. A handler that took the press's down
+  (`handledBy(id)`) always gets its release, so a hold can't be left open; the others run only if they apply.
+- `holds({ hold, tap, delay, sink })` runs hold handlers once a press lasts `delay` ms (default 500), tap handlers on a
   shorter press; `stop()` clears its timer.
-- `sequences({ entries, timeout, to })`: a press that starts or continues a sequence is the sequence's; one that
-  completes it runs its handler; anything else goes on to `to`. Each step within `timeout` ms (default 1000).
+- `sequences({ entries, timeout, sink })`: a press that starts or continues a sequence is the sequence's; one that
+  completes it runs its handler; anything else goes on to `sink`. Each step within `timeout` ms (default 1000).
 
 A table finds every lookup's handlers, best first: `bindingTable` by `query.exact`, `looseTable` by `query.bare` with
 the binding's own modifiers required (`anyModifiers`), `anyOf(...finds)` each in turn. So a handler on the first lookup
 that doesn't apply leaves the press to those on later ones.
 
-## Typeahead: printed()
+## Typeahead: printable()
 
 ```js
-const syntax = [printed()]
+const syntax = [printable()]
 const find = bindingTable([
   [keyParse('Space', syntax).lookup, { run: select, when: () => !typing.get() }],
-  [keyParse('printed', syntax).lookup, { run: (event) => type(event.key) }],
+  [keyParse('printable', syntax).lookup, { run: (event) => type(event.key) }],
 ])
-keyListen({ blocked: outsideOverlay(box), query: (event) => keyQuery(event, syntax), target: box, to: presses(find) })
+keyListen({ blocked: outsideOverlay(box), query: (event) => keyQuery(event, syntax), sink: presses(find), target: box })
 ```
 
-`printed` is a fallback lookup, after every other, so Space selects unless a prefix is being typed, and is typed then.
+`printable` is a fallback lookup, after every other, so Space selects unless a prefix is being typed, and is typed then.
 
 ## The mouse and gamepads
 
-`mouseListen({ target, to, blocked, wheel })` gives buttons as presses (`click`, `middle`, `back`, ...), and with
+`mouseListen({ target, sink, blocked, wheel })` gives buttons as presses (`click`, `middle`, `back`, ...), and with
 `wheel: { bound, step, idle }` scrolling as presses; `bound(query)` says whether a step has a binding that applies, so
 the page is held still only during a bound gesture. `pads()` reads the connected pads each frame, only while one is
-connected and something watches; `padButtons({ pads, to, blocked })` gives their buttons as presses. Recording uses the
-same `pads()`.
+connected and something watches; `padButtons({ pads, sink, blocked })` gives their buttons as presses. Recording uses
+the same `pads()`.
 
 ## Axes
 
@@ -111,8 +111,8 @@ Observable glyph map, where the browser can tell.
 
 ## Modifiers alone
 
-`modifierHold({ modifiers, delay, to })` is true once a modifier is held on its own for `delay` ms, false when let go;
-`modifierTaps({ modifiers, count, within, run })` runs on a modifier tapped `count` times; both are made from
+`modifierHold({ modifiers, delay, setHeld })` is true once a modifier is held on its own for `delay` ms, false when let
+go; `modifierTaps({ modifiers, count, within, run })` runs on a modifier tapped `count` times; both are made from
 `modifierAlone`. The cheatsheet's trigger (`cheatsheetTrigger`) is the two together.
 
 `modifierHeld({ modifier })` is whether a modifier is held now, with or without other keys, as an Observable: what a

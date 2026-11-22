@@ -52,11 +52,11 @@ describe('holds', () => {
   test('a hold binding is held until its press comes up', async () => {
     const pressing = presses(() => [])
     const charge = { run: () => undefined }
-    const holding = holds({ delay: DELAY, hold: () => [charge], tap: () => [], to: pressing })
-    holding.down({ event: new Event('keydown'), id: 'KeyK', query: [], repeat: false, typing: false })
+    const holding = holds({ delay: DELAY, hold: () => [charge], tap: () => [], sink: pressing })
+    holding.down({ event: new Event('keydown'), id: 'KeyK', inInput: false, query: [], repeat: false })
     await Bun.sleep(LONG)
-    expect([holding.held.has(charge), holding.took('KeyK')]).toEqual([true, [charge]])
-    holding.up({ blocked: false, event: new Event('keyup'), id: 'KeyK', typing: false })
+    expect([holding.held.has(charge), holding.handledBy('KeyK')]).toEqual([true, [charge]])
+    holding.up({ blocked: false, event: new Event('keyup'), id: 'KeyK', inInput: false })
     expect(holding.held.has(charge)).toBe(false)
   })
 

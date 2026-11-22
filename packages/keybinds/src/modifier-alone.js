@@ -1,5 +1,5 @@
 /**
- * A modifier key pressed and let go on its own: `down` on a fresh press with no other modifier held; `spoiled` when
+ * A modifier key pressed and let go on its own: `down` on a fresh press with no other modifier held; `cancel` when
  * anything else happens while it is held (another key, a click, scrolling), after which nothing counts until it is let
  * go; `up` when let go, with whether the press stayed clean. Listens in the capture phase, so editors that stop events
  * don't hide them; the window losing focus lets go, not clean.
@@ -10,13 +10,13 @@
  *   modifiers: readonly string[],
  *   target: EventTarget,
  *   down: () => void,
- *   spoiled: () => void,
+ *   cancel: () => void,
  *   up: (clean: boolean) => void,
  * }>} ModifierAloneOptions
  */
 
 const MODIFIERS = ['Alt', 'Control', 'Meta', 'Shift']
-const SPOILERS = ['pointerdown', 'wheel', 'contextmenu']
+const CANCEL_EVENTS = ['pointerdown', 'wheel', 'contextmenu']
 
 /**
  * Follows a modifier on its own
@@ -24,16 +24,16 @@ const SPOILERS = ['pointerdown', 'wheel', 'contextmenu']
  *   what happens
  * @returns {() => void} Stopping
  */
-function modifierAlone({ down, modifiers, spoiled, target, up }) {
+function modifierAlone({ cancel, down, modifiers, target, up }) {
   const names = new Set(modifiers.map((name) => name.toLowerCase()))
   const view = target instanceof Node ? (target.ownerDocument?.defaultView ?? target) : target
   let held = false
   let clean = false
 
-  const spoil = () => {
+  const cancelPress = () => {
     if (held && clean) {
       clean = false
-      spoiled()
+      cancel()
     }
   }
 
@@ -43,10 +43,10 @@ function modifierAlone({ down, modifiers, spoiled, target, up }) {
    */
   const onEvent = (event) => {
     if (!(event instanceof KeyboardEvent)) {
-      spoil()
+      cancelPress()
     } else if (!names.has(event.key.toLowerCase())) {
       if (event.type === 'keydown') {
-        spoil()
+        cancelPress()
       }
     } else if (event.type === 'keyup') {
       if (held) {
@@ -70,12 +70,12 @@ function modifierAlone({ down, modifiers, spoiled, target, up }) {
     }
   }
 
-  for (const type of ['keydown', 'keyup', ...SPOILERS]) {
+  for (const type of ['keydown', 'keyup', ...CANCEL_EVENTS]) {
     target.addEventListener(type, onEvent, { capture: true, passive: true })
   }
   view.addEventListener('blur', onBlur)
   return () => {
-    for (const type of ['keydown', 'keyup', ...SPOILERS]) {
+    for (const type of ['keydown', 'keyup', ...CANCEL_EVENTS]) {
       target.removeEventListener(type, onEvent, true)
     }
     view.removeEventListener('blur', onBlur)

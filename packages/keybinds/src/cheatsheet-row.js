@@ -28,7 +28,7 @@
  * @param {string} text - Its text
  * @returns {HTMLElement} The element
  */
-function made(tag, text) {
+function createTextElement(tag, text) {
   const element = document.createElement(tag)
   element.textContent = text
   return element
@@ -52,11 +52,11 @@ function cheatsheetRow({ decorate, entryOf, parts, watch }) {
       bindings.append(
         ...parts(entry).map((each) => {
           const binding = document.createElement('span')
-          binding.append(...each.map((part) => made('kbd', part)))
+          binding.append(...each.map((part) => createTextElement('kbd', part)))
           return binding
         }),
       )
-      element.replaceChildren(made('span', entry.label), bindings)
+      element.replaceChildren(createTextElement('span', entry.label), bindings)
       decorate?.(entry, element)
     },
     watch: (listener) =>

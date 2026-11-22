@@ -64,8 +64,8 @@ function putPalette() {
   const shownIn = document.createElement('div')
   const menuIn = document.createElement('div')
   document.body.append(start, target, shownIn, menuIn)
-  const shown = palette({ commands: () => COMMANDS, element: shownIn, rest: 10 })
-  const menu = contextMenu({ element: menuIn, rest: 10 })
+  const shown = palette({ commands: () => COMMANDS, element: shownIn, hoverDelay: 10 })
+  const menu = contextMenu({ element: menuIn, hoverDelay: 10 })
   document.addEventListener('contextmenu', (event) => {
     menuPrevented = event.defaultPrevented
   })

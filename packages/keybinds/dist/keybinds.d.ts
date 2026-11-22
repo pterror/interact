@@ -23,7 +23,7 @@ export type Command = Readonly<{
     pad?: readonly string[];
     run: (event: Event) => boolean | void;
     when?: () => boolean;
-    typing?: boolean;
+    allowInInput?: boolean;
     anyModifiers?: boolean;
 }>;
 export type Axis = Readonly<{
@@ -77,13 +77,13 @@ export type Press = Readonly<{
     id: string;
     query: Query;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     repeat: boolean;
 }>;
 export type Release = Readonly<{
     id: string;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     blocked: boolean;
 }>;
 export type Sink = Readonly<{
@@ -98,7 +98,7 @@ export type Parsed = Readonly<{
 export type Input = Readonly<{
     field: Field;
     parse: (step: string, suffix: string) => Parsed;
-    listen: (to: Sink, blocked: (event: Event) => boolean, bound: (query: Query) => boolean) => Readonly<{
+    listen: (sink: Sink, blocked: (event: Event) => boolean, bound: (query: Query) => boolean) => Readonly<{
         stop: () => void;
         held?: Test<string>;
     }>;

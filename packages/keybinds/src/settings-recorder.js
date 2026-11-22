@@ -16,7 +16,7 @@
  * @typedef {Readonly<{
  *   get: () => Readonly<{ slot: S, suffix: Suffix }> | undefined,
  *   watch: (listener: () => void) => () => void,
- *   heard: (binding: string) => void,
+ *   receive: (binding: string) => void,
  *   stop: () => void,
  * }>} Recording
  */
@@ -50,7 +50,7 @@ function settingsRecorder({ ignore = () => false, recordOf, recording, target = 
     const state = recording.get()
     const record = state === undefined ? undefined : recordOf(state.slot)
     if (state !== undefined && record !== undefined) {
-      running = record({ done: recording.heard, ignore, release: state.suffix === ':up' })
+      running = record({ done: recording.receive, ignore, release: state.suffix === ':up' })
     }
   }
   /**

@@ -4,21 +4,21 @@
  * left open; the others run as usual until one takes the event.
  */
 
-import { applies, take } from './run-first.js'
+import { consume, isActive } from './run-first.js'
 
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**
  * @template Q
- * @typedef {Readonly<{ id: string, query: Q, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Q, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
  * A press coming up: its id, its event, whether it happened where text is typed, and whether it happened where
  * handlers don't run (inside an overlay), so only handlers its down ran run
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -31,8 +31,8 @@ import { applies, take } from './run-first.js'
  * @template Q, H
  * @typedef {Readonly<{
  *   find: (query: Q) => readonly H[],
- *   took: (id: string) => readonly H[],
- *   to: Sink<Q, H>,
+ *   handledBy: (id: string) => readonly H[],
+ *   sink: Sink<Q, H>,
  * }>} ReleasesOptions
  */
 
@@ -44,7 +44,7 @@ import { applies, take } from './run-first.js'
  *   that is still down took; and where presses go on to
  * @returns {Sink<Q, H>} Where presses go
  */
-function releases({ find, to, took }) {
+function releases({ find, handledBy, sink }) {
   /** @type {Map<string, Q>} */
   const queries = new Map()
   return {
@@ -52,26 +52,26 @@ function releases({ find, to, took }) {
       if (!press.repeat || !queries.has(press.id)) {
         queries.set(press.id, press.query)
       }
-      return to.down(press)
+      return sink.down(press)
     },
     up(release) {
       const query = queries.get(release.id)
       queries.delete(release.id)
       if (query !== undefined) {
-        const ran = took(release.id)
-        let taken = false
+        const ran = handledBy(release.id)
+        let consumed = false
         for (const handler of find(query)) {
           const owed = ran.includes(handler)
           if (
-            (owed || (!taken && !release.blocked && applies(handler, release.typing))) &&
+            (owed || (!consumed && !release.blocked && isActive(handler, release.inInput))) &&
             handler.run(release.event) !== false
           ) {
-            take(release.event)
-            taken = true
+            consume(release.event)
+            consumed = true
           }
         }
       }
-      to.up(release)
+      sink.up(release)
     },
   }
 }

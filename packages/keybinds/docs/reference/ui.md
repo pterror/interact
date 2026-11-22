@@ -30,7 +30,7 @@ type CheatsheetOptions = Readonly<{
   element: HTMLElement
   schema: Readonly<Record<string, Entry>>
   overrides?: Observable<Overrides>
-  applies?: (id: string) => boolean
+  isActive?: (id: string) => boolean
   layout?: Observable<Layout>
   modifier?: string // default "$mod"
   delay?: number // default 1000 ms
@@ -40,12 +40,12 @@ type CheatsheetOptions = Readonly<{
 ```
 
 Every bound id not hidden, grouped by category (`role=group`, labelled by its header row), its bindings as spans of
-`<kbd>`s, axes included; `aria-disabled` where `applies(id)` is false. Opens while `modifier` is held alone for `delay`
+`<kbd>`s, axes included; `aria-disabled` where `isActive(id)` is false. Opens while `modifier` is held alone for `delay`
 ms, until let go, or tapped twice, until tapped twice again; Escape or a press outside closes it. Open, it is a manual
 popover centred on the viewport with focus, given back as it closes.
 
 Pieces: `cheatsheetKeys({ bindings, open })` (the ids, as RenderedKeys), `cheatsheetRow({ entryOf, parts, watch })` (a
-row's contents, as a Facet), `cheatsheetTrigger({ open, to, modifier?, delay?, target? })` (when it opens),
+row's contents, as a Facet), `cheatsheetTrigger({ open, setOpen, modifier?, delay?, target? })` (when it opens),
 `categoryHeaders({ rendered, categoryOf, prefix })` (a header row before each category, for groupMount),
 `focusReturn({ element, open })` (focus back on closing), and `bindingParts`.
 
@@ -60,7 +60,7 @@ type RadialMenuOptions = Readonly<{
   items: () => readonly Item[]
   radius?: number
   size?: number
-  rest?: number
+  hoverDelay?: number
 }>
 type Item = Readonly<{ label: string; run: () => void; when?: () => boolean }>
 type Point = Readonly<{ x: number; y: number }>
@@ -69,7 +69,7 @@ type Point = Readonly<{ x: number; y: number }>
 The first eight items, evenly round `point` (default the viewport's centre); read each time it opens. `role=menu`, items
 `role=menuitem`, the active one `data-active` and named by `aria-activedescendant`, one that doesn't apply
 `aria-disabled`. Open, it is a manual popover centred on the point, with focus; its keys are bound on itself (arrows,
-Tab, Shift+Tab, Enter, Space). `rest` is how long the pointer rests on an item to make it active.
+Tab, Shift+Tab, Enter, Space). `hoverDelay` is how long the pointer rests on an item to make it active.
 
 Pieces: `radialPlace({ radius?, size? })` (a Place: slot `rank` round the circle, rank 0 at the top, clockwise, in a box
 `extent` px square), `radialStep(keys)` (a Step round the filled slots, and `toward(slot)`, the filled slot nearest a
@@ -87,7 +87,7 @@ type PaletteOptions = Readonly<{
   matches?: (command: PaletteCommand, query: string) => boolean
   strings?: StringsOption // `commands` labels the dialog, `typeCommand` is the field's placeholder
   layout?: Readonly<{ get: () => ReadonlyMap<string, string> | undefined }>
-  rest?: number
+  hoverDelay?: number
 }>
 type PaletteCommand = Readonly<{
   id: string
@@ -106,8 +106,8 @@ every word typed is in the label, ignoring case), in their order, and makes the 
 `role=combobox` field (naming the active option by `aria-activedescendant`) and a `role=listbox`; each option holds a
 `<span>` with the label and a span of `<kbd>`s per binding; the active one is `data-active` and `aria-selected=true`. Up
 and Down move (wrapping), Enter or a click runs (closing first, focus back where it was, `run` given the press or
-click), the pointer resting `rest` ms makes one active, Escape or a press outside closes. Open, it is a manual popover
-centred on the viewport with focus in its field.
+click), the pointer resting `hoverDelay` ms makes one active, Escape or a press outside closes. Open, it is a manual
+popover centred on the viewport with focus in its field.
 
 Pieces: list's `textValue({ field })` (the query) and `filtered({ list, query, matches })` (the matching keys, a list
 with holds of its own), `cheatsheetRow`, `bindingParts`, `focusReturn`.
@@ -125,7 +125,7 @@ type ContextMenuOptions = Readonly<{
   element: HTMLElement
   strings?: StringsOption // `actions` labels the menu
   layout?: Readonly<{ get: () => ReadonlyMap<string, string> | undefined }>
-  rest?: number
+  hoverDelay?: number
 }>
 type Anchor = Readonly<{
   getBoundingClientRect: () => Readonly<{ left: number; top: number; right: number; bottom: number }>
@@ -202,9 +202,9 @@ type KeysOptions = Readonly<{ syntax?: readonly KeySyntax[]; layout?: Observable
 Each input as the settings panel shows and records it. `rebindPad({ pads })` is recordable only while a pad is
 connected; `rebindAxes({ pads?, syntax?, layout? })` records an axis.
 
-## settingsKeys(schema), settingsRow(options), settingsChip(options), settingsPrompt(options), settingsQuestion(options), settingsRecorder(options), conflictQuestion(options)
+## settingsKeys(schema), settingsRow(options), settingsChip(options), settingsPrompt(options), settingsConflict(options), settingsRecorder(options), conflictPrompt(options)
 
 The settings panel's pieces: the ids shown (RenderedKeys), a row's contents (a Facet), one binding's chip, the prompt in
-place of the binding being recorded, the question asked when a binding is another id's, the recorder that follows a
-`recording()`, and the question's state (`offer(slot, binding)`, `accept()`, `cancel()`) over `rebind()`'s `put` and
+place of the binding being recorded, the conflict shown when a binding is another id's, the recorder that follows a
+`recording()`, and the conflict's state (`assign(slot, binding)`, `accept()`, `cancel()`) over `rebind()`'s `put` and
 `replace`.

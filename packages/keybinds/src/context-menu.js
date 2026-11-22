@@ -62,21 +62,21 @@ import { withStrings } from './strings.js'
  *   element: HTMLElement,
  *   strings?: StringsOption,
  *   layout?: Readonly<{ get: () => ReadonlyMap<string, string> | undefined }>,
- *   rest?: number,
+ *   hoverDelay?: number,
  * }>} ContextMenuOptions
  */
 
 /** @type {readonly string[]} */
 const NONE = []
 
-let made = 0
+let instances = 0
 
 /**
  * Whether a command applies now
  * @param {Command} command - The command
  * @returns {boolean} Whether its `when` holds, or it has none
  */
-function applies(command) {
+function isActive(command) {
   return command.when?.() ?? true
 }
 
@@ -92,10 +92,10 @@ function applies(command) {
  * const menu = contextMenu({ element })
  * keybinds([{ mouse: ['RightClick'], run: (event) => menu.openAt(pointOf(event), messageCommands) }])
  */
-function contextMenu({ element, layout, rest, strings }) {
+function contextMenu({ element, hoverDelay, layout, strings }) {
   const label = withStrings(strings).actions
-  made += 1
-  const prefix = `keybinds-menu-${String(made)}`
+  instances += 1
+  const prefix = `keybinds-menu-${String(instances)}`
   const open = observable(false)
   /** @type {Map<string, Command>} */
   const byId = new Map()
@@ -160,7 +160,7 @@ function contextMenu({ element, layout, rest, strings }) {
       return
     }
     open.set(false)
-    if (applies(command)) {
+    if (isActive(command)) {
       command.run(event)
     }
   }
@@ -195,7 +195,7 @@ function contextMenu({ element, layout, rest, strings }) {
       element,
       itemOf: handle.itemOf,
       onHover: active.set,
-      ...(rest === undefined ? {} : { delay: rest }),
+      ...(hoverDelay === undefined ? {} : { delay: hoverDelay }),
     }),
     keybinds(
       [
@@ -246,7 +246,7 @@ function contextMenu({ element, layout, rest, strings }) {
       at = anchorTo
       for (const command of commands) {
         byId.set(command.id, command)
-        if (applies(command)) {
+        if (isActive(command)) {
           enabled.add(command.id)
         }
       }

@@ -21,13 +21,13 @@ export type Press = Readonly<{
     id: string;
     query: Query;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     repeat: boolean;
 }>;
 export type Release = Readonly<{
     id: string;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     blocked: boolean;
 }>;
 export type Sink = Readonly<{
@@ -41,7 +41,7 @@ export type WheelOptions = Readonly<{
 }>;
 export type MouseListenOptions = Readonly<{
     target: EventTarget;
-    to: Sink;
+    sink: Sink;
     capture?: boolean;
     blocked?: (event: Event) => boolean;
     wheel?: WheelOptions;
@@ -57,5 +57,5 @@ export type Gesture = {
  *   to leave alone (default none); and, to listen to scrolling, how it steps
  * @returns {() => void} Stopping
  */
-declare function mouseListen({ blocked, capture, target, to, wheel }: MouseListenOptions): () => void;
+declare function mouseListen({ blocked, capture, sink, target, wheel }: MouseListenOptions): () => void;
 export { mouseListen };

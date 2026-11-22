@@ -6,7 +6,7 @@
  * light DOM: a Reset all button (`data-keybinds=reset-all`), then the groups (`role=group`, labelled by their
  * header); each piece names itself in `data-keybinds`. It is no overlay: an app shows it in its own dialog. An app
  * that wants one piece otherwise wires the rest itself: settingsKeys() (which ids), settingsRow() (a row),
- * settingsChip(), settingsPrompt(), settingsQuestion() (its parts), rebind() (the edits), conflictQuestion() (asking),
+ * settingsChip(), settingsPrompt(), settingsConflict() (its parts), rebind() (the edits), conflictPrompt() (asking),
  * recording() and settingsRecorder() (recording), categoryHeaders(), the inputs (rebindKeys(), ...), with list's
  * render and groupMount.
  */

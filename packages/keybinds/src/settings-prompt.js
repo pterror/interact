@@ -41,15 +41,15 @@ import { withStrings } from './strings.js'
  * @returns {HTMLButtonElement} The switch
  */
 function toggle(name, text, on, click) {
-  const made = document.createElement('button')
-  made.type = 'button'
-  made.dataset['keybinds'] = name
-  made.textContent = text
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.dataset['keybinds'] = name
+  button.textContent = text
   if (on !== undefined) {
-    made.setAttribute('aria-pressed', String(on))
+    button.setAttribute('aria-pressed', String(on))
   }
-  made.addEventListener('click', click)
-  return made
+  button.addEventListener('click', click)
+  return button
 }
 
 /**

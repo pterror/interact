@@ -124,7 +124,7 @@ describe('releases in text fields and overlays', () => {
     const keys = listening(
       [
         { keys: ['j:up'], run: plain },
-        { keys: ['k', 'k:up'], run: log.as('k'), typing: true },
+        { keys: ['k', 'k:up'], run: log.as('k'), allowInInput: true },
       ],
       { releases: true },
     )

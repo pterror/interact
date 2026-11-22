@@ -26,9 +26,9 @@ function listen(options = {}) {
   const { held, stop } = keyListen({
     ...options,
     target,
-    to: {
+    sink: {
       down(press) {
-        log.push(`down ${press.id}${press.repeat ? ' repeat' : ''}${press.typing ? ' typing' : ''}`)
+        log.push(`down ${press.id}${press.repeat ? ' repeat' : ''}${press.inInput ? ' typing' : ''}`)
       },
       up(release) {
         log.push(`up ${release.id} ${release.event.type}${release.blocked ? ' blocked' : ''}`)

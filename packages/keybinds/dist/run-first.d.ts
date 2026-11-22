@@ -5,32 +5,32 @@
 export type Handler = Readonly<{
     run: (event: Event) => boolean | void;
     when?: () => boolean;
-    typing?: boolean;
+    allowInInput?: boolean;
 }>;
 /**
  * What runs for an event, when it applies, and whether it also runs while text is typed into a field
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 /**
  * Whether a handler applies now
  * @param {Handler} handler - The handler
- * @param {boolean} typing - Whether the event happened where text is typed
+ * @param {boolean} inInput - Whether the event happened where text is typed
  * @returns {boolean} Whether its `when` holds (or it has none) and it may run there
  */
-declare function applies(handler: Handler, typing: boolean): boolean;
+declare function isActive(handler: Handler, inInput: boolean): boolean;
 /**
  * Makes an event a handler's: its default is prevented and it goes no further
  * @param {Event} event - The event
  * @returns {void}
  */
-declare function take(event: Event): void;
+declare function consume(event: Event): void;
 /**
  * Runs the first handler that applies and doesn't return false, which takes the event
  * @template {Handler} H
  * @param {readonly H[]} handlers - The handlers, best first
  * @param {Event} event - The event
- * @param {boolean} typing - Whether it happened where text is typed
+ * @param {boolean} inInput - Whether it happened where text is typed
  * @returns {H | undefined} The handler that took it, if any
  */
-declare function runFirst<H extends Handler>(handlers: readonly H[], event: Event, typing: boolean): H | undefined;
-export { applies, runFirst, take };
+declare function runFirst<H extends Handler>(handlers: readonly H[], event: Event, inInput: boolean): H | undefined;
+export { consume, isActive, runFirst };

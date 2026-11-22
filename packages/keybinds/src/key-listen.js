@@ -16,11 +16,11 @@ import { keyQuery } from './key-parse.js'
  */
 
 /**
- * @typedef {Readonly<{ id: string, query: Query, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Query, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -37,7 +37,7 @@ import { keyQuery } from './key-parse.js'
 /**
  * @typedef {Readonly<{
  *   target: EventTarget,
- *   to: Sink,
+ *   sink: Sink,
  *   capture?: boolean,
  *   blocked?: (event: Event) => boolean,
  *   query?: (event: KeyboardEvent) => Query,
@@ -47,7 +47,7 @@ import { keyQuery } from './key-parse.js'
 /**
  * A key that is down: what releases it if its keyup never comes, its lookups without modifiers, and whether it went
  * down where text is typed
- * @typedef {Readonly<{ code: string, key: string, bare: readonly string[], typing: boolean }>} Down
+ * @typedef {Readonly<{ code: string, key: string, bare: readonly string[], inInput: boolean }>} Down
  */
 
 /** @type {ReadonlySet<string>} */
@@ -58,7 +58,7 @@ const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift'])
  * @param {Event} event - The event
  * @returns {boolean} Whether it did
  */
-function isTyping(event) {
+function isInInput(event) {
   const [target = event.target] = event.composedPath()
   return (
     target instanceof Element &&
@@ -84,7 +84,7 @@ function windowOf(target) {
  *   to leave alone (default none); and what a key event is looked up by (default keyQuery without syntax)
  * @returns {Readonly<{ held: Test<string>, stop: () => void }>} The keys held, and stopping
  */
-function keyListen({ blocked = () => false, capture = false, query = keyQuery, target, to }) {
+function keyListen({ blocked = () => false, capture = false, query = keyQuery, sink, target }) {
   /** @type {Map<string, Down>} */
   const down = new Map()
   /** @type {Set<(values?: readonly string[]) => void>} */
@@ -97,7 +97,7 @@ function keyListen({ blocked = () => false, capture = false, query = keyQuery, t
    * @returns {void}
    */
   const tell = (changed) => {
-    if (changed !== undefined && !changed.typing) {
+    if (changed !== undefined && !changed.inInput) {
       for (const listener of listeners) {
         listener(changed.bare)
       }
@@ -114,16 +114,16 @@ function keyListen({ blocked = () => false, capture = false, query = keyQuery, t
     }
     const id = event.code === '' ? event.key : event.code
     const repeat = event.repeat && down.has(id)
-    const typing = isTyping(event)
-    const asked = query(event)
+    const inInput = isInInput(event)
+    const eventQuery = query(event)
     if (!repeat) {
       const replaced = down.get(id)
-      const going = { bare: asked.bare, code: event.code, key: event.key, typing }
+      const going = { bare: eventQuery.bare, code: event.code, inInput, key: event.key }
       down.set(id, going)
       tell(replaced)
       tell(going)
     }
-    to.down({ event, id, query: asked, repeat, typing })
+    sink.down({ event, id, inInput, query: eventQuery, repeat })
   }
 
   /**
@@ -139,7 +139,7 @@ function keyListen({ blocked = () => false, capture = false, query = keyQuery, t
     if (ended !== undefined) {
       down.delete(id)
       tell(ended)
-      to.up({ blocked: blocked(event), event, id, typing: isTyping(event) })
+      sink.up({ blocked: blocked(event), event, id, inInput: isInInput(event) })
     }
   }
 
@@ -148,11 +148,11 @@ function keyListen({ blocked = () => false, capture = false, query = keyQuery, t
     down.clear()
     for (const [id, each] of ended) {
       tell(each)
-      to.up({
+      sink.up({
         blocked: false,
         event: new KeyboardEvent('keyup', { cancelable: true, code: each.code, key: each.key }),
         id,
-        typing: false,
+        inInput: false,
       })
     }
   }
@@ -163,7 +163,7 @@ function keyListen({ blocked = () => false, capture = false, query = keyQuery, t
 
   return {
     held: {
-      has: (lookup) => [...down.values()].some((each) => !each.typing && each.bare.includes(lookup)),
+      has: (lookup) => [...down.values()].some((each) => !each.inInput && each.bare.includes(lookup)),
       watch(listener) {
         listeners.add(listener)
         return () => {

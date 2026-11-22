@@ -20,8 +20,8 @@
 - [x] The settings panel shows a Release switch only on a binding that is a release (it turns it back into a press);
       recording a release is a switch in the prompt, offered while releases are on.
 - [x] The cheatsheet lists axes.
-- [x] Space bound with `when: not typing` no longer hides the key from a `printed` binding: a table gives every lookup's
-      handlers, best first.
+- [x] Space bound with `when: not typing` no longer hides the key from a `printable` binding: a table gives every
+      lookup's handlers, best first.
 
 ## Open
 
@@ -34,6 +34,5 @@
 - [ ] Should gamepad presses be blocked by any open overlay, or (as now) only while focus is inside one?
 - [ ] Is a click in a text field typing?
 - [ ] `axis()` given a binding it wasn't given throws; should it read zero?
-- [ ] The binding field `typing` sits beside typeahead's `typing` state, which means something else.
 - [ ] `isMac` is read once, at load.
 - [ ] `keybinds()` returns stopping (and `axis`) but not `held(id)`.

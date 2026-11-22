@@ -41,7 +41,7 @@ import { focusReturn } from './focus-return.js'
  *   element: HTMLElement,
  *   schema: Readonly<Record<string, Entry>>,
  *   overrides?: Observable<Overrides>,
- *   applies?: (id: string) => boolean,
+ *   isActive?: (id: string) => boolean,
  *   layout?: Observable<ReadonlyMap<string, string> | undefined>,
  *   modifier?: string,
  *   delay?: number,
@@ -53,7 +53,7 @@ import { focusReturn } from './focus-return.js'
 /** @type {Observable<Overrides>} */
 const NO_OVERRIDES = { get: () => ({}), watch: () => () => undefined }
 
-let made = 0
+let instances = 0
 
 /**
  * Builds a cheatsheet in an element
@@ -66,9 +66,9 @@ let made = 0
  * const sheet = cheatsheet({ element, overrides: bindingStore(localStorageBindings('app:keys')), schema })
  */
 function cheatsheet({
-  applies = () => true,
   delay,
   element,
+  isActive = () => true,
   layout,
   modifier,
   overrides = NO_OVERRIDES,
@@ -76,8 +76,8 @@ function cheatsheet({
   strings,
   target,
 }) {
-  made += 1
-  const prefix = `keybinds-cheatsheet-${String(made)}`
+  instances += 1
+  const prefix = `keybinds-cheatsheet-${String(instances)}`
   const open = observable(false)
   /** @type {Readonly<{ from: Overrides, bindings: Readonly<Record<string, Entry>> }> | undefined} */
   let last = undefined
@@ -113,7 +113,7 @@ function cheatsheet({
       mark({
         attribute: 'aria-disabled',
         on: 'true',
-        test: { has: (key) => typeof key === 'string' && !applies(key), watch: () => () => undefined },
+        test: { has: (key) => typeof key === 'string' && !isActive(key), watch: () => () => undefined },
       }),
     ],
     mount: groupMount({ container: element, groupOf: headers.groupOf, labelIdOf: headers.labelIdOf }),
@@ -131,7 +131,7 @@ function cheatsheet({
     popover({ anchor: viewport, element, open, side: 'center' }),
     focusWhen({ element, when: open }),
     dismiss({ elements: [element], setOpen: open.set }),
-    cheatsheetTrigger({ delay, modifier, open, target, to: open.set }),
+    cheatsheetTrigger({ delay, modifier, open, setOpen: open.set, target }),
   ]
   return {
     open,

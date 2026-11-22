@@ -1,7 +1,7 @@
 /**
  * Key bindings as strings, and key events as the lookups bindings are found by. A binding is modifiers and one key:
  * "$mod+k", "shift+slash", "Escape". More syntax is opt-in, each piece its own module: symbols() ("?"), aliases()
- * ("up", "plus"), printed() (any key typing a character). Syntax whose piece isn't given is an error naming it.
+ * ("up", "plus"), printable() (any key typing a character). Syntax whose piece isn't given is an error naming it.
  */
 export type Modifiers = Readonly<{
     ctrl: boolean;

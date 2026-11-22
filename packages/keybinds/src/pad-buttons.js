@@ -19,11 +19,11 @@ import { padButtonNames } from './pad-parse.js'
  */
 
 /**
- * @typedef {Readonly<{ id: string, query: Query, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Query, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -33,7 +33,7 @@ import { padButtonNames } from './pad-parse.js'
 /**
  * @typedef {Readonly<{
  *   pads: Readonly<{ get: () => readonly Pad[], watch: (listener: () => void) => () => void }>,
- *   to: Sink,
+ *   sink: Sink,
  *   blocked?: () => boolean,
  * }>} PadButtonsOptions
  */
@@ -56,7 +56,7 @@ function pressed(pad) {
  *   (default never)
  * @returns {() => void} Stopping
  */
-function padButtons({ blocked = () => false, pads, to }) {
+function padButtons({ blocked = () => false, pads, sink }) {
   /** @type {Map<number, readonly boolean[]>} */
   const seen = new Map()
 
@@ -75,9 +75,9 @@ function padButtons({ blocked = () => false, pads, to }) {
       detail: { button: name, gamepad: pad },
     })
     if (!down) {
-      to.up({ blocked: blocked(), event, id, typing: false })
+      sink.up({ blocked: blocked(), event, id, inInput: false })
     } else if (!blocked()) {
-      to.down({ event, id, query: { bare: [name], exact: [name], mods: NONE }, repeat: false, typing: false })
+      sink.down({ event, id, inInput: false, query: { bare: [name], exact: [name], mods: NONE }, repeat: false })
     }
   }
 

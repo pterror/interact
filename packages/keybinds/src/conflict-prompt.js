@@ -1,7 +1,7 @@
 /**
- * Asking before a binding takes another id's: a binding offered for a slot goes in, unless another id has the same
- * binding in that field, which waits as the question until it is accepted (the other id's goes, this one goes in) or
- * cancelled. One question at a time; a new offer replaces it.
+ * Asking before a binding takes another id's: a binding assigned to a slot goes in, unless another id has the same
+ * binding in that field, which waits as the conflict until it is accepted (the other id's goes, this one goes in) or
+ * cancelled. One conflict at a time; a new one replaces it.
  */
 
 import { findConflict } from './find-conflict.js'
@@ -16,8 +16,8 @@ import { findConflict } from './find-conflict.js'
 /** @typedef {Readonly<{ id: string, field: Field, index?: number | undefined }>} Slot */
 
 /**
- * The question: the slot and binding offered, and the id that has it
- * @typedef {Readonly<{ slot: Slot, binding: string, taken: string }>} Question
+ * The conflict: the slot and binding assigned, and the id that has it
+ * @typedef {Readonly<{ slot: Slot, binding: string, owner: string }>} Conflict
  */
 
 /**
@@ -26,7 +26,7 @@ import { findConflict } from './find-conflict.js'
  *   lookupOf: (field: Field) => (binding: string) => string,
  *   put: (slot: Slot, binding: string) => void,
  *   replace: (slot: Slot, binding: string, from: string, same: (binding: string) => boolean) => void,
- * }>} ConflictQuestionOptions
+ * }>} ConflictPromptOptions
  */
 
 /**
@@ -47,25 +47,25 @@ function sameAs(lookup, binding) {
 }
 
 /**
- * The question, as state
- * @param {ConflictQuestionOptions} options - The bindings in effect; a field's normal form (its input's lookup);
+ * The conflict, as state
+ * @param {ConflictPromptOptions} options - The bindings in effect; a field's normal form (its input's lookup);
  *   putting a binding in a slot; and putting one in a slot in place of another id's same ones (rebind()'s)
- * @returns {Readonly<{ get: () => Question | undefined, watch: (listener: () => void) => () => void,
- *   offer: (slot: Slot, binding: string) => void, accept: () => void, cancel: () => void }>} The question asked now;
- *   hearing it change; offering a binding; and answering
+ * @returns {Readonly<{ get: () => Conflict | undefined, watch: (listener: () => void) => () => void,
+ *   assign: (slot: Slot, binding: string) => void, accept: () => void, cancel: () => void }>} The conflict now;
+ *   hearing it change; assigning a binding; and answering
  */
-function conflictQuestion({ bindings, lookupOf, put, replace }) {
-  /** @type {Question | undefined} */
-  let question = undefined
+function conflictPrompt({ bindings, lookupOf, put, replace }) {
+  /** @type {Conflict | undefined} */
+  let conflict = undefined
   /** @type {Set<() => void>} */
   const listeners = new Set()
   /**
-   * @param {Question | undefined} next - The question from now
+   * @param {Conflict | undefined} next - The conflict from now
    * @returns {void}
    */
-  const ask = (next) => {
-    if (next !== question) {
-      question = next
+  const setConflict = (next) => {
+    if (next !== conflict) {
+      conflict = next
       for (const listener of listeners) {
         listener()
       }
@@ -73,29 +73,29 @@ function conflictQuestion({ bindings, lookupOf, put, replace }) {
   }
   return {
     accept() {
-      const asked = question
-      ask(undefined)
-      if (asked !== undefined) {
-        const { binding, slot, taken } = asked
-        replace(slot, binding, taken, sameAs(lookupOf(slot.field), binding))
+      const accepted = conflict
+      setConflict(undefined)
+      if (accepted !== undefined) {
+        const { binding, owner, slot } = accepted
+        replace(slot, binding, owner, sameAs(lookupOf(slot.field), binding))
       }
     },
-    cancel() {
-      ask(undefined)
-    },
-    get: () => question,
-    offer(slot, binding) {
-      const taken = findConflict(bindings.get(), {
+    assign(slot, binding) {
+      const owner = findConflict(bindings.get(), {
         binding,
         except: slot.id,
         field: slot.field,
         lookup: lookupOf(slot.field),
       })
-      ask(taken === undefined ? undefined : { binding, slot, taken })
-      if (taken === undefined) {
+      setConflict(owner === undefined ? undefined : { binding, owner, slot })
+      if (owner === undefined) {
         put(slot, binding)
       }
     },
+    cancel() {
+      setConflict(undefined)
+    },
+    get: () => conflict,
     watch(listener) {
       listeners.add(listener)
       return () => {
@@ -105,4 +105,4 @@ function conflictQuestion({ bindings, lookupOf, put, replace }) {
   }
 }
 
-export { conflictQuestion }
+export { conflictPrompt }

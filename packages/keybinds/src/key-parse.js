@@ -1,7 +1,7 @@
 /**
  * Key bindings as strings, and key events as the lookups bindings are found by. A binding is modifiers and one key:
  * "$mod+k", "shift+slash", "Escape". More syntax is opt-in, each piece its own module: symbols() ("?"), aliases()
- * ("up", "plus"), printed() (any key typing a character). Syntax whose piece isn't given is an error naming it.
+ * ("up", "plus"), printable() (any key typing a character). Syntax whose piece isn't given is an error naming it.
  */
 
 import { keyAliases } from './aliases.js'
@@ -59,9 +59,9 @@ function isLetterOrDigit(key) {
  * @param {string} key - The key after aliases
  * @returns {string} What to add, or nothing known
  */
-function needs(raw, key) {
-  if (key === 'printed') {
-    return ' (needs printed())'
+function missingSyntax(raw, key) {
+  if (key === 'printable') {
+    return ' (needs printable())'
   }
   if (/^.$/su.test(key)) {
     return ' (needs symbols())'
@@ -105,7 +105,7 @@ function keyParse(binding, syntax = []) {
     if (syntax.some((piece) => piece.accepts?.(named, noModifiers) === true)) {
       throw new Error(`Key "${raw}" can't be bound with modifiers: "${binding}"`)
     }
-    throw new Error(`Unknown key "${raw}" in binding "${binding}"${needs(raw, named)}`)
+    throw new Error(`Unknown key "${raw}" in binding "${binding}"${missingSyntax(raw, named)}`)
   }
   // With Shift held a digit or punctuation key types a different character, so the binding means the physical key
   let key = mods.shift && /^\d$/u.test(named) ? `digit${named}` : named

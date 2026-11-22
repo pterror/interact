@@ -1,11 +1,11 @@
 /**
  * Handlers bound by lookup, found for a press by every one of its lookups, best first: a handler bound to the first
  * lookup that doesn't apply leaves the press to those bound to later ones (Space with `when: not typing` falls
- * through to `printed`).
+ * through to `printable`).
  */
 
 /**
- * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, typing?: boolean }>} Handler
+ * @typedef {Readonly<{ run: (event: Event) => boolean | void, when?: () => boolean, allowInInput?: boolean }>} Handler
  */
 
 /**

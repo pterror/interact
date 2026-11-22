@@ -93,15 +93,15 @@ function localStorageBindings(key, view = globalThis) {
        * @param {Event} event - A storage event
        * @returns {void}
        */
-      const heard = (event) => {
+      const onStorage = (event) => {
         const changed = 'key' in event ? event.key : undefined
         if (changed === key || changed === null) {
           listener(read())
         }
       }
-      view.addEventListener('storage', heard)
+      view.addEventListener('storage', onStorage)
       return () => {
-        view.removeEventListener('storage', heard)
+        view.removeEventListener('storage', onStorage)
       }
     },
   }

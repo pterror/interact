@@ -5,7 +5,7 @@
 export type Handler = Readonly<{
     run: (event: Event) => boolean | void;
     when?: () => boolean;
-    typing?: boolean;
+    allowInInput?: boolean;
 }>;
 export type Modifiers = Readonly<{
     ctrl: boolean;

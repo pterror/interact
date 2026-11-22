@@ -30,7 +30,7 @@ export type PaletteOptions = Readonly<{
     layout?: Readonly<{
         get: () => ReadonlyMap<string, string> | undefined;
     }>;
-    rest?: number;
+    hoverDelay?: number;
 }>;
 /**
  * Builds a command palette in an element
@@ -46,7 +46,7 @@ export type PaletteOptions = Readonly<{
  * const shown = palette({ commands: () => commands, element })
  * keybinds([...commands, { keys: ['$mod+k'], run: () => shown.open.set(true) }])
  */
-declare function palette({ commands, element, layout, matches, rest, strings }: PaletteOptions): Readonly<{
+declare function palette({ commands, element, hoverDelay, layout, matches, strings }: PaletteOptions): Readonly<{
     open: Readonly<{
         get: () => boolean;
         set: (open: boolean) => void;

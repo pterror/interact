@@ -1,7 +1,7 @@
 /**
  * A settings panel row's contents, as a facet: the id's label; its bindings through each of its inputs (a chip each,
- * or the prompt in place of the one being recorded, and the question after the slot it is about), then the prompt
- * and question for a new binding; a button per input that can be recorded now, which records a new one ("+ Key",
+ * or the prompt in place of the one being recorded, and the conflict after the slot it is about), then the prompt
+ * and conflict for a new binding; a button per input that can be recorded now, which records a new one ("+ Key",
  * `data-keybinds=add`), left out while the row records; and Reset (`data-keybinds=reset`, `aria-disabled` while
  * nothing differs). A row whose bindings differ from its defaults is `data-changed`. Header rows are left as they
  * were made.
@@ -30,16 +30,16 @@ import { withStrings } from './strings.js'
  */
 
 /**
- * @template {Readonly<{ slot: Slot }>} R, Q
+ * @template {Readonly<{ slot: Slot }>} R, C
  * @typedef {Readonly<{
  *   entryOf: (id: string) => Entry | undefined,
  *   inputsOf: (id: string) => readonly Input[],
  *   changed: (id: string) => boolean,
  *   recording: Observable<R | undefined>,
- *   question: Observable<(Q & Readonly<{ slot: Slot }>) | undefined>,
+ *   conflict: Observable<(C & Readonly<{ slot: Slot }>) | undefined>,
  *   chip: (slot: Slot, binding: string) => Element,
  *   prompt: (recorded: R) => Element,
- *   ask: (question: Q) => Element,
+ *   conflictElement: (conflict: C) => Element,
  *   record: (slot: Slot) => void,
  *   reset: (id: string) => void,
  *   watch: (listener: () => void) => () => void,
@@ -80,32 +80,32 @@ function rowsOf(observable, listener) {
  * @returns {HTMLButtonElement} The button
  */
 function button(name, text, click) {
-  const made = document.createElement('button')
-  made.type = 'button'
-  made.dataset['keybinds'] = name
-  made.textContent = text
-  made.addEventListener('click', click)
-  return made
+  const element = document.createElement('button')
+  element.type = 'button'
+  element.dataset['keybinds'] = name
+  element.textContent = text
+  element.addEventListener('click', click)
+  return element
 }
 
 /**
  * Fills rows
- * @template {Readonly<{ slot: Slot }>} R, Q
- * @param {SettingsRowOptions<R, Q>} options - An id's bindings in effect (and label); its inputs; whether its
- *   bindings differ from its defaults; what is being recorded (recording()); the question asked (conflictQuestion());
- *   a binding's chip, the prompt and the question as elements; recording a slot; resetting an id; and hearing what
+ * @template {Readonly<{ slot: Slot }>} R, C
+ * @param {SettingsRowOptions<R, C>} options - An id's bindings in effect (and label); its inputs; whether its
+ *   bindings differ from its defaults; what is being recorded (recording()); the conflict (conflictPrompt());
+ *   a binding's chip, the prompt and the conflict as elements; recording a slot; resetting an id; and hearing what
  *   every row shows change; and the words to show in place of English
  * @returns {Readonly<{ apply: (key: string | Header, element: Element) => void,
  *   watch: (listener: (keys?: readonly (string | Header)[]) => void) => () => void }>} The facet
  */
 function settingsRow({
-  ask,
   changed,
   chip,
+  conflict,
+  conflictElement,
   entryOf,
   inputsOf,
   prompt,
-  question,
   record,
   recording,
   reset,
@@ -120,7 +120,7 @@ function settingsRow({
         return
       }
       const recorded = recording.get()
-      const asked = question.get()
+      const activeConflict = conflict.get()
       /** @type {(slot: Slot, binding?: string) => Element[]} */
       const at = (slot, binding) => [
         ...(recorded !== undefined && same(recorded.slot, slot)
@@ -128,7 +128,7 @@ function settingsRow({
           : binding === undefined
             ? []
             : [chip(slot, binding)]),
-        ...(asked !== undefined && same(asked.slot, slot) ? [ask(asked)] : []),
+        ...(activeConflict !== undefined && same(activeConflict.slot, slot) ? [conflictElement(activeConflict)] : []),
       ]
       const inputs = inputsOf(key)
       const bindings = document.createElement('span')
@@ -165,7 +165,7 @@ function settingsRow({
           listener()
         }),
         rowsOf(recording, listener),
-        rowsOf(question, listener),
+        rowsOf(conflict, listener),
       ]
       return () => {
         for (const stop of stops) {

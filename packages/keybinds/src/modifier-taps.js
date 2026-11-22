@@ -34,10 +34,10 @@ function modifierTaps({ count = DEFAULT_COUNT, modifiers, run, target = globalTh
     down() {
       pressed = performance.now()
     },
-    modifiers,
-    spoiled() {
+    cancel() {
       taps = []
     },
+    modifiers,
     target,
     up(clean) {
       const now = performance.now()

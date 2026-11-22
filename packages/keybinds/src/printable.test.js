@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 
 import { keyParse, keyQuery } from './key-parse.js'
-import { printed } from './printed.js'
+import { printable } from './printable.js'
 import { symbols } from './symbols.js'
 import { listening } from './test-keys.js'
 
 /**
- * A key event's lookups with printed() and symbols()
+ * A key event's lookups with printable() and symbols()
  * @param {KeyboardEventInit} init - The event
  * @returns {readonly string[]} Its lookups
  */
 function lookups(init) {
-  return keyQuery(new KeyboardEvent('keydown', init), [printed(), symbols()]).exact
+  return keyQuery(new KeyboardEvent('keydown', init), [printable(), symbols()]).exact
 }
 
 /**
@@ -23,19 +23,19 @@ function typedBy(event) {
   return event instanceof KeyboardEvent ? event.key : ''
 }
 
-describe('printed', () => {
+describe('printable', () => {
   test('is a key bound with no modifiers', () => {
-    expect(keyParse('printed', [printed()]).lookup).toBe('printed')
-    expect(() => keyParse('ctrl+printed', [printed()])).toThrow(`Key "printed" can't be bound with modifiers`)
-    expect(() => keyParse('shift+printed', [printed()])).toThrow("can't be bound with modifiers")
+    expect(keyParse('printable', [printable()]).lookup).toBe('printable')
+    expect(() => keyParse('ctrl+printable', [printable()])).toThrow(`Key "printable" can't be bound with modifiers`)
+    expect(() => keyParse('shift+printable', [printable()])).toThrow("can't be bound with modifiers")
   })
 
   test('is looked up last, for a key typing one character with no Ctrl, Alt or Meta', () => {
-    expect(lookups({ code: 'Slash', key: '?', shiftKey: true })).toEqual(['shift+?', 'shift+slash', '?', 'printed'])
-    expect(lookups({ code: 'Space', key: ' ' })).toEqual([' ', 'space', 'printed'])
-    expect(lookups({ code: 'KeyA', ctrlKey: true, key: 'a' })).not.toContain('printed')
-    expect(lookups({ altKey: true, code: 'KeyA', key: 'å' })).not.toContain('printed')
-    expect(lookups({ code: 'Enter', key: 'Enter' })).not.toContain('printed')
+    expect(lookups({ code: 'Slash', key: '?', shiftKey: true })).toEqual(['shift+?', 'shift+slash', '?', 'printable'])
+    expect(lookups({ code: 'Space', key: ' ' })).toEqual([' ', 'space', 'printable'])
+    expect(lookups({ code: 'KeyA', ctrlKey: true, key: 'a' })).not.toContain('printable')
+    expect(lookups({ altKey: true, code: 'KeyA', key: 'å' })).not.toContain('printable')
+    expect(lookups({ code: 'Enter', key: 'Enter' })).not.toContain('printable')
   })
 
   test('gets the key typed, after the bindings to that key', () => {
@@ -44,7 +44,7 @@ describe('printed', () => {
     const keys = listening(
       [
         {
-          keys: ['printed'],
+          keys: ['printable'],
           run: (event) => {
             typed.push(typedBy(event))
           },
@@ -56,7 +56,7 @@ describe('printed', () => {
           },
         },
       ],
-      { syntax: [printed()] },
+      { syntax: [printable()] },
     )
     keys.tap('a')
     keys.tap('A', { code: 'KeyA', shiftKey: true })
@@ -80,14 +80,14 @@ describe('printed', () => {
           when: () => !typing,
         },
         {
-          keys: ['printed'],
+          keys: ['printable'],
           run: (event) => {
             typing = true
             log.push(`type "${typedBy(event)}"`)
           },
         },
       ],
-      { syntax: [printed()] },
+      { syntax: [printable()] },
     )
     keys.tap(' ', { code: 'Space' })
     keys.tap('f')

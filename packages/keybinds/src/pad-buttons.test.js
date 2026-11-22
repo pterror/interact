@@ -40,7 +40,7 @@ function listen(blocked) {
   cleanups.push(
     padButtons({
       pads: pads(),
-      to: {
+      sink: {
         down(press) {
           log.push(`down ${press.id} ${press.query.exact.join(',')} ${press.event.type}`)
         },

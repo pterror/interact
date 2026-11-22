@@ -4,7 +4,7 @@
  */
 export type ModifierHoldOptions = Readonly<{
     modifiers: readonly string[];
-    to: (held: boolean) => void;
+    setHeld: (held: boolean) => void;
     delay?: number;
     target?: EventTarget;
 }>;
@@ -14,7 +14,7 @@ export type ModifierHoldOptions = Readonly<{
  *   go; how long a hold takes, in ms (default 200); and where to listen (default the window)
  * @returns {() => void} Stopping
  * @example
- * const stop = modifierHold({ modifiers: ['Control'], to: (held) => cheatsheet.set(held) })
+ * const stop = modifierHold({ modifiers: ['Control'], setHeld: (held) => cheatsheet.set(held) })
  */
-declare function modifierHold({ delay, modifiers, target, to }: ModifierHoldOptions): () => void;
+declare function modifierHold({ delay, modifiers, setHeld, target }: ModifierHoldOptions): () => void;
 export { modifierHold };

@@ -24,7 +24,7 @@ import { padParse } from './pad-parse.js'
 import { pads } from './pads.js'
 import { presses } from './presses.js'
 import { releases } from './releases.js'
-import { applies } from './run-first.js'
+import { isActive } from './run-first.js'
 import { scaleAxis } from './scale-axis.js'
 import { sequences } from './sequences.js'
 import { splitBinding } from './split-binding.js'
@@ -55,7 +55,7 @@ import { sumAxis } from './sum-axis.js'
  *   pad?: readonly string[],
  *   run: (event: Event) => boolean | void,
  *   when?: () => boolean,
- *   typing?: boolean,
+ *   allowInInput?: boolean,
  *   anyModifiers?: boolean,
  * }>} Command
  */
@@ -109,11 +109,11 @@ import { sumAxis } from './sum-axis.js'
  */
 
 /**
- * @typedef {Readonly<{ id: string, query: Query, event: Event, typing: boolean, repeat: boolean }>} Press
+ * @typedef {Readonly<{ id: string, query: Query, event: Event, inInput: boolean, repeat: boolean }>} Press
  */
 
 /**
- * @typedef {Readonly<{ id: string, event: Event, typing: boolean, blocked: boolean }>} Release
+ * @typedef {Readonly<{ id: string, event: Event, inInput: boolean, blocked: boolean }>} Release
  */
 
 /**
@@ -132,7 +132,7 @@ import { sumAxis } from './sum-axis.js'
  * @typedef {Readonly<{
  *   field: Field,
  *   parse: (step: string, suffix: string) => Parsed,
- *   listen: (to: Sink, blocked: (event: Event) => boolean, bound: (query: Query) => boolean) =>
+ *   listen: (sink: Sink, blocked: (event: Event) => boolean, bound: (query: Query) => boolean) =>
  *     Readonly<{ stop: () => void, held?: Test<string> }>,
  * }>} Input
  */
@@ -255,8 +255,8 @@ function wire(input, routes, options, blocked) {
   const find = findIn(routes.press)
   const pressing = presses(find)
   /** @type {Sink} */
-  let to = pressing
-  let took = pressing.took
+  let sink = pressing
+  let handledBy = pressing.handledBy
   /** @type {(() => void)[]} */
   const stops = []
   if ((options.holds ?? false) !== false) {
@@ -264,26 +264,26 @@ function wire(input, routes, options, blocked) {
     const holding = holds({
       hold: findIn(routes.hold),
       tap: findIn(routes.tap),
-      to: pressing,
+      sink: pressing,
       ...(delay === undefined ? {} : { delay }),
     })
     stops.push(holding.stop)
-    to = holding
+    sink = holding
     /**
      * The handlers a press that is down took, holding or pressed
      * @param {string} id - The press
      * @returns {readonly Command[]} The handlers
      */
-    took = (id) => [...holding.took(id), ...pressing.took(id)]
+    handledBy = (id) => [...holding.handledBy(id), ...pressing.handledBy(id)]
   }
   if (options.releases === true) {
-    to = releases({ find: findIn(routes.up), to, took })
+    sink = releases({ find: findIn(routes.up), handledBy, sink })
   }
   if ((options.sequences ?? false) !== false) {
     const timeout = typeof options.sequences === 'object' ? options.sequences.timeout : undefined
-    to = sequences({ entries: routes.sequences, to, ...(timeout === undefined ? {} : { timeout }) })
+    sink = sequences({ entries: routes.sequences, sink, ...(timeout === undefined ? {} : { timeout }) })
   }
-  const listening = input.listen(to, blocked, (query) => find(query).some((each) => applies(each, false)))
+  const listening = input.listen(sink, blocked, (query) => find(query).some((each) => isActive(each, false)))
   stops.push(listening.stop)
   return {
     ...listening,
@@ -317,19 +317,20 @@ function keybinds(bindings, options = {}) {
   const inputs = [
     {
       field: 'keys',
-      listen: (to, blocked) => keyListen({ blocked, capture, query: (event) => keyQuery(event, syntax), target, to }),
+      listen: (sink, blocked) =>
+        keyListen({ blocked, capture, query: (event) => keyQuery(event, syntax), sink, target }),
       parse: (step) => keyParse(step, syntax),
     },
     {
       field: 'mouse',
-      listen: (to, blocked, bound) => ({
-        stop: mouseListen({ blocked, capture, target, to, wheel: { ...wheel, bound } }),
+      listen: (sink, blocked, bound) => ({
+        stop: mouseListen({ blocked, capture, sink, target, wheel: { ...wheel, bound } }),
       }),
       parse: mouseParse,
     },
     {
       field: 'pad',
-      listen: (to) => ({ stop: padButtons({ blocked: focused, pads: padsOf(), to }) }),
+      listen: (sink) => ({ stop: padButtons({ blocked: focused, pads: padsOf(), sink }) }),
       parse: (step) => padParse(step),
     },
   ]

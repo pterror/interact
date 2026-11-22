@@ -7,7 +7,7 @@
 export type Handler = Readonly<{
     run: (event: Event) => boolean | void;
     when?: () => boolean;
-    typing?: boolean;
+    allowInInput?: boolean;
 }>;
 export type Query = Readonly<{
     exact: readonly string[];
@@ -16,13 +16,13 @@ export type Press<Q> = Readonly<{
     id: string;
     query: Q;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     repeat: boolean;
 }>;
 export type Release = Readonly<{
     id: string;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     blocked: boolean;
 }>;
 export type Sink<Q, H> = Readonly<{
@@ -32,7 +32,7 @@ export type Sink<Q, H> = Readonly<{
 export type SequencesOptions<Q extends Query, H> = Readonly<{
     entries: readonly (readonly [readonly string[], H])[];
     timeout?: number;
-    to: Sink<Q, H>;
+    sink: Sink<Q, H>;
 }>;
 /**
  * Runs sequences, passing on every press that isn't one's
@@ -42,5 +42,5 @@ export type SequencesOptions<Q extends Query, H> = Readonly<{
  *   (default 1000); and where presses go on to
  * @returns {Sink<Q, H>} Where presses go
  */
-declare function sequences<Q extends Query, H extends Handler>({ entries, timeout, to }: SequencesOptions<Q, H>): Sink<Q, H>;
+declare function sequences<Q extends Query, H extends Handler>({ entries, sink, timeout }: SequencesOptions<Q, H>): Sink<Q, H>;
 export { sequences };

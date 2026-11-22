@@ -29,16 +29,16 @@ describe('keybinds', () => {
 
   test('runs no binding while text is typed into a field, unless it runs while typing', () => {
     const plain = mock(() => undefined)
-    const typing = mock(() => undefined)
+    const allowed = mock(() => undefined)
     const keys = listening([
       { keys: ['a'], run: plain },
-      { keys: ['escape'], run: typing, typing: true },
+      { keys: ['escape'], run: allowed, allowInInput: true },
     ])
     const field = document.createElement('input')
     keys.target.append(field)
     field.dispatchEvent(kbd('keydown', { code: 'KeyA', key: 'a' }))
     field.dispatchEvent(kbd('keydown', { code: 'Escape', key: 'Escape' }))
-    expect([plain.mock.calls.length, typing.mock.calls.length]).toEqual([0, 1])
+    expect([plain.mock.calls.length, allowed.mock.calls.length]).toEqual([0, 1])
     keys.stop()
   })
 

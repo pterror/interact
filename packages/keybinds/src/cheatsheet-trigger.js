@@ -10,7 +10,7 @@ import { isMac } from './modifiers.js'
 /**
  * @typedef {Readonly<{
  *   open: Readonly<{ get: () => boolean, watch: (listener: () => void) => () => void }>,
- *   to: (open: boolean) => void,
+ *   setOpen: (open: boolean) => void,
  *   modifier?: string | undefined,
  *   delay?: number | undefined,
  *   target?: EventTarget | undefined,
@@ -30,25 +30,25 @@ const DELAY = 1000
  *   ms (default 1000); and where to listen (default the window)
  * @returns {() => void} Stopping
  */
-function cheatsheetTrigger({ delay = DELAY, modifier = '$mod', open, target = globalThis, to }) {
+function cheatsheetTrigger({ delay = DELAY, modifier = '$mod', open, setOpen, target = globalThis }) {
   const modifiers = [modifier.toLowerCase() === '$mod' ? (isMac ? 'Meta' : 'Control') : modifier]
   let pinned = false
   const stops = [
     modifierHold({
       delay,
       modifiers,
-      target,
-      to(held) {
+      setHeld(held) {
         if (!pinned) {
-          to(held)
+          setOpen(held)
         }
       },
+      target,
     }),
     modifierTaps({
       modifiers,
       run() {
         pinned = !open.get()
-        to(pinned)
+        setOpen(pinned)
       },
       target,
     }),

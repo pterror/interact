@@ -187,7 +187,7 @@ describe('a settings panel', () => {
     const { element, field } = panel(SCHEMA)
     click(element, 'add', '+ Key')
     keyInWindow('keydown', 's', { ctrlKey: true })
-    expect([field('delete', 'keys'), named(element, 'conflict').map((asked) => asked.textContent)]).toEqual([
+    expect([field('delete', 'keys'), named(element, 'conflict').map((conflict) => conflict.textContent)]).toEqual([
       ['backspace'],
       ['Already bound to "Save". ReplaceCancel'],
     ])

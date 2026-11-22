@@ -24,13 +24,13 @@ export type Press = Readonly<{
     id: string;
     query: Query;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     repeat: boolean;
 }>;
 export type Release = Readonly<{
     id: string;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     blocked: boolean;
 }>;
 export type Sink = Readonly<{
@@ -42,7 +42,7 @@ export type PadButtonsOptions = Readonly<{
         get: () => readonly Pad[];
         watch: (listener: () => void) => () => void;
     }>;
-    to: Sink;
+    sink: Sink;
     blocked?: () => boolean;
 }>;
 /**
@@ -51,5 +51,5 @@ export type PadButtonsOptions = Readonly<{
  *   (default never)
  * @returns {() => void} Stopping
  */
-declare function padButtons({ blocked, pads, to }: PadButtonsOptions): () => void;
+declare function padButtons({ blocked, pads, sink }: PadButtonsOptions): () => void;
 export { padButtons };

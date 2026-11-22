@@ -18,13 +18,13 @@ export type Press = Readonly<{
     id: string;
     query: Query;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     repeat: boolean;
 }>;
 export type Release = Readonly<{
     id: string;
     event: Event;
-    typing: boolean;
+    inInput: boolean;
     blocked: boolean;
 }>;
 export type Sink = Readonly<{
@@ -37,7 +37,7 @@ export type Test<T> = Readonly<{
 }>;
 export type KeyListenOptions = Readonly<{
     target: EventTarget;
-    to: Sink;
+    sink: Sink;
     capture?: boolean;
     blocked?: (event: Event) => boolean;
     query?: (event: KeyboardEvent) => Query;
@@ -46,7 +46,7 @@ export type Down = Readonly<{
     code: string;
     key: string;
     bare: readonly string[];
-    typing: boolean;
+    inInput: boolean;
 }>;
 /**
  * Listens to the keyboard. `held` holds for a lookup (without modifiers: "a", "keya") while a key it names is down,
@@ -55,7 +55,7 @@ export type Down = Readonly<{
  *   to leave alone (default none); and what a key event is looked up by (default keyQuery without syntax)
  * @returns {Readonly<{ held: Test<string>, stop: () => void }>} The keys held, and stopping
  */
-declare function keyListen({ blocked, capture, query, target, to }: KeyListenOptions): Readonly<{
+declare function keyListen({ blocked, capture, query, sink, target }: KeyListenOptions): Readonly<{
     held: Test<string>;
     stop: () => void;
 }>;

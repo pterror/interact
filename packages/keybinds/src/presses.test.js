@@ -5,8 +5,8 @@ import { presses } from './presses.js'
 /**
  * Handlers that note their runs
  * @returns {Readonly<{ log: readonly string[], handler: (name: string, fields?: Readonly<{ returns?: boolean,
- *   when?: () => boolean, typing?: boolean }>) => Readonly<{ run: () => boolean | void, when?: () => boolean,
- *   typing?: boolean }> }>} What they noted, and making one that notes as a name, with what it returns, when it
+ *   when?: () => boolean, allowInInput?: boolean }>) => Readonly<{ run: () => boolean | void, when?: () => boolean,
+ *   allowInInput?: boolean }> }>} What they noted, and making one that notes as a name, with what it returns, when it
  *   applies and whether it runs while typing
  */
 function noted() {
@@ -28,11 +28,11 @@ function noted() {
  * A press of a key
  * @param {string} id - Its id
  * @param {readonly string[]} lookups - Its lookups
- * @param {Readonly<{ repeat?: boolean, typing?: boolean }>} [more] - Whether it repeats, and is typed
- * @returns {Readonly<{ id: string, query: readonly string[], event: Event, typing: boolean, repeat: boolean }>} It
+ * @param {Readonly<{ repeat?: boolean, inInput?: boolean }>} [more] - Whether it repeats, and is typed
+ * @returns {Readonly<{ id: string, query: readonly string[], event: Event, inInput: boolean, repeat: boolean }>} It
  */
-function press(id, lookups, { repeat = false, typing = false } = {}) {
-  return { event: new Event('keydown', { cancelable: true }), id, query: lookups, repeat, typing }
+function press(id, lookups, { inInput = false, repeat = false } = {}) {
+  return { event: new Event('keydown', { cancelable: true }), id, inInput, query: lookups, repeat }
 }
 
 /**
@@ -66,8 +66,8 @@ describe('presses', () => {
 
   test('runs only handlers that may run while typing, where text is typed', () => {
     const { handler, log } = noted()
-    const running = presses(inTable({ k: [handler('plain'), handler('typing', { typing: true })] }))
-    running.down(press('KeyK', ['k'], { typing: true }))
+    const running = presses(inTable({ k: [handler('plain'), handler('typing', { allowInInput: true })] }))
+    running.down(press('KeyK', ['k'], { inInput: true }))
     expect(log).toEqual(['typing'])
   })
 
@@ -75,16 +75,16 @@ describe('presses', () => {
     const forward = noted().handler('forward')
     const running = presses(inTable({ w: [forward] }))
     /** @type {(readonly unknown[] | undefined)[]} */
-    const heard = []
+    const changes = []
     running.held.watch((values) => {
-      heard.push(values)
+      changes.push(values)
     })
     expect(running.held.has(forward)).toBe(false)
     running.down(press('KeyW', ['w']))
     running.down(press('KeyW', ['w'], { repeat: true }))
-    expect([running.held.has(forward), running.took('KeyW')]).toEqual([true, [forward]])
+    expect([running.held.has(forward), running.handledBy('KeyW')]).toEqual([true, [forward]])
     running.up({ id: 'KeyW' })
-    expect([running.held.has(forward), running.took('KeyW'), heard]).toEqual([false, [], [[forward], [forward]]])
+    expect([running.held.has(forward), running.handledBy('KeyW'), changes]).toEqual([false, [], [[forward], [forward]]])
   })
 
   test("doesn't hold a handler for a press it didn't take", () => {

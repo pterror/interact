@@ -188,7 +188,7 @@ describe('an open cheatsheet', () => {
 
   test('marks the ids whose command does not apply now, as of opening', () => {
     let ready = false
-    const { element, open } = sheet({ applies: (id) => id !== 'save' || ready })
+    const { element, open } = sheet({ isActive: (id) => id !== 'save' || ready })
     open.set(true)
     const disabled = () =>
       [...element.querySelectorAll('[aria-disabled=true]')].map((row) => row.firstElementChild?.textContent)
