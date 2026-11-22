@@ -6,43 +6,43 @@
  */
 
 import {
-  describedAt,
-  givenFrom,
-  heldAt,
-  heldFrom,
+  descriptionAt,
   formValue,
-  holding,
   hostOptions,
+  initialUncontrolled,
+  isUncontrolled,
   itemSources,
-  ownValue,
   page,
+  prefixedIds,
   propsAt,
+  resolveProps,
   route,
   same,
+  uncontrolledAt,
   widgetProps,
-  prefixedIds,
+  withUncontrolled,
 } from '@pterror/interact-core'
 
-/** @import { Description, Key, Names, Naming, Node as Part, Out, OutsideGiven, Page, Props, Source, Words, Sourced } from '@pterror/interact-core' */
+/** @import { Description, Key, Messages, Names, Naming, Node as Part, Out, OutsideRef, Page, Props, Source, Sourced } from '@pterror/interact-core' */
 
 /**
- * What a change's callback is given beside the value: `refuse` undoes the change, now or later
- * @typedef {Readonly<{ refuse: () => void }>} Change
+ * What a change's callback is given beside the value: `reject` undoes the change, now or later
+ * @typedef {Readonly<{ reject: () => void }>} Change
  */
 
 /**
  * What every component takes beside its widget's props and its bound value: how an item is named in announcements
  * (`itemName`), the name of its form field (for a value that is a key, held in a hidden input), the sources the widget
- * asks about, the words announcements use, how ids are made, key rebinding, and the elements
+ * asks about, the messages announcements use, how ids are made, key rebinding, and the elements
  * outside it the widget refers to (its visible `label`), each by id, as an element, or by a function giving it
  * @typedef {Readonly<{
  *   itemName?: ((key: Key) => string) | undefined,
  *   name?: string | undefined,
  *   sources?: Readonly<{ [name: string]: Source }> | undefined,
- *   words?: Words | undefined,
+ *   messages?: Messages | undefined,
  *   naming?: Naming | undefined,
  *   translate?: ((input: Readonly<{ [field: string]: unknown }>) => Readonly<{ [field: string]: unknown }> | null) | undefined,
- *   outside?: Readonly<{ [name: string]: OutsideGiven }> | undefined,
+ *   outside?: Readonly<{ [name: string]: OutsideRef }> | undefined,
  * }>} HostProps
  */
 
@@ -80,7 +80,7 @@ import {
  * @typedef {Readonly<{
  *   bind: (value: unknown) => void,
  *   call: (name: string, inside: readonly string[], args: readonly unknown[]) => void,
- * }>} Told
+ * }>} ComponentCallbacks
  */
 
 /**
@@ -130,13 +130,13 @@ function withBound(description, props, bound) {
  * @param {unknown} bound - Its bound value
  * @param {string} id - The id prefix the framework gives it
  * @param {() => Element | null} live - Its live region, once drawn
- * @param {Told} told - What hears its changes and events
+ * @param {ComponentCallbacks} callbacks - What hears its changes and events
  * @returns {Running} The running widget
  */
-function start(description, props, bound, id, live, told) {
+function start(description, props, bound, id, live, callbacks) {
   const items = itemSources()
   const first = bound
-  let held = heldFrom(description, props, NAMES)
+  let uncontrolled = initialUncontrolled(description, props, NAMES)
   let raw = props
   let boundNow = bound
   let latest = withBound(description, props, bound)
@@ -152,32 +152,33 @@ function start(description, props, bound, id, live, told) {
       return
     }
     if ('event' in routed) {
-      told.call(routed.event, routed.inside, [routed.effect])
+      callbacks.call(routed.event, routed.inside, [routed.effect])
       return
     }
-    const described = describedAt(description, routed.inside)
+    const described = descriptionAt(description, routed.inside)
     const at = propsAt(latest, routed.inside)
     const top = routed.inside.length === 0
-    const own = !top && ownValue(described, at, NAMES)
-    const before = top && described.value !== null ? at[described.value.prop] : heldAt(held, routed.inside)
+    const own = !top && isUncontrolled(described, at, NAMES)
+    const before =
+      top && described.value !== null ? at[described.value.prop] : uncontrolledAt(uncontrolled, routed.inside)
     const { id: change, value } = routed.change
     if (top) {
-      told.bind(value)
+      callbacks.bind(value)
     } else if (own) {
-      held = holding(held, routed.inside, value)
+      uncontrolled = withUncontrolled(uncontrolled, routed.inside, value)
       running.update(raw, boundNow)
     }
-    told.call('change', routed.inside, [
+    callbacks.call('change', routed.inside, [
       value,
       {
-        refuse: () => {
+        reject: () => {
           if (top) {
-            told.bind(before)
-          } else if (own && heldAt(held, routed.inside) === value) {
-            held = holding(held, routed.inside, before)
+            callbacks.bind(before)
+          } else if (own && uncontrolledAt(uncontrolled, routed.inside) === value) {
+            uncontrolled = withUncontrolled(uncontrolled, routed.inside, before)
             running.update(raw, boundNow)
           }
-          running.page.host.dispatch(out.from, { id: change, type: 'refused' })
+          running.page.host.dispatch(out.from, { id: change, type: 'rejected' })
         },
       },
     ])
@@ -185,12 +186,15 @@ function start(description, props, bound, id, live, told) {
 
   /**
    * Its props in the widget's names
-   * @returns {import('@pterror/interact-core').Given} The props
+   * @returns {import('@pterror/interact-core').ResolvedProps} The props
    */
-  const given = () => givenFrom(description, items.read(description, latest).props, held, NAMES)
+  const resolved = () => resolveProps(description, items.read(description, latest).props, uncontrolled, NAMES)
   const options = hostOptions(props, prefixedIds(id), () => raw, items.read(description, latest).sources)
-  const made = page({ ...options, effect, props: widgetProps(description, given()), widget: description.widget }, live)
-  let synced = widgetProps(description, given())
+  const made = page(
+    { ...options, effect, props: widgetProps(description, resolved()), widget: description.widget },
+    live,
+  )
+  let synced = widgetProps(description, resolved())
 
   /** @type {Running} */
   const running = {
@@ -199,10 +203,10 @@ function start(description, props, bound, id, live, told) {
         made.drawn(made.host.tree(), within)
       }
     },
-    form: () => formValue(description, given()),
+    form: () => formValue(description, resolved()),
     page: made,
     reset: () => {
-      told.bind(first)
+      callbacks.bind(first)
     },
     sources: options.sources,
     stop: () => {
@@ -214,7 +218,7 @@ function start(description, props, bound, id, live, told) {
       boundNow = value
       latest = withBound(description, next, value)
       items.apply()
-      const now = widgetProps(description, given())
+      const now = widgetProps(description, resolved())
       if (!same(now, synced)) {
         synced = now
         made.host.setProps(now)

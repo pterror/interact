@@ -4,7 +4,7 @@ import { defineComponent } from 'vue'
 
 import { optionsOf, run, typesOf } from '../interact.js'
 
-/** @import { Emits, Given, Own, Slots } from '../interact.js' */
+/** @import { Emits, ComponentProps, Own, Slots } from '../interact.js' */
 /** @import { Description, EffectOf, PropsOf } from '@pterror/interact-core' */
 /** @import { SetupContext, SlotsType, VNodeChild } from 'vue' */
 /** @import { menu as source } from '@pterror/interact-core/menu' */
@@ -23,7 +23,7 @@ const description = {
 }
 /**
  * The setup
- * @param {Own<WidgetProps, never, never, Extract<EffectOf<Widget>, Readonly<{ type: 'activate' }>>, unknown, 'source'> & Given} props - The props
+ * @param {Own<WidgetProps, never, never, Extract<EffectOf<Widget>, Readonly<{ type: 'activate' }>>, unknown, 'source'> & ComponentProps} props - The props
  * @param {SetupContext<Emits<never, never, Extract<EffectOf<Widget>, Readonly<{ type: 'activate' }>>>, SlotsType<Slots<'button' | 'item' | 'menu' | 'root'>>>} context - The slots and emit
  * @returns {() => VNodeChild} The render function
  */
@@ -36,8 +36,8 @@ const types = typesOf
  * the menu a popup against the button, focus moved to each item in turn. Items are the keys of a collection the
  * host holds (`source`), asked for whole, since a menu draws every item: a first page, then the rest once the
  * count is known; only the answer to the latest ask is used, and `changed` asks again. The host draws each item.
- * Characters typed are typeahead, which the host finds (`ask` with `find`). Choosing an item emits `activate`;
- * disabled items are moved to but not chosen.
+ * Characters typed are typeahead, which the host finds (`request` with `find`). Choosing an item emits
+ * `activate`; disabled items are moved to but not chosen.
  */
 const Menu = Object.assign(defineComponent(setup, optionsOf(description, 'Menu')), { description, types: types() })
 

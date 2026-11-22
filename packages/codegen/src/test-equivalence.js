@@ -331,22 +331,26 @@ function keyOf(value) {
 /**
  * The answer a host gives to an ask about a collection, as `arraySource` gives it: a window, or the key found
  * @param {readonly Key[]} keys - The collection
- * @param {Readonly<Record<string, unknown>>} ask - The ask
+ * @param {Readonly<Record<string, unknown>>} request - The request
  * @param {(key: Key) => string} textOf - Each item's text
  * @returns {Input} The answer
  */
-function answerFor(keys, ask, textOf = String) {
-  if (typeof ask['find'] === 'string') {
-    const at = ask['at'] === null || ask['at'] === undefined ? null : keyOf(ask['at'])
-    return { id: ask['id'], key: findIn(keys, textOf, ask['find'], at, ask['next'] === true), type: 'found' }
+function responseFor(keys, request, textOf = String) {
+  if (typeof request['find'] === 'string') {
+    const at = request['at'] === null || request['at'] === undefined ? null : keyOf(request['at'])
+    return {
+      id: request['id'],
+      key: findIn(keys, textOf, request['find'], at, request['next'] === true),
+      type: 'found',
+    }
   }
-  const ranks = ask['ranks']
-  const rows = Number(ask['rows'])
+  const ranks = request['ranks']
+  const rows = Number(request['rows'])
   const from = Array.isArray(ranks)
     ? Number(ranks[0])
-    : Math.max(0, keys.indexOf(keyOf(ask['locate'])) - Math.floor(rows / 2))
+    : Math.max(0, keys.indexOf(keyOf(request['locate'])) - Math.floor(rows / 2))
   const to = Array.isArray(ranks) ? Number(ranks[1]) : from + rows
-  return { count: keys.length, from, id: ask['id'], keys: keys.slice(from, to), type: 'answer' }
+  return { count: keys.length, from, id: request['id'], keys: keys.slice(from, to), type: 'response' }
 }
 
 const WORDS = [
@@ -428,13 +432,13 @@ function listEnvironment(pick, reorder) {
     label: 'List',
     rows: 2 + pick.int(6),
     selected: pick.chance(40) ? { value: keys.length > 0 && pick.chance(50) ? pick.pick(keys) : null } : null,
-    shown: pick.chance(85),
+    visible: pick.chance(85),
     source: 'items',
     ...(reorder ? { dragDistance: pick.int(8), keyshortcuts: 'Alt+ArrowUp Alt+ArrowDown' } : {}),
   }
   const first = props
   /** @type {Readonly<Record<string, unknown>>[]} */
-  let asks = []
+  let requests = []
   /** @type {number[]} */
   const changes = []
   /** @type {Readonly<Record<string, unknown>>[]} */
@@ -442,7 +446,7 @@ function listEnvironment(pick, reorder) {
   /** @type {Readonly<{ x: number, y: number, item: Key }> | null} */
   let pressed = null
   /** @type {number[]} */
-  const wakes = []
+  const timers = []
   let now = 0
   /**
    * @param {readonly Readonly<Record<string, unknown>>[]} effects - A result's effects
@@ -450,10 +454,10 @@ function listEnvironment(pick, reorder) {
    */
   const react = (effects) => {
     for (const effect of effects) {
-      if (effect['type'] === 'ask') {
-        asks.push(effect)
-      } else if (effect['type'] === 'wake') {
-        wakes.push(Number(effect['at']))
+      if (effect['type'] === 'request') {
+        requests.push(effect)
+      } else if (effect['type'] === 'setTimer') {
+        timers.push(Number(effect['at']))
       } else if (effect['type'] === 'change') {
         changes.push(Number(effect['id']))
       } else if (effect['type'] === 'move') {
@@ -492,7 +496,7 @@ function listEnvironment(pick, reorder) {
    */
   const settle = (move) => {
     if (!pick.chance(70)) {
-      return { id: move['id'], type: 'refused' }
+      return { id: move['id'], type: 'rejected' }
     }
     const item = keyOf(move['item'])
     const target = keyOf(move['target'])
@@ -510,14 +514,14 @@ function listEnvironment(pick, reorder) {
   const choose = () => {
     now += pick.chance(70) ? pick.int(300) : pick.int(2000)
     const roll = pick.int(100)
-    if (asks.length > 0 && roll < 30) {
-      const ask = pick.chance(70) ? asks.at(-1) : pick.pick(asks)
-      asks = asks.filter((one) => one !== ask)
-      return answerFor(keys, ask ?? {})
+    if (requests.length > 0 && roll < 30) {
+      const request = pick.chance(70) ? requests.at(-1) : pick.pick(requests)
+      requests = requests.filter((one) => one !== request)
+      return responseFor(keys, request ?? {})
     }
-    const wake = wakes.shift()
-    if (wake !== undefined && roll < 36) {
-      now = Math.max(now, wake)
+    const timer = timers.shift()
+    if (timer !== undefined && roll < 36) {
+      now = Math.max(now, timer)
       return { now, type: 'time' }
     }
     if (roll < 33 && keys.length > 1) {
@@ -570,12 +574,12 @@ function listEnvironment(pick, reorder) {
         ...props,
         rows: pick.chance(30) ? 2 + pick.int(6) : props.rows,
         selected: pick.chance(50) ? props.selected : selected,
-        shown: pick.chance(20) ? !props.shown : props.shown,
+        visible: pick.chance(20) ? !props.visible : props.visible,
       }
       return { props, type: 'props' }
     }
     if (roll < 77) {
-      return { id: changes.length > 0 && pick.chance(80) ? pick.pick(changes) : 99, type: 'refused' }
+      return { id: changes.length > 0 && pick.chance(80) ? pick.pick(changes) : 99, type: 'rejected' }
     }
     if (reorder && roll < 92 && keys.length > 0) {
       return drag()
@@ -639,9 +643,9 @@ function menuEnvironment(pick) {
     source: pick.chance(90) ? 'menu' : 'other',
   })
   /** @type {Readonly<Record<string, unknown>>[]} */
-  let asks = []
+  let requests = []
   /** @type {number[]} */
-  const wakes = []
+  const timers = []
   let now = 0
   /**
    * @param {readonly Readonly<Record<string, unknown>>[]} effects - A result's effects
@@ -649,10 +653,10 @@ function menuEnvironment(pick) {
    */
   const react = (effects) => {
     for (const effect of effects) {
-      if (effect['type'] === 'wake') {
-        wakes.push(Number(effect['at']))
-      } else if (effect['type'] === 'ask') {
-        asks.push(effect)
+      if (effect['type'] === 'setTimer') {
+        timers.push(Number(effect['at']))
+      } else if (effect['type'] === 'request') {
+        requests.push(effect)
       }
     }
   }
@@ -664,14 +668,14 @@ function menuEnvironment(pick) {
     now += pick.chance(70) ? pick.int(300) : pick.int(2000)
     const roll = pick.int(100)
     const item = keys.length > 0 && pick.chance(85) ? pick.pick(keys) : 'none'
-    if (asks.length > 0 && roll < 25) {
-      const ask = pick.chance(70) ? asks.at(-1) : pick.pick(asks)
-      asks = asks.filter((one) => one !== ask)
-      return answerFor(keys, ask ?? {}, (key) => texts.get(key) ?? '')
+    if (requests.length > 0 && roll < 25) {
+      const request = pick.chance(70) ? requests.at(-1) : pick.pick(requests)
+      requests = requests.filter((one) => one !== request)
+      return responseFor(keys, request ?? {}, (key) => texts.get(key) ?? '')
     }
-    const wake = wakes.shift()
-    if (wake !== undefined && roll < 35) {
-      now = Math.max(now, wake)
+    const timer = timers.shift()
+    if (timer !== undefined && roll < 35) {
+      now = Math.max(now, timer)
       return { now, type: 'time' }
     }
     if (roll < 45) {
@@ -762,12 +766,12 @@ function selectRun(widget, at, isDialog, pick, length) {
   const props = propsNow()
   /** @type {{ path: Path, input: unknown }[]} */
   const deliveries = []
-  /** @type {{ from: Path, ask: Readonly<Record<string, unknown>> }[]} */
-  let asks = []
+  /** @type {{ from: Path, request: Readonly<Record<string, unknown>> }[]} */
+  let requests = []
   /** @type {{ from: Path, id: number }[]} */
   const changes = []
   /** @type {{ from: Path, at: number }[]} */
-  const wakes = []
+  const timers = []
   let now = 0
   /**
    * @param {readonly Out[]} outs - What reached the host
@@ -776,10 +780,10 @@ function selectRun(widget, at, isDialog, pick, length) {
   const react = (outs) => {
     for (const out of outs) {
       const [effect] = asRecords([out.effect])
-      if (effect?.['type'] === 'ask') {
-        asks.push({ ask: effect, from: out.from })
-      } else if (effect?.['type'] === 'wake') {
-        wakes.push({ at: Number(effect['at']), from: out.from })
+      if (effect?.['type'] === 'request') {
+        requests.push({ request: effect, from: out.from })
+      } else if (effect?.['type'] === 'setTimer') {
+        timers.push({ at: Number(effect['at']), from: out.from })
       } else if (effect?.['type'] === 'change') {
         changes.push({ from: out.from, id: Number(effect['id']) })
       }
@@ -792,15 +796,15 @@ function selectRun(widget, at, isDialog, pick, length) {
   const choose = () => {
     now += pick.chance(70) ? pick.int(300) : pick.int(2000)
     const roll = pick.int(100)
-    if (asks.length > 0 && roll < 25) {
-      const one = pick.chance(70) ? asks.at(-1) : pick.pick(asks)
-      asks = asks.filter((ask) => ask !== one)
-      return { input: answerFor(keys, one?.ask ?? {}), path: one?.from ?? [] }
+    if (requests.length > 0 && roll < 25) {
+      const one = pick.chance(70) ? requests.at(-1) : pick.pick(requests)
+      requests = requests.filter((request) => request !== one)
+      return { input: responseFor(keys, one?.request ?? {}), path: one?.from ?? [] }
     }
-    const wake = wakes.shift()
-    if (wake !== undefined && roll < 30) {
-      now = Math.max(now, wake.at)
-      return { input: { now, type: 'time' }, path: wake.from }
+    const timer = timers.shift()
+    if (timer !== undefined && roll < 30) {
+      now = Math.max(now, timer.at)
+      return { input: { now, type: 'time' }, path: timer.from }
     }
     if (roll < 55) {
       const key = pick.pick(['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape', 'Home', 'End', 'Tab', 'a', 'k', 'k', '1'])
@@ -840,7 +844,7 @@ function selectRun(widget, at, isDialog, pick, length) {
     }
     const change = changes.length > 0 ? pick.pick(changes) : null
     if (roll < 90 && change !== null) {
-      return { input: { id: change.id, type: 'refused' }, path: change.from }
+      return { input: { id: change.id, type: 'rejected' }, path: change.from }
     }
     if (isDialog && roll < 96) {
       const which = pick.int(5)
@@ -896,4 +900,4 @@ function selectRuns(widget, at, isDialog, seed, runs, length) {
   return Array.from({ length: runs }, () => selectRun(widget, at, isDialog, pick, length))
 }
 
-export { answerFor, canon, click, keydown, listRuns, LUA_DRIVER, menuRuns, pointer, selectRuns, toLua }
+export { canon, click, keydown, listRuns, LUA_DRIVER, menuRuns, pointer, responseFor, selectRuns, toLua }

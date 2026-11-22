@@ -4,7 +4,7 @@ import { defineComponent } from 'vue'
 
 import { optionsOf, run, typesOf } from '../interact.js'
 
-/** @import { Emits, Given, Own, Slots } from '../interact.js' */
+/** @import { Emits, ComponentProps, Own, Slots } from '../interact.js' */
 /** @import { Description, PropsOf } from '@pterror/interact-core' */
 /** @import { SetupContext, SlotsType, VNodeChild } from 'vue' */
 /** @import { select as source } from '@pterror/interact-core/select' */
@@ -23,7 +23,7 @@ const description = {
 }
 /**
  * The setup
- * @param {Own<WidgetProps, 'value', NonNullable<WidgetProps['value']>['value'], never, unknown, 'source'> & Given} props - The props
+ * @param {Own<WidgetProps, 'value', NonNullable<WidgetProps['value']>['value'], never, unknown, 'source'> & ComponentProps} props - The props
  * @param {SetupContext<Emits<'value', NonNullable<WidgetProps['value']>['value'], never>, SlotsType<Slots<'popover' | 'root' | 'trigger' | 'option' | 'list'>>>} context - The slots and emit
  * @returns {() => VNodeChild} The render function
  */

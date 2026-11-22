@@ -4,11 +4,11 @@
  * name, `open`, `defaultOpen`, `onOpenChange`), each of the widget's own effects is an `on` prop, and ids come from
  * `createUniqueId`.
  */
-import type { Description, Key, Naming, OutsideGiven, Props, Source, Words, Sourced } from '@pterror/interact-core';
+import type { Description, Key, Messages, Naming, OutsideRef, Props, Source, Sourced } from '@pterror/interact-core';
 import type { Component as SolidComponent } from 'solid-js';
 import type { Adapter, PartProps, SolidElement } from './adapter.js';
 export type Change = Readonly<{
-    refuse: () => void;
+    reject: () => void;
 }>;
 export type HostProps<Parts extends string> = Readonly<{
     item?: (key: Key) => SolidElement;
@@ -18,7 +18,7 @@ export type HostProps<Parts extends string> = Readonly<{
     sources?: Readonly<{
         [name: string]: Source;
     }>;
-    words?: Words;
+    messages?: Messages;
     naming?: Naming;
     translate?: (input: Readonly<{
         [field: string]: unknown;
@@ -26,7 +26,7 @@ export type HostProps<Parts extends string> = Readonly<{
         [field: string]: unknown;
     }> | null;
     outside?: Readonly<{
-        [name: string]: OutsideGiven;
+        [name: string]: OutsideRef;
     }>;
 }>;
 export type Bound<V extends string, T> = {
@@ -59,7 +59,7 @@ export type AnyComponent = Readonly<{
 }>;
 export type OwnOf<C extends AnyComponent> = NonNullable<C['types']>['own'];
 export type PartsInside<C extends AnyComponent, Inside extends string> = Exclude<NonNullable<C['types']>['parts'], 'root'> | Inside;
-export type Given = HostProps<string> & Props;
+export type ComponentProps = HostProps<string> & Props;
 export type Make = <O, Parts extends string>(description: Description) => Component<O, Parts>;
 /**
  * Makes a component from a widget's description

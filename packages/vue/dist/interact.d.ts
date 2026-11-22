@@ -7,10 +7,10 @@
  * item is drawn by the default slot and a part the app replaces by the slot named after it. Ids come from `useId`
  * (Vue 3.5), or a count kept per app, which a server and its client keep alike.
  */
-import type { Description, Key, Naming, OutsideGiven, Props, Source, Words, Sourced } from '@pterror/interact-core';
+import type { Description, Key, Messages, Naming, OutsideRef, Props, Source, Sourced } from '@pterror/interact-core';
 import type { Component as VueComponent, VNodeChild } from 'vue';
 export type Change = Readonly<{
-    refuse: () => void;
+    reject: () => void;
 }>;
 export type PartSlot = Readonly<{
     attrs: Readonly<{
@@ -28,7 +28,7 @@ export type HostProps = Readonly<{
     sources?: Readonly<{
         [name: string]: Source;
     }> | undefined;
-    words?: Words | undefined;
+    messages?: Messages | undefined;
     naming?: Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -36,7 +36,7 @@ export type HostProps = Readonly<{
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: OutsideGiven;
+        [name: string]: OutsideRef;
     }> | undefined;
 }>;
 export type ModelName<V extends string> = V extends 'value' ? 'modelValue' : V;
@@ -79,7 +79,7 @@ export type AnyComponent = Readonly<{
 }>;
 export type OwnOf<C extends AnyComponent> = NonNullable<C['types']>['own'];
 export type PartsInside<C extends AnyComponent, Inside extends string> = Exclude<NonNullable<C['types']>['parts'], 'root'> | Inside;
-export type Given = HostProps & Props;
+export type ComponentProps = HostProps & Props;
 export type SlotLike = Readonly<{
     draw(props: Readonly<{
         [field: string]: unknown;
@@ -93,11 +93,11 @@ export type Context = Readonly<{
 /**
  * Sets up a component over a widget's description: what its setup does
  * @param {Description} description - The widget, and how the component takes its props
- * @param {Given} props - The component's props
+ * @param {ComponentProps} props - The component's props
  * @param {Context} context - Its slots and emit
  * @returns {() => VNodeChild} Its render function
  */
-declare function run(description: Description, props: Given, context: Context): () => VNodeChild;
+declare function run(description: Description, props: ComponentProps, context: Context): () => VNodeChild;
 /**
  * The options of a component over a widget's description: its name, the props it declares and the events it emits
  * @param {Description} description - The widget, and how the component takes its props

@@ -49,31 +49,31 @@ function init(props, host) {
 
 /**
  * The app gives its value: a pending change it confirms goes, with every change before it
- * @param held - The value
+ * @param current - The value
  * @param controlled - Whether the app gives a value now
  * @param value - The app's value (the widget's own, if not controlled)
  */
-function pendingFromApp(held, controlled, value) {
+function pendingSyncFromProps(current, controlled, value) {
   if (!controlled) {
-    held.changes = []
-    held.controlled = controlled
-    return held
+    current.changes = []
+    current.controlled = controlled
+    return current
   }
-  const confirmed = held.changes.findLastIndex((one) => one.value === value)
-  held.app = value
-  held.changes = held.changes.slice(confirmed + 1)
-  held.controlled = controlled
-  return held
+  const confirmed = current.changes.findLastIndex((one) => one.value === value)
+  current.app = value
+  current.changes = current.changes.slice(confirmed + 1)
+  current.controlled = controlled
+  return current
 }
 
 /**
  * The app refuses a change: it goes, undone
- * @param held - The value
+ * @param value - The value
  * @param id - The change
  */
-function pendingRefuse(held, id) {
-  held.changes = held.changes.filter((one) => one.id !== id)
-  return held
+function pendingReject(value, id) {
+  value.changes = value.changes.filter((one) => one.id !== id)
+  return value
 }
 
 /**
@@ -96,29 +96,29 @@ function typeaheadTyping(until, timeStamp) {
 
 /**
  * What the widget shows: its latest pending change, or the app's value
- * @param held - The value
+ * @param value - The value
  */
-function pendingShown(held) {
-  const last = held.changes.at(-1)
-  return last === undefined ? held.app : last.value
+function pendingOptimisticValue(value) {
+  const last = value.changes.at(-1)
+  return last === undefined ? value.app : last.value
 }
 
 /**
  * The widget changes the value
- * @param held - The value
+ * @param current - The value
  * @param value - The new value
  */
-function pendingChange(held, value) {
-  const id = held.next
-  if (!held.controlled) {
-    held.app = value
-    held.next = id + 1
-    return [held, id]
+function pendingChange(current, value) {
+  const id = current.next
+  if (!current.controlled) {
+    current.app = value
+    current.next = id + 1
+    return [current, id]
   }
-  const heldChanges = held.changes
-  heldChanges.push({ id, value })
-  held.next = id + 1
-  return [held, id]
+  const currentChanges = current.changes
+  currentChanges.push({ id, value })
+  current.next = id + 1
+  return [current, id]
 }
 
 /**
@@ -131,7 +131,7 @@ function choose(own, key, host) {
     return own
   }
   own.open = false
-  if (key === null || key === pendingShown(own.value)) {
+  if (key === null || key === pendingOptimisticValue(own.value)) {
     return own
   }
   const value = own.value
@@ -191,7 +191,7 @@ function keydown(own, input, host) {
  * @param input - The input
  */
 function step(own, input, host) {
-  if (own.disabled && input.type !== 'props' && input.type !== 'refused') {
+  if (own.disabled && input.type !== 'props' && input.type !== 'rejected') {
     return own
   }
   switch (input.type) {
@@ -213,16 +213,16 @@ function step(own, input, host) {
       own.placeholder = value5
       own.rows = value6
       own.source = value7
-      own.value = pendingFromApp(
+      own.value = pendingSyncFromProps(
         { ...value8, changes: [...value8.changes] },
         controlled,
         props.value === null ? own.value.app : props.value.value,
       )
       return own
     }
-    case 'refused': {
+    case 'rejected': {
       const value9 = own.value
-      own.value = pendingRefuse({ ...value9, changes: [...value9.changes] }, input.id)
+      own.value = pendingReject({ ...value9, changes: [...value9.changes] }, input.id)
       return own
     }
     case 'click': {
@@ -307,8 +307,8 @@ function listProps(own) {
     hover: true,
     label: own.label,
     rows: own.rows,
-    selected: { value: pendingShown(own.value) },
-    shown: own.open,
+    selected: { value: pendingOptimisticValue(own.value) },
+    visible: own.open,
     source: own.source,
   }
 }
@@ -378,21 +378,21 @@ const listHost = {
     }
   },
 }
-listHost.askAt = (from, at, find, id, next, source) => {
-  upward.askAt(listFrom(from), at, find, id, next, source)
-}
-listHost.askLocate = (from, id, locate, rows, source) => {
-  upward.askLocate(listFrom(from), id, locate, rows, source)
-}
-listHost.askRanks = (from, id, ranksFrom, ranksTo, source) => {
-  upward.askRanks(listFrom(from), id, ranksFrom, ranksTo, source)
-}
 listHost.preventDefault = (from) => {
   prevented = true
   upward.preventDefault(listFrom(from))
 }
-listHost.wake = (from, at) => {
-  upward.wake(listFrom(from), at)
+listHost.requestAt = (from, at, find, id, next, source) => {
+  upward.requestAt(listFrom(from), at, find, id, next, source)
+}
+listHost.requestLocate = (from, id, locate, rows, source) => {
+  upward.requestLocate(listFrom(from), id, locate, rows, source)
+}
+listHost.requestRanks = (from, id, ranksFrom, ranksTo, source) => {
+  upward.requestRanks(listFrom(from), id, ranksFrom, ranksTo, source)
+}
+listHost.setTimer = (from, at) => {
+  upward.setTimer(listFrom(from), at)
 }
 
 /** Delivers an input to a child, or below it */

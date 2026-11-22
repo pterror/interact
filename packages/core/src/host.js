@@ -1,7 +1,7 @@
 /**
  * The host side of a widget: holds its state and props, delivers inputs, and carries out what needs the platform.
- * `wake` is the platform's timer; an `ask` or `move` about a source the app passed is answered from that source (its
- * `answer` or `found` back to the widget that asked, `confirmed` or `refused` for a move, `changed` to every widget
+ * `setTimer` is the platform's timer; a `request` or `move` about a source the app passed is answered from that source (its
+ * `response` or `found` back to the widget that asked, `confirmed` or `rejected` for a move, `changed` to every widget
  * that asked about it when it changes). Moves go to a source one at a time, in the order they were made, since each was made
  * against the order the ones before it left. Everything else goes to `effect`: the renderer's effects (focus, preventing a default,
  * announcing) to the renderer, the rest on to the app. Host events pass through `translate` first, which is where keys
@@ -26,7 +26,7 @@ import { deliver, isRecord, resolve, start, typeOf } from './compose.js'
  * `next`, wrapping round, ignoring case; `null` for none), now or later. A source that can't find answers every find
  * with none
  * @typedef {Readonly<{
- *   read: (question: Readonly<{ ranks: readonly [number, number] }> | Readonly<{ locate: Key, rows: number }>) => Window | Promise<Window>,
+ *   fetch: (request: Readonly<{ ranks: readonly [number, number] }> | Readonly<{ locate: Key, rows: number }>) => Window | Promise<Window>,
  *   move: (item: Key, target: Key, after: boolean) => boolean | Promise<boolean>,
  *   watch: (listener: () => void) => () => void,
  *   text?: (key: Key) => string,
@@ -116,14 +116,14 @@ function arraySource(initial, textOf = String) {
       set([...without.slice(0, at), item, ...without.slice(at)])
       return true
     },
-    read: (question) => {
-      const rows = 'rows' in question ? question.rows : 0
+    fetch: (request) => {
+      const rows = 'rows' in request ? request.rows : 0
       const [from, to] =
-        'ranks' in question
-          ? question.ranks
+        'ranks' in request
+          ? request.ranks
           : [
-              Math.max(0, keys.indexOf(question.locate) - Math.floor(rows / 2)),
-              Math.max(0, keys.indexOf(question.locate) - Math.floor(rows / 2)) + rows,
+              Math.max(0, keys.indexOf(request.locate) - Math.floor(rows / 2)),
+              Math.max(0, keys.indexOf(request.locate) - Math.floor(rows / 2)) + rows,
             ]
       return { count: keys.length, from, keys: keys.slice(from, to) }
     },
@@ -154,7 +154,7 @@ function host(options) {
   /** @type {Set<ReturnType<typeof setTimeout>>} */
   const timers = new Set()
   /** @type {Map<string, Map<string, Path>>} */
-  const askers = new Map()
+  const requesters = new Map()
   /** @type {Map<string, Promise<boolean>>} */
   const moving = new Map()
   let stopped = false
@@ -185,10 +185,10 @@ function host(options) {
       return false
     }
     const id = effect['id']
-    if (typeOf(effect) === 'ask') {
-      const known = askers.get(name) ?? askersOf()
-      known.set(out.from.join('/'), out.from)
-      askers.set(name, known)
+    if (typeOf(effect) === 'request') {
+      const sourceRequesters = requesters.get(name) ?? requestersOf()
+      sourceRequesters.set(out.from.join('/'), out.from)
+      requesters.set(name, sourceRequesters)
       if (typeof effect['find'] === 'string') {
         const at = effect['at'] === null ? null : keyOf(effect['at'])
         const found = Promise.resolve(source.find?.(effect['find'], at, effect['next'] === true) ?? null)
@@ -199,14 +199,14 @@ function host(options) {
         return true
       }
       const ranks = effect['ranks']
-      /** @type {Parameters<Source['read']>[0]} */
-      const question = Array.isArray(ranks)
+      /** @type {Parameters<Source['fetch']>[0]} */
+      const request = Array.isArray(ranks)
         ? { ranks: [Number(ranks[0]), Number(ranks[1])] }
         : { locate: keyOf(effect['locate']), rows: Number(effect['rows']) }
-      const read = Promise.resolve(source.read(question))
+      const fetched = Promise.resolve(source.fetch(request))
       deliverLater(
         out.from,
-        read.then((window) => ({ ...window, id, type: 'answer' })),
+        fetched.then((window) => ({ ...window, id, type: 'response' })),
       )
       return true
     }
@@ -222,8 +222,8 @@ function host(options) {
       deliverLater(
         out.from,
         made.then(
-          (done) => ({ id, type: done ? 'confirmed' : 'refused' }),
-          () => ({ id, type: 'refused' }),
+          (done) => ({ id, type: done ? 'confirmed' : 'rejected' }),
+          () => ({ id, type: 'rejected' }),
         ),
       )
       return true
@@ -239,7 +239,7 @@ function host(options) {
   const carry = (outs) => {
     for (const out of outs) {
       const { effect } = out
-      if (isRecord(effect) && typeOf(effect) === 'wake') {
+      if (isRecord(effect) && typeOf(effect) === 'setTimer') {
         const timer = setTimeout(
           () => {
             timers.delete(timer)
@@ -259,7 +259,7 @@ function host(options) {
   for (const [name, source] of Object.entries(sources)) {
     unwatch.push(
       source.watch(() => {
-        for (const owner of askers.get(name)?.values() ?? []) {
+        for (const owner of requesters.get(name)?.values() ?? []) {
           running.dispatch(owner, { type: 'changed' })
         }
       }),
@@ -321,7 +321,7 @@ function host(options) {
  * The widgets that asked about one source, by path
  * @returns {Map<string, Path>} None yet
  */
-function askersOf() {
+function requestersOf() {
   return new Map()
 }
 

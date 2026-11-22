@@ -233,7 +233,7 @@ describe('the Solid components', () => {
         ...SELECT,
         ...(own ? {} : { value: 'Apple' }),
         onChange: (_value, change) => {
-          setTimeout(change.refuse, 20)
+          setTimeout(change.reject, 20)
         },
         sources: { fruit: arraySource(FRUIT) },
       }),

@@ -6,7 +6,7 @@
  *
  * The order is the collection's, by the contract's rule: a move shows at once, is emitted as `move` with an id, and
  * stays pending, applied over the keys the host answers with, until the host has it (`confirmed`, then the next
- * answer holds it) or refuses it (`refused`, which undoes it). Every move is made against the order shown, pending
+ * answer holds it) or refuses it (`rejected`, which undoes it). Every move is made against the order shown, pending
  * moves included. ARIA has no word for a dragged item or a drop place (`aria-grabbed` and `aria-dropeffect` are
  * deprecated), so they are `data` states, and a move is announced.
  *
@@ -223,9 +223,9 @@ function cancelled(state) {
  */
 function toList(state, input) {
   const [next, effects] = list.step(state, input)
-  const asked = next.asked > state.asked
+  const requested = next.requestId > state.requestId
   const moves = state.moves.map((move) =>
-    asked && move.confirmed && move.through === null ? { ...move, through: next.asked } : move,
+    requested && move.confirmed && move.through === null ? { ...move, through: next.requestId } : move,
   )
   const own = {
     base: state.base,
@@ -235,7 +235,7 @@ function toList(state, input) {
     moves,
     swallow: state.swallow,
   }
-  if (input.type === 'answer' && input.id === state.asked) {
+  if (input.type === 'response' && input.id === state.requestId) {
     const kept = moves.filter((move) => move.through === null || move.through > input.id)
     return [derived({ ...next, ...own, base: next.keys, moves: kept }), effects]
   }
@@ -262,14 +262,14 @@ function stepOwn(state, input) {
         NONE,
       ]
     }
-    case 'refused': {
+    case 'rejected': {
       const undone = state.moves.find((move) => move.id === input.id)
       if (undone === undefined) {
         return toList(state, input)
       }
       return [
         derived({ ...state, moves: state.moves.filter((move) => move.id !== undone.id) }),
-        [{ message: 'refused', type: 'announce', urgent: false, values: { item: undone.item } }],
+        [{ message: 'rejected', type: 'announce', urgent: false, values: { item: undone.item } }],
       ]
     }
     case 'props': {
@@ -286,7 +286,7 @@ function stepOwn(state, input) {
     case 'click': {
       return state.swallow ? [{ ...state, swallow: false }, NONE] : toList(state, input)
     }
-    case 'answer':
+    case 'response':
     case 'changed':
     case 'focus':
     case 'found':

@@ -20,7 +20,7 @@ function reorderListWith(component) {
   return component({
     events: ['active'],
     inside: {},
-    props: ['dragDistance', 'focusable', 'hover', 'keyshortcuts', 'label', 'rows', 'shown', 'source'],
+    props: ['dragDistance', 'focusable', 'hover', 'keyshortcuts', 'label', 'rows', 'source', 'visible'],
     sources: ['source'],
     value: { empty: null, kind: 'string', prop: 'selected', wrapped: true },
     widget,

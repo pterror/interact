@@ -2,7 +2,7 @@
  * Recorded runs for the equivalence tests: the sessions the core's own tests walk through, as inputs
  */
 
-import { answerFor, click, keydown, pointer } from './test-equivalence.js'
+import { click, keydown, pointer, responseFor } from './test-equivalence.js'
 
 /** @import { CompositeRun, LeafRun } from './test-equivalence.js' */
 
@@ -12,58 +12,58 @@ const FRUIT = ['apple', 'banana', 'cherry', 'date', 'elderberry', 'fig', 'grape'
 
 /**
  * An answer from a collection
- * @param {number} id - The ask's id
+ * @param {number} id - The request's id
  * @param {readonly (string | number)[]} keys - The collection
  * @param {number} from - The first rank
  * @param {number} to - The rank after the last
  * @returns {Record<string, unknown>} The answer
  */
-function answer(id, keys, from, to) {
-  return answerFor(keys, { id, ranks: [from, to] })
+function response(id, keys, from, to) {
+  return responseFor(keys, { id, ranks: [from, to] })
 }
 
-const LIST = { focusable: true, hover: false, label: 'Fruit', rows: 5, selected: null, shown: true, source: 'fruit' }
+const LIST = { focusable: true, hover: false, label: 'Fruit', rows: 5, selected: null, visible: true, source: 'fruit' }
 
 /** @type {readonly LeafRun[]} */
 const LIST_RUNS = [
   {
     inputs: [
-      answer(1, HUNDRED, 0, 6),
+      response(1, HUNDRED, 0, 6),
       ...Array.from({ length: 6 }, () => keydown('root', 'ArrowDown')),
       keydown('root', 'PageDown'),
-      answer(3, HUNDRED, 4, 11),
+      response(3, HUNDRED, 4, 11),
       keydown('root', 'End'),
       keydown('root', 'Home'),
-      answer(4, HUNDRED, 94, 100),
-      answer(5, HUNDRED, 0, 6),
+      response(4, HUNDRED, 94, 100),
+      response(5, HUNDRED, 0, 6),
       click('option', 'k2'),
       { item: 'k0', part: 'option', size: 24, timeStamp: 0, type: 'measured' },
       { item: null, offset: 240, part: 'root', timeStamp: 0, type: 'scroll' },
-      answer(6, HUNDRED, 9, 16),
+      response(6, HUNDRED, 9, 16),
       { type: 'changed' },
-      answer(7, ['k1', 'k2', 'k0', ...HUNDRED.slice(3)], 9, 16),
+      response(7, ['k1', 'k2', 'k0', ...HUNDRED.slice(3)], 9, 16),
     ],
     props: LIST,
   },
   {
     inputs: [
-      answer(1, HUNDRED, 0, 6),
+      response(1, HUNDRED, 0, 6),
       click('option', 'k2'),
       { props: { ...LIST, selected: { value: 'k2' } }, type: 'props' },
       click('option', 'k3'),
-      { id: 2, type: 'refused' },
+      { id: 2, type: 'rejected' },
       keydown('root', ' '),
     ],
     props: { ...LIST, selected: { value: 'k1' } },
   },
   {
     inputs: [
-      { props: { ...LIST, selected: { value: 'k50' }, shown: true }, type: 'props' },
-      answerFor(HUNDRED, { id: 1, locate: 'k50', rows: 7 }),
+      { props: { ...LIST, selected: { value: 'k50' }, visible: true }, type: 'props' },
+      responseFor(HUNDRED, { id: 1, locate: 'k50', rows: 7 }),
       keydown('root', 'ArrowUp'),
-      { props: { ...LIST, selected: { value: 'k50' }, shown: false }, type: 'props' },
+      { props: { ...LIST, selected: { value: 'k50' }, visible: false }, type: 'props' },
     ],
-    props: { ...LIST, selected: { value: 'k50' }, shown: false },
+    props: { ...LIST, selected: { value: 'k50' }, visible: false },
   },
 ]
 
@@ -73,7 +73,7 @@ const REORDER = { ...LIST, dragDistance: 4, keyshortcuts: 'Alt+ArrowUp Alt+Arrow
 const REORDER_RUNS = [
   {
     inputs: [
-      answer(1, SIX, 0, 5),
+      response(1, SIX, 0, 5),
       pointer('pointerdown', 'option', 'b', 10, 30),
       pointer('pointermove', 'option', 'b', 10, 32),
       pointer('pointermove', 'option', 'b', 10, 40),
@@ -89,14 +89,14 @@ const REORDER_RUNS = [
   },
   {
     inputs: [
-      answer(1, SIX, 0, 5),
+      response(1, SIX, 0, 5),
       keydown('root', 'ArrowDown'),
       keydown('root', 'ArrowDown', { altKey: true }),
       keydown('root', 'ArrowDown', { altKey: true }),
       { id: 1, type: 'confirmed' },
       { type: 'changed' },
-      answer(2, ['b', 'a', 'c', 'd', 'e', 'f'], 0, 5),
-      { id: 2, type: 'refused' },
+      response(2, ['b', 'a', 'c', 'd', 'e', 'f'], 0, 5),
+      { id: 2, type: 'rejected' },
       pointer('pointerdown', 'option', 'c', 0, 50),
       pointer('pointerup', 'option', 'c', 0, 50),
       click('option', 'c'),
@@ -113,7 +113,7 @@ const MENU_RUNS = [
   {
     inputs: [
       click('button'),
-      answer(1, EDIT, 0, 64),
+      response(1, EDIT, 0, 64),
       keydown('item', 'ArrowUp', { item: 'cut' }),
       keydown('item', 'Escape', { item: 'pin' }),
       click('button'),
@@ -140,16 +140,16 @@ const SELECT_RUNS = [
   {
     deliveries: [
       { input: keydown('trigger', 'ArrowDown'), path: [] },
-      { input: answer(1, FRUIT, 0, 5), path: ['list'] },
+      { input: response(1, FRUIT, 0, 5), path: ['list'] },
       { input: keydown('trigger', 'ArrowDown'), path: [] },
       { input: keydown('trigger', 'ArrowDown'), path: [] },
       { input: keydown('trigger', 'Enter'), path: [] },
       { input: click('trigger'), path: [] },
       { input: { button: 0, item: 'cherry', part: 'option', timeStamp: 0, type: 'mousedown' }, path: ['list'] },
       { input: click('option', 'cherry'), path: ['list'] },
-      { input: { id: 2, type: 'refused' }, path: [] },
+      { input: { id: 2, type: 'rejected' }, path: [] },
       { input: keydown('trigger', 'End'), path: [] },
-      { input: answer(2, FRUIT, 2, 8), path: ['list'] },
+      { input: response(2, FRUIT, 2, 8), path: ['list'] },
       { input: keydown('trigger', 'c', { timeStamp: 3000 }), path: [] },
       { input: { id: 1, key: 'cherry', type: 'found' }, path: ['list'] },
       { input: keydown('trigger', 'h', { timeStamp: 3100 }), path: [] },
@@ -166,7 +166,7 @@ const SELECT_RUNS = [
   {
     deliveries: [
       { input: click('trigger'), path: [] },
-      { input: answerFor(FRUIT, { id: 1, locate: 'cherry', rows: 6 }), path: ['list'] },
+      { input: responseFor(FRUIT, { id: 1, locate: 'cherry', rows: 6 }), path: ['list'] },
       { input: click('option', 'fig'), path: ['list'] },
       { input: { props: { ...SELECT, value: { value: 'fig' } }, type: 'props' }, path: [] },
     ],
@@ -187,9 +187,9 @@ const DIALOG_RUNS = [
   {
     deliveries: [
       { input: keydown('trigger', 'Escape'), path: ['content'] },
-      { input: { id: 1, type: 'refused' }, path: [] },
+      { input: { id: 1, type: 'rejected' }, path: [] },
       { input: click('trigger'), path: ['content'] },
-      { input: answer(1, FRUIT.slice(0, 3), 0, 4), path: ['content', 'list'] },
+      { input: response(1, FRUIT.slice(0, 3), 0, 4), path: ['content', 'list'] },
       { input: keydown('trigger', 'Escape'), path: ['content'] },
       { input: click('trigger'), path: ['content'] },
       { input: click('option', 'banana'), path: ['content', 'list'] },

@@ -24,7 +24,7 @@ const HOST = [
   ],
   ['sources', '{ [name: string]: Source }', 'The collections the widget asks about, by the names its props give them'],
   ['translate', '(input) => input | null', 'Rebinds a key: the standard key the widget hears for one pressed'],
-  ['words', 'Words', 'The words announcements use, over the English ones'],
+  ['messages', 'Messages', 'The messages announcements use, over the English ones'],
 ]
 
 /**
@@ -97,9 +97,9 @@ function manifest(widgets) {
         : [
             {
               description:
-                'The bound value changed (on the element inside, for a change of its own): cancelling it refuses the change, as `detail.refuse()` does later',
+                'The bound value changed (on the element inside, for a change of its own): cancelling it refuses the change, as `detail.reject()` does later',
               name: 'change',
-              type: { text: 'CustomEvent<{ value: unknown, refuse: () => void }>' },
+              type: { text: 'CustomEvent<{ value: unknown, reject: () => void }>' },
             },
           ]),
       ...widget.events.map((event) => ({

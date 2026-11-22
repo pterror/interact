@@ -35,33 +35,33 @@ declare function pending<T extends Key | boolean | null>(controlled: boolean, va
 /**
  * What the widget shows: its latest pending change, or the app's value
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} value - The value
  * @returns {T} What shows
  */
-declare function shown<T extends Key | boolean | null>(held: Pending<T>): T;
+declare function optimisticValue<T extends Key | boolean | null>(value: Pending<T>): T;
 /**
  * The widget changes the value
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} current - The value
  * @param {T} value - The new value
  * @returns {readonly [Pending<T>, i53]} The value after, and the change's id
  */
-declare function change<T extends Key | boolean | null>(held: Pending<T>, value: T): readonly [Pending<T>, i53];
+declare function change<T extends Key | boolean | null>(current: Pending<T>, value: T): readonly [Pending<T>, i53];
 /**
  * The app gives its value: a pending change it confirms goes, with every change before it
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} current - The value
  * @param {boolean} controlled - Whether the app gives a value now
  * @param {T} value - The app's value (the widget's own, if not controlled)
  * @returns {Pending<T>} The value after
  */
-declare function fromApp<T extends Key | boolean | null>(held: Pending<T>, controlled: boolean, value: T): Pending<T>;
+declare function syncFromProps<T extends Key | boolean | null>(current: Pending<T>, controlled: boolean, value: T): Pending<T>;
 /**
  * The app refuses a change: it goes, undone
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} value - The value
  * @param {i53} id - The change
  * @returns {Pending<T>} The value after
  */
-declare function refuse<T extends Key | boolean | null>(held: Pending<T>, id: i53): Pending<T>;
-export { change, fromApp, pending, refuse, shown };
+declare function reject<T extends Key | boolean | null>(value: Pending<T>, id: i53): Pending<T>;
+export { change, optimisticValue, pending, reject, syncFromProps };

@@ -53,16 +53,16 @@ function isCallback(value) {
 /**
  * A change as a Svelte 4 event's detail carries it
  * @param {unknown} detail - The detail
- * @returns {Readonly<{ value: unknown, refuse: () => void }>} The value, and refusing it
+ * @returns {Readonly<{ value: unknown, reject: () => void }>} The value, and refusing it
  */
 function changeOf(detail) {
   const value = typeof detail === 'object' && detail !== null && 'value' in detail ? detail.value : null
   const change = typeof detail === 'object' && detail !== null && 'change' in detail ? detail.change : null
-  const refuse = typeof change === 'object' && change !== null && 'refuse' in change ? change.refuse : null
+  const reject = typeof change === 'object' && change !== null && 'reject' in change ? change.reject : null
   return {
-    refuse: () => {
-      if (isCallback(refuse)) {
-        refuse()
+    reject: () => {
+      if (isCallback(reject)) {
+        reject()
       }
     },
     value,
@@ -334,13 +334,13 @@ describe(`the Svelte ${String(MAJOR)} components`, () => {
           }
         : {}),
       onchange: onChange((_value, change) => {
-        setTimeout(change.refuse, 20)
+        setTimeout(change.reject, 20)
       }),
       sources: { fruit: arraySource(FRUIT) },
     })
     const made = mount(client['Select'], container, props)
     made.on('change', (detail) => {
-      setTimeout(changeOf(detail).refuse, 20)
+      setTimeout(changeOf(detail).reject, 20)
     })
     await settled()
     const trigger = container.querySelector('[role=combobox]')

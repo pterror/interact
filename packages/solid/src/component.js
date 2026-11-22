@@ -6,39 +6,39 @@
  */
 
 import {
-  describedAt,
-  givenFrom,
-  heldAt,
-  heldFrom,
+  descriptionAt,
   formValue,
-  holding,
   hostOptions,
   inForm,
+  initialUncontrolled,
+  isUncontrolled,
   itemSources,
-  ownValue,
+  prefixedIds,
   propsAt,
+  resolveProps,
   route,
   same,
+  uncontrolledAt,
   widgetProps,
-  prefixedIds,
+  withUncontrolled,
 } from '@pterror/interact-core'
 import { createComponent, createUniqueId, untrack } from 'solid-js'
 
 import { interactWith } from './interact.js'
 
-/** @import { Description, Host, Key, Names, Naming, Out, OutsideGiven, Props, Source, Words, Sourced } from '@pterror/interact-core' */
+/** @import { Description, Host, Key, Messages, Names, Naming, Out, OutsideRef, Props, Source, Sourced } from '@pterror/interact-core' */
 /** @import { Component as SolidComponent } from 'solid-js' */
 /** @import { Adapter, PartProps, SolidElement } from './adapter.js' */
 
 /**
- * What a bound value's change callback is given beside the value: `refuse` undoes the change, now or later
- * @typedef {Readonly<{ refuse: () => void }>} Change
+ * What a bound value's change callback is given beside the value: `reject` undoes the change, now or later
+ * @typedef {Readonly<{ reject: () => void }>} Change
  */
 
 /**
  * What every component takes beside its widget's props: how an item is drawn (by default its text in its source) and
  * named in announcements (`itemName`), the name of its form field (for a value that is a key, held in a hidden input),
- * the parts the app draws itself, the sources the widget asks about, the words announcements
+ * the parts the app draws itself, the sources the widget asks about, the messages announcements
  * use, how ids are made (by default from `createUniqueId`), key rebinding, and the elements outside it the widget
  * refers to (its visible `label`), each by id, as an element, or by a function giving it
  * @template {string} Parts
@@ -48,10 +48,10 @@ import { interactWith } from './interact.js'
  *   name?: string,
  *   parts?: Readonly<{ [P in Parts]?: SolidComponent<PartProps> }>,
  *   sources?: Readonly<{ [name: string]: Source }>,
- *   words?: Words,
+ *   messages?: Messages,
  *   naming?: Naming,
  *   translate?: (input: Readonly<{ [field: string]: unknown }>) => Readonly<{ [field: string]: unknown }> | null,
- *   outside?: Readonly<{ [name: string]: OutsideGiven }>,
+ *   outside?: Readonly<{ [name: string]: OutsideRef }>,
  * }>} HostProps
  */
 
@@ -109,7 +109,7 @@ import { interactWith } from './interact.js'
 
 /**
  * A component's props, as it reads them
- * @typedef {HostProps<string> & Props} Given
+ * @typedef {HostProps<string> & Props} ComponentProps
  */
 
 /**
@@ -155,26 +155,26 @@ function componentWith(solid) {
   const component = (description) => {
     /**
      * The component
-     * @param {Given} props - Its props
+     * @param {ComponentProps} props - Its props
      * @returns {SolidElement} The widget, drawn
      */
     const Generated = (props) => {
-      const initial = untrack(() => heldFrom(description, props, NAMES))
+      const initial = untrack(() => initialUncontrolled(description, props, NAMES))
       /** What is held with every change so far, which a read of the signal shows only once Solid applies it */
       let now = initial
-      const [held, setHeld] = solid.signal(initial)
+      const [uncontrolled, setUncontrolledSignal] = solid.signal(initial)
       /**
        * Holds a value
-       * @param {ReturnType<typeof heldFrom>} next - What is held now
+       * @param {ReturnType<typeof initialUncontrolled>} next - What is held now
        * @returns {void}
        */
-      const hold = (next) => {
+      const setUncontrolled = (next) => {
         now = next
-        setHeld(next)
+        setUncontrolledSignal(next)
       }
       const items = itemSources()
-      const given = () => givenFrom(description, items.read(description, props).props, held(), NAMES)
-      const widget = solid.memo(() => widgetProps(description, given()), same)
+      const resolved = () => resolveProps(description, items.read(description, props).props, uncontrolled(), NAMES)
+      const widget = solid.memo(() => widgetProps(description, resolved()), same)
       solid.effect(
         () => items.read(description, props),
         () => {
@@ -202,25 +202,25 @@ function componentWith(solid) {
           }
           return
         }
-        const described = describedAt(description, routed.inside)
+        const described = descriptionAt(description, routed.inside)
         if (described.value === null) {
           return
         }
-        const own = ownValue(described, at, NAMES)
-        const before = heldAt(now, routed.inside)
+        const own = isUncontrolled(described, at, NAMES)
+        const before = uncontrolledAt(now, routed.inside)
         const { id, value } = routed.change
         if (own) {
-          hold(holding(now, routed.inside, value))
+          setUncontrolled(withUncontrolled(now, routed.inside, value))
         }
         const { prop } = described.value
         const heard = at[prop === 'value' ? 'onChange' : `on${capital(prop)}Change`]
         if (isCallback(heard)) {
           heard(value, {
-            refuse: () => {
-              if (own && heldAt(now, routed.inside) === value) {
-                hold(holding(now, routed.inside, before))
+            reject: () => {
+              if (own && uncontrolledAt(now, routed.inside) === value) {
+                setUncontrolled(withUncontrolled(now, routed.inside, before))
               }
-              host.dispatch(out.from, { id, type: 'refused' })
+              host.dispatch(out.from, { id, type: 'rejected' })
             },
           })
         }
@@ -254,8 +254,8 @@ function componentWith(solid) {
        * @returns {void}
        */
       const reset = () => {
-        if (ownValue(description, props, NAMES)) {
-          hold(initial)
+        if (isUncontrolled(description, props, NAMES)) {
+          setUncontrolled(initial)
         }
       }
       /** @type {HTMLInputElement | null} */
@@ -269,7 +269,7 @@ function componentWith(solid) {
         },
         type: 'hidden',
         get value() {
-          return formValue(description, given()) ?? ''
+          return formValue(description, resolved()) ?? ''
         },
       })
       solid.settled(() => {

@@ -10,7 +10,7 @@ export type WidgetProps = PropsOf<Widget>;
  * step and view wrapped: what it handles first is the drag and the move keys, and everything else is the list's.
  * The order is the collection's, by the contract's rule: a move shows at once, is emitted as `move` with an id,
  * and stays pending, applied over the keys the host answers with, until the host has it (`confirmed`, then the
- * next answer holds it) or refuses it (`refused`, which undoes it). Every move is made against the order shown,
+ * next answer holds it) or refuses it (`rejected`, which undoes it). Every move is made against the order shown,
  * pending moves included. ARIA has no word for a dragged item or a drop place (`aria-grabbed` and
  * `aria-dropeffect` are deprecated), so they are `data` states, and a move is announced. A drag starts once the
  * pointer has moved `dragDistance` (in the target's units) from where it was pressed, and lands by which option
@@ -20,7 +20,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
     label: string;
     rows: import("@pterror/interact-core/contract").i32;
     source: import("@pterror/interact-core/contract").SourceName;
-    shown: boolean;
+    visible: boolean;
     focusable: boolean;
     hover: boolean;
     selected: Readonly<{
@@ -39,7 +39,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
     readonly defaultSelected?: import("@pterror/interact-core/contract").Key | null;
 } & {
     readonly "onUpdate:selected"?: (value: import("@pterror/interact-core/contract").Key | null, change: Readonly<{
-        refuse: () => void;
+        reject: () => void;
     }>) => void;
 } & {
     readonly onActive?: (effect: Readonly<{
@@ -52,7 +52,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -60,7 +60,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;
@@ -68,7 +68,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
     label: string;
     rows: import("@pterror/interact-core/contract").i32;
     source: import("@pterror/interact-core/contract").SourceName;
-    shown: boolean;
+    visible: boolean;
     focusable: boolean;
     hover: boolean;
     selected: Readonly<{
@@ -87,7 +87,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
     readonly defaultSelected?: import("@pterror/interact-core/contract").Key | null;
 } & {
     readonly "onUpdate:selected"?: (value: import("@pterror/interact-core/contract").Key | null, change: Readonly<{
-        refuse: () => void;
+        reject: () => void;
     }>) => void;
 } & {
     readonly onActive?: (effect: Readonly<{
@@ -100,7 +100,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -108,7 +108,7 @@ declare const ReorderList: import("vue").DefineSetupFnComponent<Omit<Omit<Readon
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;

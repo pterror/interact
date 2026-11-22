@@ -15,12 +15,12 @@
 import type { Node as Part } from './compose.js';
 import type { Key } from './contract.js';
 import type { Host, HostOptions } from './host.js';
-import type { Words } from './words.js';
+import type { Messages } from './messages.js';
 export type TerminalInput = Readonly<{
     on: (event: 'data', listener: (chunk: string) => void) => unknown;
     off: (event: 'data', listener: (chunk: string) => void) => unknown;
 }>;
-export type DrawPart = (node: Part, look: Readonly<{
+export type RenderPart = (node: Part, style: Readonly<{
     text: string;
     lit: boolean;
 }>) => string;
@@ -30,9 +30,9 @@ export type TerminalOptions = HostOptions & Readonly<{
     columns: number;
     height?: number;
     item?: (key: Key) => string;
-    words?: Words;
+    messages?: Messages;
     parts?: Readonly<{
-        [name: string]: DrawPart;
+        [name: string]: RenderPart;
     }>;
 }>;
 export type TerminalEvent = Readonly<{
@@ -70,7 +70,7 @@ export type Layout = Readonly<{
 /**
  * Lays a tree out as rows, by role
  * @param {Part} tree - The root
- * @param {Readonly<{ focused: string | null, item: (content: Readonly<{ item: Key, source: string }>) => string, parts: Readonly<{ [name: string]: DrawPart }>, height?: number }>} options
+ * @param {Readonly<{ focused: string | null, item: (content: Readonly<{ item: Key, source: string }>) => string, parts: Readonly<{ [name: string]: RenderPart }>, height?: number }>} options
  *   - Which part has focus, the host's text for items, the parts the app draws, and the screen's height
  * @returns {Layout} The rows, every part by identity, and each part's parent
  */
@@ -81,7 +81,7 @@ declare function layout(tree: Part, { focused, height, item, parts }: Readonly<{
         source: string;
     }>) => string;
     parts: Readonly<{
-        [name: string]: DrawPart;
+        [name: string]: RenderPart;
     }>;
     height?: number;
 }>): Layout;

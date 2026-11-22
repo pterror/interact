@@ -1,7 +1,7 @@
 /**
  * The host side of a widget: holds its state and props, delivers inputs, and carries out what needs the platform.
- * `wake` is the platform's timer; an `ask` or `move` about a source the app passed is answered from that source (its
- * `answer` or `found` back to the widget that asked, `confirmed` or `refused` for a move, `changed` to every widget
+ * `setTimer` is the platform's timer; a `request` or `move` about a source the app passed is answered from that source (its
+ * `response` or `found` back to the widget that asked, `confirmed` or `rejected` for a move, `changed` to every widget
  * that asked about it when it changes). Moves go to a source one at a time, in the order they were made, since each was made
  * against the order the ones before it left. Everything else goes to `effect`: the renderer's effects (focus, preventing a default,
  * announcing) to the renderer, the rest on to the app. Host events pass through `translate` first, which is where keys
@@ -16,7 +16,7 @@ export type Window = Readonly<{
     count: number;
 }>;
 export type Source = Readonly<{
-    read: (question: Readonly<{
+    fetch: (request: Readonly<{
         ranks: readonly [number, number];
     }> | Readonly<{
         locate: Key;
@@ -62,7 +62,7 @@ export type HostOptions = Readonly<{
  * `next`, wrapping round, ignoring case; `null` for none), now or later. A source that can't find answers every find
  * with none
  * @typedef {Readonly<{
- *   read: (question: Readonly<{ ranks: readonly [number, number] }> | Readonly<{ locate: Key, rows: number }>) => Window | Promise<Window>,
+ *   fetch: (request: Readonly<{ ranks: readonly [number, number] }> | Readonly<{ locate: Key, rows: number }>) => Window | Promise<Window>,
  *   move: (item: Key, target: Key, after: boolean) => boolean | Promise<boolean>,
  *   watch: (listener: () => void) => () => void,
  *   text?: (key: Key) => string,

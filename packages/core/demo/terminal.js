@@ -45,8 +45,8 @@ async function later(value) {
 
 /** @type {Source} */
 const fruit = {
+  fetch: async (request) => later(() => kept.fetch(request)),
   move: async (item, target, after) => later(() => kept.move(item, target, after)),
-  read: async (question) => later(() => kept.read(question)),
   watch: kept.watch,
 }
 
@@ -82,7 +82,7 @@ const app = compose({
       label: 'Fruit, in order',
       rows: 6,
       selected: null,
-      shown: true,
+      visible: true,
       source: 'fruit',
     }),
     picker: (own) => ({

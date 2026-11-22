@@ -2,9 +2,9 @@
  * A listbox over a collection the host holds (on a server, say): the WAI-ARIA listbox
  * (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), single selection, selection not following focus. It draws a
  * window of `rows` options and holds one more key each side of it, so every drawn option's neighbours are known. Keys
- * come from the host by `ask` about its `source`; only the answer to the latest ask is used, and `changed` asks again.
+ * come from the host by `request` about its `source`; only the answer to the latest ask is used, and `changed` asks again.
  * The window follows the active option, and, once an option's size is `measured`, the list's `scroll` offset.
- * Characters typed are typeahead: the host finds the option they start (`ask` with `find`), and only the answer to the
+ * Characters typed are typeahead: the host finds the option they start (`request` with `find`), and only the answer to the
  * latest find is used. Shown with nothing selected and nothing active, or focused so, the first option is active.
  * Given a visible label outside it (`label`), it is named by it. With `hover`, the option under the pointer becomes
  * active.
@@ -15,10 +15,10 @@
  */
 
 import { part, ref } from './contract.js'
-import { change, fromApp, pending, refuse, shown } from './pending.js'
+import { change, optimisticValue, pending, reject, syncFromProps } from './pending.js'
 import { isTyped, typed, typing } from './typeahead.js'
 
-/** @import { Answer, Ask, Change, Changed, Click, Focused, Found, i32, i53, Key, KeyDown, Measured, Part, Pointer, PreventDefault, PropsInput, Refused, Result, Scroll, SourceName, Time, View, Wake, Widget } from './contract.js' */
+/** @import { Change, Changed, Click, Focused, Found, i32, i53, Key, KeyDown, Measured, Part, Pointer, PreventDefault, PropsInput, Rejected, Request, Response, Result, Scroll, SetTimer, SourceName, Time, View, Widget } from './contract.js' */
 /** @import { Pending } from './pending.js' */
 
 /**
@@ -27,7 +27,7 @@ import { isTyped, typed, typing } from './typeahead.js'
  *   label: string,
  *   rows: i32,
  *   source: SourceName,
- *   shown: boolean,
+ *   visible: boolean,
  *   focusable: boolean,
  *   hover: boolean,
  *   selected: Readonly<{ value: Key | null }> | null,
@@ -38,19 +38,19 @@ import { isTyped, typed, typing } from './typeahead.js'
  * What the latest ask asked for: a window from a rank, or a window holding a key (whose rank isn't known yet), of the
  * collection as it was at `revision` (how many `changed` the list has heard)
  * @typedef {Readonly<{ top: i32, rows: i32, revision: i53 }>
- *   | Readonly<{ locate: Key, rows: i32, revision: i53 }>} Asked
+ *   | Readonly<{ locate: Key, rows: i32, revision: i53 }>} ListRequest
  */
 
 /**
  * `top` is the first rank drawn; `keys` the keys held, from rank `from`. `active` is the active key; `activeRank`
  * its rank, which leads while `follow` is `rank` (a move to a rank not held yet) and follows the key otherwise;
  * `last` is a move to the last option before the count is known. `rowSize` is an option's measured size. `prefix` is
- * what typeahead has typed, kept until `until` (ms, on the inputs' clock); `sought` is the latest find's id
+ * what typeahead has typed, kept until `until` (ms, on the inputs' clock); `findRequestId` is the latest find's id
  * @typedef {Readonly<{
  *   label: string,
  *   rows: i32,
  *   source: string,
- *   shown: boolean,
+ *   visible: boolean,
  *   focusable: boolean,
  *   hover: boolean,
  *   selection: Pending<Key | null>,
@@ -59,21 +59,21 @@ import { isTyped, typed, typing } from './typeahead.js'
  *   top: i32,
  *   from: i32,
  *   keys: readonly Key[],
- *   asked: i53,
- *   askedFor: Asked | null,
+ *   requestId: i53,
+ *   pendingRequest: ListRequest | null,
  *   active: Key | null,
  *   activeRank: i32 | null,
  *   follow: 'key' | 'rank' | 'last',
  *   rowSize: number | null,
  *   prefix: string,
  *   until: number,
- *   sought: i53,
+ *   findRequestId: i53,
  * }>} ListState
  */
 
 /** @typedef {Readonly<{ type: 'active', item: Key | null }>} Active */
-/** @typedef {KeyDown | Click | Focused | Pointer | Scroll | Measured | PropsInput<ListProps> | Answer | Found | Changed | Refused | Time} ListInput */
-/** @typedef {Ask | Change<Key | null> | PreventDefault | Wake | Active} ListEffect */
+/** @typedef {KeyDown | Click | Focused | Pointer | Scroll | Measured | PropsInput<ListProps> | Response | Found | Changed | Rejected | Time} ListInput */
+/** @typedef {Request | Change<Key | null> | PreventDefault | SetTimer | Active} ListEffect */
 
 /** @type {readonly ListEffect[]} */
 const NONE = []
@@ -104,7 +104,7 @@ function keyAt(state, rank) {
  * @param {ListState} state - The list
  * @returns {readonly Key[]} The keys, in order
  */
-function drawnKeys(state) {
+function renderedKeys(state) {
   return state.keys.slice(Math.max(0, state.top - state.from), state.top + state.rows - state.from)
 }
 
@@ -113,9 +113,9 @@ function drawnKeys(state) {
  * @param {ListState} state - The list
  * @returns {Key | null} The key
  */
-function drawnActive(state) {
+function renderedActive(state) {
   const { active } = state
-  return state.shown && active !== null && drawnKeys(state).includes(active) ? active : null
+  return state.visible && active !== null && renderedKeys(state).includes(active) ? active : null
 }
 
 /**
@@ -125,44 +125,50 @@ function drawnActive(state) {
  * @returns {Result<ListState, ListEffect>} The list, and the ask, if any
  */
 function ensure(state) {
-  if (!state.shown) {
+  if (!state.visible) {
     return [state, NONE]
   }
-  const { askedFor, revision, rows, source, top } = state
+  const { pendingRequest, revision, rows, source, top } = state
   if (
-    askedFor !== null &&
-    ('locate' in askedFor || askedFor.top === top) &&
-    askedFor.revision === revision &&
-    askedFor.rows === rows
+    pendingRequest !== null &&
+    ('locate' in pendingRequest || pendingRequest.top === top) &&
+    pendingRequest.revision === revision &&
+    pendingRequest.rows === rows
   ) {
     return [state, NONE]
   }
-  const selected = shown(state.selection)
-  const id = state.asked + 1
+  const selected = optimisticValue(state.selection)
+  const id = state.requestId + 1
   if (state.count === null && state.active === null && selected !== null) {
     return [
-      { ...state, active: selected, asked: id, askedFor: { locate: selected, revision, rows }, follow: 'key' },
-      [{ id, locate: selected, rows: (rows + 2) | 0, source, type: 'ask' }],
+      {
+        ...state,
+        active: selected,
+        requestId: id,
+        pendingRequest: { locate: selected, revision, rows },
+        follow: 'key',
+      },
+      [{ id, locate: selected, rows: (rows + 2) | 0, source, type: 'request' }],
     ]
   }
   return [
-    { ...state, asked: id, askedFor: { revision, rows, top } },
-    [{ id, ranks: [Math.max(0, top - 1), (top + rows + 1) | 0], source, type: 'ask' }],
+    { ...state, requestId: id, pendingRequest: { revision, rows, top } },
+    [{ id, ranks: [Math.max(0, top - 1), (top + rows + 1) | 0], source, type: 'request' }],
   ]
 }
 
 /**
  * Takes the answer to the latest ask; drops any other
  * @param {ListState} state - The list
- * @param {Answer} answer - The answer
+ * @param {Response} response - The answer
  * @returns {Result<ListState, ListEffect>} The list, and any ask it needs now
  */
-function answered(state, answer) {
-  if (answer.id !== state.asked || state.askedFor === null) {
+function applyResponse(state, response) {
+  if (response.id !== state.requestId || state.pendingRequest === null) {
     return [state, NONE]
   }
-  const { count, from, keys } = answer
-  const located = 'locate' in state.askedFor ? keys.indexOf(state.askedFor.locate) : -1
+  const { count, from, keys } = response
+  const located = 'locate' in state.pendingRequest ? keys.indexOf(state.pendingRequest.locate) : -1
   const top =
     located === -1
       ? Math.max(0, Math.min(state.top, count - state.rows))
@@ -170,8 +176,10 @@ function answered(state, answer) {
   /** @type {ListState} */
   const held = {
     ...state,
-    askedFor:
-      'locate' in state.askedFor ? { revision: state.askedFor.revision, rows: state.rows, top } : state.askedFor,
+    pendingRequest:
+      'locate' in state.pendingRequest
+        ? { revision: state.pendingRequest.revision, rows: state.rows, top }
+        : state.pendingRequest,
     count,
     from,
     keys,
@@ -251,10 +259,17 @@ function moveToKey(state, key) {
     return moveTo(state, rank)
   }
   const { revision, rows, source } = state
-  const id = state.asked + 1
+  const id = state.requestId + 1
   return [
-    { ...state, active: key, activeRank: null, asked: id, askedFor: { locate: key, revision, rows }, follow: 'key' },
-    [{ id, locate: key, rows: (rows + 2) | 0, source, type: 'ask' }],
+    {
+      ...state,
+      active: key,
+      activeRank: null,
+      requestId: id,
+      pendingRequest: { locate: key, revision, rows },
+      follow: 'key',
+    },
+    [{ id, locate: key, rows: (rows + 2) | 0, source, type: 'request' }],
   ]
 }
 
@@ -264,7 +279,7 @@ function moveToKey(state, key) {
  * @returns {Result<ListState, ListEffect>} The list, and any ask it needs
  */
 function startFirst(state) {
-  if (state.active !== null || shown(state.selection) !== null) {
+  if (state.active !== null || optimisticValue(state.selection) !== null) {
     return ensure(state)
   }
   return state.count === null ? ensure({ ...state, activeRank: 0, follow: 'rank' }) : moveTo(state, 0)
@@ -278,13 +293,13 @@ function startFirst(state) {
  */
 function type(state, input) {
   const made = typed(state.prefix, state.until, input)
-  const id = state.sought + 1
+  const id = state.findRequestId + 1
   return [
-    { ...state, prefix: made.prefix, sought: id, until: made.until },
+    { ...state, prefix: made.prefix, findRequestId: id, until: made.until },
     [
       { type: 'preventDefault' },
-      { at: state.active, find: made.find, id, next: made.next, source: state.source, type: 'ask' },
-      { at: made.until, type: 'wake' },
+      { at: state.active, find: made.find, id, next: made.next, source: state.source, type: 'request' },
+      { at: made.until, type: 'setTimer' },
     ],
   ]
 }
@@ -296,7 +311,7 @@ function type(state, input) {
  * @returns {Result<ListState, ListEffect>} The list, and `change` if the value is another
  */
 function choose(state, key) {
-  if (key === shown(state.selection)) {
+  if (key === optimisticValue(state.selection)) {
     return [state, NONE]
   }
   const [selection, id] = change(state.selection, key)
@@ -383,18 +398,18 @@ function propsChanged(state, props) {
     hover: props.hover,
     label: props.label,
     rows: props.rows,
-    selection: fromApp(
+    selection: syncFromProps(
       state.selection,
       controlled,
       props.selected === null ? state.selection.app : props.selected.value,
     ),
-    shown: props.shown,
+    visible: props.visible,
     source: props.source,
   }
-  if (!props.shown) {
-    return [{ ...next, active: null, activeRank: null, askedFor: null, count: null, follow: 'key' }, NONE]
+  if (!props.visible) {
+    return [{ ...next, active: null, activeRank: null, pendingRequest: null, count: null, follow: 'key' }, NONE]
   }
-  return state.shown ? ensure(next) : startFirst(next)
+  return state.visible ? ensure(next) : startFirst(next)
 }
 
 /**
@@ -408,17 +423,17 @@ function stepOwn(state, input) {
     case 'props': {
       return propsChanged(state, input.props)
     }
-    case 'answer': {
-      return answered(state, input)
+    case 'response': {
+      return applyResponse(state, input)
     }
     case 'changed': {
       return ensure({ ...state, revision: state.revision + 1 })
     }
-    case 'refused': {
-      return [{ ...state, selection: refuse(state.selection, input.id) }, NONE]
+    case 'rejected': {
+      return [{ ...state, selection: reject(state.selection, input.id) }, NONE]
     }
     case 'found': {
-      return input.id === state.sought && input.key !== null && state.shown
+      return input.id === state.findRequestId && input.key !== null && state.visible
         ? moveToKey(state, input.key)
         : [state, NONE]
     }
@@ -426,7 +441,7 @@ function stepOwn(state, input) {
       return [typing(state.until, input.now) ? state : { ...state, prefix: '' }, NONE]
     }
     case 'focus': {
-      return input.part === 'root' && state.shown ? startFirst(state) : [state, NONE]
+      return input.part === 'root' && state.visible ? startFirst(state) : [state, NONE]
     }
     case 'pointermove': {
       return state.hover && input.part === 'option' && input.item !== null && input.item !== state.active
@@ -473,8 +488,8 @@ function stepOwn(state, input) {
  * @returns {Result<S, E | Active>} The result, `active` added if it changed
  */
 function tellActive(before, [after, effects]) {
-  const item = drawnActive(after)
-  return item === drawnActive(before) ? [after, effects] : [after, [...effects, { item, type: 'active' }]]
+  const item = renderedActive(after)
+  return item === renderedActive(before) ? [after, effects] : [after, [...effects, { item, type: 'active' }]]
 }
 
 /**
@@ -493,8 +508,8 @@ function step(state, input) {
  * @returns {View} Its parts
  */
 function view(state) {
-  const keys = drawnKeys(state)
-  const active = drawnActive(state)
+  const keys = renderedKeys(state)
+  const active = renderedActive(state)
   return {
     option: (key) => optionPart(state, key),
     root: part({
@@ -504,7 +519,7 @@ function view(state) {
         labelledby: { outside: 'label' },
       },
       content: [{ each: 'option', keys }],
-      hidden: !state.shown,
+      hidden: !state.visible,
       listens: state.focusable ? ['keydown', 'focus', 'scroll'] : ['scroll'],
       role: 'listbox',
       tabindex: state.focusable ? 0 : null,
@@ -523,7 +538,7 @@ function optionPart(state, key) {
   return part({
     aria: {
       posinset: rank === null ? null : rank + 1,
-      selected: key === shown(state.selection),
+      selected: key === optimisticValue(state.selection),
       setsize: state.count ?? -1,
     },
     content: [{ item: key, source: state.source }],
@@ -539,8 +554,8 @@ const list = {
     ensure({
       active: null,
       activeRank: null,
-      asked: 0,
-      askedFor: null,
+      requestId: 0,
+      pendingRequest: null,
       count: null,
       focusable: props.focusable,
       follow: 'key',
@@ -553,8 +568,8 @@ const list = {
       rowSize: null,
       rows: props.rows,
       selection: pending(props.selected !== null, props.selected === null ? null : props.selected.value),
-      shown: props.shown,
-      sought: 0,
+      visible: props.visible,
+      findRequestId: 0,
       source: props.source,
       top: 0,
       until: 0,
@@ -563,4 +578,4 @@ const list = {
   view,
 }
 
-export { drawnKeys, list, view as listView, rankOf, tellActive, topFor, withActive }
+export { renderedKeys, list, rankOf, tellActive, topFor, view as listView, withActive }

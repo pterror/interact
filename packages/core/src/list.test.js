@@ -2,14 +2,14 @@ import { describe, expect, test } from 'bun:test'
 
 import { start } from './compose.js'
 import { list } from './list.js'
-import { answer, click, keydown } from './test-inputs.js'
+import { click, keydown, response } from './test-inputs.js'
 
 /** @import { ListProps, ListState } from './list.js' */
 
 const ALL = Array.from({ length: 100 }, (_, index) => `k${String(index)}`)
 
 /** @type {ListProps} */
-const PROPS = { focusable: true, hover: false, label: 'Fruit', rows: 5, selected: null, shown: true, source: 'fruit' }
+const PROPS = { focusable: true, hover: false, label: 'Fruit', rows: 5, selected: null, visible: true, source: 'fruit' }
 
 /**
  * A list started with props, its first ask answered from `ALL`
@@ -18,14 +18,14 @@ const PROPS = { focusable: true, hover: false, label: 'Fruit', rows: 5, selected
  */
 function loaded(props = PROPS) {
   const [asking] = list.init(props)
-  const [done] = list.step(asking, answer(asking.asked, ALL, [0, 6]))
+  const [done] = list.step(asking, response(asking.requestId, ALL, [0, 6]))
   return done
 }
 
 describe('list', () => {
   test('asks for its first window as it starts, one key either side of what it draws', () => {
     const [, outs] = start(list, PROPS)
-    expect(outs).toEqual([{ effect: { id: 1, ranks: [0, 6], source: 'fruit', type: 'ask' }, from: [] }])
+    expect(outs).toEqual([{ effect: { id: 1, ranks: [0, 6], source: 'fruit', type: 'request' }, from: [] }])
   })
 
   test('draws only the window: options are called for the keys in it, with their place in the whole', () => {
@@ -53,21 +53,21 @@ describe('list', () => {
     expect(state.active).toBe('k5')
     expect(effects).toEqual([
       { type: 'preventDefault' },
-      { id: 2, ranks: [0, 7], source: 'fruit', type: 'ask' },
+      { id: 2, ranks: [0, 7], source: 'fruit', type: 'request' },
       { item: 'k5', type: 'active' },
     ])
     ;[state] = list.step(state, keydown('root', 'PageDown'))
     expect([state.active, state.activeRank, state.follow]).toEqual(['k5', 9, 'rank'])
-    ;[state] = list.step(state, answer(3, ALL, [4, 11]))
+    ;[state] = list.step(state, response(3, ALL, [4, 11]))
     expect([state.active, state.follow]).toEqual(['k9', 'key'])
   })
 
   test('drops an answer to any ask but the latest', () => {
     let [state] = list.step(loaded(), keydown('root', 'End'))
     ;[state] = list.step(state, keydown('root', 'Home'))
-    const [after, effects] = list.step(state, answer(2, ALL, [94, 100]))
+    const [after, effects] = list.step(state, response(2, ALL, [94, 100]))
     expect([after, effects]).toEqual([state, []])
-    ;[state] = list.step(state, answer(3, ALL, [0, 6]))
+    ;[state] = list.step(state, response(3, ALL, [0, 6]))
     expect(state.active).toBe('k0')
   })
 
@@ -99,24 +99,24 @@ describe('list', () => {
     ])
     const [confirmed] = list.step(chosen, { props: { ...props, selected: { value: 'k2' } }, type: 'props' })
     expect([confirmed.selection.changes, selected(confirmed, 'k2')]).toEqual([[], true])
-    const [refused] = list.step(chosen, { id: 1, type: 'refused' })
-    expect([selected(refused, 'k1'), selected(refused, 'k2')]).toEqual([true, false])
+    const [rejected] = list.step(chosen, { id: 1, type: 'rejected' })
+    expect([selected(rejected, 'k1'), selected(rejected, 'k2')]).toEqual([true, false])
   })
 
   test('asks for a window holding the selected key when shown, and makes it active', () => {
-    const props = { ...PROPS, selected: { value: 'k50' }, shown: false }
+    const props = { ...PROPS, selected: { value: 'k50' }, visible: false }
     const [hidden] = list.init(props)
-    const [state, effects] = list.step(hidden, { props: { ...props, shown: true }, type: 'props' })
-    expect(effects).toEqual([{ id: 1, locate: 'k50', rows: 7, source: 'fruit', type: 'ask' }])
-    const [shown] = list.step(state, answer(1, ALL, [47, 54]))
+    const [state, effects] = list.step(hidden, { props: { ...props, visible: true }, type: 'props' })
+    expect(effects).toEqual([{ id: 1, locate: 'k50', rows: 7, source: 'fruit', type: 'request' }])
+    const [shown] = list.step(state, response(1, ALL, [47, 54]))
     expect([shown.active, shown.activeRank, shown.top]).toEqual(['k50', 50, 48])
   })
 
   test('asks again when the collection changed, keeping the active key where it went', () => {
     const [moved] = list.step(loaded(), keydown('root', 'ArrowDown'))
     const [state, effects] = list.step(moved, { type: 'changed' })
-    expect(effects).toEqual([{ id: 2, ranks: [0, 6], source: 'fruit', type: 'ask' }])
-    const [after] = list.step(state, answer(2, ['k1', 'k2', 'k0', ...ALL.slice(3)], [0, 6]))
+    expect(effects).toEqual([{ id: 2, ranks: [0, 6], source: 'fruit', type: 'request' }])
+    const [after] = list.step(state, response(2, ['k1', 'k2', 'k0', ...ALL.slice(3)], [0, 6]))
     expect([after.active, after.activeRank]).toEqual(['k0', 2])
   })
 
@@ -129,6 +129,6 @@ describe('list', () => {
       timeStamp: 0,
       type: 'scroll',
     })
-    expect([scrolled.top, effects]).toEqual([10, [{ id: 2, ranks: [9, 16], source: 'fruit', type: 'ask' }]])
+    expect([scrolled.top, effects]).toEqual([10, [{ id: 2, ranks: [9, 16], source: 'fruit', type: 'request' }]])
   })
 })

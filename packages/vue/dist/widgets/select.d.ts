@@ -35,7 +35,7 @@ declare const Select: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     readonly defaultValue?: import("@pterror/interact-core/contract").Key | null;
 } & {
     readonly "onUpdate:modelValue"?: (value: import("@pterror/interact-core/contract").Key | null, change: Readonly<{
-        refuse: () => void;
+        reject: () => void;
     }>) => void;
 } & {} & Readonly<{
     itemName?: ((key: import("@pterror/interact-core").Key) => string) | undefined;
@@ -43,7 +43,7 @@ declare const Select: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -51,7 +51,7 @@ declare const Select: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;
@@ -74,7 +74,7 @@ declare const Select: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     readonly defaultValue?: import("@pterror/interact-core/contract").Key | null;
 } & {
     readonly "onUpdate:modelValue"?: (value: import("@pterror/interact-core/contract").Key | null, change: Readonly<{
-        refuse: () => void;
+        reject: () => void;
     }>) => void;
 } & {} & Readonly<{
     itemName?: ((key: import("@pterror/interact-core").Key) => string) | undefined;
@@ -82,7 +82,7 @@ declare const Select: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -90,7 +90,7 @@ declare const Select: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;

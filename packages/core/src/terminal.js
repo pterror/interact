@@ -14,14 +14,14 @@
  */
 
 import { host as run } from './host.js'
+import { announcement } from './messages.js'
 import { identity } from './target.js'
 import { itemText, partName } from './web.js'
-import { announcement } from './words.js'
 
 /** @import { Node as Part, Out, Target } from './compose.js' */
 /** @import { Data, Key } from './contract.js' */
 /** @import { Host, HostOptions } from './host.js' */
-/** @import { Words } from './words.js' */
+/** @import { Messages } from './messages.js' */
 
 /**
  * The terminal's input: text from a stream in raw mode
@@ -34,11 +34,11 @@ import { announcement } from './words.js'
 /**
  * How the app draws one part itself: the row's text, given the part, the text it would show, and whether it is lit
  * (focused, or named by the focused part's `aria-activedescendant`), which the renderer still shows
- * @typedef {(node: Part, look: Readonly<{ text: string, lit: boolean }>) => string} DrawPart
+ * @typedef {(node: Part, style: Readonly<{ text: string, lit: boolean }>) => string} RenderPart
  */
 
 /**
- * What the host needs, and the terminal (its width, and its height, by default unbounded); optionally an item's text (by default its text in its source), the words
+ * What the host needs, and the terminal (its width, and its height, by default unbounded); optionally an item's text (by default its text in its source), the messages
  * announcements use over the English ones, and parts the app draws itself, by name (`option`)
  * @typedef {HostOptions & Readonly<{
  *   input: TerminalInput,
@@ -46,8 +46,8 @@ import { announcement } from './words.js'
  *   columns: number,
  *   height?: number,
  *   item?: (key: Key) => string,
- *   words?: Words,
- *   parts?: Readonly<{ [name: string]: DrawPart }>,
+ *   messages?: Messages,
+ *   parts?: Readonly<{ [name: string]: RenderPart }>,
  * }>} TerminalOptions
  */
 
@@ -254,7 +254,7 @@ function placeOf(rows, key) {
 /**
  * Lays a tree out as rows, by role
  * @param {Part} tree - The root
- * @param {Readonly<{ focused: string | null, item: (content: Readonly<{ item: Key, source: string }>) => string, parts: Readonly<{ [name: string]: DrawPart }>, height?: number }>} options
+ * @param {Readonly<{ focused: string | null, item: (content: Readonly<{ item: Key, source: string }>) => string, parts: Readonly<{ [name: string]: RenderPart }>, height?: number }>} options
  *   - Which part has focus, the host's text for items, the parts the app draws, and the screen's height
  * @returns {Layout} The rows, every part by identity, and each part's parent
  */
@@ -470,7 +470,7 @@ function renderTerminal(options) {
       return
     }
     if (type === 'announce') {
-      said = announcement(out, options.words ?? {}, named)
+      said = announcement(out, options.messages ?? {}, named)
       draw()
       return
     }

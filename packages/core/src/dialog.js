@@ -3,16 +3,16 @@
  * shown over everything else in an overlay. `open` is always the app's, by the contract's rule: Escape (one the content
  * didn't take, heard as it bubbles from the content), the close button, and a press outside the dialog (on the overlay,
  * unless `ignoreOutside`) close it at once, pending, and emit `change` with `false`; the props confirm it, or
- * `refused` opens it again. A press outside closes it once it is released there, so what is under the overlay never
+ * `rejected` opens it again. A press outside closes it once it is released there, so what is under the overlay never
  * takes the click. Opening focuses the part the app names. Keeping focus inside while open, and giving it back on
  * close, is what `aria-modal` asks of the host.
  */
 
 import { compose } from './compose.js'
 import { part, ref } from './contract.js'
-import { change, fromApp, pending, refuse, shown } from './pending.js'
+import { change, optimisticValue, pending, reject, syncFromProps } from './pending.js'
 
-/** @import { Change, Click, Focus, KeyDown, MouseDown, PreventDefault, PropsInput, Ref, Refused, Result, View } from './contract.js' */
+/** @import { Change, Click, Focus, KeyDown, MouseDown, PreventDefault, PropsInput, Ref, Rejected, Result, View } from './contract.js' */
 /** @import { AnyWidget, PropsOf } from './compose.js' */
 /** @import { Pending } from './pending.js' */
 
@@ -34,7 +34,7 @@ import { change, fromApp, pending, refuse, shown } from './pending.js'
  * }>} DialogOwn
  */
 
-/** @template CP @typedef {KeyDown | Click | MouseDown | Refused | PropsInput<DialogProps<CP>>} DialogInput */
+/** @template CP @typedef {KeyDown | Click | MouseDown | Rejected | PropsInput<DialogProps<CP>>} DialogInput */
 /** @typedef {Change<boolean> | Focus | PreventDefault} DialogEffect */
 
 /** @type {readonly DialogEffect[]} */
@@ -47,7 +47,7 @@ const NONE = []
  * @returns {Result<DialogOwn<CP>, DialogEffect>} The dialog, closed, and its effects
  */
 function close(own) {
-  if (!shown(own.open)) {
+  if (!optimisticValue(own.open)) {
     return [own, NONE]
   }
   const [open, id] = change(own.open, false)
@@ -65,14 +65,14 @@ function view(own) {
     dialog: part({
       aria: { labelledby: ref(['title'], null), modal: true },
       content: [{ part: 'title' }, { child: 'content' }, { part: 'close' }],
-      hidden: !shown(own.open),
+      hidden: !optimisticValue(own.open),
       listens: ['keydown', 'mousedown'],
       role: 'dialog',
       tabindex: -1,
     }),
     root: part({
       content: [{ part: 'dialog' }],
-      hidden: !shown(own.open),
+      hidden: !optimisticValue(own.open),
       listens: ['mousedown', 'click'],
       popup: { anchor: null },
     }),
@@ -129,14 +129,14 @@ function dialog(content, initialFocus) {
             closeLabel,
             content: input.props.content,
             ignoreOutside,
-            open: fromApp(own.open, true, open),
+            open: syncFromProps(own.open, true, open),
             title,
           }
-          return [next, shown(next.open) && !shown(own.open) ? focus : NONE]
+          return [next, optimisticValue(next.open) && !optimisticValue(own.open) ? focus : NONE]
         }
-        case 'refused': {
-          const next = { ...own, open: refuse(own.open, input.id) }
-          return [next, shown(next.open) && !shown(own.open) ? focus : NONE]
+        case 'rejected': {
+          const next = { ...own, open: reject(own.open, input.id) }
+          return [next, optimisticValue(next.open) && !optimisticValue(own.open) ? focus : NONE]
         }
         case 'mousedown': {
           return [{ ...own, outside: input.part === 'root' }, NONE]

@@ -10,39 +10,39 @@
 
 import {
   attributesOf,
-  describedAt,
+  descriptionAt,
   elementFor,
-  givenFrom,
-  heldAt,
-  heldFrom,
   formValue,
-  holding,
   hostOptions,
   identity,
   inForm,
+  initialUncontrolled,
+  isUncontrolled,
   itemSources,
   itemsProp,
   itemText,
-  ownValue,
   page,
   partName,
+  prefixedIds,
   propsAt,
+  resolveProps,
   route,
   same,
+  uncontrolledAt,
   widgetProps,
-  prefixedIds,
+  withUncontrolled,
 } from '@pterror/interact-core'
 // oxlint-disable-next-line import/no-namespace -- useId is Vue 3.5's; a named import of it fails to link on 3.3 and 3.4
 import * as vue from 'vue'
 
-/** @import { Description, Key, Names, Naming, Node as Part, Out, OutsideGiven, Page, Props, Source, Words, Sourced } from '@pterror/interact-core' */
+/** @import { Description, Key, Messages, Names, Naming, Node as Part, Out, OutsideRef, Page, Props, Source, Sourced } from '@pterror/interact-core' */
 /** @import { Component as VueComponent, VNode, VNodeChild } from 'vue' */
 
 const { getCurrentInstance, h, onBeforeUnmount, onMounted, onUpdated, shallowRef, watch } = vue
 
 /**
- * What a bound value's change event is given beside the value: `refuse` undoes the change, now or later
- * @typedef {Readonly<{ refuse: () => void }>} Change
+ * What a bound value's change event is given beside the value: `reject` undoes the change, now or later
+ * @typedef {Readonly<{ reject: () => void }>} Change
  */
 
 /**
@@ -57,16 +57,16 @@ const { getCurrentInstance, h, onBeforeUnmount, onMounted, onUpdated, shallowRef
 
 /**
  * What every component takes beside its widget's props: how an item is named in announcements (`itemName`), the name
- * of its form field (for a value that is a key, held in a hidden input), the sources the widget asks about, the words announcements use, how ids are made, key rebinding, and the elements outside it the widget
+ * of its form field (for a value that is a key, held in a hidden input), the sources the widget asks about, the messages announcements use, how ids are made, key rebinding, and the elements outside it the widget
  * refers to (its visible `label`), each by id, as an element, or by a ref
  * @typedef {Readonly<{
  *   itemName?: ((key: Key) => string) | undefined,
  *   name?: string | undefined,
  *   sources?: Readonly<{ [name: string]: Source }> | undefined,
- *   words?: Words | undefined,
+ *   messages?: Messages | undefined,
  *   naming?: Naming | undefined,
  *   translate?: ((input: Readonly<{ [field: string]: unknown }>) => Readonly<{ [field: string]: unknown }> | null) | undefined,
- *   outside?: Readonly<{ [name: string]: OutsideGiven }> | undefined,
+ *   outside?: Readonly<{ [name: string]: OutsideRef }> | undefined,
  * }>} HostProps
  */
 
@@ -136,7 +136,7 @@ const { getCurrentInstance, h, onBeforeUnmount, onMounted, onUpdated, shallowRef
 
 /**
  * A component's props, as it reads them
- * @typedef {HostProps & Props} Given
+ * @typedef {HostProps & Props} ComponentProps
  */
 
 /**
@@ -173,7 +173,7 @@ function modelName(prop) {
 /** @type {Names} */
 const NAMES = { initial: (prop) => `default${capital(prop)}`, value: modelName }
 
-const HOST_PROPS = ['itemName', 'name', 'naming', 'outside', 'sources', 'translate', 'words']
+const HOST_PROPS = ['itemName', 'name', 'naming', 'outside', 'sources', 'translate', 'messages']
 
 /** @type {WeakMap<object, number>} */
 const counted = new WeakMap()
@@ -317,13 +317,13 @@ function emitted(description) {
 /**
  * Sets up a component over a widget's description: what its setup does
  * @param {Description} description - The widget, and how the component takes its props
- * @param {Given} props - The component's props
+ * @param {ComponentProps} props - The component's props
  * @param {Context} context - Its slots and emit
  * @returns {() => VNodeChild} Its render function
  */
 function run(description, props, context) {
   const prefix = useIdPrefix()
-  const held = shallowRef(heldFrom(description, props, NAMES))
+  const uncontrolled = shallowRef(initialUncontrolled(description, props, NAMES))
   const version = shallowRef(0)
   const live = shallowRef(noElement())
 
@@ -349,23 +349,23 @@ function run(description, props, context) {
       }
       return
     }
-    const described = describedAt(description, routed.inside)
+    const described = descriptionAt(description, routed.inside)
     if (described.value === null) {
       return
     }
-    const own = ownValue(described, at, NAMES)
-    const before = heldAt(held.value, routed.inside)
+    const own = isUncontrolled(described, at, NAMES)
+    const before = uncontrolledAt(uncontrolled.value, routed.inside)
     const { id: changeId, value } = routed.change
     if (own) {
-      held.value = holding(held.value, routed.inside, value)
+      uncontrolled.value = withUncontrolled(uncontrolled.value, routed.inside, value)
     }
     /** @type {Change} */
     const change = {
-      refuse: () => {
-        if (own && heldAt(held.value, routed.inside) === value) {
-          held.value = holding(held.value, routed.inside, before)
+      reject: () => {
+        if (own && uncontrolledAt(uncontrolled.value, routed.inside) === value) {
+          uncontrolled.value = withUncontrolled(uncontrolled.value, routed.inside, before)
         }
-        running.host.dispatch(out.from, { id: changeId, type: 'refused' })
+        running.host.dispatch(out.from, { id: changeId, type: 'rejected' })
       },
     }
     const update = `update:${modelName(described.value.prop)}`
@@ -382,22 +382,22 @@ function run(description, props, context) {
   const items = itemSources()
   const options = hostOptions(props, prefixedIds(prefix), () => props, items.read(description, props).sources)
   const { naming } = options
-  const given = () => givenFrom(description, items.read(description, props).props, held.value, NAMES)
-  const current = () => widgetProps(description, given())
+  const resolved = () => resolveProps(description, items.read(description, props).props, uncontrolled.value, NAMES)
+  const current = () => widgetProps(description, resolved())
   /** @type {Page} */
   const running = page({ ...options, effect, props: current(), widget: description.widget }, () => live.value)
   const unwatch = running.host.watch(() => {
     version.value += 1
   })
   const field = shallowRef(noInput())
-  const initial = held.value
+  const initial = uncontrolled.value
   /**
    * Gives a value of its own back what it started as, when its form is reset
    * @returns {void}
    */
   const reset = () => {
-    if (ownValue(description, props, NAMES)) {
-      held.value = initial
+    if (isUncontrolled(description, props, NAMES)) {
+      uncontrolled.value = initial
     }
   }
   let synced = current()
@@ -444,7 +444,7 @@ function run(description, props, context) {
                 field.value = element instanceof HTMLInputElement ? element : null
               },
               type: 'hidden',
-              value: formValue(description, given()) ?? '',
+              value: formValue(description, resolved()) ?? '',
             }),
           ]
         : []),

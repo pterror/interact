@@ -13,13 +13,13 @@
 
 import { prefixedIds } from './dom-ids.js'
 import { host as run } from './host.js'
+import { announcement } from './messages.js'
 import { identity } from './target.js'
-import { announcement } from './words.js'
 
 /** @import { Node, Out, Target } from './compose.js' */
 /** @import { Key } from './contract.js' */
 /** @import { Host, HostOptions, Source } from './host.js' */
-/** @import { Words } from './words.js' */
+/** @import { Messages } from './messages.js' */
 
 /**
  * How a host names things in the DOM: the prefix of every id, a key as text for ids, and optionally the ids of the
@@ -285,13 +285,13 @@ function siblingsOf(element) {
 
 /**
  * What the page needs from the app: what the host needs, and optionally how ids are made (by default a prefix of its
- * own and each key as text), the words announcements use over the English ones, an item's name in them (by default
+ * own and each key as text), the messages announcements use over the English ones, an item's name in them (by default
  * the key as text), and the elements outside the widget it refers to that have no id in its naming, by name, as they
  * are now (referred to by ARIA's element properties, which reach out of a shadow root). A click on an outside element
  * that labels a focusable part focuses that part, as a `<label>` does its field
  * @typedef {HostOptions & Readonly<{
  *   naming?: Naming,
- *   words?: Words,
+ *   messages?: Messages,
  *   name?: (key: Key) => string,
  *   outside?: (name: string) => Element | null,
  * }>} PageOptions
@@ -443,7 +443,7 @@ function ownNaming() {
  */
 function page(options, live) {
   const naming = options.naming ?? ownNaming()
-  const words = options.words ?? {}
+  const messages = options.messages ?? {}
   const nameOf = options.name ?? String
   /** @type {Map<string, Element>} */
   const elements = new Map()
@@ -516,7 +516,7 @@ function page(options, live) {
     if (type === 'announce') {
       const region = live()
       if (region !== null) {
-        region.textContent = announcement(out, words, nameOf)
+        region.textContent = announcement(out, messages, nameOf)
       }
       return
     }

@@ -1,6 +1,6 @@
 /**
  * Typeahead, as the WAI-ARIA listbox and menu patterns have it (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/):
- * characters typed in quick succession make a prefix, kept until a pause of `TYPEAHEAD_MS` (the widget asks to `wake`
+ * characters typed in quick succession make a prefix, kept until a pause of `TYPEAHEAD_MS` (the widget asks to `setTimer`
  * then), and the host finds the item whose text starts with it. A first character, or the same character typed again,
  * finds the next item starting with it after the active one, so repeating a letter cycles through those items; a
  * longer prefix finds from the active item itself, so it stays while it still matches.

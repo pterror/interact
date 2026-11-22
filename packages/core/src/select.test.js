@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { deliver, resolve, start } from './compose.js'
-import { shown } from './pending.js'
+import { optimisticValue } from './pending.js'
 import { select } from './select.js'
-import { answer, click, keydown, pointer } from './test-inputs.js'
+import { click, keydown, pointer, response } from './test-inputs.js'
 
 /** @import { Out, StateOf } from './compose.js' */
 /** @import { SelectProps } from './select.js' */
@@ -66,7 +66,7 @@ function started(props = PROPS) {
  */
 function opened(props = PROPS) {
   const [state] = send(started(props)[0], [], click('trigger'))
-  return send(state, ['list'], answer(state.children.list.asked, ALL, [0, 5]))[0]
+  return send(state, ['list'], response(state.children.list.requestId, ALL, [0, 5]))[0]
 }
 
 describe('select', () => {
@@ -104,9 +104,9 @@ describe('select', () => {
     const [state, effects] = send(first, [], keydown('trigger', 'ArrowDown'))
     expect(effects).toEqual([
       { type: 'preventDefault' },
-      { effect: { id: 1, ranks: [0, 5], source: 'fruit', type: 'ask' }, from: ['list'] },
+      { effect: { id: 1, ranks: [0, 5], source: 'fruit', type: 'request' }, from: ['list'] },
     ])
-    const [answered] = send(state, ['list'], answer(1, ALL, [0, 5]))
+    const [answered] = send(state, ['list'], response(1, ALL, [0, 5]))
     expect(answered.children.list.keys).toEqual(ALL.slice(0, 5))
   })
 
@@ -126,7 +126,7 @@ describe('select', () => {
 
   test('chooses with Enter, keeping its own value when not given one', () => {
     const [state, effects] = send(opened(), [], keydown('trigger', 'Enter'))
-    expect([state.own.open, shown(state.own.value)]).toEqual([false, 'apple'])
+    expect([state.own.open, optimisticValue(state.own.value)]).toEqual([false, 'apple'])
     expect(effects).toEqual([{ type: 'preventDefault' }, { id: 1, type: 'change', value: 'apple' }])
   })
 
@@ -134,17 +134,21 @@ describe('select', () => {
     const props = { ...PROPS, value: { value: 'cherry' } }
     let [state, effects] = send(started(props)[0], [], click('trigger'))
     expect(effects).toEqual([
-      { effect: { id: 1, locate: 'cherry', rows: 6, source: 'fruit', type: 'ask' }, from: ['list'] },
+      { effect: { id: 1, locate: 'cherry', rows: 6, source: 'fruit', type: 'request' }, from: ['list'] },
     ])
-    ;[state] = send(state, ['list'], answer(1, ALL, [0, 6]))
+    ;[state] = send(state, ['list'], response(1, ALL, [0, 6]))
     expect(state.own.active).toBe('cherry')
     ;[state, effects] = send(state, ['list'], click('option', 'fig'))
     expect(effects).toEqual([{ id: 1, type: 'change', value: 'fig' }])
-    expect([state.own.open, shown(state.own.value), state.children.list.selection.app]).toEqual([false, 'fig', 'fig'])
+    expect([state.own.open, optimisticValue(state.own.value), state.children.list.selection.app]).toEqual([
+      false,
+      'fig',
+      'fig',
+    ])
     const [confirmed] = send(state, [], { props: { ...props, value: { value: 'fig' } }, type: 'props' })
-    expect([confirmed.own.value.changes, shown(confirmed.own.value)]).toEqual([[], 'fig'])
-    const [refused] = send(state, [], { id: 1, type: 'refused' })
-    expect([shown(refused.own.value), refused.children.list.selection.app]).toEqual(['cherry', 'cherry'])
+    expect([confirmed.own.value.changes, optimisticValue(confirmed.own.value)]).toEqual([[], 'fig'])
+    const [rejected] = send(state, [], { id: 1, type: 'rejected' })
+    expect([optimisticValue(rejected.own.value), rejected.children.list.selection.app]).toEqual(['cherry', 'cherry'])
   })
 
   test('captures a press in its list to keep focus on the trigger, and closes on a click in it after the list', () => {
@@ -159,36 +163,36 @@ describe('select', () => {
   test('closes on Escape without choosing, and on blur choosing the active option', () => {
     const moved = opened()
     const [escaped] = send(moved, [], keydown('trigger', 'Escape'))
-    expect([escaped.own.open, shown(escaped.own.value)]).toEqual([false, null])
+    expect([escaped.own.open, optimisticValue(escaped.own.value)]).toEqual([false, null])
     const [blurred] = send(moved, [], { item: null, part: 'trigger', timeStamp: 0, type: 'blur' })
-    expect([blurred.own.open, shown(blurred.own.value)]).toEqual([false, 'apple'])
+    expect([blurred.own.open, optimisticValue(blurred.own.value)]).toEqual([false, 'apple'])
   })
 
   test('opens on a character typed, the list asking the host to find it; Space is typed while a prefix is', () => {
     const [state, effects] = send(started()[0], [], keydown('trigger', 'c', { timeStamp: 100 }))
     expect(state.own.open).toBe(true)
     expect(effects).toEqual([
-      { effect: { id: 1, ranks: [0, 5], source: 'fruit', type: 'ask' }, from: ['list'] },
+      { effect: { id: 1, ranks: [0, 5], source: 'fruit', type: 'request' }, from: ['list'] },
       { effect: { type: 'preventDefault' }, from: ['list'] },
-      { effect: { at: null, find: 'c', id: 1, next: true, source: 'fruit', type: 'ask' }, from: ['list'] },
-      { effect: { at: 600, type: 'wake' }, from: ['list'] },
+      { effect: { at: null, find: 'c', id: 1, next: true, source: 'fruit', type: 'request' }, from: ['list'] },
+      { effect: { at: 600, type: 'setTimer' }, from: ['list'] },
     ])
-    const [loaded] = send(state, ['list'], answer(1, ALL, [0, 5]))
+    const [loaded] = send(state, ['list'], response(1, ALL, [0, 5]))
     const [found] = send(loaded, ['list'], { id: 1, key: 'cherry', type: 'found' })
     expect(found.own.active).toBe('cherry')
     const [spaced, typed] = send(found, [], keydown('trigger', ' ', { timeStamp: 200 }))
     expect([spaced.own.open, typed.at(1)]).toEqual([
       true,
-      { effect: { at: 'cherry', find: 'c ', id: 2, next: false, source: 'fruit', type: 'ask' }, from: ['list'] },
+      { effect: { at: 'cherry', find: 'c ', id: 2, next: false, source: 'fruit', type: 'request' }, from: ['list'] },
     ])
     const [chosen] = send(spaced, [], keydown('trigger', ' ', { timeStamp: 900 }))
-    expect([chosen.own.open, shown(chosen.own.value)]).toEqual([false, 'cherry'])
+    expect([chosen.own.open, optimisticValue(chosen.own.value)]).toEqual([false, 'cherry'])
   })
 
   test('a mouse press opens it, the option under the pointer is active, and a release over one chooses it', () => {
     let [state] = send(started()[0], [], pointer('pointerdown', 'trigger', null, [0, 0]))
     expect(state.own.open).toBe(true)
-    ;[state] = send(state, ['list'], answer(1, ALL, [0, 5]))
+    ;[state] = send(state, ['list'], response(1, ALL, [0, 5]))
     ;[state] = send(state, ['list'], pointer('pointermove', 'option', 'cherry', [0, 40]))
     expect(state.own.active).toBe('cherry')
     const [chosen, effects] = send(state, ['list'], pointer('pointerup', 'option', 'cherry', [0, 40]))
@@ -210,12 +214,12 @@ describe('select', () => {
     let [state, effects] = send(started()[0], [], keydown('trigger', 'End'))
     expect(effects).toEqual([
       { type: 'preventDefault' },
-      { effect: { id: 1, ranks: [0, 5], source: 'fruit', type: 'ask' }, from: ['list'] },
+      { effect: { id: 1, ranks: [0, 5], source: 'fruit', type: 'request' }, from: ['list'] },
       { effect: { type: 'preventDefault' }, from: ['list'] },
     ])
-    ;[state, effects] = send(state, ['list'], answer(1, ALL, [0, 5]))
-    expect(effects).toEqual([{ effect: { id: 2, ranks: [2, 8], source: 'fruit', type: 'ask' }, from: ['list'] }])
-    ;[state] = send(state, ['list'], answer(2, ALL, [2, 8]))
+    ;[state, effects] = send(state, ['list'], response(1, ALL, [0, 5]))
+    expect(effects).toEqual([{ effect: { id: 2, ranks: [2, 8], source: 'fruit', type: 'request' }, from: ['list'] }])
+    ;[state] = send(state, ['list'], response(2, ALL, [2, 8]))
     expect(state.own.active).toBe('grape')
   })
 })

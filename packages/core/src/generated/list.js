@@ -6,12 +6,12 @@ const HERE = []
 
 const EFFECTS = {
   active: { fields: ['item'], type: 'active' },
-  askAt: { fields: ['at', 'find', 'id', 'next', 'source'], type: 'ask' },
-  askLocate: { fields: ['id', 'locate', 'rows', 'source'], type: 'ask' },
-  askRanks: { fields: ['id', 'ranks', 'source'], tuples: { ranks: 2 }, type: 'ask' },
   change: { fields: ['id', 'value'], type: 'change' },
   preventDefault: { fields: [], type: 'preventDefault' },
-  wake: { fields: ['at'], type: 'wake' },
+  requestAt: { fields: ['at', 'find', 'id', 'next', 'source'], type: 'request' },
+  requestLocate: { fields: ['id', 'locate', 'rows', 'source'], type: 'request' },
+  requestRanks: { fields: ['id', 'ranks', 'source'], tuples: { ranks: 2 }, type: 'request' },
+  setTimer: { fields: ['at'], type: 'setTimer' },
 }
 
 /**
@@ -51,11 +51,11 @@ const prevent = [{ type: 'preventDefault' }]
 
 /**
  * What the widget shows: its latest pending change, or the app's value
- * @param held - The value
+ * @param value - The value
  */
-function pendingShown(held) {
-  const last = held.changes.at(-1)
-  return last === undefined ? held.app : last.value
+function pendingOptimisticValue(value) {
+  const last = value.changes.at(-1)
+  return last === undefined ? value.app : last.value
 }
 
 /**
@@ -64,31 +64,31 @@ function pendingShown(held) {
  * @param state - The list
  */
 function ensure(state, host) {
-  if (!state.shown) {
+  if (!state.visible) {
     return state
   }
-  const { askedFor, revision, rows, source, top } = state
+  const { pendingRequest, revision, rows, source, top } = state
   if (
-    askedFor !== null &&
-    ('locate' in askedFor || askedFor.top === top) &&
-    askedFor.revision === revision &&
-    askedFor.rows === rows
+    pendingRequest !== null &&
+    ('locate' in pendingRequest || pendingRequest.top === top) &&
+    pendingRequest.revision === revision &&
+    pendingRequest.rows === rows
   ) {
     return state
   }
-  const selected = pendingShown(state.selection)
-  const id = state.asked + 1
+  const selected = pendingOptimisticValue(state.selection)
+  const id = state.requestId + 1
   if (state.count === null && state.active === null && selected !== null) {
     state.active = selected
-    state.asked = id
-    state.askedFor = { locate: selected, revision, rows }
+    state.requestId = id
+    state.pendingRequest = { locate: selected, revision, rows }
     state.follow = 'key'
-    host.askLocate(HERE, id, selected, (rows + 2) | 0, source)
+    host.requestLocate(HERE, id, selected, (rows + 2) | 0, source)
     return state
   }
-  state.asked = id
-  state.askedFor = { revision, rows, top }
-  host.askRanks(HERE, id, Math.max(0, top - 1), (top + rows + 1) | 0, source)
+  state.requestId = id
+  state.pendingRequest = { revision, rows, top }
+  host.requestRanks(HERE, id, Math.max(0, top - 1), (top + rows + 1) | 0, source)
   return state
 }
 
@@ -106,8 +106,8 @@ function init(props, host) {
     {
       active: null,
       activeRank: null,
-      asked: 0,
-      askedFor: null,
+      requestId: 0,
+      pendingRequest: null,
       count: null,
       focusable: props.focusable,
       follow: 'key',
@@ -120,8 +120,8 @@ function init(props, host) {
       rowSize: null,
       rows: props.rows,
       selection: pendingPending(props.selected !== null, props.selected === null ? null : props.selected.value),
-      shown: props.shown,
-      sought: 0,
+      visible: props.visible,
+      findRequestId: 0,
       source: props.source,
       top: 0,
       until: 0,
@@ -132,21 +132,21 @@ function init(props, host) {
 
 /**
  * The app gives its value: a pending change it confirms goes, with every change before it
- * @param held - The value
+ * @param current - The value
  * @param controlled - Whether the app gives a value now
  * @param value - The app's value (the widget's own, if not controlled)
  */
-function pendingFromApp(held, controlled, value) {
+function pendingSyncFromProps(current, controlled, value) {
   if (!controlled) {
-    held.changes = []
-    held.controlled = controlled
-    return held
+    current.changes = []
+    current.controlled = controlled
+    return current
   }
-  const confirmed = held.changes.findLastIndex((one) => one.value === value)
-  held.app = value
-  held.changes = held.changes.slice(confirmed + 1)
-  held.controlled = controlled
-  return held
+  const confirmed = current.changes.findLastIndex((one) => one.value === value)
+  current.app = value
+  current.changes = current.changes.slice(confirmed + 1)
+  current.controlled = controlled
+  return current
 }
 
 /**
@@ -204,7 +204,7 @@ function moveTo(state, wanted, host) {
  * @param state - The list
  */
 function startFirst(state, host) {
-  if (state.active !== null || pendingShown(state.selection) !== null) {
+  if (state.active !== null || pendingOptimisticValue(state.selection) !== null) {
     return ensure(state, host)
   }
   if (state.count === null) {
@@ -223,27 +223,27 @@ function startFirst(state, host) {
  */
 function propsChanged(state, props, host) {
   const controlled = props.selected !== null
-  const stateShown = state.shown
+  const stateVisible = state.visible
   state.focusable = props.focusable
   state.hover = props.hover
   state.label = props.label
   state.rows = props.rows
-  state.selection = pendingFromApp(
+  state.selection = pendingSyncFromProps(
     state.selection,
     controlled,
     props.selected === null ? state.selection.app : props.selected.value,
   )
-  state.shown = props.shown
+  state.visible = props.visible
   state.source = props.source
-  if (!props.shown) {
+  if (!props.visible) {
     state.active = null
     state.activeRank = null
-    state.askedFor = null
+    state.pendingRequest = null
     state.count = null
     state.follow = 'key'
     return state
   }
-  if (stateShown) {
+  if (stateVisible) {
     return ensure(state, host)
   } else {
     return startFirst(state, host)
@@ -290,20 +290,22 @@ function withActive(state) {
 /**
  * Takes the answer to the latest ask; drops any other
  * @param state - The list
- * @param answer - The answer
+ * @param response - The answer
  */
-function answered(state, answer, host) {
-  if (answer.id !== state.asked || state.askedFor === null) {
+function applyResponse(state, response, host) {
+  if (response.id !== state.requestId || state.pendingRequest === null) {
     return state
   }
-  const { count, from, keys } = answer
-  const located = 'locate' in state.askedFor ? keys.indexOf(state.askedFor.locate) : -1
+  const { count, from, keys } = response
+  const located = 'locate' in state.pendingRequest ? keys.indexOf(state.pendingRequest.locate) : -1
   const top =
     located === -1
       ? Math.max(0, Math.min(state.top, count - state.rows))
       : Math.max(0, Math.min(from + located - Math.floor(state.rows / 2), (count - state.rows) | 0))
-  state.askedFor =
-    'locate' in state.askedFor ? { revision: state.askedFor.revision, rows: state.rows, top } : state.askedFor
+  state.pendingRequest =
+    'locate' in state.pendingRequest
+      ? { revision: state.pendingRequest.revision, rows: state.rows, top }
+      : state.pendingRequest
   state.count = count
   state.from = from
   state.keys = keys
@@ -317,12 +319,12 @@ function answered(state, answer, host) {
 
 /**
  * The app refuses a change: it goes, undone
- * @param held - The value
+ * @param value - The value
  * @param id - The change
  */
-function pendingRefuse(held, id) {
-  held.changes = held.changes.filter((one) => one.id !== id)
-  return held
+function pendingReject(value, id) {
+  value.changes = value.changes.filter((one) => one.id !== id)
+  return value
 }
 
 /**
@@ -336,13 +338,13 @@ function moveToKey(state, key, host) {
     return moveTo(state, rank, host)
   }
   const { revision, rows, source } = state
-  const id = state.asked + 1
+  const id = state.requestId + 1
   state.active = key
   state.activeRank = null
-  state.asked = id
-  state.askedFor = { locate: key, revision, rows }
+  state.requestId = id
+  state.pendingRequest = { locate: key, revision, rows }
   state.follow = 'key'
-  host.askLocate(HERE, id, key, (rows + 2) | 0, source)
+  host.requestLocate(HERE, id, key, (rows + 2) | 0, source)
   return state
 }
 
@@ -384,32 +386,32 @@ function typeaheadTyped(prefix, until, input) {
  */
 function type(state, input, host) {
   const made = typeaheadTyped(state.prefix, state.until, input)
-  const id = state.sought + 1
+  const id = state.findRequestId + 1
   state.prefix = made.prefix
-  state.sought = id
+  state.findRequestId = id
   state.until = made.until
   host.preventDefault(HERE)
-  host.askAt(HERE, state.active, made.find, id, made.next, state.source)
-  host.wake(HERE, made.until)
+  host.requestAt(HERE, state.active, made.find, id, made.next, state.source)
+  host.setTimer(HERE, made.until)
   return state
 }
 
 /**
  * The widget changes the value
- * @param held - The value
+ * @param current - The value
  * @param value - The new value
  */
-function pendingChange(held, value) {
-  const id = held.next
-  if (!held.controlled) {
-    held.app = value
-    held.next = id + 1
-    return [held, id]
+function pendingChange(current, value) {
+  const id = current.next
+  if (!current.controlled) {
+    current.app = value
+    current.next = id + 1
+    return [current, id]
   }
-  const heldChanges = held.changes
-  heldChanges.push({ id, value })
-  held.next = id + 1
-  return [held, id]
+  const currentChanges = current.changes
+  currentChanges.push({ id, value })
+  current.next = id + 1
+  return [current, id]
 }
 
 /**
@@ -418,7 +420,7 @@ function pendingChange(held, value) {
  * @param key - The key
  */
 function choose(state, key, host) {
-  if (key === pendingShown(state.selection)) {
+  if (key === pendingOptimisticValue(state.selection)) {
     return state
   }
   const [selection, id] = pendingChange(state.selection, key)
@@ -502,19 +504,19 @@ function stepOwn(state, input, host) {
     case 'props': {
       return propsChanged(state, input.props, host)
     }
-    case 'answer': {
-      return answered(state, input, host)
+    case 'response': {
+      return applyResponse(state, input, host)
     }
     case 'changed': {
       state.revision = state.revision + 1
       return ensure(state, host)
     }
-    case 'refused': {
-      state.selection = pendingRefuse(state.selection, input.id)
+    case 'rejected': {
+      state.selection = pendingReject(state.selection, input.id)
       return state
     }
     case 'found': {
-      if (input.id === state.sought && input.key !== null && state.shown) {
+      if (input.id === state.findRequestId && input.key !== null && state.visible) {
         return moveToKey(state, input.key, host)
       } else {
         return state
@@ -527,7 +529,7 @@ function stepOwn(state, input, host) {
       return state
     }
     case 'focus': {
-      if (input.part === 'root' && state.shown) {
+      if (input.part === 'root' && state.visible) {
         return startFirst(state, host)
       } else {
         return state
@@ -580,9 +582,9 @@ function stepOwn(state, input, host) {
  * The active key, if the list draws it
  * @param state - The list
  */
-function drawnActive(state) {
+function renderedActive(state) {
   const { active } = state
-  return state.shown &&
+  return state.visible &&
     active !== null &&
     includesIn(state.keys, active, Math.max(0, state.top - state.from), state.top + state.rows - state.from)
     ? active
@@ -595,10 +597,10 @@ function drawnActive(state) {
  * @param input - The input
  */
 function step(state, input, host) {
-  const stateDrawnActive = drawnActive(state)
+  const stateRenderedActive = renderedActive(state)
   const after = stepOwn(state, input, host)
-  const item = drawnActive(after)
-  if (item === stateDrawnActive) {
+  const item = renderedActive(after)
+  if (item === stateRenderedActive) {
     return after
   } else {
     host.active(HERE, item)

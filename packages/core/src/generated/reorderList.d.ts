@@ -6,43 +6,24 @@ type State = ReturnType<Source['init']>[0]
 type Effect = ReturnType<Source['step']>[1][number]
 type Active = Extract<Effect, { type: 'active'; item: unknown }>
 type Announce = Extract<Effect, { type: 'announce'; message: unknown; urgent: unknown; values: unknown }>
-type AskAt = Extract<Effect, { type: 'ask'; at: unknown; find: unknown; id: unknown; next: unknown; source: unknown }>
-type AskLocate = Extract<Effect, { type: 'ask'; id: unknown; locate: unknown; rows: unknown; source: unknown }>
-type AskRanks = Extract<Effect, { type: 'ask'; id: unknown; ranks: unknown; source: unknown }>
 type Change = Extract<Effect, { type: 'change'; id: unknown; value: unknown }>
 type Move = Extract<
   Effect,
   { type: 'move'; after: unknown; id: unknown; item: unknown; source: unknown; target: unknown }
 >
 type PreventDefault = Extract<Effect, { type: 'preventDefault' }>
-type Wake = Extract<Effect, { type: 'wake'; at: unknown }>
+type RequestAt = Extract<
+  Effect,
+  { type: 'request'; at: unknown; find: unknown; id: unknown; next: unknown; source: unknown }
+>
+type RequestLocate = Extract<Effect, { type: 'request'; id: unknown; locate: unknown; rows: unknown; source: unknown }>
+type RequestRanks = Extract<Effect, { type: 'request'; id: unknown; ranks: unknown; source: unknown }>
+type SetTimer = Extract<Effect, { type: 'setTimer'; at: unknown }>
 
 /** What reorderList calls for each effect it makes, with where the effect came from */
 export type ReorderListHost = {
   active(from: Path, item: Active['item']): void
   announce(from: Path, message: Announce['message'], urgent: Announce['urgent'], values: Announce['values']): void
-  askAt(
-    from: Path,
-    at: AskAt['at'],
-    find: AskAt['find'],
-    id: AskAt['id'],
-    next: AskAt['next'],
-    source: AskAt['source'],
-  ): void
-  askLocate(
-    from: Path,
-    id: AskLocate['id'],
-    locate: AskLocate['locate'],
-    rows: AskLocate['rows'],
-    source: AskLocate['source'],
-  ): void
-  askRanks(
-    from: Path,
-    id: AskRanks['id'],
-    ranksFrom: AskRanks['ranks'][0],
-    ranksTo: AskRanks['ranks'][1],
-    source: AskRanks['source'],
-  ): void
   change(from: Path, id: Change['id'], value: Change['value']): void
   move(
     from: Path,
@@ -53,7 +34,29 @@ export type ReorderListHost = {
     target: Move['target'],
   ): void
   preventDefault(from: Path): void
-  wake(from: Path, at: Wake['at']): void
+  requestAt(
+    from: Path,
+    at: RequestAt['at'],
+    find: RequestAt['find'],
+    id: RequestAt['id'],
+    next: RequestAt['next'],
+    source: RequestAt['source'],
+  ): void
+  requestLocate(
+    from: Path,
+    id: RequestLocate['id'],
+    locate: RequestLocate['locate'],
+    rows: RequestLocate['rows'],
+    source: RequestLocate['source'],
+  ): void
+  requestRanks(
+    from: Path,
+    id: RequestRanks['id'],
+    ranksFrom: RequestRanks['ranks'][0],
+    ranksTo: RequestRanks['ranks'][1],
+    source: RequestRanks['source'],
+  ): void
+  setTimer(from: Path, at: SetTimer['at']): void
 }
 
 type Generated<H> = {

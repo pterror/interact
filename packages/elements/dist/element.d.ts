@@ -8,7 +8,7 @@
  * other own effects are events of their type. An element made by a factory (the dialog) takes the element inside it as
  * the widget it is around, and that element's props and value as the inner widget's.
  */
-import type { Description, Item, Key, Naming, Source, Words } from '@pterror/interact-core';
+import type { Description, Item, Key, Messages, Naming, Source } from '@pterror/interact-core';
 export type Kind = 'string' | 'number' | 'boolean' | 'other';
 export type Info = Readonly<{
     description: Description | null;
@@ -44,7 +44,7 @@ export type ElementOf<P, V extends string, T, S extends string> = InteractElemen
     }>) => Readonly<{
         [field: string]: unknown;
     }> | null;
-    words?: Words;
+    messages?: Messages;
 };
 /**
  * An element running one of interact's widgets
@@ -82,7 +82,7 @@ declare class InteractElement extends HTMLElement {
      * Its props in its widget's names, and those of the element inside, if it is a factory's
      * @returns {Readonly<{ [prop: string]: unknown }>} The props
      */
-    given(): Readonly<{
+    props(): Readonly<{
         [prop: string]: unknown;
     }>;
     /**

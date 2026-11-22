@@ -7,7 +7,7 @@
  * (`createUniqueId`), so they match between server and client, unless the app names them.
  */
 
-import { attributesOf, elementFor, identity, itemText, page, partName, same, prefixedIds } from '@pterror/interact-core'
+import { attributesOf, elementFor, identity, itemText, page, partName, prefixedIds, same } from '@pterror/interact-core'
 import { createMemo, createUniqueId, onCleanup, untrack } from 'solid-js'
 
 /** @import { Key, Node as Part, PageOptions } from '@pterror/interact-core' */
@@ -122,7 +122,7 @@ function interactWith(solid) {
         naming: props.naming ?? prefixedIds(createUniqueId()),
         props: untrack(() => props.props),
         widget: props.widget,
-        words: props.words ?? {},
+        messages: props.messages ?? {},
         ...(sources === undefined ? {} : { sources }),
         ...(translate === undefined ? {} : { translate }),
         ...(props.outside === undefined ? {} : { outside: props.outside }),

@@ -13,7 +13,7 @@ import { arraySource } from './host.js'
 /** @import { Data, Key, Path } from './contract.js' */
 /** @import { Source } from './host.js' */
 /** @import { Naming, PageOptions } from './web.js' */
-/** @import { Words } from './words.js' */
+/** @import { Messages } from './messages.js' */
 
 /**
  * The value a component binds: the widget's prop, whether the widget takes it as `{ value }` (with `null` for none
@@ -39,7 +39,7 @@ import { arraySource } from './host.js'
 /**
  * A component's props in the widget's names: each prop passed through, the bound value as it shows now (the app's,
  * or the component's own), and the props of each component inside
- * @typedef {Readonly<{ [prop: string]: unknown }>} Given
+ * @typedef {Readonly<{ [prop: string]: unknown }>} ResolvedProps
  */
 
 /**
@@ -62,25 +62,25 @@ import { arraySource } from './host.js'
 
 /**
  * The values a component holds for bound values the app doesn't give: its own, and those of the components inside
- * @typedef {Readonly<{ value: unknown, inside: Readonly<{ [prop: string]: Held }> }>} Held
+ * @typedef {Readonly<{ value: unknown, inside: Readonly<{ [prop: string]: Uncontrolled }> }>} Uncontrolled
  */
 
 /**
  * An element outside a component that its widget refers to, as an app gives it: its id (which a server draws), the
  * element, or what holds it (a React ref's `current`, a Vue ref's `value`, a function giving it)
  * @typedef {string | Element | Readonly<{ current: Element | null }> | Readonly<{ value: Element | null }>
- *   | (() => Element | null) | null | undefined} OutsideGiven
+ *   | (() => Element | null) | null | undefined} OutsideRef
  */
 
 /**
  * The ids of the elements outside a component given by id, by name, for its naming
- * @param {Readonly<{ [name: string]: OutsideGiven }> | undefined} given - The elements outside, by name
+ * @param {Readonly<{ [name: string]: OutsideRef }> | undefined} outside - The elements outside, by name
  * @returns {Readonly<{ [name: string]: string }> | undefined} Their ids, or none if none is given by id
  */
-function outsideIds(given) {
+function outsideIds(outside) {
   /** @type {{ [name: string]: string }} */
   const ids = {}
-  for (const [name, one] of Object.entries(given ?? {})) {
+  for (const [name, one] of Object.entries(outside ?? {})) {
     if (typeof one === 'string') {
       ids[name] = one
     }
@@ -90,12 +90,12 @@ function outsideIds(given) {
 
 /**
  * An element outside a component given as an element, or by what holds it, as it is now
- * @param {Readonly<{ [name: string]: unknown }> | undefined} given - The elements outside, by name
+ * @param {Readonly<{ [name: string]: unknown }> | undefined} outside - The elements outside, by name
  * @param {string} name - Which
  * @returns {Element | null} The element, or `null` for one given by id or not at all
  */
-function outsideElement(given, name) {
-  const one = given?.[name]
+function outsideElement(outside, name) {
+  const one = outside?.[name]
   /** @type {unknown} */
   const held =
     typeof one === 'function'
@@ -108,30 +108,30 @@ function outsideElement(given, name) {
 
 /**
  * What a component takes beside its widget's props, in every framework: how an item is named in announcements (by
- * default its text, for items given), how ids are made, the sources the widget asks about, the words announcements
+ * default its text, for items given), how ids are made, the sources the widget asks about, the messages announcements
  * use, key rebinding, and the elements outside it the widget refers to, by the names it gives them
  * @typedef {Readonly<{
  *   itemName?: ((key: Key) => string) | undefined,
  *   naming?: Naming | undefined,
  *   sources?: Readonly<{ [name: string]: Source }> | undefined,
  *   translate?: ((input: Readonly<{ [field: string]: unknown }>) => Readonly<{ [field: string]: unknown }> | null) | undefined,
- *   words?: Words | undefined,
- *   outside?: Readonly<{ [name: string]: OutsideGiven }> | undefined,
- * }>} HostGiven
+ *   messages?: Messages | undefined,
+ *   outside?: Readonly<{ [name: string]: OutsideRef }> | undefined,
+ * }>} HostProps
  */
 
 /**
  * The page's options from a component's host props: its naming (the app's, or the framework's) with the ids of the
  * elements outside given by id, the elements outside given otherwise as they are when the page looks, the app's
  * sources and those made from items given, and the rest as given
- * @param {HostGiven} props - The component's props
+ * @param {HostProps} props - The component's props
  * @param {Naming} framework - The naming the framework makes, from its ids
- * @param {() => HostGiven} latest - The component's props as they are now
+ * @param {() => HostProps} latest - The component's props as they are now
  * @param {Readonly<{ [name: string]: Source }>} made - The sources made from items given
  * @returns {Omit<PageOptions, 'widget' | 'props' | 'effect'> & Readonly<{ naming: Naming }>} The options
  */
 function hostOptions(props, framework, latest, made = {}) {
-  const { translate, words } = props
+  const { translate, messages } = props
   const naming = props.naming ?? framework
   const ids = outsideIds(props.outside)
   const [first] = Object.values(made)
@@ -143,7 +143,7 @@ function hostOptions(props, framework, latest, made = {}) {
     ...(name === undefined ? {} : { name }),
     ...(sources === undefined ? {} : { sources }),
     ...(translate === undefined ? {} : { translate }),
-    ...(words === undefined ? {} : { words }),
+    ...(messages === undefined ? {} : { messages }),
   }
 }
 
@@ -271,15 +271,15 @@ function itemSources() {
 /**
  * What a component's form field holds: its bound value as text, when it is a key (`null` for none chosen)
  * @param {Description} description - The component's widget
- * @param {Given} given - Its props, in the widget's names
+ * @param {ResolvedProps} resolved - Its props, in the widget's names
  * @returns {string | null} The value, or `null` for a widget whose value is no key, or none
  */
-function formValue(description, given) {
+function formValue(description, resolved) {
   const { value } = description
   if (value === null || (value.kind !== 'string' && value.kind !== 'number')) {
     return null
   }
-  const now = given[value.prop]
+  const now = resolved[value.prop]
   return typeof now === 'string' || typeof now === 'number' ? String(now) : null
 }
 
@@ -319,14 +319,14 @@ function propsAt(props, inside) {
  * @param {Description} description - The component's widget
  * @param {Props} props - Its props
  * @param {Names} names - The framework's names
- * @returns {Held} What it holds
+ * @returns {Uncontrolled} What it holds
  */
-function heldFrom(description, props, names) {
+function initialUncontrolled(description, props, names) {
   const { value } = description
-  /** @type {{ [prop: string]: Held }} */
+  /** @type {{ [prop: string]: Uncontrolled }} */
   const inside = {}
   for (const [name, inner] of Object.entries(description.inside)) {
-    inside[name] = heldFrom(inner, propsIn(props, name), names)
+    inside[name] = initialUncontrolled(inner, propsIn(props, name), names)
   }
   const initial = value === null ? undefined : props[names.initial(value.prop)]
   return { inside, value: initial === undefined ? (value?.empty ?? null) : initial }
@@ -339,7 +339,7 @@ function heldFrom(description, props, names) {
  * @param {Names} names - The framework's names
  * @returns {boolean} Whether it is
  */
-function ownValue(description, props, names) {
+function isUncontrolled(description, props, names) {
   const { value } = description
   return value !== null && props[names.value(value.prop)] === undefined
 }
@@ -348,50 +348,57 @@ function ownValue(description, props, names) {
  * A component's props in the widget's names: its bound value the app's, or its own
  * @param {Description} description - The component's widget
  * @param {Props} props - Its props
- * @param {Held} held - What it holds
+ * @param {Uncontrolled} uncontrolled - What it holds
  * @param {Names} names - The framework's names
- * @returns {Given} Its props, in the widget's names
+ * @returns {ResolvedProps} Its props, in the widget's names
  */
-function givenFrom(description, props, held, names) {
+function resolveProps(description, props, uncontrolled, names) {
   /** @type {{ [prop: string]: unknown }} */
-  const given = {}
+  const resolved = {}
   for (const name of description.props) {
-    given[name] = props[name]
+    resolved[name] = props[name]
   }
   const { value } = description
   if (value !== null) {
-    given[value.prop] = ownValue(description, props, names) ? held.value : props[names.value(value.prop)]
+    resolved[value.prop] = isUncontrolled(description, props, names)
+      ? uncontrolled.value
+      : props[names.value(value.prop)]
   }
   for (const [name, inner] of Object.entries(description.inside)) {
-    given[name] = givenFrom(inner, propsIn(props, name), held.inside[name] ?? heldFrom(inner, {}, names), names)
+    resolved[name] = resolveProps(
+      inner,
+      propsIn(props, name),
+      uncontrolled.inside[name] ?? initialUncontrolled(inner, {}, names),
+      names,
+    )
   }
-  return given
+  return resolved
 }
 
 /**
  * What is held, with one component's value changed
- * @param {Held} held - What is held
+ * @param {Uncontrolled} uncontrolled - What is held
  * @param {readonly string[]} inside - The component, by the props it is inside
  * @param {unknown} value - The value
- * @returns {Held} What is held after
+ * @returns {Uncontrolled} What is held after
  */
-function holding(held, inside, value) {
+function withUncontrolled(uncontrolled, inside, value) {
   const [name, ...rest] = inside
   if (name === undefined) {
-    return { ...held, value }
+    return { ...uncontrolled, value }
   }
-  const inner = held.inside[name] ?? { inside: {}, value: null }
-  return { ...held, inside: { ...held.inside, [name]: holding(inner, rest, value) } }
+  const inner = uncontrolled.inside[name] ?? { inside: {}, value: null }
+  return { ...uncontrolled, inside: { ...uncontrolled.inside, [name]: withUncontrolled(inner, rest, value) } }
 }
 
 /**
  * The value held for a component
- * @param {Held} held - What is held
+ * @param {Uncontrolled} uncontrolled - What is held
  * @param {readonly string[]} inside - The component, by the props it is inside
  * @returns {unknown} Its value
  */
-function heldAt(held, inside) {
-  let at = held
+function uncontrolledAt(uncontrolled, inside) {
+  let at = uncontrolled
   for (const name of inside) {
     at = at.inside[name] ?? { inside: {}, value: null }
   }
@@ -401,22 +408,22 @@ function heldAt(held, inside) {
 /**
  * The widget's props, from a component's props in the widget's names
  * @param {Description} description - The component's widget
- * @param {Given} given - Its props
+ * @param {ResolvedProps} resolved - Its props
  * @returns {Readonly<{ [prop: string]: unknown }>} The widget's props
  */
-function widgetProps(description, given) {
+function widgetProps(description, resolved) {
   /** @type {{ [prop: string]: unknown }} */
   const props = {}
   for (const name of description.props) {
-    props[name] = given[name]
+    props[name] = resolved[name]
   }
   const { value } = description
   if (value !== null) {
-    const now = given[value.prop] === undefined ? value.empty : given[value.prop]
+    const now = resolved[value.prop] === undefined ? value.empty : resolved[value.prop]
     props[value.prop] = value.wrapped ? { value: now } : now
   }
   for (const [name, inner] of Object.entries(description.inside)) {
-    const nested = given[name]
+    const nested = resolved[name]
     props[name] = widgetProps(inner, isRecord(nested) ? nested : {})
   }
   return props
@@ -457,7 +464,7 @@ function route(description, out) {
  * @param {readonly string[]} inside - The props it is inside
  * @returns {Description} Its widget
  */
-function describedAt(description, inside) {
+function descriptionAt(description, inside) {
   let at = description
   for (const name of inside) {
     const next = at.inside[name]
@@ -470,20 +477,20 @@ function describedAt(description, inside) {
 }
 
 export {
-  describedAt,
+  descriptionAt,
   formValue,
-  givenFrom,
-  heldAt,
-  heldFrom,
-  holding,
   hostOptions,
   inForm,
+  initialUncontrolled,
+  isUncontrolled,
   itemSources,
   itemsProp,
   outsideElement,
   outsideIds,
-  ownValue,
   propsAt,
+  resolveProps,
   route,
+  uncontrolledAt,
   widgetProps,
+  withUncontrolled,
 }

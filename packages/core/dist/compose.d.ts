@@ -4,7 +4,7 @@
  * declared `bubble` hears it after, told whether the target prevented its default. Effects bubble up through the
  * ancestors: an ancestor that names an effect's type in `on` hears it, told where it came from, and the effect goes on
  * up unless the handler stops it (`stopPropagation`). Effects reach the host with the path of the widget that made
- * them, which is where an `answer`, `time`, `confirmed` or `refused` goes back.
+ * them, which is where a `response`, `time`, `confirmed` or `rejected` goes back.
  *
  * A composite's state is plain data: `{ own, children }`. Its own step, view and handlers see only `own`; a child is
  * seen only through its view (placed with `{ child }`) and its effects, and given inputs with `send`.
@@ -433,9 +433,9 @@ export type Node = Readonly<{
         anchor: Target | null;
     }> | null;
     listens: readonly string[];
-    content: readonly Drawn[];
+    content: readonly RenderedContent[];
 }>;
-export type Drawn = Node | Readonly<{
+export type RenderedContent = Node | Readonly<{
     text: string;
 }> | Readonly<{
     item: Key;

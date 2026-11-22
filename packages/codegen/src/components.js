@@ -19,14 +19,14 @@ import { fieldsOf, hasNull, isBoolean, isNumber, isString, membersOf, typeArgume
  */
 const CARRIED = new Set([
   'announce',
-  'ask',
   'focus',
   'move',
   'preventDefault',
+  'request',
   'reveal',
   'send',
+  'setTimer',
   'stopPropagation',
-  'wake',
 ])
 
 /**

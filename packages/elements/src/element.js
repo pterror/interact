@@ -10,21 +10,21 @@
  */
 
 import {
-  describedAt,
+  descriptionAt,
   formValue,
   inForm,
   isRecord,
   itemSources,
   itemsProp,
   outsideElement,
+  prefixedIds,
   renderDom,
   route,
   statesOf,
   widgetProps,
-  prefixedIds,
 } from '@pterror/interact-core'
 
-/** @import { Description, Host, Item, Key, Naming, Node as Part, Out, Source, Words } from '@pterror/interact-core' */
+/** @import { Description, Host, Item, Key, Messages, Naming, Node as Part, Out, Source } from '@pterror/interact-core' */
 
 /**
  * What a prop holds, as an attribute can give it
@@ -60,12 +60,12 @@ import {
  *   outside?: Readonly<{ [name: string]: string | Element }>,
  *   sources?: Readonly<{ [name: string]: Source }>,
  *   translate?: (input: Readonly<{ [field: string]: unknown }>) => Readonly<{ [field: string]: unknown }> | null,
- *   words?: Words,
+ *   messages?: Messages,
  * }} ElementOf
  */
 
 /** The properties every element takes beside its widget's props */
-const HOST = ['item', 'itemName', 'naming', 'outside', 'sources', 'translate', 'words']
+const HOST = ['item', 'itemName', 'naming', 'outside', 'sources', 'translate', 'messages']
 
 let count = 0
 
@@ -194,31 +194,31 @@ class InteractElement extends HTMLElement {
    * Its props in its widget's names, and those of the element inside, if it is a factory's
    * @returns {Readonly<{ [prop: string]: unknown }>} The props
    */
-  given() {
+  props() {
     const described = this.#described
     if (described === null) {
       return {}
     }
     /** @type {{ [prop: string]: unknown }} */
-    const given = {}
+    const props = {}
     for (const name of described.props) {
-      given[name] = this.read(name)
+      props[name] = this.read(name)
     }
     for (const name of described.sources) {
       const items = this.#props[itemsProp(name)]
       if (Array.isArray(items) && !(name in this.#props) && !this.hasAttribute(attributeOf(name))) {
-        delete given[name]
-        given[itemsProp(name)] = items
+        delete props[name]
+        props[itemsProp(name)] = items
       }
     }
     if (described.value !== null) {
-      given[described.value.prop] = this.read(described.value.prop)
+      props[described.value.prop] = this.read(described.value.prop)
     }
     const inner = this.#inner()
     for (const name of Object.keys(described.inside)) {
-      given[name] = inner?.given() ?? {}
+      props[name] = inner?.props() ?? {}
     }
-    return given
+    return props
   }
 
   /**
@@ -241,7 +241,7 @@ class InteractElement extends HTMLElement {
     }
     const described = this.#described
     if (described !== null && this.#running !== null) {
-      const { props } = this.#items.read(described, this.given())
+      const { props } = this.#items.read(described, this.props())
       this.#items.apply()
       this.#running.host.setProps(widgetProps(described, props))
       this.#form()
@@ -255,7 +255,7 @@ class InteractElement extends HTMLElement {
   #form() {
     const described = this.#described
     if (described !== null && inForm(described)) {
-      this.#internals?.setFormValue(formValue(described, this.given()))
+      this.#internals?.setFormValue(formValue(described, this.props()))
     }
   }
 
@@ -339,8 +339,8 @@ class InteractElement extends HTMLElement {
     const sources = this.read('sources')
     const item = this.read('item')
     const nameOf = this.read('itemName')
-    const words = this.read('words')
-    const made = this.#items.read(described, this.given())
+    const messages = this.read('messages')
+    const made = this.#items.read(described, this.props())
     const all = isSources(sources) ? { ...sources, ...made.sources } : made.sources
     const [first] = Object.values(made.sources)
     const running = renderDom({
@@ -357,7 +357,7 @@ class InteractElement extends HTMLElement {
       widget: described.widget,
       ...(isItem(item) ? { item } : {}),
       ...(isNameOf(nameOf) ? { name: nameOf } : first === undefined ? {} : { name: first.text }),
-      ...(isWords(words) ? { words } : {}),
+      ...(isMessages(messages) ? { messages } : {}),
     })
     this.#running = running
     this.#states(running.host.tree())
@@ -447,26 +447,26 @@ class InteractElement extends HTMLElement {
       target.dispatchEvent(new CustomEvent(routed.event, { bubbles: true, detail: routed.effect }))
       return
     }
-    const bound = describedAt(described, routed.inside).value
+    const bound = descriptionAt(described, routed.inside).value
     if (bound === null) {
       return
     }
     const before = target.read(bound.prop)
     const { id, value } = routed.change
-    const refuse = () => {
+    const reject = () => {
       target.#props[bound.prop] = before
-      this.#running?.host.dispatch(out.from, { id, type: 'refused' })
+      this.#running?.host.dispatch(out.from, { id, type: 'rejected' })
       this.refresh()
     }
     target.#props[bound.prop] = value
     if (bound.kind === 'boolean') {
       target.toggleAttribute(attributeOf(bound.prop), value === true)
     }
-    const event = new CustomEvent('change', { bubbles: true, cancelable: true, detail: { refuse, value } })
+    const event = new CustomEvent('change', { bubbles: true, cancelable: true, detail: { reject, value } })
     if (target.dispatchEvent(event)) {
       this.refresh()
     } else {
-      refuse()
+      reject()
     }
   }
 }
@@ -499,17 +499,17 @@ function isNaming(value) {
  */
 function isSources(value) {
   return (
-    isRecord(value) && Object.values(value).every((source) => isRecord(source) && typeof source['read'] === 'function')
+    isRecord(value) && Object.values(value).every((source) => isRecord(source) && typeof source['fetch'] === 'function')
   )
 }
 
 /**
- * Whether a value is the words announcements use
+ * Whether a value is the messages announcements use
  * @param {unknown} value - The value
  * @returns {value is Readonly<{ [message: string]: (values: Readonly<{ [field: string]: unknown }>, name: (key: Key) => string) => string }>}
  *   Whether it is a record of functions
  */
-function isWords(value) {
+function isMessages(value) {
   return isRecord(value) && Object.values(value).every((one) => typeof one === 'function')
 }
 

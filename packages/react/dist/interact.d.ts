@@ -5,10 +5,10 @@
  * convention (`value`, `defaultValue`, `onChange`; for a value of another name, `open`, `defaultOpen`, `onOpenChange`),
  * each of the widget's own effects is an `on` prop, and ids come from `useId`.
  */
-import type { Description, Key, Naming, OutsideGiven, Props, Source, Words, Sourced } from '@pterror/interact-core';
+import type { Description, Key, Messages, Naming, OutsideRef, Props, Source, Sourced } from '@pterror/interact-core';
 import type { FunctionComponent, ReactNode } from 'react';
 export type Change = Readonly<{
-    refuse: () => void;
+    reject: () => void;
 }>;
 export type PartOf = Readonly<{
     name: string;
@@ -28,7 +28,7 @@ export type HostProps<Parts extends string> = Readonly<{
     sources?: Readonly<{
         [name: string]: Source;
     }>;
-    words?: Words;
+    messages?: Messages;
     naming?: Naming;
     translate?: (input: Readonly<{
         [field: string]: unknown;
@@ -36,7 +36,7 @@ export type HostProps<Parts extends string> = Readonly<{
         [field: string]: unknown;
     }> | null;
     outside?: Readonly<{
-        [name: string]: OutsideGiven;
+        [name: string]: OutsideRef;
     }>;
 }>;
 export type Bound<V extends string, T> = {
@@ -69,7 +69,7 @@ export type AnyComponent = Readonly<{
 }>;
 export type OwnOf<C extends AnyComponent> = NonNullable<C['types']>['own'];
 export type PartsInside<C extends AnyComponent, Inside extends string> = Exclude<NonNullable<C['types']>['parts'], 'root'> | Inside;
-export type Given = HostProps<string> & Props;
+export type ComponentProps = HostProps<string> & Props;
 export type Drawing = Readonly<{
     naming: Naming;
     item: ((key: Key) => ReactNode) | undefined;

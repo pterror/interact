@@ -6,11 +6,11 @@ const HERE = []
 
 const EFFECTS = {
   activate: { fields: ['item'], type: 'activate' },
-  askAt: { fields: ['at', 'find', 'id', 'next', 'source'], type: 'ask' },
-  askRanks: { fields: ['id', 'ranks', 'source'], tuples: { ranks: 2 }, type: 'ask' },
   focus: { fields: ['item', 'part'], tuples: { part: 1 }, type: 'focus' },
   preventDefault: { fields: [], type: 'preventDefault' },
-  wake: { fields: ['at'], type: 'wake' },
+  requestAt: { fields: ['at', 'find', 'id', 'next', 'source'], type: 'request' },
+  requestRanks: { fields: ['id', 'ranks', 'source'], tuples: { ranks: 2 }, type: 'request' },
+  setTimer: { fields: ['at'], type: 'setTimer' },
 }
 
 const FIRST_PAGE = 64
@@ -28,18 +28,18 @@ const PREVENT = { type: 'preventDefault' }
  * @param state - The menu
  * @param count - How many to ask for
  */
-function ask(state, count, host) {
-  const id = state.asked + 1
-  state.asked = id
-  host.askRanks(HERE, id, 0, count, state.source)
+function request(state, count, host) {
+  const id = state.requestId + 1
+  state.requestId = id
+  host.requestRanks(HERE, id, 0, count, state.source)
   return state
 }
 
 function init(props, host) {
-  return ask(
+  return request(
     {
       active: null,
-      asked: 0,
+      requestId: 0,
       count: null,
       disabled: props.disabled,
       keys: [],
@@ -47,7 +47,7 @@ function init(props, host) {
       open: false,
       opening: null,
       prefix: '',
-      sought: 0,
+      findRequestId: 0,
       source: props.source,
       until: 0,
     },
@@ -83,20 +83,20 @@ function endOf(state, end) {
 /**
  * Takes the answer to the latest ask: the items, asking for the rest if there are more
  * @param state - The menu
- * @param answer - The answer
+ * @param response - The answer
  */
-function answered(state, answer, host) {
-  if (answer.id !== state.asked) {
+function applyResponse(state, response, host) {
+  if (response.id !== state.requestId) {
     return state
   }
-  const { count, keys } = answer
+  const { count, keys } = response
   const active = state.active !== null && keys.includes(state.active) ? state.active : null
   const stateActive = state.active
   state.active = active
   state.count = count
   state.keys = keys
-  if (answer.from === 0 && count > keys.length) {
-    return ask(state, count, host)
+  if (response.from === 0 && count > keys.length) {
+    return request(state, count, host)
   }
   if (state.open && state.opening !== null) {
     return activate(state, endOf(state, state.opening), host)
@@ -189,13 +189,13 @@ function typeaheadTyped(prefix, until, input) {
  */
 function type(state, input, host) {
   const made = typeaheadTyped(state.prefix, state.until, input)
-  const id = state.sought + 1
+  const id = state.findRequestId + 1
   state.prefix = made.prefix
-  state.sought = id
+  state.findRequestId = id
   state.until = made.until
   host.preventDefault(HERE)
-  host.askAt(HERE, state.active, made.find, id, made.next, state.source)
-  host.wake(HERE, made.until)
+  host.requestAt(HERE, state.active, made.find, id, made.next, state.source)
+  host.setTimer(HERE, made.until)
   return state
 }
 
@@ -283,17 +283,17 @@ function step(state, input, host) {
       } else {
         state.count = null
         state.keys = []
-        return ask(state, FIRST_PAGE, host)
+        return request(state, FIRST_PAGE, host)
       }
     }
-    case 'answer': {
-      return answered(state, input, host)
+    case 'response': {
+      return applyResponse(state, input, host)
     }
     case 'changed': {
-      return ask(state, Math.max(state.count ?? 0, FIRST_PAGE), host)
+      return request(state, Math.max(state.count ?? 0, FIRST_PAGE), host)
     }
     case 'found': {
-      if (input.id === state.sought && input.key !== null && state.open && state.keys.includes(input.key)) {
+      if (input.id === state.findRequestId && input.key !== null && state.open && state.keys.includes(input.key)) {
         return activate(state, input.key, host)
       } else {
         return state

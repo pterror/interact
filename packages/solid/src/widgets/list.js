@@ -20,7 +20,7 @@ function listWith(component) {
   return component({
     events: ['active'],
     inside: {},
-    props: ['focusable', 'hover', 'label', 'rows', 'shown', 'source'],
+    props: ['focusable', 'hover', 'label', 'rows', 'source', 'visible'],
     sources: ['source'],
     value: { empty: null, kind: 'string', prop: 'selected', wrapped: true },
     widget,

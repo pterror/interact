@@ -209,7 +209,7 @@ describe('the Vue components', () => {
             /** @type {unknown} */ _value,
             /** @type {import('./interact.js').Change} */ change,
           ) => {
-            setTimeout(change.refuse, 20)
+            setTimeout(change.reject, 20)
           },
           sources: { fruit: arraySource(FRUIT) },
         }),

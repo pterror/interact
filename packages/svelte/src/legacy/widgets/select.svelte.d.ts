@@ -28,6 +28,6 @@ declare class Select extends SvelteComponent<
       item?: unknown
       parts?: Readonly<Record<string, unknown>>
     },
-  { change: CustomEvent<{ value: NonNullable<WidgetProps['value']>['value']; change: { refuse: () => void } }> }
+  { change: CustomEvent<{ value: NonNullable<WidgetProps['value']>['value']; change: { reject: () => void } }> }
 > {}
 export default Select

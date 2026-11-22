@@ -9,7 +9,7 @@
  * (or closes) it at once, and its release over an option chooses that option, as a native select does; the click the
  * press ends in is then not a toggle (`pressed`). The option under the pointer is active.
  */
-import type { Blur, Change, Click, i32, Key, KeyDown, Pointer, PreventDefault, PropsInput, Refused, Result, SourceName, View } from './contract.js';
+import type { Blur, Change, Click, i32, Key, KeyDown, Pointer, PreventDefault, PropsInput, Rejected, Result, SourceName, View } from './contract.js';
 import type { Send, StopPropagation } from './compose.js';
 import type { Pending } from './pending.js';
 export type SelectProps = Readonly<{
@@ -34,7 +34,7 @@ export type SelectOwn = Readonly<{
     until: number;
     pressed: boolean;
 }>;
-export type SelectInput = KeyDown | Click | Blur | Pointer | PropsInput<SelectProps> | Refused;
+export type SelectInput = KeyDown | Click | Blur | Pointer | PropsInput<SelectProps> | Rejected;
 export type SelectEffect = Change<Key | null> | PreventDefault | Send<'list'> | StopPropagation;
 /**
  * The select's parts
@@ -49,7 +49,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -59,7 +59,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -68,21 +68,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             step: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -91,20 +91,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, input: import("./list.js").ListInput) => Result<Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -113,21 +113,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             view: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -136,20 +136,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, props: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -202,7 +202,7 @@ declare const select: Readonly<{
             label: string;
             rows: i32;
             source: SourceName;
-            shown: boolean;
+            visible: boolean;
             focusable: boolean;
             hover: boolean;
             selected: Readonly<{
@@ -258,25 +258,25 @@ declare const select: Readonly<{
         until: number;
         pressed: boolean;
     }>, Readonly<{
-        type: 'ask';
+        type: 'request';
         id: import("./contract.js").i53;
         source: string;
         ranks: readonly [i32, i32];
     }> | Readonly<{
-        type: 'ask';
+        type: 'request';
         id: import("./contract.js").i53;
         source: string;
         locate: Key;
         rows: i32;
     }> | Readonly<{
-        type: 'ask';
+        type: 'request';
         id: import("./contract.js").i53;
         source: string;
         find: string;
         at: Key | null;
         next: boolean;
     }> | Readonly<{
-        type: 'wake';
+        type: 'setTimer';
         at: number;
     }> | Readonly<{
         type: 'change';
@@ -364,7 +364,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -374,7 +374,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -383,21 +383,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             step: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -406,20 +406,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, input: import("./list.js").ListInput) => Result<Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -428,21 +428,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             view: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -451,20 +451,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, props: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -518,7 +518,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -528,7 +528,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -537,21 +537,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             step: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -560,20 +560,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, input: import("./list.js").ListInput) => Result<Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -582,21 +582,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             view: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -605,20 +605,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, props: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -674,7 +674,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{
@@ -684,7 +684,7 @@ declare const select: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -693,21 +693,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             step: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -716,20 +716,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, input: import("./list.js").ListInput) => Result<Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -738,21 +738,21 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, import("./list.js").ListEffect>;
             view: (state: Readonly<{
                 label: string;
                 rows: i32;
                 source: string;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selection: Pending<Key | null>;
@@ -761,20 +761,20 @@ declare const select: Readonly<{
                 top: i32;
                 from: i32;
                 keys: readonly Key[];
-                asked: import("./contract.js").i53;
-                askedFor: import("./list.js").Asked | null;
+                requestId: import("./contract.js").i53;
+                pendingRequest: import("./list.js").ListRequest | null;
                 active: Key | null;
                 activeRank: i32 | null;
                 follow: 'key' | 'rank' | 'last';
                 rowSize: number | null;
                 prefix: string;
                 until: number;
-                sought: import("./contract.js").i53;
+                findRequestId: import("./contract.js").i53;
             }>, props: Readonly<{
                 label: string;
                 rows: i32;
                 source: SourceName;
-                shown: boolean;
+                visible: boolean;
                 focusable: boolean;
                 hover: boolean;
                 selected: Readonly<{

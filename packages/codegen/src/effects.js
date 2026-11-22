@@ -1,6 +1,6 @@
 /**
  * A widget's effects as calls on a host: one method per kind of effect, named by its `type` (and, where a type has
- * records of more than one shape, the first field only its shape has: `askRanks`, `askLocate`), taking where the
+ * records of more than one shape, the first field only its shape has: `requestRanks`, `requestLocate`), taking where the
  * effect came from and then the effect's fields in the order of their names. The source's effects are data; each
  * place the planned code appends one becomes a call, so no effect record is made.
  */

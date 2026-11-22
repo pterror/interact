@@ -5,13 +5,13 @@
  * anything global; a widget never calls the host.
  *
  * Inputs are the web's UI Events by name and value (`click`, `keydown` with standard `key` values, pointer and focus
- * events), each naming the part it happened on, plus what the host tells a widget: `answer`, `found`, `props`, `time`,
- * `changed`, `confirmed`, `refused`, and geometry only as `scroll` and `measured`. Effects are data the host carries
+ * events), each naming the part it happened on, plus what the host tells a widget: `response`, `found`, `props`, `time`,
+ * `changed`, `confirmed`, `rejected`, and geometry only as `scroll` and `measured`. Effects are data the host carries
  * out.
  *
  * A value a widget changes follows one rule: what it shows is the app's value plus its own changes not yet settled.
  * A change shows at once, is emitted with an id, and stays pending until the app's value confirms it (the app's
- * props, or `confirmed` for a collection) or the app refuses it (`refused`), which undoes it. With no value from the
+ * props, or `confirmed` for a collection) or the app refuses it (`rejected`), which undoes it. With no value from the
  * app, the widget's value is its own.
  */
 
@@ -37,7 +37,7 @@
  */
 
 /**
- * The name of a collection the host holds, which a widget asks about (`ask`) by it: a prop of this type names one, so
+ * The name of a collection the host holds, which a widget asks about (`request`) by it: a prop of this type names one, so
  * a component can take the collection's items in its place
  * @typedef {string} SourceName
  */
@@ -188,7 +188,7 @@
 
 /**
  * The app refused a change the widget emitted (`id`): the widget undoes it
- * @typedef {Readonly<{ type: 'refused', id: i53 }>} Refused
+ * @typedef {Readonly<{ type: 'rejected', id: i53 }>} Rejected
  */
 
 /**
@@ -198,29 +198,29 @@
  */
 
 /**
- * The time, delivered for a `wake` the widget asked for
+ * The time, delivered for a `setTimer` the widget asked for
  * @typedef {Readonly<{ type: 'time', now: number }>} Time
  */
 
 /**
- * The answer to an `ask` for keys: `keys` are the keys at ranks `from`, `from + 1`, ...; `count` is how many items there
- * are. `id` is the ask's
- * @typedef {Readonly<{ type: 'answer', id: i53, from: i32, keys: readonly Key[], count: i32 }>} Answer
+ * The response to a `request` for keys: `keys` are the keys at ranks `from`, `from + 1`, ...; `count` is how many items there
+ * are. `id` is the request's
+ * @typedef {Readonly<{ type: 'response', id: i53, from: i32, keys: readonly Key[], count: i32 }>} Response
  */
 
 /**
- * The answer to an `ask` to find a key: the key found, or `null` for none. `id` is the ask's
+ * The response to a `request` to find a key: the key found, or `null` for none. `id` is the request's
  * @typedef {Readonly<{ type: 'found', id: i53, key: Key | null }>} Found
  */
 
 /**
- * A question for the host about a collection, named by `source`: the keys at ranks `[from, to)`, or (`locate`) a
- * window of `rows` keys that holds a key, answered by `answer` with the same `id`; or (`find`) the first key whose text
+ * A request to the host about a collection, named by `source`: the keys at ranks `[from, to)`, or (`locate`) a
+ * window of `rows` keys that holds a key, answered by `response` with the same `id`; or (`find`) the first key whose text
  * starts with `find`, ignoring case, from the key `at` on (after it when `next`; from the first key when `at` is
  * `null`), wrapping round, answered by `found` with the same `id`. Either answer comes back to the widget that asked
- * @typedef {Readonly<{ type: 'ask', id: i53, source: string, ranks: readonly [i32, i32] }>
- *   | Readonly<{ type: 'ask', id: i53, source: string, locate: Key, rows: i32 }>
- *   | Readonly<{ type: 'ask', id: i53, source: string, find: string, at: Key | null, next: boolean }>} Ask
+ * @typedef {Readonly<{ type: 'request', id: i53, source: string, ranks: readonly [i32, i32] }>
+ *   | Readonly<{ type: 'request', id: i53, source: string, locate: Key, rows: i32 }>
+ *   | Readonly<{ type: 'request', id: i53, source: string, find: string, at: Key | null, next: boolean }>} Request
  */
 
 /**
@@ -230,11 +230,11 @@
 
 /**
  * Asks the host to send a `time` input at `at` (the clock inputs' `timeStamp` uses)
- * @typedef {Readonly<{ type: 'wake', at: number }>} Wake
+ * @typedef {Readonly<{ type: 'setTimer', at: number }>} SetTimer
  */
 
 /**
- * Tells the app a value changed. `id` names the change, for `refused`
+ * Tells the app a value changed. `id` names the change, for `rejected`
  * @template T
  * @typedef {Readonly<{ type: 'change', value: T, id: i53 }>} Change
  */

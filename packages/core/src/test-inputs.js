@@ -2,7 +2,7 @@
  * Inputs as a host makes them, for tests: UI Events with the fields the contract carries, and the host's answers
  */
 
-/** @import { Answer, Click, Key, KeyDown, Pointer } from './contract.js' */
+/** @import { Click, Key, KeyDown, Pointer, Response } from './contract.js' */
 
 const NO_MODIFIERS = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }
 
@@ -44,10 +44,10 @@ function pointer(type, part, item, [clientX, clientY]) {
  * @param {number} id - The ask's id
  * @param {readonly Key[]} all - The collection
  * @param {readonly [number, number]} ranks - The ranks asked for
- * @returns {Answer} The answer
+ * @returns {Response} The answer
  */
-function answer(id, all, [from, to]) {
-  return { count: all.length, from, id, keys: all.slice(from, to), type: 'answer' }
+function response(id, all, [from, to]) {
+  return { count: all.length, from, id, keys: all.slice(from, to), type: 'response' }
 }
 
-export { answer, click, keydown, pointer }
+export { click, keydown, pointer, response }

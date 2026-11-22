@@ -6,7 +6,7 @@ import { dialog } from './dialog.js'
 import { menu } from './menu.js'
 import { reorderList } from './reorder.js'
 import { select } from './select.js'
-import { answer, click, keydown, pointer } from './test-inputs.js'
+import { click, keydown, pointer, response } from './test-inputs.js'
 
 /** @import { MenuProps, MenuState } from './menu.js' */
 /** @import { ReorderProps, ReorderState } from './reorder.js' */
@@ -35,7 +35,7 @@ function run(state, inputs) {
  * @returns {MenuState} The menu
  */
 function withItems() {
-  return run(menu.init(MENU)[0], [answer(1, EDIT, [0, 64])])[0]
+  return run(menu.init(MENU)[0], [response(1, EDIT, [0, 64])])[0]
 }
 
 /**
@@ -51,10 +51,10 @@ function found(id, key) {
 describe('menu', () => {
   test('asks for its items whole: a first page, then the rest once it knows how many', () => {
     const [first, asks] = menu.init(MENU)
-    expect(asks).toEqual([{ id: 1, ranks: [0, 64], source: 'edit', type: 'ask' }])
+    expect(asks).toEqual([{ id: 1, ranks: [0, 64], source: 'edit', type: 'request' }])
     const many = Array.from({ length: 70 }, (_, index) => `k${String(index)}`)
-    const [, more] = run(first, [answer(1, many, [0, 64])])
-    expect(more).toEqual([{ id: 2, ranks: [0, 70], source: 'edit', type: 'ask' }])
+    const [, more] = run(first, [response(1, many, [0, 64])])
+    expect(more).toEqual([{ id: 2, ranks: [0, 70], source: 'edit', type: 'request' }])
   })
 
   test('opens from the button with focus on the first item, moves with wrapping, and closes back to the button', () => {
@@ -72,7 +72,7 @@ describe('menu', () => {
   test('opened before its items come, focuses the first once they do', () => {
     const [open, none] = run(menu.init(MENU)[0], [click('button')])
     expect([open.open, none]).toEqual([true, []])
-    const [, effects] = run(open, [answer(1, EDIT, [0, 64])])
+    const [, effects] = run(open, [response(1, EDIT, [0, 64])])
     expect(effects).toEqual([{ item: 'cut', part: ['item'], type: 'focus' }])
   })
 
@@ -92,11 +92,11 @@ describe('menu', () => {
     const [typed, effects] = run(open, [keydown('item', 'p', { timeStamp: 1000 })])
     expect(effects).toEqual([
       { type: 'preventDefault' },
-      { at: 'cut', find: 'p', id: 1, next: true, source: 'edit', type: 'ask' },
-      { at: 1500, type: 'wake' },
+      { at: 'cut', find: 'p', id: 1, next: true, source: 'edit', type: 'request' },
+      { at: 1500, type: 'setTimer' },
     ])
     const [more, again] = run(typed, [keydown('item', 'i', { timeStamp: 1100 })])
-    expect(again[1]).toEqual({ at: 'cut', find: 'pi', id: 2, next: false, source: 'edit', type: 'ask' })
+    expect(again[1]).toEqual({ at: 'cut', find: 'pi', id: 2, next: false, source: 'edit', type: 'request' })
     let [state] = run(more, [found(1, 'paste'), found(2, 'pin')])
     expect(state.active).toBe('pin')
     ;[state] = run(state, [{ now: 1600, type: 'time' }])
@@ -105,7 +105,7 @@ describe('menu', () => {
       keydown('item', 'p', { timeStamp: 2000 }),
       keydown('item', 'p', { timeStamp: 2100 }),
     ])
-    expect(cycled[1]).toEqual({ at: 'pin', find: 'p', id: 4, next: true, source: 'edit', type: 'ask' })
+    expect(cycled[1]).toEqual({ at: 'pin', find: 'p', id: 4, next: true, source: 'edit', type: 'request' })
   })
 })
 
@@ -132,18 +132,18 @@ describe('dialog around a select', () => {
       { effect: { type: 'preventDefault' }, from: [] },
       { effect: { id: 1, type: 'change', value: false }, from: [] },
     ])
-    const [refused, focus] = deliver(fruitDialog, closed, [], { id: 1, type: 'refused' })
+    const [rejected, focus] = deliver(fruitDialog, closed, [], { id: 1, type: 'rejected' })
     expect(resolve(fruitDialog, closed, DIALOG).hidden).toBe(true)
-    expect([focus, resolve(fruitDialog, refused, DIALOG).hidden]).toEqual([
+    expect([focus, resolve(fruitDialog, rejected, DIALOG).hidden]).toEqual([
       [{ effect: { item: null, part: ['content', 'trigger'], type: 'focus' }, from: [] }],
       false,
     ])
 
     const [opened, asks] = deliver(fruitDialog, first, ['content'], click('trigger'))
     expect(asks).toEqual([
-      { effect: { id: 1, ranks: [0, 4], source: 'fruit', type: 'ask' }, from: ['content', 'list'] },
+      { effect: { id: 1, ranks: [0, 4], source: 'fruit', type: 'request' }, from: ['content', 'list'] },
     ])
-    const [loaded] = deliver(fruitDialog, opened, ['content', 'list'], answer(1, ALL, [0, 4]))
+    const [loaded] = deliver(fruitDialog, opened, ['content', 'list'], response(1, ALL, [0, 4]))
     const [, openEscape] = deliver(fruitDialog, loaded, ['content'], keydown('trigger', 'Escape'))
     expect(openEscape).toEqual([{ effect: { type: 'preventDefault' }, from: ['content'] }])
   })
@@ -151,7 +151,7 @@ describe('dialog around a select', () => {
   test("passes the select's change through to the app, from the select", () => {
     const [first] = start(fruitDialog, DIALOG)
     const [opened] = deliver(fruitDialog, first, ['content'], click('trigger'))
-    const [loaded] = deliver(fruitDialog, opened, ['content', 'list'], answer(1, ALL, [0, 4]))
+    const [loaded] = deliver(fruitDialog, opened, ['content', 'list'], response(1, ALL, [0, 4]))
     const [, outs] = deliver(fruitDialog, loaded, ['content', 'list'], click('option', 'banana'))
     expect(outs).toEqual([{ effect: { id: 1, type: 'change', value: 'banana' }, from: ['content'] }])
   })
@@ -197,7 +197,7 @@ const REORDER = {
   label: 'Order',
   rows: 4,
   selected: null,
-  shown: true,
+  visible: true,
   source: 'order',
 }
 
@@ -207,7 +207,7 @@ const REORDER = {
  */
 function loadedReorder() {
   const [asking] = reorderList.init(REORDER)
-  return reorderList.step(asking, answer(1, KEYS, [0, 5]))[0]
+  return reorderList.step(asking, response(1, KEYS, [0, 5]))[0]
 }
 
 /**
@@ -261,7 +261,7 @@ describe('reorderable list', () => {
   test('a press travels the distance its props give before it drags', () => {
     const far = { ...REORDER, dragDistance: 20 }
     let [state] = reorderList.step(reorderList.init(far)[0], { props: far, type: 'props' })
-    ;[state] = reorderList.step(state, answer(state.asked, KEYS, [0, 5]))
+    ;[state] = reorderList.step(state, response(state.requestId, KEYS, [0, 5]))
     ;[state] = reorderList.step(state, pointer('pointerdown', 'option', 'b', [0, 0]))
     ;[state] = reorderList.step(state, pointer('pointermove', 'option', 'b', [0, 10]))
     expect(state.drag.mode).toBe('pressed')
@@ -284,11 +284,11 @@ describe('reorderable list', () => {
     ;[state] = reorderList.step(state, keydown('root', 'ArrowDown', { altKey: true }))
     ;[state] = reorderList.step(state, { id: 1, type: 'confirmed' })
     ;[state] = reorderList.step(state, { type: 'changed' })
-    ;[state] = reorderList.step(state, answer(state.asked, ['b', 'a', 'c', 'd', 'e', 'f'], [0, 5]))
+    ;[state] = reorderList.step(state, response(state.requestId, ['b', 'a', 'c', 'd', 'e', 'f'], [0, 5]))
     expect([state.moves.map((move) => move.id), drawn(state)]).toEqual([[2], ['b', 'c', 'a', 'd']])
-    const [refused, effects] = reorderList.step(state, { id: 2, type: 'refused' })
-    expect([drawn(refused), refused.active, refused.activeRank]).toEqual([['b', 'a', 'c', 'd'], 'a', 1])
-    expect(effects).toEqual([{ message: 'refused', type: 'announce', urgent: false, values: { item: 'a' } }])
+    const [rejected, effects] = reorderList.step(state, { id: 2, type: 'rejected' })
+    expect([drawn(rejected), rejected.active, rejected.activeRank]).toEqual([['b', 'a', 'c', 'd'], 'a', 1])
+    expect(effects).toEqual([{ message: 'rejected', type: 'announce', urgent: false, values: { item: 'a' } }])
   })
 
   test('a press that never travels is a click, which chooses', () => {

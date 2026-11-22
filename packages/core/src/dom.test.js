@@ -142,7 +142,7 @@ const ORDER = {
   label: 'Order',
   rows: 4,
   selected: null,
-  shown: true,
+  visible: true,
   source: 'fruit',
 }
 

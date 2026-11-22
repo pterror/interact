@@ -4,7 +4,7 @@ import { defineComponent } from 'vue'
 
 import { optionsOf, run, typesOf } from '../interact.js'
 
-/** @import { AnyComponent, Emits, Given, Own, OwnOf, PartsInside, Slots } from '../interact.js' */
+/** @import { AnyComponent, Emits, ComponentProps, Own, OwnOf, PartsInside, Slots } from '../interact.js' */
 /** @import { Description, PropsOf } from '@pterror/interact-core' */
 /** @import { SetupContext, SlotsType, VNodeChild } from 'vue' */
 /** @import { dialog as source } from '@pterror/interact-core/dialog' */
@@ -17,7 +17,7 @@ import { optionsOf, run, typesOf } from '../interact.js'
  * (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), shown over everything else in an overlay. `open` is
  * always the app's, by the contract's rule: Escape (one the content didn't take, heard as it bubbles from the
  * content), the close button, and a press outside the dialog (on the overlay, unless `ignoreOutside`) close it
- * at once, pending, and emit `change` with `false`; the props confirm it, or `refused` opens it again. A press
+ * at once, pending, and emit `change` with `false`; the props confirm it, or `rejected` opens it again. A press
  * outside closes it once it is released there, so what is under the overlay never takes the click. Opening
  * focuses the part the app names. Keeping focus inside while open, and giving it back on close, is what
  * `aria-modal` asks of the host.
@@ -38,7 +38,7 @@ function dialog(content, initialFocus) {
   }
   /**
    * The setup
-   * @param {Own<WidgetProps, 'open', WidgetProps['open'], never, Readonly<{ content: OwnOf<Content> }>, never> & Given} props - The props
+   * @param {Own<WidgetProps, 'open', WidgetProps['open'], never, Readonly<{ content: OwnOf<Content> }>, never> & ComponentProps} props - The props
    * @param {SetupContext<Emits<'open', WidgetProps['open'], never>, SlotsType<Slots<'close' | 'dialog' | 'root' | 'title' | PartsInside<Content, 'content'>>>>} context - The slots and emit
    * @returns {() => VNodeChild} The render function
    */

@@ -36,7 +36,7 @@ for (const widget of widgets) {
     Bun.write(`${staging}/generated/${widget.name}.d.ts`, widget.dts),
   )
   if (widget.lua === null) {
-    console.warn(`${widget.name}: no Lua: ${widget.refused.join('; ')}`)
+    console.warn(`${widget.name}: no Lua: ${widget.luaErrors.join('; ')}`)
   } else {
     writes.push(Bun.write(`${staging}/lua/${widget.name}.lua`, widget.lua))
   }

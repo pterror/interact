@@ -13,7 +13,7 @@
 import type { Node, Target } from './compose.js';
 import type { Key } from './contract.js';
 import type { Host, HostOptions, Source } from './host.js';
-import type { Words } from './words.js';
+import type { Messages } from './messages.js';
 export type Naming = Readonly<{
     outside?: Readonly<{
         [name: string]: string;
@@ -27,7 +27,7 @@ export type Naming = Readonly<{
 /** @import { Node, Out, Target } from './compose.js' */
 /** @import { Key } from './contract.js' */
 /** @import { Host, HostOptions, Source } from './host.js' */
-/** @import { Words } from './words.js' */
+/** @import { Messages } from './messages.js' */
 /**
  * How a host names things in the DOM: the prefix of every id, a key as text for ids, and optionally the ids of the
  * elements outside the widget it refers to, by the names it gives them
@@ -97,7 +97,7 @@ declare const ARIA_STATES: string[];
 declare function statesOf(node: Node): string[];
 export type PageOptions = HostOptions & Readonly<{
     naming?: Naming;
-    words?: Words;
+    messages?: Messages;
     name?: (key: Key) => string;
     outside?: (name: string) => Element | null;
 }>;

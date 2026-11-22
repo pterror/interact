@@ -9,7 +9,7 @@ import { isRecord } from './compose.js'
 /** @import { Data, Key } from './contract.js' */
 
 /**
- * @typedef {Readonly<{ [message: string]: (values: Readonly<{ [field: string]: Data }>, name: (key: Key) => string) => string }>} Words
+ * @typedef {Readonly<{ [message: string]: (values: Readonly<{ [field: string]: Data }>, name: (key: Key) => string) => string }>} Messages
  */
 
 /**
@@ -21,35 +21,35 @@ function keyOf(value) {
   return typeof value === 'string' || typeof value === 'number' ? value : ''
 }
 
-/** @type {Words} */
-const english = {
+/** @type {Messages} */
+const englishMessages = {
   cancelled: (values, name) => `Moving ${name(keyOf(values['item']))} cancelled`,
   moved: (values, name) =>
     `${name(keyOf(values['item']))} moved to position ${String(keyOf(values['position']))} of ${String(keyOf(values['count']))}`,
-  refused: (values, name) => `${name(keyOf(values['item']))} could not be moved, and is back where it was`,
+  rejected: (values, name) => `${name(keyOf(values['item']))} could not be moved, and is back where it was`,
 }
 
 /**
  * The words for a message
- * @param {Words} words - The app's words, over the English ones
+ * @param {Messages} messages - The app's messages, over the English ones
  * @param {string} message - The message id
  * @param {Readonly<{ [field: string]: Data }>} values - What it is about
  * @param {(key: Key) => string} name - The host's name for an item
  * @returns {string} What to say; the message id itself when nothing words it
  */
-function say(words, message, values, name) {
-  const word = words[message] ?? english[message]
+function formatMessage(messages, message, values, name) {
+  const word = messages[message] ?? englishMessages[message]
   return word === undefined ? message : word(values, name)
 }
 
 /**
  * What an `announce` effect says, worded
  * @param {Out} out - The effect
- * @param {Words} words - The app's words
+ * @param {Messages} messages - The app's messages
  * @param {(key: Key) => string} name - An item's name
  * @returns {string} The words
  */
-function announcement(out, words, name) {
+function announcement(out, messages, name) {
   const { effect } = out
   if (!isRecord(effect) || typeof effect['message'] !== 'string' || !isRecord(effect['values'])) {
     return ''
@@ -59,7 +59,7 @@ function announcement(out, words, name) {
   for (const [field, value] of Object.entries(effect['values'])) {
     values[field] = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null
   }
-  return say(words, effect['message'], values, name)
+  return formatMessage(messages, effect['message'], values, name)
 }
 
-export { announcement, english, say }
+export { announcement, englishMessages, formatMessage }

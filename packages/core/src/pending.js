@@ -31,54 +31,54 @@ function pending(controlled, value) {
 /**
  * What the widget shows: its latest pending change, or the app's value
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} value - The value
  * @returns {T} What shows
  */
-function shown(held) {
-  const last = held.changes.at(-1)
-  return last === undefined ? held.app : last.value
+function optimisticValue(value) {
+  const last = value.changes.at(-1)
+  return last === undefined ? value.app : last.value
 }
 
 /**
  * The widget changes the value
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} current - The value
  * @param {T} value - The new value
  * @returns {readonly [Pending<T>, i53]} The value after, and the change's id
  */
-function change(held, value) {
-  const id = held.next
-  if (!held.controlled) {
-    return [{ ...held, app: value, next: id + 1 }, id]
+function change(current, value) {
+  const id = current.next
+  if (!current.controlled) {
+    return [{ ...current, app: value, next: id + 1 }, id]
   }
-  return [{ ...held, changes: [...held.changes, { id, value }], next: id + 1 }, id]
+  return [{ ...current, changes: [...current.changes, { id, value }], next: id + 1 }, id]
 }
 
 /**
  * The app gives its value: a pending change it confirms goes, with every change before it
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} current - The value
  * @param {boolean} controlled - Whether the app gives a value now
  * @param {T} value - The app's value (the widget's own, if not controlled)
  * @returns {Pending<T>} The value after
  */
-function fromApp(held, controlled, value) {
+function syncFromProps(current, controlled, value) {
   if (!controlled) {
-    return { ...held, changes: [], controlled }
+    return { ...current, changes: [], controlled }
   }
-  const confirmed = held.changes.findLastIndex((one) => one.value === value)
-  return { ...held, app: value, changes: held.changes.slice(confirmed + 1), controlled }
+  const confirmed = current.changes.findLastIndex((one) => one.value === value)
+  return { ...current, app: value, changes: current.changes.slice(confirmed + 1), controlled }
 }
 
 /**
  * The app refuses a change: it goes, undone
  * @template {Key | boolean | null} T
- * @param {Pending<T>} held - The value
+ * @param {Pending<T>} value - The value
  * @param {i53} id - The change
  * @returns {Pending<T>} The value after
  */
-function refuse(held, id) {
-  return { ...held, changes: held.changes.filter((one) => one.id !== id) }
+function reject(value, id) {
+  return { ...value, changes: value.changes.filter((one) => one.id !== id) }
 }
 
-export { change, fromApp, pending, refuse, shown }
+export { change, optimisticValue, pending, reject, syncFromProps }

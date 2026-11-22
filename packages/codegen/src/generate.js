@@ -26,7 +26,7 @@ import { checkWidths } from './widths.js'
 
 /**
  * One widget, generated
- * @typedef {Readonly<{ name: string, js: string, dts: string, lua: string | null, refused: readonly string[] }>} Generated
+ * @typedef {Readonly<{ name: string, js: string, dts: string, lua: string | null, luaErrors: readonly string[] }>} Generated
  */
 
 /**
@@ -77,7 +77,7 @@ function generateFrom(source, options) {
       js,
       lua: 'lua' in lua ? lua.lua : null,
       name: widget.name,
-      refused: 'refused' in lua ? lua.refused : [],
+      luaErrors: 'refused' in lua ? lua.refused : [],
     }
   })
   return { diagnostics: [], widgets }

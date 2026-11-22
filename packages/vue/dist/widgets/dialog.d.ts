@@ -4,7 +4,7 @@ import type { SlotsType } from 'vue';
 import type { dialog as source } from '@pterror/interact-core/dialog';
 export type Widget = ReturnType<typeof source>;
 export type WidgetProps = PropsOf<Widget>;
-/** @import { AnyComponent, Emits, Given, Own, OwnOf, PartsInside, Slots } from '../interact.js' */
+/** @import { AnyComponent, Emits, ComponentProps, Own, OwnOf, PartsInside, Slots } from '../interact.js' */
 /** @import { Description, PropsOf } from '@pterror/interact-core' */
 /** @import { SetupContext, SlotsType, VNodeChild } from 'vue' */
 /** @import { dialog as source } from '@pterror/interact-core/dialog' */
@@ -15,7 +15,7 @@ export type WidgetProps = PropsOf<Widget>;
  * (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), shown over everything else in an overlay. `open` is
  * always the app's, by the contract's rule: Escape (one the content didn't take, heard as it bubbles from the
  * content), the close button, and a press outside the dialog (on the overlay, unless `ignoreOutside`) close it
- * at once, pending, and emit `change` with `false`; the props confirm it, or `refused` opens it again. A press
+ * at once, pending, and emit `change` with `false`; the props confirm it, or `rejected` opens it again. A press
  * outside closes it once it is released there, so what is under the overlay never takes the click. Opening
  * focuses the part the app names. Keeping focus inside while open, and giving it back on close, is what
  * `aria-modal` asks of the host.
@@ -36,7 +36,7 @@ declare function dialog<Content extends AnyComponent>(content: Content, initialF
     readonly defaultOpen?: boolean;
 } & {
     readonly "onUpdate:open"?: (value: boolean, change: Readonly<{
-        refuse: () => void;
+        reject: () => void;
     }>) => void;
 } & {} & Readonly<{
     content: OwnOf<Content>;
@@ -46,7 +46,7 @@ declare function dialog<Content extends AnyComponent>(content: Content, initialF
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -54,7 +54,7 @@ declare function dialog<Content extends AnyComponent>(content: Content, initialF
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;
@@ -70,7 +70,7 @@ declare function dialog<Content extends AnyComponent>(content: Content, initialF
     readonly defaultOpen?: boolean;
 } & {
     readonly "onUpdate:open"?: (value: boolean, change: Readonly<{
-        refuse: () => void;
+        reject: () => void;
     }>) => void;
 } & {} & Readonly<{
     content: OwnOf<Content>;
@@ -80,7 +80,7 @@ declare function dialog<Content extends AnyComponent>(content: Content, initialF
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -88,7 +88,7 @@ declare function dialog<Content extends AnyComponent>(content: Content, initialF
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;

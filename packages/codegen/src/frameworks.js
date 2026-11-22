@@ -308,7 +308,7 @@ function vueModule(widget, header) {
       `const description = ${descriptionLiteral(widget, widgetExpression, inside.length === 0 ? '{}' : insideLiteral)}`,
       '/**',
       ' * The setup',
-      ` * @param {${own} & Given} props - The props`,
+      ` * @param {${own} & ComponentProps} props - The props`,
       ` * @param {SetupContext<Emits<${bound}, ${typing}>, SlotsType<Slots<${parts}>>>} context - The slots and emit`,
       ' * @returns {() => VNodeChild} The render function',
       ' */',
@@ -324,7 +324,7 @@ import { defineComponent } from 'vue'
 
 import { optionsOf, run, typesOf } from '../interact.js'
 
-/** @import { ${inside.length === 0 ? '' : 'AnyComponent, '}Emits, Given, Own${inside.length === 0 ? '' : ', OwnOf, PartsInside'}, Slots } from '../interact.js' */
+/** @import { ${inside.length === 0 ? '' : 'AnyComponent, '}Emits, ComponentProps, Own${inside.length === 0 ? '' : ', OwnOf, PartsInside'}, Slots } from '../interact.js' */
 /** @import { Description, ${coreTypes} } from '@pterror/interact-core' */
 /** @import { SetupContext, SlotsType, VNodeChild } from 'vue' */
 ${imported.types}`
@@ -743,7 +743,7 @@ declare class ${name}${widget.factory === null ? '' : `<${generics}>`} extends S
       .join(' | ') || 'never'
   }> &
     HostProps & {${bound === null ? '' : ` ${bound}?: ${valueType(widget)};`}${inside.map((param) => ` ${param.inside}: OwnOf<${capital(param.name)}>;`).join('')} item?: unknown; parts?: Readonly<Record<string, unknown>>${widget.factory === null ? '' : `; of: ${ofType}`} },
-  { change: CustomEvent<{ value: ${valueType(widget)}; change: { refuse: () => void } }>${widget.events.map((event) => `; ${event}: CustomEvent<Extract<${widget.events.length > 0 ? 'EffectOf<Widget>' : 'never'}, { type: '${event}' }>>`).join('')} }
+  { change: CustomEvent<{ value: ${valueType(widget)}; change: { reject: () => void } }>${widget.events.map((event) => `; ${event}: CustomEvent<Extract<${widget.events.length > 0 ? 'EffectOf<Widget>' : 'never'}, { type: '${event}' }>>`).join('')} }
 > {}
 export default ${name}
 `,

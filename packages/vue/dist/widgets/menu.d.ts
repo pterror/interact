@@ -8,8 +8,8 @@ export type WidgetProps = PropsOf<Widget>;
  * the menu a popup against the button, focus moved to each item in turn. Items are the keys of a collection the
  * host holds (`source`), asked for whole, since a menu draws every item: a first page, then the rest once the
  * count is known; only the answer to the latest ask is used, and `changed` asks again. The host draws each item.
- * Characters typed are typeahead, which the host finds (`ask` with `find`). Choosing an item emits `activate`;
- * disabled items are moved to but not chosen.
+ * Characters typed are typeahead, which the host finds (`request` with `find`). Choosing an item emits
+ * `activate`; disabled items are moved to but not chosen.
  */
 declare const Menu: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     label: string;
@@ -30,7 +30,7 @@ declare const Menu: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -38,7 +38,7 @@ declare const Menu: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;
@@ -61,7 +61,7 @@ declare const Menu: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
     sources?: Readonly<{
         [name: string]: import("@pterror/interact-core").Source;
     }> | undefined;
-    words?: import("@pterror/interact-core").Words | undefined;
+    messages?: import("@pterror/interact-core").Messages | undefined;
     naming?: import("@pterror/interact-core").Naming | undefined;
     translate?: ((input: Readonly<{
         [field: string]: unknown;
@@ -69,7 +69,7 @@ declare const Menu: import("vue").DefineSetupFnComponent<Omit<Omit<Readonly<{
         [field: string]: unknown;
     }> | null) | undefined;
     outside?: Readonly<{
-        [name: string]: import("@pterror/interact-core").OutsideGiven;
+        [name: string]: import("@pterror/interact-core").OutsideRef;
     }> | undefined;
 }> & Readonly<{
     [prop: string]: unknown;

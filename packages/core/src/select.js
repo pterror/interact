@@ -13,10 +13,10 @@
 import { compose } from './compose.js'
 import { part, ref } from './contract.js'
 import { list } from './list.js'
-import { change, fromApp, pending, refuse, shown } from './pending.js'
+import { change, optimisticValue, pending, reject, syncFromProps } from './pending.js'
 import { isTyped, TYPEAHEAD_MS, typing } from './typeahead.js'
 
-/** @import { Blur, Change, Click, i32, Key, KeyDown, Pointer, PreventDefault, PropsInput, Refused, Result, SourceName, View } from './contract.js' */
+/** @import { Blur, Change, Click, i32, Key, KeyDown, Pointer, PreventDefault, PropsInput, Rejected, Result, SourceName, View } from './contract.js' */
 /** @import { Send, StopPropagation } from './compose.js' */
 /** @import { Pending } from './pending.js' */
 
@@ -46,7 +46,7 @@ import { isTyped, TYPEAHEAD_MS, typing } from './typeahead.js'
  * }>} SelectOwn
  */
 
-/** @typedef {KeyDown | Click | Blur | Pointer | PropsInput<SelectProps> | Refused} SelectInput */
+/** @typedef {KeyDown | Click | Blur | Pointer | PropsInput<SelectProps> | Rejected} SelectInput */
 /** @typedef {Change<Key | null> | PreventDefault | Send<'list'> | StopPropagation} SelectEffect */
 
 /** @type {readonly SelectEffect[]} */
@@ -67,7 +67,7 @@ function choose(own, key) {
     return [own, NONE]
   }
   const closed = { ...own, open: false }
-  if (key === null || key === shown(own.value)) {
+  if (key === null || key === optimisticValue(own.value)) {
     return [closed, NONE]
   }
   const [value, id] = change(own.value, key)
@@ -114,7 +114,7 @@ function keydown(own, input) {
  * @returns {Result<SelectOwn, SelectEffect>} The select, and its effects
  */
 function step(own, input) {
-  if (own.disabled && input.type !== 'props' && input.type !== 'refused') {
+  if (own.disabled && input.type !== 'props' && input.type !== 'rejected') {
     return [own, NONE]
   }
   switch (input.type) {
@@ -131,13 +131,13 @@ function step(own, input) {
           placeholder: props.placeholder,
           rows: props.rows,
           source: props.source,
-          value: fromApp(own.value, controlled, props.value === null ? own.value.app : props.value.value),
+          value: syncFromProps(own.value, controlled, props.value === null ? own.value.app : props.value.value),
         },
         NONE,
       ]
     }
-    case 'refused': {
-      return [{ ...own, value: refuse(own.value, input.id) }, NONE]
+    case 'rejected': {
+      return [{ ...own, value: reject(own.value, input.id) }, NONE]
     }
     case 'click': {
       return own.pressed ? [{ ...own, pressed: false }, NONE] : [{ ...own, open: !own.open }, NONE]
@@ -193,7 +193,7 @@ function init(props) {
  * @returns {View} Its parts
  */
 function view(own) {
-  const value = shown(own.value)
+  const value = optimisticValue(own.value)
   return {
     popover: part({
       content: [{ child: 'list' }],
@@ -251,8 +251,8 @@ const select = /* @__PURE__ */ compose({
       hover: true,
       label: own.label,
       rows: own.rows,
-      selected: { value: shown(own.value) },
-      shown: own.open,
+      selected: { value: optimisticValue(own.value) },
+      visible: own.open,
       source: own.source,
     }),
   },

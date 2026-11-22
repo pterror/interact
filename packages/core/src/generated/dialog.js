@@ -24,58 +24,58 @@ function pendingPending(controlled, value) {
 
 /**
  * The app gives its value: a pending change it confirms goes, with every change before it
- * @param held - The value
+ * @param current - The value
  * @param controlled - Whether the app gives a value now
  * @param value - The app's value (the widget's own, if not controlled)
  */
-function pendingFromApp(held, controlled, value) {
+function pendingSyncFromProps(current, controlled, value) {
   if (!controlled) {
-    held.changes = []
-    held.controlled = controlled
-    return held
+    current.changes = []
+    current.controlled = controlled
+    return current
   }
-  const confirmed = held.changes.findLastIndex((one) => one.value === value)
-  held.app = value
-  held.changes = held.changes.slice(confirmed + 1)
-  held.controlled = controlled
-  return held
+  const confirmed = current.changes.findLastIndex((one) => one.value === value)
+  current.app = value
+  current.changes = current.changes.slice(confirmed + 1)
+  current.controlled = controlled
+  return current
 }
 
 /**
  * What the widget shows: its latest pending change, or the app's value
- * @param held - The value
+ * @param value - The value
  */
-function pendingShown(held) {
-  const last = held.changes.at(-1)
-  return last === undefined ? held.app : last.value
+function pendingOptimisticValue(value) {
+  const last = value.changes.at(-1)
+  return last === undefined ? value.app : last.value
 }
 
 /**
  * The app refuses a change: it goes, undone
- * @param held - The value
+ * @param value - The value
  * @param id - The change
  */
-function pendingRefuse(held, id) {
-  held.changes = held.changes.filter((one) => one.id !== id)
-  return held
+function pendingReject(value, id) {
+  value.changes = value.changes.filter((one) => one.id !== id)
+  return value
 }
 
 /**
  * The widget changes the value
- * @param held - The value
+ * @param current - The value
  * @param value - The new value
  */
-function pendingChange(held, value) {
-  const id = held.next
-  if (!held.controlled) {
-    held.app = value
-    held.next = id + 1
-    return [held, id]
+function pendingChange(current, value) {
+  const id = current.next
+  if (!current.controlled) {
+    current.app = value
+    current.next = id + 1
+    return [current, id]
   }
-  const heldChanges = held.changes
-  heldChanges.push({ id, value })
-  held.next = id + 1
-  return [held, id]
+  const currentChanges = current.changes
+  currentChanges.push({ id, value })
+  current.next = id + 1
+  return [current, id]
 }
 
 /**
@@ -83,7 +83,7 @@ function pendingChange(held, value) {
  * @param own - The dialog
  */
 function close(own, host) {
-  if (!pendingShown(own.open)) {
+  if (!pendingOptimisticValue(own.open)) {
     return own
   }
   const value = own.open
@@ -129,18 +129,18 @@ export function dialog(content, initialFocus) {
         own.closeLabel = closeLabel
         own.content = value
         own.ignoreOutside = ignoreOutside
-        own.open = pendingFromApp({ ...value2, changes: [...value2.changes] }, true, open)
+        own.open = pendingSyncFromProps({ ...value2, changes: [...value2.changes] }, true, open)
         own.title = title
-        if (pendingShown(own.open) && !pendingShown(ownOpen)) {
+        if (pendingOptimisticValue(own.open) && !pendingOptimisticValue(ownOpen)) {
           host.focus(HERE, null, initialFocus)
         }
         return own
       }
-      case 'refused': {
+      case 'rejected': {
         const ownOpen2 = own.open
         const value3 = own.open
-        own.open = pendingRefuse({ ...value3, changes: [...value3.changes] }, input.id)
-        if (pendingShown(own.open) && !pendingShown(ownOpen2)) {
+        own.open = pendingReject({ ...value3, changes: [...value3.changes] }, input.id)
+        if (pendingOptimisticValue(own.open) && !pendingOptimisticValue(ownOpen2)) {
           host.focus(HERE, null, initialFocus)
         }
         return own

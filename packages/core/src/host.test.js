@@ -16,7 +16,7 @@ const ORDER = {
   label: 'Order',
   rows: 4,
   selected: null,
-  shown: true,
+  visible: true,
   source: 'order',
 }
 
@@ -52,7 +52,7 @@ describe('a host over a source', () => {
         }
         return kept.move(item, target, after)
       },
-      read: kept.read,
+      fetch: kept.fetch,
       watch: kept.watch,
     }
     const running = host({ props: ORDER, sources: { order: slowFirst }, widget: reorderList })
@@ -74,7 +74,7 @@ describe('a host over a source', () => {
   test('undoes a move its source refuses, on the screen as well as in the widget', async () => {
     const kept = arraySource(['a', 'b', 'c'])
     /** @type {Source} */
-    const refusing = { move: () => false, read: kept.read, watch: kept.watch }
+    const refusing = { fetch: kept.fetch, move: () => false, watch: kept.watch }
     /** @type {Key[]} */
     const said = []
     const running = host({
@@ -101,7 +101,7 @@ describe('a host over a source', () => {
     await settled()
     expect([drawn(running), said]).toEqual([
       ['a', 'b', 'c'],
-      ['moved', 'refused'],
+      ['moved', 'rejected'],
     ])
     running.stop()
   })

@@ -8,35 +8,35 @@
 
 import {
   attributesOf,
-  describedAt,
+  descriptionAt,
   elementFor,
   formValue,
-  givenFrom,
-  heldAt,
-  heldFrom,
-  holding,
   hostOptions,
   identity,
   inForm,
+  initialUncontrolled,
+  isUncontrolled,
   itemSources,
   itemText,
-  ownValue,
   page,
   partName,
+  prefixedIds,
   propsAt,
+  resolveProps,
   route,
   same,
+  uncontrolledAt,
   widgetProps,
-  prefixedIds,
+  withUncontrolled,
 } from '@pterror/interact-core'
 import { createElement, Fragment, memo, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from 'react'
 
-/** @import { Description, Held, Key, Names, Naming, Node as Part, Out, OutsideGiven, Page, Props, Source, Words, Sourced } from '@pterror/interact-core' */
+/** @import { Description, Key, Messages, Names, Naming, Node as Part, Out, OutsideRef, Page, Props, Source, Sourced, Uncontrolled } from '@pterror/interact-core' */
 /** @import { FunctionComponent, ReactElement, ReactNode } from 'react' */
 
 /**
- * What a bound value's change callback is given beside the value: `refuse` undoes the change, now or later
- * @typedef {Readonly<{ refuse: () => void }>} Change
+ * What a bound value's change callback is given beside the value: `reject` undoes the change, now or later
+ * @typedef {Readonly<{ reject: () => void }>} Change
  */
 
 /**
@@ -53,7 +53,7 @@ import { createElement, Fragment, memo, useEffect, useId, useLayoutEffect, useRe
 /**
  * What every component takes beside its widget's props: how an item is drawn (by default its text in its source) and
  * named in announcements (`itemName`), the name of its form field (for a value that is a key, held in a hidden input),
- * the parts the app draws itself, the sources the widget asks about, the words announcements use, how ids are made (by
+ * the parts the app draws itself, the sources the widget asks about, the messages announcements use, how ids are made (by
  * default from `useId`), key rebinding, and the elements outside it the widget refers to (its visible `label`), each by
  * id, as an element, or by a ref
  * @template {string} Parts
@@ -63,10 +63,10 @@ import { createElement, Fragment, memo, useEffect, useId, useLayoutEffect, useRe
  *   name?: string,
  *   parts?: Readonly<{ [P in Parts]?: FunctionComponent<PartProps> }>,
  *   sources?: Readonly<{ [name: string]: Source }>,
- *   words?: Words,
+ *   messages?: Messages,
  *   naming?: Naming,
  *   translate?: (input: Readonly<{ [field: string]: unknown }>) => Readonly<{ [field: string]: unknown }> | null,
- *   outside?: Readonly<{ [name: string]: OutsideGiven }>,
+ *   outside?: Readonly<{ [name: string]: OutsideRef }>,
  * }>} HostProps
  */
 
@@ -124,7 +124,7 @@ import { createElement, Fragment, memo, useEffect, useId, useLayoutEffect, useRe
 
 /**
  * A component's props, as it reads them
- * @typedef {HostProps<string> & Props} Given
+ * @typedef {HostProps<string> & Props} ComponentProps
  */
 
 /**
@@ -239,7 +239,7 @@ function reactProps(attributes) {
  * @param {Readonly<{ node: Part, drawing: Drawing }>} props - The part, and how parts are drawn
  * @returns {ReactElement} The part
  */
-function DrawPart({ drawing, node }) {
+function RenderPart({ drawing, node }) {
   const children = node.content.map((content, index) => {
     if ('target' in content) {
       return createElement(PartElement, { drawing, key: identity(content.target), node: content })
@@ -261,26 +261,29 @@ function DrawPart({ drawing, node }) {
   return createElement(tag, tag === 'button' ? { ...props, type: 'button' } : props, ...children)
 }
 
-const PartElement = memo(DrawPart, (before, after) => before.drawing === after.drawing && same(before.node, after.node))
+const PartElement = memo(
+  RenderPart,
+  (before, after) => before.drawing === after.drawing && same(before.node, after.node),
+)
 
 /**
  * Starts a widget for a component
  * @param {Description} description - The component's widget
- * @param {Given} props - Its props
- * @param {() => Given} latest - Its props as they are now
- * @param {Held} held - What it holds
+ * @param {ComponentProps} props - Its props
+ * @param {() => ComponentProps} latest - Its props as they are now
+ * @param {Uncontrolled} uncontrolled - What it holds
  * @param {Naming} naming - How ids are made
  * @param {(out: Out) => void} effect - What hears the app's effects
  * @param {() => Element | null} live - Its live region
  * @param {Readonly<{ [name: string]: Source }>} made - The sources made from items it is given
  * @returns {Page} The running widget
  */
-function start(description, props, latest, held, naming, effect, live, made) {
+function start(description, props, latest, uncontrolled, naming, effect, live, made) {
   return page(
     {
       ...hostOptions(props, naming, latest, made),
       effect,
-      props: widgetProps(description, givenFrom(description, props, held, NAMES)),
+      props: widgetProps(description, resolveProps(description, props, uncontrolled, NAMES)),
       widget: description.widget,
     },
     live,
@@ -290,7 +293,7 @@ function start(description, props, latest, held, naming, effect, live, made) {
 /**
  * How parts are drawn, the same object while what it is made of is the same
  * @param {Naming} naming - How ids are made
- * @param {Given} props - The component's props
+ * @param {ComponentProps} props - The component's props
  * @param {Drawing['sources']} sources - The sources items are drawn from
  * @returns {Drawing} How parts are drawn
  */
@@ -324,16 +327,16 @@ function useDrawing(naming, props, sources) {
 function component(description, displayName) {
   /**
    * The component
-   * @param {Given} props - Its props
+   * @param {ComponentProps} props - Its props
    * @returns {ReactElement} The widget, drawn
    */
   const Generated = (props) => {
     const id = useId()
-    const [held, setHeld] = useState(() => heldFrom(description, props, NAMES))
+    const [uncontrolled, setUncontrolled] = useState(() => initialUncontrolled(description, props, NAMES))
     const latest = useRef(props)
     latest.current = props
-    const heldNow = useRef(held)
-    heldNow.current = held
+    const uncontrolledNow = useRef(uncontrolled)
+    uncontrolledNow.current = uncontrolled
     const live = useRef(noElement())
     const root = useRef(noPage())
     const [, redraw] = useReducer((count) => count + 1, 0)
@@ -345,7 +348,7 @@ function component(description, displayName) {
     const options = hostOptions(props, framework, () => latest.current, read.sources)
     const { naming } = options
     const field = useRef(noInput())
-    const initial = useRef(held)
+    const initial = useRef(uncontrolled)
 
     /**
      * Hears an effect the widget gives the app
@@ -365,21 +368,21 @@ function component(description, displayName) {
         }
         return
       }
-      const described = describedAt(description, routed.inside)
-      const own = ownValue(described, at, NAMES)
-      const before = heldAt(heldNow.current, routed.inside)
+      const described = descriptionAt(description, routed.inside)
+      const own = isUncontrolled(described, at, NAMES)
+      const before = uncontrolledAt(uncontrolledNow.current, routed.inside)
       const { id: change, value } = routed.change
       if (own) {
-        setHeld((now) => holding(now, routed.inside, value))
+        setUncontrolled((now) => withUncontrolled(now, routed.inside, value))
       }
       const heard = described.value === null ? undefined : at[changeProp(described.value.prop)]
       if (isCallback(heard)) {
         heard(value, {
-          refuse: () => {
-            if (own && heldAt(heldNow.current, routed.inside) === value) {
-              setHeld((now) => holding(now, routed.inside, before))
+          reject: () => {
+            if (own && uncontrolledAt(uncontrolledNow.current, routed.inside) === value) {
+              setUncontrolled((now) => withUncontrolled(now, routed.inside, before))
             }
-            root.current?.host.dispatch(out.from, { id: change, type: 'refused' })
+            root.current?.host.dispatch(out.from, { id: change, type: 'rejected' })
           },
         })
       }
@@ -389,14 +392,14 @@ function component(description, displayName) {
       description,
       reading,
       () => latest.current,
-      held,
+      uncontrolled,
       framework,
       effect,
       () => live.current,
       read.sources,
     )
     const tree = root.current.host.tree()
-    const synced = useRef(widgetProps(description, givenFrom(description, reading, held, NAMES)))
+    const synced = useRef(widgetProps(description, resolveProps(description, reading, uncontrolled, NAMES)))
     const formed = useRef(reading)
     formed.current = reading
 
@@ -407,7 +410,7 @@ function component(description, displayName) {
           description,
           formed.current,
           () => latest.current,
-          heldNow.current,
+          uncontrolledNow.current,
           framework,
           effect,
           () => live.current,
@@ -421,8 +424,8 @@ function component(description, displayName) {
       made.host.begin()
       const form = field.current?.form ?? null
       const reset = () => {
-        if (ownValue(description, latest.current, NAMES)) {
-          setHeld(initial.current)
+        if (isUncontrolled(description, latest.current, NAMES)) {
+          setUncontrolled(initial.current)
         }
       }
       form?.addEventListener('reset', reset)
@@ -440,7 +443,7 @@ function component(description, displayName) {
         return
       }
       items.current?.apply()
-      const now = widgetProps(description, givenFrom(description, reading, held, NAMES))
+      const now = widgetProps(description, resolveProps(description, reading, uncontrolled, NAMES))
       if (!same(now, synced.current)) {
         synced.current = now
         made.host.setProps(now)
@@ -462,7 +465,7 @@ function component(description, displayName) {
             name,
             ref: field,
             type: 'hidden',
-            value: formValue(description, givenFrom(description, reading, held, NAMES)) ?? '',
+            value: formValue(description, resolveProps(description, reading, uncontrolled, NAMES)) ?? '',
           })
         : null,
     )

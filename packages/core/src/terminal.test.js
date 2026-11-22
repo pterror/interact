@@ -9,7 +9,7 @@ import { select } from './select.js'
 import { layout, parseInput, renderTerminal } from './terminal.js'
 
 /** @import { AnyWidget, Out } from './compose.js' */
-/** @import { DrawPart } from './terminal.js' */
+/** @import { RenderPart } from './terminal.js' */
 
 const ESC = '\u001B'
 const FRUIT = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry', 'Fig']
@@ -18,7 +18,7 @@ const FRUIT = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry', 'Fig']
  * Runs a widget in a terminal that is only a string, its lists over `FRUIT` as the host's source `fruit`
  * @param {AnyWidget} widget - The widget
  * @param {unknown} props - Its props
- * @param {Readonly<{ [name: string]: DrawPart }>} parts - Parts the app draws itself
+ * @param {Readonly<{ [name: string]: RenderPart }>} parts - Parts the app draws itself
  * @returns {Readonly<{ feed: (text: string) => Promise<void>, screen: () => readonly string[], heard: () => readonly unknown[] }>}
  *   Input (resolving once the source's answers came), the screen, and the app's effects but `active`
  */
@@ -90,7 +90,7 @@ const ORDER = {
   label: 'Order',
   rows: 4,
   selected: null,
-  shown: true,
+  visible: true,
   source: 'fruit',
 }
 
@@ -124,7 +124,7 @@ describe('the terminal renderer', () => {
 
   test('draws a part the way the app says, still lit when active', async () => {
     const shown = terminal(select, SELECT, {
-      option: (_node, look) => `${look.lit ? '>' : ' '} ${look.text.toUpperCase()}`,
+      option: (_node, style) => `${style.lit ? '>' : ' '} ${style.text.toUpperCase()}`,
     })
     await shown.feed(`${ESC}[B`)
     expect(shown.screen().slice(1, 3)).toEqual(['         > APPLE', '           BANANA'])

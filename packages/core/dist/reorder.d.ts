@@ -6,7 +6,7 @@
  *
  * The order is the collection's, by the contract's rule: a move shows at once, is emitted as `move` with an id, and
  * stays pending, applied over the keys the host answers with, until the host has it (`confirmed`, then the next
- * answer holds it) or refuses it (`refused`, which undoes it). Every move is made against the order shown, pending
+ * answer holds it) or refuses it (`rejected`, which undoes it). Every move is made against the order shown, pending
  * moves included. ARIA has no word for a dragged item or a drop place (`aria-grabbed` and `aria-dropeffect` are
  * deprecated), so they are `data` states, and a move is announced.
  *
