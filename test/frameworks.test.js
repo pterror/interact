@@ -58,11 +58,11 @@ async function runIn(fixture) {
   return { code, output: `${out}${err}` }
 }
 
-describe('each framework version a package supports', () => {
+describe('framework packages', () => {
   for (const manifest of fixtures.toSorted()) {
     const fixture = manifest.replace(/\/package\.json$/u, '')
     test(
-      `runs the package's tests against ${fixture}`,
+      `pass their tests against ${fixture}`,
       async () => {
         const { code, output } = await runIn(fixture)
         expect(code === 0 ? 'passed' : output).toBe('passed')

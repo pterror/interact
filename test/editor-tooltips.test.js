@@ -46,8 +46,8 @@ function inTopLayerAtAnchor(tooltip) {
   )
 }
 
-describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
-  test('are in a popover, placed at what they are shown for, over what clips or covers the editor', async () => {
+describe.each(BROWSERS)('editor tooltips (%s)', (engine) => {
+  test('show at their target above what clips the editor', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const tooltips = await import('./page-editor-tooltips.js')
@@ -79,7 +79,7 @@ describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
     })
   })
 
-  test('closes the popover when no tooltip is left', async () => {
+  test('close the popover when none is left', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const tooltips = await import('./page-editor-tooltips.js')

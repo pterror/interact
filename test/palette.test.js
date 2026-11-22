@@ -53,8 +53,8 @@ async function menu(page) {
   })
 }
 
-describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) => {
-  test('the palette opens from its command with the commands that apply, and filters as one types', async () => {
+describe.each(BROWSERS)('command palette (%s)', (engine) => {
+  test('opens with the applicable commands and filters them', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
@@ -80,7 +80,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
     })
   })
 
-  test('the palette moves with the arrows, wrapping, runs with Enter, and gives focus back', async () => {
+  test('runs a command chosen with wrapping arrows', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
@@ -94,7 +94,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
     })
   })
 
-  test("the palette keeps the page's keys from firing, and closes on Escape or a click outside", async () => {
+  test('holds the keys until Escape or a click outside', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
@@ -109,7 +109,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
     })
   })
 
-  test('a command runs, and its `when` is asked, where focus was before the palette opened', async () => {
+  test('runs a command where focus was before opening', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
@@ -119,7 +119,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
     })
   })
 
-  test('a click on an option runs it', async () => {
+  test('runs an option on click', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
@@ -127,8 +127,10 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
       expect(await palette(page)).toMatchObject({ open: false, ran: ['paste'] })
     })
   })
+})
 
-  test('a right click opens the menu at the pointer instead of the browser menu, and runs from the keys', async () => {
+describe.each(BROWSERS)('context menu (%s)', (engine) => {
+  test('opens at a right click and runs from keys', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.mouse.click(100, 80, { button: 'right' })
@@ -154,7 +156,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
     })
   })
 
-  test('the menu makes the item the pointer rests on active, runs a click, and closes on Escape', async () => {
+  test('activates on pointer rest and runs on click', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.mouse.click(100, 80, { button: 'right' })

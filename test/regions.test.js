@@ -87,8 +87,8 @@ async function dragFrom(page, from, to) {
   await page.waitForTimeout(SETTLE_MS)
 }
 
-describe.each(BROWSERS)('entries grouped by region in a grid, in %s', (engine) => {
-  test('draws headers across the width, moves across regions by keys, and draws only a few', async () => {
+describe.each(BROWSERS)('region grid (%s)', (engine) => {
+  test('moves by keys across regions with full-width headers', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const regions = await import('./page-regions.js')
@@ -125,7 +125,7 @@ describe.each(BROWSERS)('entries grouped by region in a grid, in %s', (engine) =
     })
   })
 
-  test('drags within and between regions, onto a header, and while scrolling under a still pointer', async () => {
+  test('drags entries within and between regions', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const regions = await import('./page-regions.js')

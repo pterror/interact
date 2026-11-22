@@ -40,8 +40,8 @@ async function addMessage(page) {
   })
 }
 
-describe.each(BROWSERS)('a chat, in %s', (engine) => {
-  test('keeps the view at the bottom while it is there, and in place once it is scrolled up', async () => {
+describe.each(BROWSERS)('chat (%s)', (engine) => {
+  test('sticks to the bottom until scrolled up', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const chat = await import('./page-chat.js')

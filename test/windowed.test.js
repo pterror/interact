@@ -38,8 +38,8 @@ async function snapshot(page, active) {
   })
 }
 
-describe.each(BROWSERS)('half a million grouped options drawn by the screen, in %s', (engine) => {
-  test('moves, picks and scrolls through all of them, drawing only a few', async () => {
+describe.each(BROWSERS)('windowed listbox (%s)', (engine) => {
+  test('navigates half a million options drawing only a few', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const windowed = await import('./page-windowed.js')
@@ -86,7 +86,7 @@ describe.each(BROWSERS)('half a million grouped options drawn by the screen, in 
     })
   })
 
-  test('never names an element that is not drawn, while the list answers late as a server would', async () => {
+  test('never names an undrawn element while answers arrive late', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const windowed = await import('./page-windowed.js')

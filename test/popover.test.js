@@ -35,17 +35,17 @@ async function shown(page, at) {
   })
 }
 
-describe.each(BROWSERS)('popover, in %s', (engine) => {
+describe.each(BROWSERS)('popover (%s)', (engine) => {
   for (const point of [false, true]) {
     const against = point ? 'a point' : 'an element'
-    test(`against ${against}, stays below where it fits`, async () => {
+    test(`stays below ${against} where it fits`, async () => {
       await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
         const { anchor, box } = await shown(page, { point, side: 'below', x: 100, y: 100 })
         expect([box.left, box.top]).toEqual([anchor.left, anchor.bottom])
       })
     })
 
-    test(`against ${against}, flips along near the right edge and across near the bottom`, async () => {
+    test(`flips at the right and bottom edges against ${against}`, async () => {
       await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
         const size = await page.evaluate(() => ({
           height: document.documentElement.clientHeight,
@@ -66,7 +66,7 @@ describe.each(BROWSERS)('popover, in %s', (engine) => {
       })
     })
 
-    test(`against ${against}, beside on the left, flips to the right at the left edge`, async () => {
+    test(`flips to the right of ${against} at the left edge`, async () => {
       await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
         const { anchor, box } = await shown(page, { point, side: 'left', x: 20, y: 100 })
         expect([box.left, box.top]).toEqual([anchor.right, anchor.top])
@@ -74,7 +74,7 @@ describe.each(BROWSERS)('popover, in %s', (engine) => {
     })
   }
 
-  test('against an element, is placed by the browser where it has anchor positioning', async () => {
+  test('uses anchor positioning where the browser has it', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { byBrowser } = await shown(page, { point: false, side: 'below', x: 100, y: 100 })
       const supported = await page.evaluate(() => CSS.supports('position-try-fallbacks', 'flip-block'))

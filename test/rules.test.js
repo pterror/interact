@@ -17,7 +17,7 @@ import {
 } from './repo.js'
 
 describe('packages', () => {
-  test('depend at runtime on nothing outside this repo, but an adapter on the framework it adapts', async () => {
+  test('depend outside the repo only on what they adapt', async () => {
     expect(outsideDependencies(await manifests())).toEqual([
       '@pterror/interact-editor -> @codemirror/autocomplete',
       '@pterror/interact-editor -> @codemirror/language',
@@ -38,11 +38,11 @@ describe('packages', () => {
     ])
   })
 
-  test('name in their README the license their manifest gives', async () => {
+  test('name their manifest license in their README', async () => {
     expect(await licenseMismatches()).toEqual([])
   })
 
-  test('declare that importing them has no side effects', async () => {
+  test('declare no side effects', async () => {
     expect(withSideEffects(await manifests())).toEqual([])
   })
 })
@@ -59,7 +59,7 @@ describe('importing every module', () => {
 })
 
 describe('stylesheets', () => {
-  test('are shipped by no package, as a file or in a module', async () => {
+  test('are shipped by no package', async () => {
     expect(await shippedStyles()).toEqual([])
   })
 
@@ -75,7 +75,7 @@ describe('stylesheets', () => {
     expect(modules.filter((path) => path.endsWith('.test.js') || path.includes('/test-'))).toEqual([])
   })
 
-  test('are found by exactly that', () => {
+  test('are detected in every form and nothing else', () => {
     // Each sample is built from pieces, so this file's own text holds none of them
     expect(stylesheetFiles(['a/b.css', 'a/b.js', 'a/css.md'])).toEqual(['a/b.css'])
     expect(stylesIn(['new CSS', 'StyleSheet()'].join(''))).toEqual(['a constructed stylesheet'])
@@ -90,7 +90,7 @@ describe('stylesheets', () => {
 })
 
 describe('JavaScript', () => {
-  test('never casts, silences the checker, or uses any', async () => {
+  test('never escapes the type checker', async () => {
     expect(await typeEscapes()).toEqual([])
   })
 
@@ -106,7 +106,7 @@ describe('JavaScript', () => {
     expect(known.filter((path) => !found.has(path))).toEqual([])
   })
 
-  test('is checked for exactly that', () => {
+  test('is checked for type escapes and nothing else', () => {
     // Each sample is built from pieces, so this file's own text holds none of them
     const cast = ['/** @type {Element} */', '(node)'].join(' ')
     const typed = '/** @type {Element[]} */\nconst found = []'

@@ -90,8 +90,8 @@ async function dropPastC(page, room) {
   await page.mouse.up()
 }
 
-describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
-  test('drags a tab by its leading edge, making room, and settles it where it is dropped', async () => {
+describe.each(BROWSERS)('tab strip (%s)', (engine) => {
+  test('settles a dragged tab where it is dropped', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { room, settle } = await mountTabs(page, 'now')
       await page.mouse.move(50, Y)
@@ -136,7 +136,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('holds a drop where it was let go until a late reorder lands, then settles', async () => {
+  test('holds a drop in place until a late reorder lands', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { late, room, settle } = await mountTabs(page, 'late')
       await dropPastC(page, room)
@@ -164,7 +164,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('slides everything back to the order as it is when the reorder is refused', async () => {
+  test('slides back when the reorder is refused', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { late, room, settle } = await mountTabs(page, 'rejected')
       await dropPastC(page, room)
@@ -184,7 +184,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('slides a cancelled drag back to where it started, and the tabs it passed with it', async () => {
+  test('slides a cancelled drag and the tabs it passed back', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { room, settle } = await mountTabs(page, 'now')
       await page.mouse.move(50, Y)
@@ -215,7 +215,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('keeps the dragged tab under a still pointer while the strip scrolls, and lands it by where it is drawn', async () => {
+  test('keeps the dragged tab under a still pointer while scrolling', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await mountTabs(page, 'now')
       await page.mouse.move(50, Y)
@@ -237,7 +237,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('slides tabs a change of order moves outside a drag from where they were to their new places', async () => {
+  test('slides tabs moved by a reorder outside a drag', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { room } = await mountTabs(page, 'now')
       await page.evaluate(async () => {
@@ -264,7 +264,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('keeps a drag going as tabs come and go under it, and cancels it when its own tab goes', async () => {
+  test('cancels a drag only when its own tab goes', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await mountTabs(page, 'now')
       await page.mouse.move(160, Y)
@@ -296,7 +296,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
     })
   })
 
-  test('takes a tab grabbed while it settles from where it is drawn, and stops its slide', async () => {
+  test('grabs a settling tab from where it is drawn', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const { room } = await mountTabs(page, 'now')
       await dropPastC(page, room)

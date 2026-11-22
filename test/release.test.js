@@ -166,16 +166,18 @@ async function changedRepo() {
   return root
 }
 
-describe('release', () => {
-  test('moves a version by the level a change records', () => {
+describe('bump', () => {
+  test('moves a version by the given level', () => {
     expect([bump('0.1.9', 'patch'), bump('0.1.9', 'minor'), bump('0.9.3', 'major')]).toEqual([
       '0.1.10',
       '0.2.0',
       '1.0.0',
     ])
   })
+})
 
-  test('publishes a workspace range as the range on the released version', () => {
+describe('publishedManifest', () => {
+  test('replaces workspace ranges with the released versions', () => {
     const text = '{ "dependencies": { "@x/a": "workspace:^", "@x/c": "workspace:*", "@x/d": "workspace:~" } }'
     const versions = new Map([
       ['@x/a', '0.2.0'],
@@ -186,8 +188,10 @@ describe('release', () => {
       '{ "dependencies": { "@x/a": "^0.2.0", "@x/c": "1.0.0", "@x/d": "~2.1.0" } }',
     )
   })
+})
 
-  test('in a dry run, says what it would release and changes nothing', async () => {
+describe('release', () => {
+  test('only reports its plan in a dry run', async () => {
     const root = await changedRepo()
     const head = await git(root, ['rev-parse', 'HEAD'])
     const npm = standIn(['@x/a@0.1.0'])
@@ -206,7 +210,7 @@ describe('release', () => {
     expect([npm.asked(), npm.publishes()]).toEqual([0, []])
   })
 
-  test('commits, tags and publishes, asking for the password once, with ranges on the released versions', async () => {
+  test('releases changed packages asking for the password once', async () => {
     const root = await changedRepo()
     const npm = standIn(['@x/a@0.1.0'])
     expect(await release({ dryRun: false, outside: npm.outside, root })).toBe(true)
@@ -223,7 +227,7 @@ describe('release', () => {
     expect(await Bun.file(`${root}/packages/b/package.json`).text()).toContain('"@x/a": "workspace:^"')
   })
 
-  test('after a publish fails partway, a rerun publishes the rest without moving any version', async () => {
+  test('publishes the rest when rerun after a failed publish', async () => {
     const root = await changedRepo()
     const npm = standIn(['@x/a@0.1.0'])
     npm.failing('@x/b')
@@ -250,7 +254,7 @@ describe('release', () => {
     expect(npm.lines()).toEqual(['nothing to release'])
   })
 
-  test('moves a package a patch when a package it depends on is released', async () => {
+  test('patches a package whose dependency is released', async () => {
     const root = await repo([A, B], ['a@0.1.0', 'b@0.1.0'])
     await commit(root, 'packages/a/src/index.js', "export const name = 'a, fixed'\n")
     await commit(root, '.changes/fix.md', '---\na: patch\n---\n\nA fix.\n')
@@ -262,7 +266,7 @@ describe('release', () => {
     ])
   })
 
-  test('refuses a package that changed with no recorded change, or whose version changed outside a release', async () => {
+  test('refuses unrecorded changes and versions moved outside a release', async () => {
     const root = await repo([A], ['a@0.1.0'])
     const npm = standIn(['@x/a@0.1.0'])
     await commit(root, 'packages/a/src/index.test.js', 'export const tested = true\n')
@@ -287,18 +291,18 @@ describe('release', () => {
   })
 })
 
-describe('the command line', () => {
-  test('runs a release only when asked for nothing else, or a dry run', () => {
+describe('parseArguments', () => {
+  test('chooses release or dry-run by --dry-run', () => {
     expect(parseArguments([])).toEqual({ run: 'release' })
     expect(parseArguments(['--dry-run'])).toEqual({ run: 'dry-run' })
   })
 
-  test('prints the usage for --help, whatever else is given', () => {
+  test('chooses usage whenever --help is given', () => {
     expect(parseArguments(['--help'])).toEqual({ refused: undefined, run: 'usage' })
     expect(parseArguments(['--dry-run', '--help'])).toEqual({ refused: undefined, run: 'usage' })
   })
 
-  test('refuses an argument it does not know, naming it, with the usage', () => {
+  test('refuses an unknown argument by name', () => {
     expect(parseArguments(['-h'])).toEqual({ refused: 'Unknown argument: -h', run: 'usage' })
     expect(parseArguments(['--dry-run', 'list'])).toEqual({ refused: 'Unknown argument: list', run: 'usage' })
   })

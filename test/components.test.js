@@ -29,8 +29,8 @@ async function snapshot(page) {
   })
 }
 
-describe.each(BROWSERS)('the components, in %s', (engine) => {
-  test('the select: keys open it on its first option in a popover below its trigger, typeahead finds, Enter chooses', async () => {
+describe.each(BROWSERS)('select (%s)', (engine) => {
+  test('opens by keys and chooses by typeahead', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const components = await import('./page-components.js')
@@ -55,7 +55,7 @@ describe.each(BROWSERS)('the components, in %s', (engine) => {
     })
   })
 
-  test('the select: a mouse press opens it, and releasing over an option chooses it', async () => {
+  test('chooses the option a press is released over', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const components = await import('./page-components.js')
@@ -74,7 +74,7 @@ describe.each(BROWSERS)('the components, in %s', (engine) => {
     })
   })
 
-  test("the select: its list flips above its trigger where it doesn't fit below", async () => {
+  test("flips its list above where it doesn't fit", async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       const height = await page.evaluate(() => document.documentElement.clientHeight)
       await page.evaluate(async (top) => {
@@ -88,8 +88,10 @@ describe.each(BROWSERS)('the components, in %s', (engine) => {
       expect([now.open, list?.bottom, list?.left]).toEqual([['s-popover'], trigger?.top, trigger?.left])
     })
   })
+})
 
-  test('the dialog: focus goes in, the page is inert and still, Escape closes it, and focus comes back', async () => {
+describe.each(BROWSERS)('dialog (%s)', (engine) => {
+  test('holds focus over an inert page until Escape', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const components = await import('./page-components.js')
@@ -116,7 +118,7 @@ describe.each(BROWSERS)('the components, in %s', (engine) => {
     })
   })
 
-  test('the dialog: a press inside leaves it open, one outside closes it, and the page under never takes it', async () => {
+  test('closes only on a press outside it', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const components = await import('./page-components.js')
@@ -132,8 +134,10 @@ describe.each(BROWSERS)('the components, in %s', (engine) => {
       expect([now.told, now.open, now.focused]).toEqual([['dialog false'], [], 'opener'])
     })
   })
+})
 
-  test('the menu: its button opens it in a popover below, keys and typeahead move focus, Enter activates', async () => {
+describe.each(BROWSERS)('menu (%s)', (engine) => {
+  test('opens from its button and runs by keys', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const components = await import('./page-components.js')
@@ -158,8 +162,10 @@ describe.each(BROWSERS)('the components, in %s', (engine) => {
       expect([now.told, now.open, now.focused]).toEqual([['activate "pin"'], [], 'm-button'])
     })
   })
+})
 
-  test('the custom select: labelled by its <label>, styled by its parts and states, a field of its form', async () => {
+describe.each(BROWSERS)('custom select (%s)', (engine) => {
+  test('acts as a labelled styleable form field', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const components = await import('./page-components.js')

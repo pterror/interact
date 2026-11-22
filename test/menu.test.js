@@ -42,8 +42,8 @@ async function mountMenu(page) {
   await page.focus('button')
 }
 
-describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
-  test('moves, opens and closes levels by keys bound on each level, inside its popover', async () => {
+describe.each(BROWSERS)('nested menu (%s)', (engine) => {
+  test('navigates levels by the keys each level binds', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await mountMenu(page)
       await page.keyboard.press('ArrowDown')
@@ -83,7 +83,7 @@ describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
     })
   })
 
-  test('opens the submenu the pointer rests on, not those it crosses, beside its item', async () => {
+  test('opens only the submenu the pointer rests on', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await mountMenu(page)
       await page.click('button')
@@ -104,7 +104,7 @@ describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
     })
   })
 
-  test('closes on a press outside, and opens with focus in it again', async () => {
+  test('reopens with focus after an outside press closes it', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await mountMenu(page)
       await page.click('button')

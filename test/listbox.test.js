@@ -24,8 +24,8 @@ async function snapshot(page) {
   })
 }
 
-describe.each(BROWSERS)('a plain listbox, in %s', (engine) => {
-  test('moves by keys, chooses by Enter, Space and clicks, and tells a screen reader both', async () => {
+describe.each(BROWSERS)('listbox (%s)', (engine) => {
+  test('announces moves and choices by keys or clicks', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const listbox = await import('./page-listbox.js')
@@ -57,7 +57,7 @@ describe.each(BROWSERS)('a plain listbox, in %s', (engine) => {
     })
   })
 
-  test('makes the next item active when the active one is removed, and leaves nothing selected', async () => {
+  test('activates the next item when the active one is removed', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const listbox = await import('./page-listbox.js')
@@ -72,7 +72,7 @@ describe.each(BROWSERS)('a plain listbox, in %s', (engine) => {
     })
   })
 
-  test('grouped by kind: labels each group, steps over the headers, and picks across groups', async () => {
+  test('steps over group headers when grouped', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const listbox = await import('./page-listbox.js')

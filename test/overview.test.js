@@ -54,8 +54,8 @@ async function members(page, region) {
   }, region)
 }
 
-describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
-  test('moves through nested regions by keys, both ways, and draws only near what is in view', async () => {
+describe.each(BROWSERS)('worldbuilding overview (%s)', (engine) => {
+  test('moves through nested regions by keys while windowed', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
@@ -98,7 +98,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     })
   })
 
-  test('closes and opens regions by Left and Right, moves to heads and members, and skips what is closed', async () => {
+  test('closes and opens regions by Left and Right', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
@@ -140,7 +140,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     })
   })
 
-  test('moves the active item to the head of a region closed around it', async () => {
+  test('activates the head of a region closed around it', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
@@ -163,7 +163,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     })
   })
 
-  test('keeps what is on screen in place when a region above it is closed or opened', async () => {
+  test('holds the view when a region above toggles', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
@@ -252,7 +252,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     })
   })
 
-  test('keeps what is on screen in place when entries are added or removed above it, in the middle of 100,000', async () => {
+  test('holds the view when entries above change among 100,000', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')

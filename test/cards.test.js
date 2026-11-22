@@ -37,8 +37,8 @@ async function snapshot(page, active) {
   })
 }
 
-describe.each(BROWSERS)('a grid of five thousand cards, in %s', (engine) => {
-  test('moves across and down, picks, reflows, and draws only a few', async () => {
+describe.each(BROWSERS)('card grid (%s)', (engine) => {
+  test('moves by keys through a windowed reflowing grid', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const grid = await import('./page-cards.js')
@@ -76,7 +76,7 @@ describe.each(BROWSERS)('a grid of five thousand cards, in %s', (engine) => {
     })
   })
 
-  test('drags a card to another place, scrolling near the edge, and moves the active card by keys', async () => {
+  test('moves cards by dragging and by keys', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const grid = await import('./page-cards.js')

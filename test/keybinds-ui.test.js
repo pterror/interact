@@ -45,8 +45,8 @@ async function sheet(page) {
   })
 }
 
-describe.each(BROWSERS)('the ready-made UI, in %s', (engine) => {
-  test('a radial menu opens on its point in the top layer, holds focus and the keys, and gives focus back', async () => {
+describe.each(BROWSERS)('radial menu (%s)', (engine) => {
+  test('holds focus and keys while open at its point', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const ui = await import('./page-keybinds-ui.js')
@@ -75,8 +75,10 @@ describe.each(BROWSERS)('the ready-made UI, in %s', (engine) => {
       expect(await radial(page)).toMatchObject({ pressed: 1 })
     })
   })
+})
 
-  test('a cheatsheet opens while its modifier is held, with focus, and closes as it is let go', async () => {
+describe.each(BROWSERS)('cheatsheet (%s)', (engine) => {
+  test('stays open with focus while its modifier is held', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const ui = await import('./page-keybinds-ui.js')
@@ -89,8 +91,10 @@ describe.each(BROWSERS)('the ready-made UI, in %s', (engine) => {
       expect(await sheet(page)).toMatchObject({ focused: 'Start', open: false })
     })
   })
+})
 
-  test('a settings panel records the key pressed next', async () => {
+describe.each(BROWSERS)('settings panel (%s)', (engine) => {
+  test('records the key pressed next', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const ui = await import('./page-keybinds-ui.js')
