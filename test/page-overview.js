@@ -9,7 +9,7 @@ import { keybinds } from '@pterror/interact-keybinds'
 import {
   activeDescendant,
   byEntry,
-  cell,
+  observable,
   collapse,
   content,
   drag,
@@ -540,13 +540,13 @@ function putOverview() {
   scroller.append(box)
   document.body.append(scroller)
   tree = box
-  /** @type {typeof cell<string | undefined>} */
-  const keyCell = cell
-  const active = keyCell(undefined)
-  const selectedEntry = keyCell(undefined)
-  /** @type {typeof cell<Dragging | undefined>} */
-  const dragCell = cell
-  const dragging = dragCell(undefined)
+  /** @type {typeof observable<string | undefined>} */
+  const keyObservable = observable
+  const active = keyObservable(undefined)
+  const selectedEntry = keyObservable(undefined)
+  /** @type {typeof observable<Dragging | undefined>} */
+  const dragObservable = observable
+  const dragging = dragObservable(undefined)
   /** @type {typeof treeCache<string, Occurrence>} */
   const occurrences = treeCache
   const cache = occurrences({
@@ -576,7 +576,7 @@ function putOverview() {
     },
   }
   const shown = viewport(scroller)
-  const held = keyCell(undefined)
+  const held = keyObservable(undefined)
   const activeTop = () => active.get()?.split('/')[0]
   const drawn = windowing({
     keep: {
@@ -693,7 +693,7 @@ function putOverview() {
   drag({
     drawn,
     element: box,
-    held: keyCell(undefined),
+    held: keyObservable(undefined),
     gap: gaps({ axis: 'y', itemOf: all.itemOf }),
     itemOf: all.itemOf,
     reorder,

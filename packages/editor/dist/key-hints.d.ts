@@ -4,14 +4,14 @@
  * for tools (`toolbar`'s, `selectionBar`'s).
  */
 export type Drawn = import('./tool-buttons.js').Drawn;
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type KeyHintsOptions = Readonly<{
-    buttons: Watched<readonly Drawn[]>;
+    buttons: Observable<readonly Drawn[]>;
     keyOf: (id: string) => readonly string[] | undefined;
-    held?: Watched<boolean>;
+    held?: Observable<boolean>;
 }>;
 /**
  * @typedef {import('./tool-buttons.js').Drawn} Drawn
@@ -19,13 +19,13 @@ export type KeyHintsOptions = Readonly<{
 /**
  * A value, and hearing it change
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 /**
  * @typedef {Readonly<{
- *   buttons: Watched<readonly Drawn[]>,
+ *   buttons: Observable<readonly Drawn[]>,
  *   keyOf: (id: string) => readonly string[] | undefined,
- *   held?: Watched<boolean>,
+ *   held?: Observable<boolean>,
  * }>} KeyHintsOptions
  */
 /**

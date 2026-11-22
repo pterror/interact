@@ -13,7 +13,7 @@ import {
   arrayReorder,
   arrayStep,
   cards,
-  cell,
+  observable,
   drag,
   edgeScroll,
   flowMount,
@@ -131,9 +131,9 @@ function putCards() {
   const active = list.hold(undefined, 'next')
   const selected = list.hold(undefined, 'none')
   const count = arrayCount(list)
-  /** @type {typeof cell<Dragging | undefined>} */
-  const dragCell = cell
-  const dragging = dragCell(undefined)
+  /** @type {typeof observable<Dragging | undefined>} */
+  const dragObservable = observable
+  const dragging = dragObservable(undefined)
   const reorder = arrayReorder(list)
   const step = arrayStep(list.keys)
   const shown = viewport(scroller)

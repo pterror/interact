@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
-import { cell } from './cell.js'
+import { observable } from './observable.js'
 import { popover } from './popover.js'
 
 /**
@@ -36,7 +36,7 @@ function shown() {
 function below(box) {
   const element = shown()
   Object.defineProperties(element, { offsetHeight: { value: 100 }, offsetWidth: { value: 200 } })
-  popover({ anchor: { getBoundingClientRect: () => box }, element, open: cell(true) })
+  popover({ anchor: { getBoundingClientRect: () => box }, element, open: observable(true) })
   return element
 }
 
@@ -58,7 +58,7 @@ describe('popover', () => {
     const stop = popover({
       anchor: { getBoundingClientRect: () => ({ bottom: 140, left: 300, right: 324, top: 120 }) },
       element,
-      open: cell(true),
+      open: observable(true),
       side: 'left',
     })
     expect(element.style.right).toBe(`${String(document.documentElement.clientWidth - 300)}px`)
@@ -95,13 +95,18 @@ describe('popover', () => {
     popover({
       anchor: { getBoundingClientRect: () => ({ bottom: 40, left: 20, right: 60, top: 20 }) },
       element,
-      open: cell(true),
+      open: observable(true),
     })
     expect([element.style.left, element.style.top]).toEqual(['20px', '40px'])
     const centred = shown()
     Object.defineProperties(centred, { offsetHeight: { value: 10 }, offsetWidth: { value: 400 } })
     const point = { bottom: 10, left: clientWidth - 5, right: clientWidth - 5, top: 10 }
-    popover({ anchor: { getBoundingClientRect: () => point }, element: centred, open: cell(true), side: 'center' })
+    popover({
+      anchor: { getBoundingClientRect: () => point },
+      element: centred,
+      open: observable(true),
+      side: 'center',
+    })
     expect(centred.style.left).toBe(`${String(clientWidth - 5)}px`)
   })
 })

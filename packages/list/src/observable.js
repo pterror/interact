@@ -12,9 +12,9 @@
  *   set: (value: T) => void,
  *   has: (value: T) => boolean,
  *   watch: (listener: (values: readonly NonNullable<T>[]) => void) => () => void,
- * }>} The cell
+ * }>} The observable
  */
-function cell(initial) {
+function observable(initial) {
   let value = initial
   /** @type {Set<(values: readonly NonNullable<T>[]) => void>} */
   const listeners = new Set()
@@ -46,4 +46,4 @@ function cell(initial) {
   }
 }
 
-export { cell }
+export { observable }

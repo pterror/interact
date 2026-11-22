@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { cell } from './cell.js'
 import { dismiss } from './dismiss.js'
 import { focusWhen } from './focus-when.js'
 import { hoverIntent } from './hover-intent.js'
+import { observable } from './observable.js'
 import { popover } from './popover.js'
 
 const REST = 10
@@ -61,7 +61,7 @@ describe('popover', () => {
   test('shows its element while open, as a manual popover placed against its anchor', () => {
     const { element, shown } = popoverElement()
     const anchor = put('button')
-    const open = cell(false)
+    const open = observable(false)
     const stop = popover({ anchor, element, open, side: 'right' })
     expect([element.popover, shown()]).toEqual(['manual', []])
     open.set(true)
@@ -87,11 +87,11 @@ describe('popover', () => {
     const point = {
       getBoundingClientRect: () => ({ bottom: at.y, left: at.x, right: at.x, top: at.y }),
     }
-    cleanups.push(popover({ anchor: point, element, open: cell(true), side: 'center' }))
+    cleanups.push(popover({ anchor: point, element, open: observable(true), side: 'center' }))
     expect([element.style.left, element.style.top, element.style.translate]).toEqual(['120px', '80px', '-50% -50%'])
     const other = popoverElement().element
     const box = { getBoundingClientRect: () => ({ bottom: 300, left: 0, right: 400, top: 100 }) }
-    cleanups.push(popover({ anchor: box, element: other, open: cell(true), side: 'center' }))
+    cleanups.push(popover({ anchor: box, element: other, open: observable(true), side: 'center' }))
     expect([other.style.left, other.style.top]).toEqual(['200px', '200px'])
   })
 })
@@ -100,7 +100,7 @@ describe('focusWhen', () => {
   test('focuses its element when the boolean becomes true, once the change has been heard everywhere', async () => {
     const element = put('button')
     const other = put('button')
-    const when = cell(false)
+    const when = observable(false)
     cleanups.push(focusWhen({ element, when }))
     other.focus()
     when.set(true)
@@ -123,7 +123,7 @@ describe('dismiss', () => {
     const inner = put()
     menu.append(inner)
     const elsewhere = put()
-    const open = cell(true)
+    const open = observable(true)
     cleanups.push(dismiss({ elements: [button, menu], to: open.set }))
     inner.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }))

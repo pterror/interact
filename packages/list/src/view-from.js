@@ -6,7 +6,7 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -15,12 +15,12 @@
 
 /**
  * @param {Readonly<{
- *   visible: Watched<Visible> & Readonly<{ scrollBy: (pixels: number) => void }>,
- *   top: Watched<number>,
+ *   visible: Observable<Visible> & Readonly<{ scrollBy: (pixels: number) => void }>,
+ *   top: Observable<number>,
  *   edge?: 'top' | 'bottom',
  * }>} options - The container's view, in pixels from its content's top; the list's edge in its content, its top or
  *   its bottom (`topIn`); and which edge that is (`top` by default)
- * @returns {Watched<Visible> & Readonly<{ scrollBy: (pixels: number) => void }>} The view from the list's edge, heard
+ * @returns {Observable<Visible> & Readonly<{ scrollBy: (pixels: number) => void }>} The view from the list's edge, heard
  *   when either moves, and scrolling the container (counted from the bottom, a positive amount scrolls up)
  */
 function viewFrom({ edge = 'top', top, visible }) {

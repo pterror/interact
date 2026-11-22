@@ -5,7 +5,7 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -18,9 +18,9 @@
 /**
  * @template K
  * @typedef {Readonly<{
- *   ranks: Watched<Readonly<{ from: number, to: number }>>,
+ *   ranks: Observable<Readonly<{ from: number, to: number }>>,
  *   keysAt: KeysAt<K>,
- *   keep: Watched<readonly K[]>,
+ *   keep: Observable<readonly K[]>,
  *   locate: (key: K) => Promise<number | undefined>,
  * }>} WindowingOptions
  */

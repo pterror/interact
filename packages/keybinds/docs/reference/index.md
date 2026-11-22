@@ -17,7 +17,7 @@ type Test<T> = Readonly<{
   has: (value: T) => boolean
   watch: (listener: (values?: readonly T[]) => void) => () => void
 }>
-type Watched<T> = Readonly<{ get: () => T; watch: (listener: () => void) => () => void }>
+type Observable<T> = Readonly<{ get: () => T; watch: (listener: () => void) => () => void }>
 type AxisValue = Readonly<{ position: number; delta: number }>
 ```
 
@@ -260,7 +260,7 @@ position from -1 to 1; `axisWhen` reads zero (still reading, so nothing is kept 
 function formatKey(binding: string, layout?: ReadonlyMap<string, string>): string[]
 function formatSteps(binding: string, format: (step: string) => readonly string[]): string[]
 function bindingParts(entry: Entry, layout?: ReadonlyMap<string, string>): readonly (readonly string[])[]
-function layout(view?: EventTarget): Watched<Layout>
+function layout(view?: EventTarget): Observable<Layout>
 ```
 
 `formatKey`, `formatMouse`, `formatPad` and `formatAxis` format one step; `formatSteps` adds `then` between steps and
@@ -302,16 +302,16 @@ type ModifierHeldOptions = Readonly<{
 type ModifierHeld = Readonly<{ get: () => boolean; watch: (listener: () => void) => () => void; stop: () => void }>
 ```
 
-Whether a modifier is held now, alone or with other keys, as a Watched (Alt held during a drag to keep both places). It
-follows the modifier flags every key and pointer event carries, so a press it missed is caught up by the next event; the
-window losing focus lets go.
+Whether a modifier is held now, alone or with other keys, as an Observable (Alt held during a drag to keep both places).
+It follows the modifier flags every key and pointer event carries, so a press it missed is caught up by the next event;
+the window losing focus lets go.
 
 ## Rebinding: bindingStore(storage), localStorageBindings(key, view?), bound(schema, overrides), rebind(options), changedFields(defaults, bindings), findConflict(bindings, candidate), bindingLookup(parse), flipRelease(binding)
 
 ```ts
 function bindingStore(
   storage: Storage,
-): Watched<Overrides> & Readonly<{ set: (overrides: Overrides) => void; stop: () => void }>
+): Observable<Overrides> & Readonly<{ set: (overrides: Overrides) => void; stop: () => void }>
 type Storage = Readonly<{
   load: () => Overrides
   save: (overrides: Overrides) => void

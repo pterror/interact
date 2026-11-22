@@ -24,16 +24,16 @@ export type Overrides = Readonly<Record<string, Readonly<{
     pad?: readonly string[];
     axes?: readonly string[];
 }>>>;
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type CheatsheetOptions = Readonly<{
     element: HTMLElement;
     schema: Readonly<Record<string, Entry>>;
-    overrides?: Watched<Overrides>;
+    overrides?: Observable<Overrides>;
     applies?: (id: string) => boolean;
-    layout?: Watched<ReadonlyMap<string, string> | undefined>;
+    layout?: Observable<ReadonlyMap<string, string> | undefined>;
     modifier?: string;
     delay?: number;
     target?: EventTarget;

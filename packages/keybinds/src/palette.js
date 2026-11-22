@@ -17,7 +17,7 @@ import {
   activeDescendant,
   arrayList,
   arrayStep,
-  cell,
+  observable,
   dismiss,
   filtered,
   flowMount,
@@ -113,7 +113,7 @@ function palette({ commands, element, layout, matches = labelHasWords, rest, str
   const label = words.commands
   made += 1
   const prefix = `keybinds-palette-${String(made)}`
-  const open = cell(false)
+  const open = observable(false)
   /** @type {Map<string, Command>} */
   const byId = new Map()
   const available = arrayList(NONE)

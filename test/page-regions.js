@@ -13,7 +13,7 @@ import {
   arrayLocate,
   arrayRank,
   arrayStep,
-  cell,
+  observable,
   drag,
   edgeScroll,
   gaps,
@@ -154,9 +154,9 @@ function putRegions() {
   grid = box
   const active = groups.hold(undefined, 'next')
   const selected = groups.hold(undefined, 'none')
-  /** @type {typeof cell<Dragging | undefined>} */
-  const dragCell = cell
-  const dragging = dragCell(undefined)
+  /** @type {typeof observable<Dragging | undefined>} */
+  const dragObservable = observable
+  const dragging = dragObservable(undefined)
   const layout = groupedCards({
     cardHeight: CARD_HEIGHT,
     cardWidth: CARD_WIDTH,

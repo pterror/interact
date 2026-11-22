@@ -2,7 +2,7 @@
  * A layout of groups of cards: each group a header as wide as the container, then its cards in as many columns as the
  * width holds, row after row. Ranks run through the groups, each header's rank just before its cards'.
  */
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -13,8 +13,8 @@ export type Rect = Readonly<{
     height: number;
 }>;
 export type GroupedCardsOptions = Readonly<{
-    width: Watched<number>;
-    sizes: Watched<readonly number[]>;
+    width: Observable<number>;
+    sizes: Observable<readonly number[]>;
     cardWidth: number;
     cardHeight: number;
     headerHeight: number;
@@ -29,7 +29,7 @@ export type GroupedCards = Readonly<{
         height: number;
     }>;
     watch: (listener: () => void) => () => void;
-    columns: Watched<number>;
+    columns: Observable<number>;
     rowStep: (rank: number | undefined, rows: number) => number | undefined;
 }>;
 export type Plan = Readonly<{

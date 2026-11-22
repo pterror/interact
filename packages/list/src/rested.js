@@ -8,12 +8,12 @@ const REST_MS = 800
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
  * @template T
- * @typedef {Readonly<{ value: Watched<T>, to: (value: T) => void, rest?: number }>} RestedOptions
+ * @typedef {Readonly<{ value: Observable<T>, to: (value: T) => void, rest?: number }>} RestedOptions
  */
 
 /**

@@ -99,7 +99,7 @@ describe('JavaScript', () => {
     const known = [
       'packages/keybinds/src/keybinds.js',
       'packages/list/src/render.js',
-      'packages/solid/src/to-watched.js',
+      'packages/solid/src/to-observable.js',
       'scripts/release.js',
       'test/repo.js',
     ]

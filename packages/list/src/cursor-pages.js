@@ -6,7 +6,7 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -34,8 +34,8 @@
  *   watch: (listener: () => void) => () => void,
  *   locate: (key: K) => Promise<number | undefined>,
  *   step: (key: K | undefined, by: number) => Promise<K | undefined>,
- *   count: Watched<number>,
- *   ended: Watched<boolean>,
+ *   count: Observable<number>,
+ *   ended: Observable<boolean>,
  * }>} CursorPages
  */
 
@@ -65,13 +65,13 @@ function tell(heard) {
 }
 
 /**
- * A Watched over listeners kept elsewhere
+ * An Observable over listeners kept elsewhere
  * @template T
  * @param {() => T} get - The value now
  * @param {Set<() => void>} heard - Where its listeners go
- * @returns {Watched<T>} It
+ * @returns {Observable<T>} It
  */
-function watchedBy(get, heard) {
+function observableBy(get, heard) {
   return {
     get,
     watch(listener) {
@@ -239,8 +239,8 @@ function cursorPages(pages) {
   pump()
 
   return {
-    count: watchedBy(total, countListeners),
-    ended: watchedBy(() => ended, countListeners),
+    count: observableBy(total, countListeners),
+    ended: observableBy(() => ended, countListeners),
     keysAt(from, to) {
       wanted?.answer([])
       const { promise, resolve } = Promise.withResolvers()

@@ -13,7 +13,7 @@
 
 import {
   activeDescendant,
-  cell,
+  observable,
   dismiss,
   flowMount,
   focusWhen,
@@ -91,14 +91,14 @@ function applies(item) {
 function radialMenu({ element, items, radius, rest, size }) {
   made += 1
   const prefix = `keybinds-radial-${String(made)}`
-  const open = cell(false)
+  const open = observable(false)
   /** @type {Point | undefined} */
   let point = undefined
   const layout = radialPlace({
     ...(radius === undefined ? {} : { radius }),
     ...(size === undefined ? {} : { size }),
   })
-  const active = cell(NO_ITEM)
+  const active = observable(NO_ITEM)
   /** @type {readonly Item[] | undefined} */
   let shown = undefined
   const keys = () => {

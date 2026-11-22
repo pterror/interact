@@ -1,7 +1,7 @@
 /**
  * Sizes the element that holds every item, so the scroll range covers them all, drawn or not.
  */
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -13,18 +13,18 @@ export type SizerOptions = Readonly<{
         }>;
         watch: (listener: () => void) => () => void;
     }>;
-    count: Watched<number>;
+    count: Observable<number>;
 }>;
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 /**
  * @typedef {Readonly<{
  *   element: Element,
  *   layout: Readonly<{ extent: (count: number) => Readonly<{ height: number }>,
  *     watch: (listener: () => void) => () => void }>,
- *   count: Watched<number>,
+ *   count: Observable<number>,
  * }>} SizerOptions
  */
 /**

@@ -12,13 +12,13 @@ export type Entry = Readonly<{
     pad?: readonly string[];
     axes?: readonly string[];
 }>;
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type CheatsheetKeysOptions = Readonly<{
-    bindings: Watched<Readonly<Record<string, Entry>>>;
-    open: Watched<boolean>;
+    bindings: Observable<Readonly<Record<string, Entry>>>;
+    open: Observable<boolean>;
     strings?: StringsOption;
 }>;
 /**

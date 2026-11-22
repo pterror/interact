@@ -4,7 +4,7 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -12,7 +12,7 @@
  *   element: Element,
  *   layout: Readonly<{ extent: (count: number) => Readonly<{ height: number }>,
  *     watch: (listener: () => void) => () => void }>,
- *   count: Watched<number>,
+ *   count: Observable<number>,
  * }>} SizerOptions
  */
 

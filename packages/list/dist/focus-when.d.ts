@@ -1,5 +1,5 @@
 /**
- * Focuses an element when a Watched boolean becomes true. It focuses once everything else that heard the change has
+ * Focuses an element when an Observable boolean becomes true. It focuses once everything else that heard the change has
  * (in a microtask), so an element shown by the same change is shown by then, and only if the boolean is still true.
  */
 export type When = Readonly<{

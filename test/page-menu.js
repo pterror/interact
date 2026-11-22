@@ -9,7 +9,7 @@ import {
   activeDescendant,
   arrayList,
   arrayStep,
-  cell,
+  observable,
   dismiss,
   flowMount,
   focusWhen,
@@ -73,7 +73,7 @@ function putMenu() {
   button.setAttribute('aria-haspopup', 'menu')
   button.setAttribute('aria-expanded', 'false')
   document.body.append(button)
-  const focus = cell(NONE)
+  const focus = observable(NONE)
   focusWhen({ element: button, when: { get: () => focus.get() === 'button', watch: focus.watch } })
 
   /**
@@ -94,7 +94,7 @@ function putMenu() {
     document.body.append(element)
     const list = arrayList(MENUS.get(name) ?? [])
     const active = list.hold(undefined, 'next')
-    const openChild = cell(NONE)
+    const openChild = observable(NONE)
     /** @type {Map<string, Level>} */
     const children = new Map()
     const rendered = render({
@@ -240,7 +240,7 @@ function putMenu() {
     return { element, first: async () => moves.edge(1), name, open }
   }
 
-  const root = level('Edit', button, 'below', undefined, cell(false))
+  const root = level('Edit', button, 'below', undefined, observable(false))
   root.open.watch(() => {
     button.setAttribute('aria-expanded', String(root.open.get()))
     if (!root.open.get() && focus.get() !== 'button') {

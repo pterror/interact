@@ -2,7 +2,7 @@
  * The keys to draw for a list too long to draw whole: those in view, a screen more each way, and every key kept
  * (the active one), wherever it is. Answers may come late; only the answer to the latest question is used.
  */
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -11,12 +11,12 @@ export type KeysAt<K> = Readonly<{
     watch: (listener: () => void) => () => void;
 }>;
 export type WindowingOptions<K> = Readonly<{
-    ranks: Watched<Readonly<{
+    ranks: Observable<Readonly<{
         from: number;
         to: number;
     }>>;
     keysAt: KeysAt<K>;
-    keep: Watched<readonly K[]>;
+    keep: Observable<readonly K[]>;
     locate: (key: K) => Promise<number | undefined>;
 }>;
 export type Windowed<K> = Readonly<{

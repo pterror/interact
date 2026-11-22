@@ -4,7 +4,7 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -13,17 +13,17 @@
 
 /**
  * @typedef {Readonly<{
- *   visible: Watched<Readonly<{ start: number, end: number }>>,
+ *   visible: Observable<Readonly<{ start: number, end: number }>>,
  *   layout: Readonly<{ ranksIn: (start: number, end: number, count: number) => Ranks,
  *     watch: (listener: () => void) => () => void }>,
- *   count: Watched<number>,
+ *   count: Observable<number>,
  * }>} VisibleRanksOptions
  */
 
 /**
  * Follows the ranks in view
  * @param {VisibleRanksOptions} options - What is in view, the layout, and the count
- * @returns {Watched<Ranks>} The ranks from `from` up to `to`
+ * @returns {Observable<Ranks>} The ranks from `from` up to `to`
  */
 function visibleRanks({ count, layout, visible }) {
   return {

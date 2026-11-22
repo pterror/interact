@@ -38,7 +38,7 @@ import { withStrings } from './strings.js'
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -69,7 +69,7 @@ import { withStrings } from './strings.js'
  */
 
 /**
- * @typedef {Readonly<{ syntax?: readonly KeySyntax[], layout?: Watched<ReadonlyMap<string, string> | undefined>,
+ * @typedef {Readonly<{ syntax?: readonly KeySyntax[], layout?: Observable<ReadonlyMap<string, string> | undefined>,
  *   strings?: StringsOption }>} KeysOptions
  */
 
@@ -114,7 +114,7 @@ function rebindMouse({ strings } = {}) {
 
 /**
  * Gamepad bindings, recordable while a pad is connected
- * @param {Readonly<{ pads: Watched<readonly Pad[]>, strings?: StringsOption }>} options - The pads (pads()); and the
+ * @param {Readonly<{ pads: Observable<readonly Pad[]>, strings?: StringsOption }>} options - The pads (pads()); and the
  *   words to show in place of English
  * @returns {Input} The input
  */
@@ -143,7 +143,7 @@ function rebindPad({ pads, strings }) {
 
 /**
  * Axis bindings: the mouse, a stick or trigger, or two keys
- * @param {KeysOptions & Readonly<{ pads?: Watched<readonly Pad[]> }>} [options] - As for rebindKeys(); and the pads,
+ * @param {KeysOptions & Readonly<{ pads?: Observable<readonly Pad[]> }>} [options] - As for rebindKeys(); and the pads,
  *   to record a stick or trigger
  * @returns {Input} The input
  */

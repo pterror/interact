@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 
 import { activeDescendant } from './active-descendant.js'
 import { byEntry } from './by-entry.js'
-import { cell } from './cell.js'
 import { content } from './content.js'
 import { flowMount } from './flow-mount.js'
 import { ids } from './ids.js'
@@ -11,6 +10,7 @@ import { keepInPlace } from './keep-in-place.js'
 import { measure } from './measure.js'
 import { measuredRows } from './measured-rows.js'
 import { nest } from './nest.js'
+import { observable } from './observable.js'
 import { render } from './render.js'
 import { treeCache } from './tree-cache.js'
 
@@ -290,9 +290,9 @@ describe('treeCache and content', () => {
 describe('nest, items and activeDescendant across nested lists', () => {
   test('builds a list inside an item, finds the innermost item, and names the active key in whichever list draws it', () => {
     const box = document.createElement('div')
-    /** @type {typeof cell<string | undefined>} */
-    const keyCell = cell
-    const active = keyCell(undefined)
+    /** @type {typeof observable<string | undefined>} */
+    const keyObservable = observable
+    const active = keyObservable(undefined)
     /** @type {ReturnType<typeof items<string>>} */
     const all = items()
     const named = activeDescendant({ active, element: box, idOf: (key) => `i-${key.replaceAll('/', '-')}` })
@@ -323,7 +323,7 @@ describe('nest, items and activeDescendant across nested lists', () => {
     })
     /** @type {readonly string[]} */
     const tops = ['a', 'b']
-    const top = cell(tops)
+    const top = observable(tops)
     render({
       create: (key) => {
         const made = document.createElement('div')
@@ -350,7 +350,7 @@ describe('nest, items and activeDescendant across nested lists', () => {
 
 describe('byEntry', () => {
   test('holds for every occurrence of a held entry', () => {
-    const selected = cell('shared')
+    const selected = observable('shared')
     const occurrences = byEntry({ entryOf: (/** @type {string} */ key) => key.split('/').at(-1), test: selected })
     expect([occurrences.has('a/shared'), occurrences.has('b/shared'), occurrences.has('a/other')]).toEqual([
       true,

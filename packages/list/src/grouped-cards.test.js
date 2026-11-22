@@ -1,17 +1,23 @@
 import { describe, expect, test } from 'bun:test'
 
 import { arrayGroups } from './array-groups.js'
-import { cell } from './cell.js'
 import { gridStep } from './grid-step.js'
 import { groupReorder } from './group-reorder.js'
 import { groupedCards } from './grouped-cards.js'
+import { observable } from './observable.js'
 
 /**
  * Groups a (5 cards), b (none) and c (2), three columns wide, cards 100 by 50, headers 20 high
  * @returns {ReturnType<typeof groupedCards>} The layout
  */
 function layout() {
-  return groupedCards({ cardHeight: 50, cardWidth: 100, headerHeight: 20, sizes: cell([5, 0, 2]), width: cell(300) })
+  return groupedCards({
+    cardHeight: 50,
+    cardWidth: 100,
+    headerHeight: 20,
+    sizes: observable([5, 0, 2]),
+    width: observable(300),
+  })
 }
 
 describe('groupedCards', () => {

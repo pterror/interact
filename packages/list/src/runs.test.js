@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { cell } from './cell.js'
+import { observable } from './observable.js'
 import { runs } from './runs.js'
 
 describe('runs', () => {
@@ -11,7 +11,7 @@ describe('runs', () => {
       ['b', { key: 'a' }],
       ['c', { key: 'b' }],
     ])
-    const authors = cell(
+    const authors = observable(
       new Map([
         ['a', 'ann'],
         ['b', 'ann'],
@@ -36,7 +36,7 @@ describe('runs', () => {
   test('is heard for the keys whose neighbour changed, and for any key when an item changes', () => {
     /** @type {Set<(keys?: readonly string[]) => void>} */
     const neighbours = new Set()
-    const items = cell(0)
+    const items = observable(0)
     const continues = runs({
       before: {
         of: () => undefined,

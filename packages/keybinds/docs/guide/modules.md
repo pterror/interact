@@ -107,7 +107,7 @@ An axis is a Value, `() → { position, delta }`, read when the app asks: `keyPa
 `formatKey(binding, layout)`, `formatMouse`, `formatPad` and `formatAxis` give one step's display parts (`$mod+k` is
 `["⌘", "K"]` on a Mac); `formatSteps(binding, format)` adds `then` between steps and `Release`, `Hold` or `Tap` for a
 suffix; `bindingParts(entry, layout)` gives every binding of a command. `layout()` is the person's keyboard layout as a
-Watched glyph map, where the browser can tell.
+Observable glyph map, where the browser can tell.
 
 ## Modifiers alone
 
@@ -115,5 +115,5 @@ Watched glyph map, where the browser can tell.
 `modifierTaps({ modifiers, count, within, run })` runs on a modifier tapped `count` times; both are made from
 `modifierAlone`. The cheatsheet's trigger (`cheatsheetTrigger`) is the two together.
 
-`modifierHeld({ modifier })` is whether a modifier is held now, with or without other keys, as a Watched: what a drag
-reads to keep both places while Alt is held.
+`modifierHeld({ modifier })` is whether a modifier is held now, with or without other keys, as an Observable: what a
+drag reads to keep both places while Alt is held.

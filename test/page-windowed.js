@@ -6,7 +6,7 @@
 import { keybinds } from '@pterror/interact-keybinds'
 import {
   activeDescendant,
-  cell,
+  observable,
   computedKeysAt,
   computedLocate,
   computedStep,
@@ -193,10 +193,10 @@ function putWindowed({ late = false } = {}) {
   box.tabIndex = 0
   scroller.append(box)
   document.body.append(scroller)
-  /** @type {typeof cell<string | undefined>} */
-  const keyCell = cell
-  const active = keyCell(undefined)
-  const selected = keyCell(undefined)
+  /** @type {typeof observable<string | undefined>} */
+  const keyObservable = observable
+  const active = keyObservable(undefined)
+  const selected = keyObservable(undefined)
   const layout = rows(ROW_HEIGHT)
   const count = fixed((OPTIONS / PER_GROUP) * ROW)
   const shown = viewport(scroller)

@@ -44,7 +44,7 @@ bindings as `<kbd>`s, axes included. An id whose command doesn't apply now (`app
 opens while `$mod` is held on its own for `delay` ms (default 1000), until let go, or after it is tapped twice, until
 tapped twice again; `modifier` picks another. Escape or a press outside closes it. While open it is a manual popover
 centred on the viewport, and has focus (given back as it closes), so by the overlay rule the page's bindings don't fire.
-`sheet.open` is a cell: `sheet.open.set(true)` opens it from a button.
+`sheet.open` is an observable: `sheet.open.set(true)` opens it from a button.
 
 ## radialMenu()
 
@@ -140,9 +140,9 @@ import {
   cheatsheetTrigger,
   focusReturn,
 } from '@pterror/interact-keybinds'
-import { cell, dismiss, focusWhen, groupMount, popover, render } from '@pterror/interact-list'
+import { observable, dismiss, focusWhen, groupMount, popover, render } from '@pterror/interact-list'
 
-const open = cell(false)
+const open = observable(false)
 const bindings = { get: () => bound(schema, overrides.get()), watch: overrides.watch }
 const keys = cheatsheetKeys({ bindings, open })
 const headers = categoryHeaders({ categoryOf: keys.groupOf, drawn: keys, prefix: 'sheet' })

@@ -16,7 +16,7 @@ import {
   activeDescendant,
   arrayList,
   arrayStep,
-  cell,
+  observable,
   dismiss,
   flowMount,
   focusWhen,
@@ -96,7 +96,7 @@ function contextMenu({ element, layout, rest, strings }) {
   const label = withStrings(strings).actions
   made += 1
   const prefix = `keybinds-menu-${String(made)}`
-  const open = cell(false)
+  const open = observable(false)
   /** @type {Map<string, Command>} */
   const byId = new Map()
   const items = arrayList(NONE)

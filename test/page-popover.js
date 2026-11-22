@@ -3,7 +3,7 @@
  * for the browser tests of how `popover` keeps itself inside the window.
  */
 
-import { cell, popover } from '@pterror/interact-list'
+import { observable, popover } from '@pterror/interact-list'
 
 const ANCHOR_WIDTH = 40
 const ANCHOR_HEIGHT = 20
@@ -51,7 +51,7 @@ function putPopover({ point, side, x, y }) {
   panel.textContent = 'Panel'
   document.body.append(button, panel)
   const anchor = point ? { getBoundingClientRect: () => new DOMRect(x, y, ANCHOR_WIDTH, ANCHOR_HEIGHT) } : button
-  popover({ anchor, element: panel, open: cell(true), side })
+  popover({ anchor, element: panel, open: observable(true), side })
   seen = () => ({
     anchor: edges(button.getBoundingClientRect()),
     box: edges(panel.getBoundingClientRect()),

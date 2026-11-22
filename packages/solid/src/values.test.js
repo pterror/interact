@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 
-import { cell } from '@pterror/interact-list'
+import { observable } from '@pterror/interact-list'
 import { createMemo, createRoot, createSignal } from 'solid-js'
 
-import { adapter, batch, flush, fromWatched, toDrawn, toSet, toValue, toWatched } from '#test-solid'
+import { adapter, batch, flush, fromObservable, toDrawn, toObservable, toSet, toValue } from '#test-solid'
 
 /** @import { Signal } from 'solid-js' */
 
-describe('toWatched', () => {
+describe('toObservable', () => {
   test('tells a listener each change, as the write happens, and only when the value is another one', () => {
     const [count, setCount] = createSignal(1)
-    const parity = toWatched(() => count() % 2)
+    const parity = toObservable(() => count() % 2)
     /** @type {number[]} */
     const heard = []
     const stop = parity.watch(() => {
@@ -41,14 +41,14 @@ describe('toWatched', () => {
   test('is read without being tracked by the computation that reads it, nor by what its listener reads', () => {
     const [shown, setShown] = createSignal('a')
     const [other, setOther] = createSignal(0)
-    const watched = toWatched(shown)
+    const value = toObservable(shown)
     let runs = 0
     let listened = 0
     createRoot(() => {
       adapter.renderEffect(
         () => {
           runs += 1
-          return watched.get()
+          return value.get()
         },
         () => {
           // Only whether the computation reruns is checked
@@ -56,7 +56,7 @@ describe('toWatched', () => {
         false,
       )
     })
-    watched.watch(() => {
+    value.watch(() => {
       listened += 1
       other()
     })
@@ -72,9 +72,9 @@ describe('toWatched', () => {
     /** @type {number[]} */
     const heard = []
     const dispose = createRoot((disposeRoot) => {
-      const watched = toWatched(count)
-      watched.watch(() => {
-        heard.push(watched.get())
+      const value = toObservable(count)
+      value.watch(() => {
+        heard.push(value.get())
       })
       return disposeRoot
     })
@@ -126,11 +126,11 @@ describe('toValue and toSet', () => {
   })
 })
 
-describe('fromWatched', () => {
-  test('follows a Watched, reruns only for another value, and stops listening with its owner', () => {
-    const active = cell('a')
+describe('fromObservable', () => {
+  test('follows an Observable, reruns only for another value, and stops listening with its owner', () => {
+    const active = observable('a')
     let listening = 0
-    const watched = {
+    const counted = {
       get: active.get,
       watch: (/** @type {() => void} */ listener) => {
         listening += 1
@@ -144,7 +144,7 @@ describe('fromWatched', () => {
     /** @type {string[]} */
     const seen = []
     const dispose = createRoot((disposeRoot) => {
-      const value = fromWatched(watched)
+      const value = fromObservable(counted)
       adapter.renderEffect(
         value,
         (shown) => {

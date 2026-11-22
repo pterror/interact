@@ -17,7 +17,7 @@ export type KeySyntax = Readonly<{
     lookups?: (key: string, mods: Modifiers, held: Modifiers) => readonly string[];
     fallback?: (key: string, held: Modifiers) => readonly string[];
 }>;
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -46,7 +46,7 @@ export type Input = Readonly<{
 }>;
 export type KeysOptions = Readonly<{
     syntax?: readonly KeySyntax[];
-    layout?: Watched<ReadonlyMap<string, string> | undefined>;
+    layout?: Observable<ReadonlyMap<string, string> | undefined>;
     strings?: StringsOption;
 }>;
 /**
@@ -66,21 +66,21 @@ declare function rebindMouse({ strings }?: Readonly<{
 }>): Input;
 /**
  * Gamepad bindings, recordable while a pad is connected
- * @param {Readonly<{ pads: Watched<readonly Pad[]>, strings?: StringsOption }>} options - The pads (pads()); and the
+ * @param {Readonly<{ pads: Observable<readonly Pad[]>, strings?: StringsOption }>} options - The pads (pads()); and the
  *   words to show in place of English
  * @returns {Input} The input
  */
 declare function rebindPad({ pads, strings }: Readonly<{
-    pads: Watched<readonly Pad[]>;
+    pads: Observable<readonly Pad[]>;
     strings?: StringsOption;
 }>): Input;
 /**
  * Axis bindings: the mouse, a stick or trigger, or two keys
- * @param {KeysOptions & Readonly<{ pads?: Watched<readonly Pad[]> }>} [options] - As for rebindKeys(); and the pads,
+ * @param {KeysOptions & Readonly<{ pads?: Observable<readonly Pad[]> }>} [options] - As for rebindKeys(); and the pads,
  *   to record a stick or trigger
  * @returns {Input} The input
  */
 declare function rebindAxes({ layout, pads, strings, syntax }?: KeysOptions & Readonly<{
-    pads?: Watched<readonly Pad[]>;
+    pads?: Observable<readonly Pad[]>;
 }>): Input;
 export { rebindAxes, rebindKeys, rebindMouse, rebindPad };

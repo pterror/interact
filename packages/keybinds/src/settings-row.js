@@ -26,7 +26,7 @@ import { withStrings } from './strings.js'
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -35,8 +35,8 @@ import { withStrings } from './strings.js'
  *   entryOf: (id: string) => Entry | undefined,
  *   inputsOf: (id: string) => readonly Input[],
  *   changed: (id: string) => boolean,
- *   recording: Watched<R | undefined>,
- *   question: Watched<(Q & Readonly<{ slot: Slot }>) | undefined>,
+ *   recording: Observable<R | undefined>,
+ *   question: Observable<(Q & Readonly<{ slot: Slot }>) | undefined>,
  *   chip: (slot: Slot, binding: string) => Element,
  *   prompt: (recorded: R) => Element,
  *   ask: (question: Q) => Element,
@@ -58,15 +58,15 @@ function same(one, other) {
 }
 
 /**
- * Hearing the rows a Watched of something in a slot is about, as it changes: the one it was in, and the one it is in
- * @param {Watched<Readonly<{ slot: Slot }> | undefined>} watched - The Watched
+ * Hearing the rows an Observable of something in a slot is about, as it changes: the one it was in, and the one it is in
+ * @param {Observable<Readonly<{ slot: Slot }> | undefined>} observable - The Observable
  * @param {(ids: readonly string[]) => void} listener - Hears the rows
  * @returns {() => void} Stopping
  */
-function rowsOf(watched, listener) {
-  let was = watched.get()?.slot.id
-  return watched.watch(() => {
-    const now = watched.get()?.slot.id
+function rowsOf(observable, listener) {
+  let was = observable.get()?.slot.id
+  return observable.watch(() => {
+    const now = observable.get()?.slot.id
     listener([...new Set([was, now].filter((id) => id !== undefined))])
     was = now
   })

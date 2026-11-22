@@ -9,7 +9,7 @@ import {
   arrayList,
   arrayRank,
   arrayReorder,
-  cell,
+  observable,
   drag,
   flowMount,
   follow,
@@ -76,9 +76,9 @@ function putTabs(answers = 'now') {
     pressed = event.pointerId
   })
   const list = arrayList(['a', 'b', 'c', 'd'])
-  /** @type {typeof cell<string | undefined>} */
-  const keyCell = cell
-  const dragged = keyCell(undefined)
+  /** @type {typeof observable<string | undefined>} */
+  const keyObservable = observable
+  const dragged = keyObservable(undefined)
   const followed = follow({ axis: 'x', duration: SETTLE_MS })
   const room = makeRoom({ axis: 'x', duration: ROOM_MS, rank: arrayRank(list) })
   const rendered = render({

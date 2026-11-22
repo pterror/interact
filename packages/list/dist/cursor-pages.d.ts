@@ -3,7 +3,7 @@
  * It holds one run of consecutive pages and keeps every page's cursor and size, so a dropped page is read again by its
  * cursor. Only the answer to the latest question is used.
  */
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -21,8 +21,8 @@ export type CursorPages<K> = Readonly<{
     watch: (listener: () => void) => () => void;
     locate: (key: K) => Promise<number | undefined>;
     step: (key: K | undefined, by: number) => Promise<K | undefined>;
-    count: Watched<number>;
-    ended: Watched<boolean>;
+    count: Observable<number>;
+    ended: Observable<boolean>;
 }>;
 export type Known<C> = Readonly<{
     cursor: C | undefined;

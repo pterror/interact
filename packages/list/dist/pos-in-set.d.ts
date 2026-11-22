@@ -1,7 +1,7 @@
 /**
  * Tells a screen reader where each option is among all of them, drawn or not.
  */
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -10,17 +10,17 @@ export type PosInSetOptions<K> = Readonly<{
         rank: (key: K) => number | undefined;
         watchRanks: (listener: () => void) => () => void;
     }>;
-    count: Watched<number>;
+    count: Observable<number>;
 }>;
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 /**
  * @template K
  * @typedef {Readonly<{
  *   position: Readonly<{ rank: (key: K) => number | undefined, watchRanks: (listener: () => void) => () => void }>,
- *   count: Watched<number>,
+ *   count: Observable<number>,
  * }>} PosInSetOptions
  */
 /**

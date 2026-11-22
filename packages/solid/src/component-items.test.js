@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { arrayList, computedKeysAt, computedLocate, flowMount, mark, render, windowing } from '@pterror/interact-list'
 import { createContext, createRoot, createSignal, onCleanup, useContext } from 'solid-js'
 
-import { adapter, componentItems, flush, fromTest, provide, SETTLES_IN_PLACE, toDrawn, toWatched } from '#test-solid'
+import { adapter, componentItems, flush, fromTest, provide, SETTLES_IN_PLACE, toDrawn, toObservable } from '#test-solid'
 
 const Theme = createContext('none')
 
@@ -202,10 +202,10 @@ describe('a billion keys drawn by Solid components', () => {
     const list = arrayList(['k0'])
     const active = list.hold('k0', 'none')
     const drawn = windowing({
-      keep: toWatched(keep),
+      keep: toObservable(keep),
       keysAt: computedKeysAt({ count, keyAt }),
       locate: computedLocate(rankOf),
-      ranks: toWatched(ranks),
+      ranks: toObservable(ranks),
     })
     const container = document.createElement('div')
     let made = 0

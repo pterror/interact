@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test'
 
-import { cell } from '@pterror/interact-list'
+import { observable } from '@pterror/interact-list'
 
 import { cheatsheet } from './cheatsheet.js'
 import { keybinds } from './keybinds.js'
@@ -200,8 +200,8 @@ describe('an open cheatsheet', () => {
   })
 
   test("shows a person's overrides as they change, and keys as the layout types them", () => {
-    const overrides = cell({})
-    const layout = cell(dashOnSlash())
+    const overrides = observable({})
+    const layout = observable(dashOnSlash())
     const { element, open } = sheet({ layout, overrides, schema: { find: { keys: ['slash'], label: 'Find' } } })
     open.set(true)
     expect(shown(element)).toEqual([['Other', ['Find', ['-']]]])

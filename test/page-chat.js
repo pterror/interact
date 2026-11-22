@@ -9,7 +9,7 @@ import {
   arrayKeysAt,
   arrayList,
   arrayLocate,
-  cell,
+  observable,
   flowMount,
   keepInPlace,
   place,
@@ -65,9 +65,9 @@ function putChat() {
   const layout = rows(ROW_HEIGHT)
   const count = arrayCount(list)
   const view = viewFrom({ edge: 'bottom', top: topIn(box, scroller, 'bottom'), visible: viewport(scroller) })
-  /** @type {typeof cell<readonly string[]>} */
-  const keysCell = cell
-  const kept = keysCell([])
+  /** @type {typeof observable<readonly string[]>} */
+  const keysObservable = observable
+  const kept = keysObservable([])
   const drawn = windowing({
     keep: kept,
     keysAt: arrayKeysAt(list),

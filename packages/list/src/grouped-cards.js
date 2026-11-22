@@ -5,7 +5,7 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
@@ -14,8 +14,8 @@
 
 /**
  * @typedef {Readonly<{
- *   width: Watched<number>,
- *   sizes: Watched<readonly number[]>,
+ *   width: Observable<number>,
+ *   sizes: Observable<readonly number[]>,
  *   cardWidth: number,
  *   cardHeight: number,
  *   headerHeight: number,
@@ -28,7 +28,7 @@
  *   place: (rank: number) => Rect,
  *   extent: (count: number) => Readonly<{ height: number }>,
  *   watch: (listener: () => void) => () => void,
- *   columns: Watched<number>,
+ *   columns: Observable<number>,
  *   rowStep: (rank: number | undefined, rows: number) => number | undefined,
  * }>} GroupedCards
  */

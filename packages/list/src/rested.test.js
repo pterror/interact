@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { cell } from './cell.js'
+import { observable } from './observable.js'
 import { rested } from './rested.js'
 
 const REST = 10
@@ -8,7 +8,7 @@ const LONGER = 40
 
 describe('rested', () => {
   test('hands a value on once it stops changing, once for many changes', async () => {
-    const typed = cell('')
+    const typed = observable('')
     /** @type {string[]} */
     const handed = []
     const resting = rested({
@@ -28,7 +28,7 @@ describe('rested', () => {
   })
 
   test('flush hands on a waiting change now and nothing when none waits; stop drops it', async () => {
-    const typed = cell('')
+    const typed = observable('')
     /** @type {string[]} */
     const handed = []
     const resting = rested({

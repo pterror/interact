@@ -5,7 +5,7 @@
 /** @import { Accessor } from 'solid-js' */
 /** @import { Adapter } from './adapter.js' */
 
-import { toWatchedWith } from './to-watched.js'
+import { toObservableWith } from './to-observable.js'
 
 /**
  * Keys now, and hearing them change
@@ -19,7 +19,7 @@ import { toWatchedWith } from './to-watched.js'
  * @returns {<K>(accessor: Accessor<readonly K[]>) => Drawn<K>} Keys in a signal or memo as a Drawn
  */
 function toDrawnWith(solid) {
-  const toWatched = toWatchedWith(solid)
+  const toObservable = toObservableWith(solid)
   /**
    * Keys in a signal or memo as a Drawn
    * @template K
@@ -27,8 +27,8 @@ function toDrawnWith(solid) {
    * @returns {Drawn<K>} The keys now, and hearing them change
    */
   const toDrawn = (accessor) => {
-    const watched = toWatched(accessor)
-    return { keys: watched.get, watch: watched.watch }
+    const observable = toObservable(accessor)
+    return { keys: observable.get, watch: observable.watch }
   }
   return toDrawn
 }

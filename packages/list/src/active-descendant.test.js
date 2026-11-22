@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import { activeDescendant } from './active-descendant.js'
 import { arrayList } from './array-list.js'
-import { cell } from './cell.js'
 import { flowMount } from './flow-mount.js'
 import { ids } from './ids.js'
+import { observable } from './observable.js'
 import { render } from './render.js'
 import { windowing } from './windowing.js'
 
@@ -81,10 +81,10 @@ describe('activeDescendant', () => {
         await Bun.sleep(0)
       }
     }
-    /** @type {typeof cell<string | undefined>} */
-    const keyCell = cell
-    const active = keyCell('k0')
-    const ranks = cell({ from: 0, to: 5 })
+    /** @type {typeof observable<string | undefined>} */
+    const keyObservable = observable
+    const active = keyObservable('k0')
+    const ranks = observable({ from: 0, to: 5 })
     const drawn = windowing({
       keep: {
         get() {

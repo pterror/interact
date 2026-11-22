@@ -11,12 +11,12 @@
  *   set: (value: T) => void,
  *   has: (value: T) => boolean,
  *   watch: (listener: (values: readonly NonNullable<T>[]) => void) => () => void,
- * }>} The cell
+ * }>} The observable
  */
-declare function cell<T>(initial: T): Readonly<{
+declare function observable<T>(initial: T): Readonly<{
     get: () => T;
     set: (value: T) => void;
     has: (value: T) => boolean;
     watch: (listener: (values: readonly NonNullable<T>[]) => void) => () => void;
 }>;
-export { cell };
+export { observable };

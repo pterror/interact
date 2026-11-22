@@ -11,14 +11,14 @@
 /**
  * A value, and hearing it change
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
  * @typedef {Readonly<{
- *   buttons: Watched<readonly Drawn[]>,
+ *   buttons: Observable<readonly Drawn[]>,
  *   keyOf: (id: string) => readonly string[] | undefined,
- *   held?: Watched<boolean>,
+ *   held?: Observable<boolean>,
  * }>} KeyHintsOptions
  */
 

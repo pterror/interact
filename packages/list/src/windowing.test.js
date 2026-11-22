@@ -4,8 +4,8 @@ import { arrayCount } from './array-count.js'
 import { arrayKeysAt } from './array-keys-at.js'
 import { arrayList } from './array-list.js'
 import { arrayLocate } from './array-locate.js'
-import { cell } from './cell.js'
 import { computedKeysAt, computedLocate, computedStep } from './computed.js'
+import { observable } from './observable.js'
 import { place } from './place.js'
 import { posInSet } from './pos-in-set.js'
 import { rows } from './rows.js'
@@ -54,7 +54,7 @@ describe('rows', () => {
 
 describe('visibleRanks', () => {
   test('follows the pixels in view', () => {
-    const visible = cell({ end: 100, start: 0 })
+    const visible = observable({ end: 100, start: 0 })
     const ranks = visibleRanks({ count: fixed(BILLION), layout: rows(10), visible })
     let heard = 0
     ranks.watch(() => {
@@ -69,10 +69,10 @@ describe('visibleRanks', () => {
 
 describe('windowing', () => {
   test('draws a billion-key list by the screen, a screen more each way, plus the kept keys wherever they are', async () => {
-    const ranks = cell({ from: 500, to: 510 })
+    const ranks = observable({ from: 500, to: 510 })
     /** @type {readonly string[]} */
     const last = ['k999999999']
-    const keep = cell(last)
+    const keep = observable(last)
     const drawn = windowing({ keep, keysAt: computedKeysAt(huge), locate: computedLocate(rankOf), ranks })
     await settle()
     expect(drawn.keys()).toHaveLength(31)
@@ -89,7 +89,7 @@ describe('windowing', () => {
   test('uses only the answer to its latest question', async () => {
     /** @type {((keys: readonly string[]) => void)[]} */
     const answers = []
-    const ranks = cell({ from: 0, to: 1 })
+    const ranks = observable({ from: 0, to: 1 })
     const drawn = windowing({
       keep: fixed([]),
       keysAt: {

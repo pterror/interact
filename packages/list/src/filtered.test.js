@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
 import { arrayList } from './array-list.js'
-import { cell } from './cell.js'
 import { filtered } from './filtered.js'
+import { observable } from './observable.js'
 import { textValue } from './text-value.js'
 
 /**
@@ -16,7 +16,7 @@ const startsWith = (key, query) => key.toLowerCase().startsWith(query.toLowerCas
 describe('filtered', () => {
   test('keeps the keys that match, in the list order, as the query and the list change', () => {
     const list = arrayList(['Copy', 'Cut', 'Paste', 'Close'])
-    const query = cell('')
+    const query = observable('')
     const kept = filtered({ list, matches: startsWith, query })
     let heard = 0
     kept.watch(() => {
@@ -32,7 +32,7 @@ describe('filtered', () => {
 
   test('moves a held key the query leaves out, before its listeners hear the keys', () => {
     const list = arrayList(['Copy', 'Cut', 'Paste'])
-    const query = cell('')
+    const query = observable('')
     const kept = filtered({ list, matches: startsWith, query })
     const active = kept.hold('Paste', 'next')
     /** @type {(string | undefined)[]} */
@@ -49,7 +49,7 @@ describe('filtered', () => {
 
   test('stops following the list and the query', () => {
     const list = arrayList(['a', 'b'])
-    const query = cell('')
+    const query = observable('')
     const kept = filtered({ list, matches: startsWith, query })
     kept.stop()
     query.set('a')

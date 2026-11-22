@@ -1,5 +1,5 @@
 /**
- * An element shown as a popover, placed against an anchor, while a Watched boolean is true. It is a `manual` popover:
+ * An element shown as a popover, placed against an anchor, while an Observable boolean is true. It is a `manual` popover:
  * what closes it is the app's (dismiss, a key), never the browser's light dismiss. The anchor is anything with a box:
  * an element, or a point (`{ getBoundingClientRect: () => new DOMRect(x, y, 0, 0) }`).
  *

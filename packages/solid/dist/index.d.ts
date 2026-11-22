@@ -1,8 +1,8 @@
 /**
- * Solid and interact's abstractions, both ways: signals and memos as Values, Watched, Drawn and Sets; Watched
- * and Tests as accessors; a component as what render draws; `Interact`, any interact core widget drawn by Solid;
- * and a component for each of the core's widgets, generated from it. For Solid 1.8+ (`solid-js` and
- * `solid-js/web`).
+ * Solid and interact's abstractions, both ways: signals and memos as Values, Observables, Drawn and Sets;
+ * Observables and Tests as accessors; a component as what render draws; `Interact`, any interact core widget
+ * drawn by Solid; and a component for each of the core's widgets, generated from it. For Solid 1.8+ (`solid-js`
+ * and `solid-js/web`).
  */
 export { componentItems } from './component-items.js';
 export { toSet } from './to-set.js';
@@ -10,13 +10,13 @@ export { toValue } from './to-value.js';
 declare const component: import("./component.js").Make;
 declare const fromKeyed: <K, T>(read: (key: K) => T, watch: (listener: (keys?: readonly K[]) => void) => () => void) => (key: K) => T;
 declare const fromTest: <K>(test: import("./from-test.js").Test<K>) => (key: K) => boolean;
-declare const fromWatched: <T>(watched: Readonly<{
+declare const fromObservable: <T>(observable: Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>) => import("solid-js").Accessor<T>;
 declare const Interact: (props: import("./interact.js").InteractProps) => import("./adapter.js").SolidElement;
 declare const toDrawn: <K>(accessor: import("solid-js").Accessor<readonly K[]>) => import("./to-drawn.js").Drawn<K>;
-declare const toWatched: <T>(accessor: import("solid-js").Accessor<T>) => import("./to-watched.js").Watched<T>;
+declare const toObservable: <T>(accessor: import("solid-js").Accessor<T>) => import("./to-observable.js").Observable<T>;
 /**
  * A modal dialog around a content widget: the WAI-ARIA modal dialog
  * (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), shown over everything else in an overlay. `open` is
@@ -82,4 +82,4 @@ declare const ReorderList: import("./component.js").Component<import("./widgets/
  * (`pressed`). The option under the pointer is active.
  */
 declare const Select: import("./component.js").Component<import("./widgets/select.js").SelectProps, import("./widgets/select.js").SelectParts>;
-export { component, fromKeyed, fromTest, fromWatched, Interact, toDrawn, toWatched, dialog, List, Menu, ReorderList, Select, };
+export { component, fromKeyed, fromTest, fromObservable, Interact, toDrawn, toObservable, dialog, List, Menu, ReorderList, Select, };

@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 
-import { cell } from './cell.js'
+import { observable } from './observable.js'
 import { rows } from './rows.js'
 import { viewFrom } from './view-from.js'
 import { visibleRanks } from './visible-ranks.js'
 
 describe('viewFrom', () => {
   test('counts the view from the top it is given, follows both, and scrolls the container', () => {
-    const shown = cell({ end: 500, start: 100 })
+    const shown = observable({ end: 500, start: 100 })
     /** @type {number[]} */
     const scrolled = []
     const visible = { ...shown, scrollBy: (/** @type {number} */ pixels) => scrolled.push(pixels) }
-    const top = cell(300)
+    const top = observable(300)
     const view = viewFrom({ top, visible })
     let heard = 0
     const stop = view.watch(() => {
@@ -32,11 +32,11 @@ describe('viewFrom', () => {
 
 describe('viewFrom counted from the bottom', () => {
   test("counts the view up from the list's bottom, follows both, and scrolls the container the other way", () => {
-    const shown = cell({ end: 500, start: 100 })
+    const shown = observable({ end: 500, start: 100 })
     /** @type {number[]} */
     const scrolled = []
     const visible = { ...shown, scrollBy: (/** @type {number} */ pixels) => scrolled.push(pixels) }
-    const bottom = cell(1000)
+    const bottom = observable(1000)
     const view = viewFrom({ edge: 'bottom', top: bottom, visible })
     let heard = 0
     const stop = view.watch(() => {
@@ -57,9 +57,9 @@ describe('viewFrom counted from the bottom', () => {
 
 describe('viewFrom counted from the bottom, with visibleRanks', () => {
   test('puts rank 0 in view while the container is scrolled to its end', () => {
-    const shown = cell({ end: 3000, start: 2700 })
-    const view = viewFrom({ edge: 'bottom', top: cell(3000), visible: { ...shown, scrollBy: () => undefined } })
-    const ranks = visibleRanks({ count: cell(100), layout: rows(30), visible: view })
+    const shown = observable({ end: 3000, start: 2700 })
+    const view = viewFrom({ edge: 'bottom', top: observable(3000), visible: { ...shown, scrollBy: () => undefined } })
+    const ranks = visibleRanks({ count: observable(100), layout: rows(30), visible: view })
     expect(ranks.get()).toEqual({ from: 0, to: 10 })
     shown.set({ end: 300, start: 0 })
     expect(ranks.get()).toEqual({ from: 90, to: 100 })

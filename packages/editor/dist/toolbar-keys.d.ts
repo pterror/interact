@@ -8,13 +8,13 @@
  * `edge`.
  */
 export type Drawn = import('./tool-buttons.js').Drawn;
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type ToolbarKeysOptions = Readonly<{
     element: HTMLElement;
-    buttons: Watched<readonly Drawn[]>;
+    buttons: Observable<readonly Drawn[]>;
     orientation?: 'horizontal' | 'vertical';
 }>;
 export type ToolbarKeys = Readonly<{
@@ -28,12 +28,12 @@ export type ToolbarKeys = Readonly<{
 /**
  * A value, and hearing it change
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 /**
  * @typedef {Readonly<{
  *   element: HTMLElement,
- *   buttons: Watched<readonly Drawn[]>,
+ *   buttons: Observable<readonly Drawn[]>,
  *   orientation?: 'horizontal' | 'vertical',
  * }>} ToolbarKeysOptions
  */

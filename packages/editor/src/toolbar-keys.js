@@ -19,13 +19,13 @@ import { wrapStep } from '@pterror/interact-list/wrap-step'
 /**
  * A value, and hearing it change
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
  * @typedef {Readonly<{
  *   element: HTMLElement,
- *   buttons: Watched<readonly Drawn[]>,
+ *   buttons: Observable<readonly Drawn[]>,
  *   orientation?: 'horizontal' | 'vertical',
  * }>} ToolbarKeysOptions
  */

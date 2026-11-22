@@ -25,13 +25,13 @@ type Facet = Readonly<{
 ```ts
 function cheatsheet(
   options: CheatsheetOptions,
-): Readonly<{ open: Watched<boolean> & { set: (open: boolean) => void }; stop: () => void }>
+): Readonly<{ open: Observable<boolean> & { set: (open: boolean) => void }; stop: () => void }>
 type CheatsheetOptions = Readonly<{
   element: HTMLElement
   schema: Readonly<Record<string, Entry>>
-  overrides?: Watched<Overrides>
+  overrides?: Observable<Overrides>
   applies?: (id: string) => boolean
-  layout?: Watched<Layout>
+  layout?: Observable<Layout>
   modifier?: string // default "$mod"
   delay?: number // default 1000 ms
   target?: EventTarget
@@ -54,7 +54,7 @@ contents, as a Facet), `cheatsheetTrigger({ open, to, modifier?, delay?, target?
 ```ts
 function radialMenu(
   options: RadialMenuOptions,
-): Readonly<{ openAt: (point?: Point) => void; close: () => void; open: Watched<boolean>; stop: () => void }>
+): Readonly<{ openAt: (point?: Point) => void; close: () => void; open: Observable<boolean>; stop: () => void }>
 type RadialMenuOptions = Readonly<{
   element: HTMLElement
   items: () => readonly Item[]
@@ -78,7 +78,9 @@ direction), `focusReturn`.
 ## palette(options)
 
 ```ts
-function palette(options: PaletteOptions): Readonly<{ open: Cell<boolean>; stop: () => void }>
+function palette(
+  options: PaletteOptions,
+): Readonly<{ open: Observable<boolean> & { set: (open: boolean) => void }; stop: () => void }>
 type PaletteOptions = Readonly<{
   element: HTMLElement
   commands: () => readonly PaletteCommand[]
@@ -96,7 +98,6 @@ type PaletteCommand = Readonly<{
   mouse?: readonly string[]
   pad?: readonly string[]
 }>
-type Cell<T> = Readonly<{ get: () => T; set: (value: T) => void; watch: (listener: () => void) => () => void }>
 ```
 
 A command is one keybinds() binds, with an `id` and a `label`. Opening reads `commands()` and keeps those whose `when`
@@ -117,7 +118,7 @@ with holds of its own), `cheatsheetRow`, `bindingParts`, `focusReturn`.
 function contextMenu(options: ContextMenuOptions): Readonly<{
   openAt: (anchor: Anchor, commands: readonly PaletteCommand[]) => void
   close: () => void
-  open: Watched<boolean>
+  open: Observable<boolean>
   stop: () => void
 }>
 type ContextMenuOptions = Readonly<{
@@ -145,7 +146,7 @@ function settings(options: SettingsOptions): () => void
 type SettingsOptions = Readonly<{
   element: HTMLElement
   schema: Readonly<Record<string, Entry>>
-  overrides: Watched<Overrides> & Readonly<{ set: (overrides: Overrides) => void }>
+  overrides: Observable<Overrides> & Readonly<{ set: (overrides: Overrides) => void }>
   inputs: readonly Input[]
   releases?: boolean
   holds?: boolean
@@ -195,7 +196,7 @@ Mac's binding on a Mac and the other elsewhere. Its second argument, whether thi
 
 ```ts
 function rebindKeys(options?: KeysOptions): Input
-type KeysOptions = Readonly<{ syntax?: readonly KeySyntax[]; layout?: Watched<Layout>; strings?: StringsOption }>
+type KeysOptions = Readonly<{ syntax?: readonly KeySyntax[]; layout?: Observable<Layout>; strings?: StringsOption }>
 ```
 
 Each input as the settings panel shows and records it. `rebindPad({ pads })` is recordable only while a pad is

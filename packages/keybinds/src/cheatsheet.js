@@ -9,7 +9,7 @@
  * render, groupMount, mark, popover, focusWhen and dismiss.
  */
 
-import { cell, dismiss, focusWhen, groupMount, mark, popover, render } from '@pterror/interact-list'
+import { observable, dismiss, focusWhen, groupMount, mark, popover, render } from '@pterror/interact-list'
 
 import { bindingParts } from './binding-parts.js'
 import { bound } from './bound.js'
@@ -33,16 +33,16 @@ import { focusReturn } from './focus-return.js'
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
  * @typedef {Readonly<{
  *   element: HTMLElement,
  *   schema: Readonly<Record<string, Entry>>,
- *   overrides?: Watched<Overrides>,
+ *   overrides?: Observable<Overrides>,
  *   applies?: (id: string) => boolean,
- *   layout?: Watched<ReadonlyMap<string, string> | undefined>,
+ *   layout?: Observable<ReadonlyMap<string, string> | undefined>,
  *   modifier?: string,
  *   delay?: number,
  *   target?: EventTarget,
@@ -50,7 +50,7 @@ import { focusReturn } from './focus-return.js'
  * }>} CheatsheetOptions
  */
 
-/** @type {Watched<Overrides>} */
+/** @type {Observable<Overrides>} */
 const NO_OVERRIDES = { get: () => ({}), watch: () => () => undefined }
 
 let made = 0
@@ -78,10 +78,10 @@ function cheatsheet({
 }) {
   made += 1
   const prefix = `keybinds-cheatsheet-${String(made)}`
-  const open = cell(false)
+  const open = observable(false)
   /** @type {Readonly<{ from: Overrides, bindings: Readonly<Record<string, Entry>> }> | undefined} */
   let last = undefined
-  /** @type {Watched<Readonly<Record<string, Entry>>>} */
+  /** @type {Observable<Readonly<Record<string, Entry>>>} */
   const bindings = {
     get() {
       const from = overrides.get()

@@ -1,6 +1,6 @@
 /**
- * A toolbar for an editor: a button for each of a Watched list of tools, in an element the app places in space the
- * field always reserves, so it never moves the field. Unstyled. Its buttons are a Watched, for what the app composes
+ * A toolbar for an editor: a button for each of an Observable list of tools, in an element the app places in space the
+ * field always reserves, so it never moves the field. Unstyled. Its buttons are an Observable, for what the app composes
  * onto them (`keyHints`). Which tools a person has is the app's: the list it passes and keeps.
  */
 
@@ -15,14 +15,14 @@ import { viewUpdates } from './view-updates.js'
 /**
  * A value, and hearing it change
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
  * A toolbar
- * @param {Readonly<{ view: import('@codemirror/view').EditorView, tools: Watched<readonly Tool[]> }>} options - The
+ * @param {Readonly<{ view: import('@codemirror/view').EditorView, tools: Observable<readonly Tool[]> }>} options - The
  *   editor and its tools
- * @returns {Readonly<{ element: HTMLElement, buttons: Watched<readonly Drawn[]>, stop: () => void }>} Its element
+ * @returns {Readonly<{ element: HTMLElement, buttons: Observable<readonly Drawn[]>, stop: () => void }>} Its element
  *   (`role=toolbar`), the buttons it draws, and stopping
  */
 function toolbar({ tools, view }) {

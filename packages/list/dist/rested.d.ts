@@ -2,22 +2,22 @@
  * A value handed on once it has stopped changing for a while, so a change made in many small steps (typing) is handed
  * on once, after a pause. `flush` hands on a change still waiting now (a field losing focus); `stop` drops it.
  */
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type RestedOptions<T> = Readonly<{
-    value: Watched<T>;
+    value: Observable<T>;
     to: (value: T) => void;
     rest?: number;
 }>;
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 /**
  * @template T
- * @typedef {Readonly<{ value: Watched<T>, to: (value: T) => void, rest?: number }>} RestedOptions
+ * @typedef {Readonly<{ value: Observable<T>, to: (value: T) => void, rest?: number }>} RestedOptions
  */
 /**
  * Hands on a value once it rests

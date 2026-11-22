@@ -38,9 +38,9 @@ describe('pads', () => {
 
   test('are read each frame while one is connected and something watches, and no longer', () => {
     const faked = fake()
-    const watched = pads()
+    const observable = pads()
     let heard = 0
-    const stop = watched.watch(() => {
+    const stop = observable.watch(() => {
       heard += 1
     })
     expect(faked.frames()).toBe(0)

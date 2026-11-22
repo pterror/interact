@@ -4,11 +4,11 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
- * @typedef {Readonly<{ width: Watched<number>, cardWidth: number, cardHeight: number }>} CardsOptions
+ * @typedef {Readonly<{ width: Observable<number>, cardWidth: number, cardHeight: number }>} CardsOptions
  */
 
 /**
@@ -21,7 +21,7 @@
  *   place: (rank: number) => Rect,
  *   extent: (count: number) => Readonly<{ height: number }>,
  *   watch: (listener: () => void) => () => void,
- *   columns: Watched<number>,
+ *   columns: Observable<number>,
  * }>} Cards
  */
 

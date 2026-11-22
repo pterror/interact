@@ -4,14 +4,14 @@
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
  * @template K
  * @typedef {Readonly<{
  *   position: Readonly<{ rank: (key: K) => number | undefined, watchRanks: (listener: () => void) => () => void }>,
- *   count: Watched<number>,
+ *   count: Observable<number>,
  * }>} PosInSetOptions
  */
 

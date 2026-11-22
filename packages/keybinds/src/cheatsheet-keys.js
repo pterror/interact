@@ -15,11 +15,11 @@ import { withStrings } from './strings.js'
 
 /**
  * @template T
- * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Watched
+ * @typedef {Readonly<{ get: () => T, watch: (listener: () => void) => () => void }>} Observable
  */
 
 /**
- * @typedef {Readonly<{ bindings: Watched<Readonly<Record<string, Entry>>>, open: Watched<boolean>, strings?: StringsOption }>}
+ * @typedef {Readonly<{ bindings: Observable<Readonly<Record<string, Entry>>>, open: Observable<boolean>, strings?: StringsOption }>}
  *   CheatsheetKeysOptions
  */
 

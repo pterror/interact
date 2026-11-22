@@ -28,7 +28,7 @@ export type Input = Readonly<{
     label: string;
     available?: () => boolean;
 }>;
-export type Watched<T> = Readonly<{
+export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
@@ -38,8 +38,8 @@ export type SettingsRowOptions<R extends Readonly<{
     entryOf: (id: string) => Entry | undefined;
     inputsOf: (id: string) => readonly Input[];
     changed: (id: string) => boolean;
-    recording: Watched<R | undefined>;
-    question: Watched<(Q & Readonly<{
+    recording: Observable<R | undefined>;
+    question: Observable<(Q & Readonly<{
         slot: Slot;
     }>) | undefined>;
     chip: (slot: Slot, binding: string) => Element;

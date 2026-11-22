@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { cell } from './cell.js'
 import { collapse } from './collapse.js'
 import { keySet } from './key-set.js'
+import { observable } from './observable.js'
 
 describe('keySet', () => {
   test('holds keys and tells each one added or deleted', () => {
@@ -23,13 +23,13 @@ describe('keySet', () => {
 
 /**
  * Regions over keys with "/" between levels
- * @returns {Readonly<{ active: ReturnType<typeof cell<string | undefined>>, closed: ReturnType<typeof keySet<string>>,
+ * @returns {Readonly<{ active: ReturnType<typeof observable<string | undefined>>, closed: ReturnType<typeof keySet<string>>,
  *   regions: ReturnType<typeof collapse<string>> }>} Them
  */
 function setup() {
-  /** @type {typeof cell<string | undefined>} */
-  const keyCell = cell
-  const active = keyCell('a/b/c')
+  /** @type {typeof observable<string | undefined>} */
+  const keyObservable = observable
+  const active = keyObservable('a/b/c')
   /** @type {ReturnType<typeof keySet<string>>} */
   const closed = keySet()
   const regions = collapse({
