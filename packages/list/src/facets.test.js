@@ -8,7 +8,7 @@ import { revealPart } from './reveal-part.js'
 import { reveal } from './reveal.js'
 
 describe('mark', () => {
-  test('sets one value while its test holds and another, or none, while it does not', () => {
+  test('sets the on or off value by its test', () => {
     const list = arrayList(['a', 'b'])
     const selected = list.track('a', 'none')
     const element = document.createElement('div')
@@ -38,7 +38,7 @@ describe('ids', () => {
 })
 
 describe('pick', () => {
-  test('hands on the key of the item clicked, and nothing for a click elsewhere', () => {
+  test("hands on the clicked item's key", () => {
     const element = document.createElement('div')
     const item = document.createElement('div')
     element.append(item)
@@ -60,7 +60,7 @@ describe('pick', () => {
 })
 
 describe('reveal', () => {
-  test('scrolls the element of a key that changed, once, after the pass that applies it', async () => {
+  test("scrolls a changed key's element once after applying", async () => {
     const list = arrayList(['a', 'b'])
     const active = list.track(undefined, 'next')
     const facet = reveal(active)
@@ -87,7 +87,7 @@ describe('reveal', () => {
 })
 
 describe('revealPart', () => {
-  test("scrolls the part of a changed key's element that stands for it, or the element when it has none", async () => {
+  test('scrolls the part standing for a changed key', async () => {
     const list = arrayList(['a', 'b'])
     const active = list.track(undefined, 'next')
     const facet = revealPart({ part: (_key, element) => element.querySelector('.head') ?? undefined, target: active })

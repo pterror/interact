@@ -58,7 +58,7 @@ function popoverElement() {
 }
 
 describe('popover', () => {
-  test('shows its element while open, as a manual popover placed against its anchor', () => {
+  test('shows its element against its anchor while open', () => {
     const { element, shown } = popoverElement()
     const anchor = put('button')
     const open = observable(false)
@@ -81,7 +81,7 @@ describe('popover', () => {
     expect(shown()).toHaveLength(4)
   })
 
-  test('centres its element on a point, or on any box', () => {
+  test('centres its element on a point or box', () => {
     const { element } = popoverElement()
     const at = { x: 120, y: 80 }
     const point = {
@@ -97,7 +97,7 @@ describe('popover', () => {
 })
 
 describe('focusWhen', () => {
-  test('focuses its element when the boolean becomes true, once the change has been heard everywhere', async () => {
+  test('focuses its element when it turns true', async () => {
     const element = put('button')
     const other = put('button')
     const when = observable(false)
@@ -117,7 +117,7 @@ describe('focusWhen', () => {
 })
 
 describe('dismiss', () => {
-  test('closes on a press outside its elements, and on an Escape nothing else took', () => {
+  test('closes on an outside press or Escape', () => {
     const button = put('button')
     const menu = put()
     const inner = put()
@@ -147,7 +147,7 @@ describe('dismiss', () => {
 })
 
 describe('hoverIntent', () => {
-  test('hands on the key the pointer rests on, not those it passes over', async () => {
+  test('hands on the key the pointer rests on', async () => {
     const menu = put()
     const items = ['Cut', 'Copy', 'Share'].map((key) => {
       const item = put()

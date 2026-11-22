@@ -5,7 +5,7 @@ import { keySet } from './key-set.js'
 import { observable } from './observable.js'
 
 describe('keySet', () => {
-  test('holds keys and tells each one added or deleted', () => {
+  test('tells each key added or deleted', () => {
     /** @type {ReturnType<typeof keySet<string>>} */
     const keys = keySet()
     /** @type {(readonly string[] | undefined)[]} */
@@ -41,7 +41,7 @@ function setup() {
 }
 
 describe('collapse', () => {
-  test('moves the active key to the head of a region closed around it, then closes it', async () => {
+  test("moves the active key to a closing region's head", async () => {
     const { active, closed, regions } = setup()
     await regions.close('a/b')
     expect([active.get(), closed.has('a/b')]).toEqual(['a/b', true])
@@ -49,7 +49,7 @@ describe('collapse', () => {
     expect(closed.has('a/b')).toBe(false)
   })
 
-  test('leaves the active key alone when it is outside the region closed', async () => {
+  test('leaves an active key outside the region alone', async () => {
     const { active, closed, regions } = setup()
     await regions.close('x')
     expect([active.get(), closed.has('x')]).toEqual(['a/b/c', true])

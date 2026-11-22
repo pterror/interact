@@ -70,7 +70,7 @@ function source(keys) {
 }
 
 describe('adjacent', () => {
-  test('asks for a key the first time it is wanted, and knows none at the edge', async () => {
+  test('asks for each key once when first wanted', async () => {
     const served = source(['a', 'b', 'c'])
     const before = adjacent({ by: -1, changes: served.changes, rendered: served.rendered, step: served.step })
     /** @type {(readonly string[] | undefined)[]} */
@@ -89,7 +89,7 @@ describe('adjacent', () => {
     expect(served.waiting).toHaveLength(0)
   })
 
-  test("keeps a key's last answer after a change until the new one comes, and takes only the latest question's", async () => {
+  test('keeps the last answer until the latest arrives', async () => {
     const served = source(['a', 'b', 'c'])
     const before = adjacent({ by: -1, changes: served.changes, rendered: served.rendered, step: served.step })
     before.of('c')
@@ -113,7 +113,7 @@ describe('adjacent', () => {
     expect(heard).toEqual([['c'], ['c'], ['c']])
   })
 
-  test('asks again for every key on a change that names none', async () => {
+  test('asks again for every key on a keyless change', async () => {
     const served = source(['a', 'b'])
     const after = adjacent({ by: 1, changes: served.changes, rendered: served.rendered, step: served.step })
     after.of('a')
@@ -124,10 +124,8 @@ describe('adjacent', () => {
     after.of('a')
     expect(served.waiting.map((each) => each.key)).toEqual(['a'])
   })
-})
 
-describe('adjacent, as keys stop being drawn', () => {
-  test('lets go of a key no longer drawn, drops its answer under way, and asks again if it is drawn again', async () => {
+  test('forgets a key once it is no longer drawn', async () => {
     const served = source(['a', 'b', 'c'])
     const before = adjacent({ by: -1, changes: served.changes, rendered: served.rendered, step: served.step })
     before.of('b')
@@ -145,10 +143,8 @@ describe('adjacent, as keys stop being drawn', () => {
     expect(served.waiting.map((each) => each.key)).toEqual(['b', 'c'])
     before.stop()
   })
-})
 
-describe('adjacent, when a question fails', () => {
-  test('knows nothing new and asks again the next time the key is wanted', async () => {
+  test('asks again after a failed question', async () => {
     let fail = true
     let asked = 0
     const before = adjacent({

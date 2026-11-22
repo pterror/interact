@@ -92,7 +92,7 @@ function elementOf(elements, key) {
 }
 
 describe('follow', () => {
-  test('draws the dragged item along with the pointer, along its axis, until the drag ends', () => {
+  test('draws the dragged item along its axis', () => {
     const followed = follow({ axis: 'x', duration: 0 })
     const elements = drawn(['a', 'b'], followed)
     const a = elementOf(elements, 'a')
@@ -107,7 +107,7 @@ describe('follow', () => {
     expect(a.style.translate).toBe('')
   })
 
-  test('keeps the dragged item under a still pointer when what it is in moves under it', () => {
+  test('keeps the item under a still pointer', () => {
     const followed = follow({ duration: 0 })
     const a = elementOf(drawn(['a'], followed), 'a')
     let left = 0
@@ -120,7 +120,7 @@ describe('follow', () => {
     expect(a.style.translate).toBe('80px 15px')
   })
 
-  test('slides from where it was let go to where it is laid out once the drag ends, marked while it slides', () => {
+  test('slides to its laid-out place after a drop', () => {
     const followed = follow({ duration: 100 })
     const a = elementOf(drawn(['a'], followed), 'a')
     let left = 0
@@ -137,7 +137,7 @@ describe('follow', () => {
     expect('settling' in a.dataset).toBe(false)
   })
 
-  test('a cancelled drag slides back to where it started, and draws the item until it is back', () => {
+  test('slides a cancelled drag back to its start', () => {
     const followed = follow({ duration: 100 })
     const elements = drawn(['a', 'b'], followed)
     const a = elementOf(elements, 'a')
@@ -158,7 +158,7 @@ describe('follow', () => {
     expect(followed.has('a')).toBe(false)
   })
 
-  test('takes an item grabbed while it slides from where it is drawn, and stops its slide', () => {
+  test('takes over an item grabbed mid-slide', () => {
     const followed = follow({ duration: 100 })
     const a = elementOf(drawn(['a'], followed), 'a')
     const { last } = animated(a)
@@ -200,7 +200,7 @@ function row() {
 }
 
 describe('displace', () => {
-  test('moves the items a drag would pass one place back, and back again once a cancelled drag ends', () => {
+  test('shifts the items a drag passes one place', () => {
     const { room, shifts } = row()
     room.onDrag(undefined, motion(20, 'moving'))
     expect(shifts()).toEqual(['', '', '', ''])
@@ -214,7 +214,7 @@ describe('displace', () => {
     expect(shifts()).toEqual(['', '', '', ''])
   })
 
-  test('draws the items it moves aside until they are back, a cancelled drag sliding them back', () => {
+  test('draws shifted items until they slide back', () => {
     const keys = ['a', 'b', 'c']
     const room = displace({
       axis: 'x',
@@ -240,7 +240,7 @@ describe('displace', () => {
     expect(room.has('b')).toBe(false)
   })
 
-  test('keeps the room made through a drop until the drag ends', () => {
+  test('holds the room made until the drag ends', () => {
     const { room, shifts } = row()
     const d = { ...motion(0, 'moving'), key: 'd' }
     room.onDrag({ after: false, key: 'd', target: 'b' }, d)

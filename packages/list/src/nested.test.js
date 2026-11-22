@@ -25,7 +25,7 @@ import { treeCache } from './tree-cache.js'
  */
 
 describe('measuredRows', () => {
-  test('takes rows to be the estimate until measured, and places the rest by what was measured', () => {
+  test('uses the estimate until rows are measured', () => {
     /** @type {ReturnType<typeof measuredRows<string>>} */
     const layout = measuredRows(10)
     expect(layout.place(5)).toEqual({ x: 0, y: 50 })
@@ -38,7 +38,7 @@ describe('measuredRows', () => {
     expect(layout.ranksIn(0, 5, 100)).toEqual({ from: 0, to: 1 })
   })
 
-  test('keeps a height with its key, so it moves with its item when the list changes', () => {
+  test('keeps a measured height with its key', () => {
     /** @type {ReturnType<typeof measuredRows<string>>} */
     const layout = measuredRows(10)
     layout.measure('b', 1, 40)
@@ -57,7 +57,7 @@ describe('measuredRows', () => {
 })
 
 describe('measure', () => {
-  test('hands on each element’s key, rank and height again when ranks change', async () => {
+  test('measures again when ranks change', async () => {
     /** @type {Map<string, number>} */
     const ranks = new Map([['a', 0]])
     /** @type {Set<() => void>} */
@@ -153,7 +153,7 @@ function setup() {
 }
 
 describe('scrollAnchor', () => {
-  test('holds the first item in view by key when items are added or removed above it', async () => {
+  test('holds the first item in view by key', async () => {
     const { anchors, moved, ranks, view } = setup()
     expect(anchors).toEqual(['d'])
     for (const [key, rank] of ranks) {
@@ -170,7 +170,7 @@ describe('scrollAnchor', () => {
     expect(view.start).toBe(10)
   })
 
-  test('holds it when rows above it are measured, and picks again when the view is scrolled', async () => {
+  test('holds its item as rows above are measured', async () => {
     const { anchors, layout, userScroll, view } = setup()
     layout.measure('a', 0, 25)
     await Promise.resolve()
@@ -191,7 +191,7 @@ describe('treeCache', () => {
     { children: [{ key: 'c/w' }], key: 'c' },
   ]
 
-  test('gives top-level keys at ranks, each node, and each node’s children; fetches a far node when located', async () => {
+  test('fetches nodes by rank and on locate', async () => {
     /** @type {string[]} */
     const asked = []
     const cache = treeCache({
@@ -211,7 +211,7 @@ describe('treeCache', () => {
     expect(asked).toEqual(['0-2', '2-3'])
   })
 
-  test('tells a node’s list when its children change, and windowing when the tree does', async () => {
+  test('tells watchers when the tree changes', async () => {
     let tree = tree0
     /** @type {Set<() => void>} */
     const changed = new Set()
@@ -244,8 +244,8 @@ describe('treeCache', () => {
   })
 })
 
-describe('treeCache and content', () => {
-  test('shows an item again when its node says something new about itself under the same key', async () => {
+describe('content', () => {
+  test('redraws an item when its node changes', async () => {
     /** @type {readonly LabelNode[]} */
     let tree = [{ children: [{ key: 'a/+', label: '+2 more' }], key: 'a', label: 'A' }]
     /** @type {Set<() => void>} */
@@ -287,8 +287,8 @@ describe('treeCache and content', () => {
   })
 })
 
-describe('nest, items and activeDescendant across nested lists', () => {
-  test('builds a list inside an item, finds the innermost item, and names the active key in whichever list draws it', () => {
+describe('nest', () => {
+  test('nests a list inside an item', () => {
     const box = document.createElement('div')
     /** @type {typeof observable<string | undefined>} */
     const keyObservable = observable

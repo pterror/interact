@@ -7,7 +7,7 @@ const DELAY = 10
 const LONGER = 40
 
 describe('debounce', () => {
-  test('hands a value on once it stops changing, once for many changes', async () => {
+  test('hands on the value once it settles', async () => {
     const typed = observable('')
     /** @type {string[]} */
     const handed = []
@@ -27,7 +27,7 @@ describe('debounce', () => {
     debounced.stop()
   })
 
-  test('flush hands on a waiting change now and nothing when none waits; stop drops it', async () => {
+  test('settles a waiting change on flush or stop', async () => {
     const typed = observable('')
     /** @type {string[]} */
     const handed = []

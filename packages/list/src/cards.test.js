@@ -4,7 +4,7 @@ import { cards } from './cards.js'
 import { observable } from './observable.js'
 
 describe('cards', () => {
-  test('fills as many columns as the width holds, and follows it changing', () => {
+  test('fits as many columns as the width holds', () => {
     const width = observable(350)
     const layout = cards({ cardHeight: 50, cardWidth: 100, width })
     let heard = 0

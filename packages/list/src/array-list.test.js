@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { arrayList } from './array-list.js'
 
 describe('arrayList', () => {
-  test('gives its keys and tells watchers when they change', () => {
+  test('tells watchers when its keys change', () => {
     const list = arrayList(['a', 'b'])
     let heard = 0
     list.watch(() => {
@@ -26,7 +26,7 @@ describe('arrayList', () => {
     expect(tracked.get()).toBeUndefined()
   })
 
-  test('tells a held key change with the key it left and the key it arrived at', () => {
+  test("reports a held key's old and new key", () => {
     const list = arrayList(['a', 'b'])
     const tracked = list.track('a', 'next')
     /** @type {(readonly string[])[]} */
@@ -40,7 +40,7 @@ describe('arrayList', () => {
     expect(heard).toEqual([['a', 'b'], ['b']])
   })
 
-  test('moves a held key whose item is removed, before anyone hears of the edit', () => {
+  test('moves a held key before the removal is heard', () => {
     const list = arrayList(['a', 'b', 'c', 'd'])
     const next = list.track('b', 'next')
     const previous = list.track('c', 'previous')
@@ -54,7 +54,7 @@ describe('arrayList', () => {
     expect(seen).toEqual(['d', 'a', undefined])
   })
 
-  test('moves a held key the other way at the ends, and to none when the list empties', () => {
+  test('moves a held key at the list ends', () => {
     const list = arrayList(['a', 'b', 'c'])
     const last = list.track('c', 'next')
     const first = list.track('a', 'previous')

@@ -4,7 +4,7 @@ import { observable } from './observable.js'
 import { runs } from './runs.js'
 
 describe('runs', () => {
-  test('a key continues a run when its neighbour is known and the two belong together', () => {
+  test('continues a run from a known matching neighbour', () => {
     /** @type {Map<string, { key: string | undefined }>} */
     const known = new Map([
       ['a', { key: undefined }],
@@ -33,7 +33,7 @@ describe('runs', () => {
     expect(['a', 'b', 'c', 'd'].map((key) => continues.has(key))).toEqual([false, true, false, false])
   })
 
-  test('is heard for the keys whose neighbour changed, and for any key when an item changes', () => {
+  test('reports keys whose neighbour or item changed', () => {
     /** @type {Set<(keys?: readonly string[]) => void>} */
     const neighbours = new Set()
     const items = observable(0)

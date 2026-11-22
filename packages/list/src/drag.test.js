@@ -5,7 +5,7 @@ import { arrayReorder } from './array-reorder.js'
 import { drag } from './drag.js'
 
 describe('arrayReorder', () => {
-  test('moves a key just before or after another, keeping what is held', () => {
+  test('moves a key next to another', () => {
     const list = arrayList(['a', 'b', 'c', 'd'])
     const active = list.track('a', 'next')
     const reorder = arrayReorder(list)
@@ -91,7 +91,7 @@ function dragged(options = {}) {
 }
 
 describe('drag', () => {
-  test('drags once the pointer moves a few pixels, over the item itself too, and ends once the reorder answers', async () => {
+  test('drops a dragged item through reorder', async () => {
     const { a, list, picked, seen } = dragged()
     point(a, 'pointerdown', 5)
     point(a, 'pointermove', 7)
@@ -114,7 +114,7 @@ describe('drag', () => {
     expect(picked).toEqual(['click'])
   })
 
-  test('leaves a plain click alone, and ends a cancelled drag at once, moving nothing', () => {
+  test('moves nothing on a click or cancelled drag', () => {
     const { a, list, picked, seen } = dragged()
     point(a, 'pointerdown', 0)
     point(a, 'pointerup', 0)
@@ -127,7 +127,7 @@ describe('drag', () => {
     expect(picked).toEqual(['click'])
   })
 
-  test('starts no drag from a press released elsewhere, or let go unheard, and cancels one whose capture is lost', () => {
+  test('drags only while the press is held', () => {
     const { a, seen } = dragged()
     point(a, 'pointerdown', 0)
     point(document.body, 'pointerup', 0)
@@ -146,7 +146,7 @@ describe('drag', () => {
     expect(seen).toEqual(['asked', 'moving a 30 b', 'cancelled a 30 none', 'ended a 30 none'])
   })
 
-  test('ends a drop once a late reorder answers that it is applied, whatever changes before', async () => {
+  test('ends a drop once a late reorder applies', async () => {
     /** @type {PromiseWithResolvers<boolean>} */
     const answer = Promise.withResolvers()
     const { a, tracked, list, seen } = dragged({ reorder: async () => answer.promise })
@@ -166,7 +166,7 @@ describe('drag', () => {
     expect(tracked.get()).toBeUndefined()
   })
 
-  test('ends a drop, the list as it was, once its reorder is refused or fails', async () => {
+  test('ends a drop unchanged when reorder fails', async () => {
     const refused = dragged({ reorder: () => Promise.resolve(false) })
     point(refused.a, 'pointerdown', 0)
     point(refused.a, 'pointermove', 60)
@@ -196,7 +196,7 @@ describe('drag', () => {
     expect(thrown.seen.at(-1)).toBe('ended a 60 none')
   })
 
-  test('takes only the answer for its own drop: one for a drop already ended by the next press ends nothing', async () => {
+  test('ignores a reorder answer for an earlier drop', async () => {
     /** @type {PromiseWithResolvers<boolean>[]} */
     const answers = []
     const { a, seen } = dragged({
@@ -218,7 +218,7 @@ describe('drag', () => {
     expect(seen.at(-1)).toBe('moving a 30 b')
   })
 
-  test('stopped, cancels and ends a drag under way, and ends a drop waiting for its reorder, letting go of the key', async () => {
+  test('ends a drag or waiting drop when stopped', async () => {
     const moving = dragged()
     point(moving.a, 'pointerdown', 0)
     point(moving.a, 'pointermove', 30)
@@ -243,7 +243,7 @@ describe('drag', () => {
     expect(landing.seen.at(-1)).toBe('ended a 60 none')
   })
 
-  test('asks again where a drag would land when the list changes, and cancels it when its key goes', async () => {
+  test('follows list changes during a drag', async () => {
     const { a, list, seen } = dragged()
     point(a, 'pointerdown', 0)
     point(a, 'pointermove', 30)
@@ -258,7 +258,7 @@ describe('drag', () => {
     expect(seen.at(-1)).toBe('ended a 30 none')
   })
 
-  test('asks the gap about the drag, with one record throughout it', () => {
+  test('passes gap one record per drag', () => {
     /** @type {unknown[]} */
     const asked = []
     const element = document.createElement('div')
@@ -289,7 +289,7 @@ describe('drag', () => {
     expect(asked[2]).not.toBe(asked[0])
   })
 
-  test('asks again where the drag would land when anything scrolls under a still pointer', () => {
+  test('asks again where to land on scroll', () => {
     const element = document.createElement('div')
     const a = document.createElement('div')
     element.append(a)

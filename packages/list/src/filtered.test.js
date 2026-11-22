@@ -14,7 +14,7 @@ import { textValue } from './text-value.js'
 const startsWith = (key, query) => key.toLowerCase().startsWith(query.toLowerCase())
 
 describe('filtered', () => {
-  test('keeps the keys that match, in the list order, as the query and the list change', () => {
+  test('keeps matching keys in list order', () => {
     const list = arrayList(['Copy', 'Cut', 'Paste', 'Close'])
     const query = observable('')
     const kept = filtered({ list, matches: startsWith, query })
@@ -30,7 +30,7 @@ describe('filtered', () => {
     expect(heard).toBe(2)
   })
 
-  test('moves a held key the query leaves out, before its listeners hear the keys', () => {
+  test('moves an excluded held key before notifying', () => {
     const list = arrayList(['Copy', 'Cut', 'Paste'])
     const query = observable('')
     const kept = filtered({ list, matches: startsWith, query })
@@ -58,7 +58,7 @@ describe('filtered', () => {
 })
 
 describe('textValue', () => {
-  test('reads and sets a field, and hears typing and its own sets', () => {
+  test('mirrors the field and hears its changes', () => {
     const field = document.createElement('input')
     const value = textValue({ field })
     let heard = 0
@@ -77,7 +77,7 @@ describe('textValue', () => {
     expect(heard).toBe(2)
   })
 
-  test('a filter over it follows what is typed', () => {
+  test('drives a filtered query from typing', () => {
     const field = document.createElement('input')
     const kept = filtered({ list: arrayList(['Copy', 'Paste']), matches: startsWith, query: textValue({ field }) })
     field.value = 'p'

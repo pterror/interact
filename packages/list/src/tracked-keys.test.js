@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { trackedKeys } from './tracked-keys.js'
 
 describe('trackedKeys', () => {
-  test('moves a held key whose item is removed to the side it names, and to the other at an end', () => {
+  test('moves a held key to the side it names', () => {
     /** @type {import('./tracked-keys.js').TrackedKeys<string>} */
     const tracking = trackedKeys()
     const next = tracking.track('b', 'next')
@@ -23,7 +23,7 @@ describe('trackedKeys', () => {
     expect(heard).toEqual([['b', 'c']])
   })
 
-  test('passes over neighbours removed in the same edit, whatever order they are reported in', () => {
+  test('passes over neighbours removed together', () => {
     /** @type {import('./tracked-keys.js').TrackedKeys<string>} */
     const tracking = trackedKeys()
     const next = tracking.track('b', 'next')
@@ -35,7 +35,7 @@ describe('trackedKeys', () => {
     expect([next.get(), previous.get()]).toEqual(['d', 'a'])
   })
 
-  test('goes to none when every neighbour is removed, even when the removals name each other in a loop', () => {
+  test('goes to none when all neighbours are removed', () => {
     /** @type {import('./tracked-keys.js').TrackedKeys<string>} */
     const tracking = trackedKeys()
     const tracked = tracking.track('a', 'next')
@@ -46,7 +46,7 @@ describe('trackedKeys', () => {
     expect(tracked.get()).toBeUndefined()
   })
 
-  test('has every hold moved before any of them is heard', () => {
+  test('moves every hold before any is heard', () => {
     /** @type {import('./tracked-keys.js').TrackedKeys<string>} */
     const tracking = trackedKeys()
     const first = tracking.track('a', 'next')
@@ -60,7 +60,7 @@ describe('trackedKeys', () => {
     expect(seen).toEqual(['b', 'z'])
   })
 
-  test('never holds a key removed earlier, as a late answer might set', () => {
+  test('refuses a key removed earlier', () => {
     /** @type {import('./tracked-keys.js').TrackedKeys<string>} */
     const tracking = trackedKeys()
     const tracked = tracking.track('a', 'none')
@@ -74,7 +74,7 @@ describe('trackedKeys', () => {
     expect(tracked.get()).toBeUndefined()
   })
 
-  test('holds a removed key again once the list has it again, as arrayList does', () => {
+  test('holds a removed key once it is added again', () => {
     /** @type {import('./tracked-keys.js').TrackedKeys<string>} */
     const tracking = trackedKeys()
     const tracked = tracking.track('a', 'none')

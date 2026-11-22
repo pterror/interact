@@ -81,7 +81,7 @@ function server(keys, size) {
 const KEYS = Array.from({ length: 10 }, (_, index) => `k${String(index)}`)
 
 describe('cursorPages', () => {
-  test('reads the first page, then pages in order as later ranks are asked for, the count growing to the end', async () => {
+  test('reads pages in order as later ranks are wanted', async () => {
     const served = server(KEYS, 3)
     const list = cursorPages(served.source)
     await settle()
@@ -99,7 +99,7 @@ describe('cursorPages', () => {
     expect(await list.locate('k0')).toBeUndefined()
   })
 
-  test('answers from the pages held without asking, and reads a dropped page again by its cursor', async () => {
+  test('reads only pages it does not hold', async () => {
     const served = server(KEYS, 3)
     const list = cursorPages(served.source)
     expect(await list.keysAt(0, 2)).toEqual(['k0', 'k1'])
@@ -129,7 +129,7 @@ describe('cursorPages', () => {
     expect(await late).toEqual(['k0', 'k1'])
   })
 
-  test('reads the held run again when the source changes, forgetting the pages after a link that moved', async () => {
+  test('rereads the held run when the source changes', async () => {
     const served = server(KEYS, 3)
     const list = cursorPages(served.source)
     await list.keysAt(3, 6)
@@ -149,7 +149,7 @@ describe('cursorPages', () => {
     expect(list.ended.get()).toBe(true)
   })
 
-  test('a read that fails answers the question with what is held, and is not asked again', async () => {
+  test('answers a failed read with what it holds', async () => {
     const served = server(KEYS, 3)
     let failing = false
     const list = cursorPages({
@@ -168,7 +168,7 @@ describe('cursorPages', () => {
     expect(served.asked).toHaveLength(asked)
   })
 
-  test('steps through the held keys and stops at their ends; an empty list is ended with none', async () => {
+  test('steps through held keys within their ends', async () => {
     const list = cursorPages(server(KEYS, 3).source)
     await list.keysAt(0, 6)
     expect(await list.step(undefined, 1)).toBe('k0')

@@ -7,7 +7,7 @@ describe('relationStep', () => {
     Promise.resolve(key.includes('/') ? key.slice(0, key.lastIndexOf('/')) : undefined),
   )
 
-  test('takes the hops the source answers, and stays where it has no answer', async () => {
+  test('steps by the hops the source answers', async () => {
     expect(await parent('a/b/c', 1)).toBe('a/b')
     expect(await parent('a/b/c', 2)).toBe('a')
     expect(await parent('a/b/c', 5)).toBe('a')

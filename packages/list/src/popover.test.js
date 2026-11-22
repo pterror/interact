@@ -53,7 +53,7 @@ describe('popover', () => {
     Reflect.deleteProperty(document.documentElement, 'clientWidth')
   })
 
-  test('beside its anchor on the left, it ends where the anchor starts, level with its top', () => {
+  test("sits left of its anchor with side 'left'", () => {
     const element = shown()
     const stop = popover({
       anchor: { getBoundingClientRect: () => ({ bottom: 140, left: 300, right: 324, top: 120 }) },
@@ -69,7 +69,7 @@ describe('popover', () => {
     element.remove()
   })
 
-  test("flips to the anchor's other side across, then along, to keep a margin inside the window", () => {
+  test('flips to keep a margin inside the window', () => {
     const { clientHeight, clientWidth } = document.documentElement
     const fits = below({ bottom: 40, left: 20, right: 60, top: 20 })
     expect([fits.style.left, fits.style.top]).toEqual(['20px', '40px'])
@@ -88,7 +88,7 @@ describe('popover', () => {
     expect([corner.style.right, corner.style.bottom]).toEqual(['60px', '70px'])
   })
 
-  test('stays as first placed when no flip fits, and centred is never flipped', () => {
+  test('keeps its first place when no flip fits', () => {
     const { clientWidth } = document.documentElement
     const element = shown()
     Object.defineProperties(element, { offsetHeight: { value: 10 }, offsetWidth: { value: clientWidth * 2 } })

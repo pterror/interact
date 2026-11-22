@@ -39,7 +39,7 @@ function create(key) {
 }
 
 describe('activeDescendant', () => {
-  test('names the active key once drawn, follows it, and stops when its item is removed', () => {
+  test('names the active key while it is drawn', () => {
     const box = document.createElement('div')
     const list = arrayList(['a', 'b', 'c'])
     const active = list.track(undefined, 'none')
@@ -56,7 +56,7 @@ describe('activeDescendant', () => {
     expect(named(box).named).toBeUndefined()
   })
 
-  test('never names an element that is not drawn, while a list on a server answers late', async () => {
+  test('names no undrawn element while answers come late', async () => {
     const box = document.createElement('div')
     /** @type {(() => void)[]} */
     const pending = []

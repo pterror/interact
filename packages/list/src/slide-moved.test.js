@@ -61,7 +61,7 @@ async function settled() {
 }
 
 describe('slideMoved', () => {
-  test('slides whether or not render watches it, and once however often it does', async () => {
+  test('slides once however often it is watched', async () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     let order = ['a', 'b']
@@ -78,7 +78,7 @@ describe('slideMoved', () => {
     expect(a.slid).toEqual([[{ translate: '-110px 0px' }, { translate: '0px 0px' }]])
   })
 
-  test('items a change moves slide from where they were to where they are', async () => {
+  test('slides moved items from old to new places', async () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     let order = ['a', 'b', 'c']
@@ -97,7 +97,7 @@ describe('slideMoved', () => {
     expect(items.get('c')?.slid).toEqual([])
   })
 
-  test('an item put in between slides nothing itself, and those after it slide on', async () => {
+  test('slides only the items after an insertion', async () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     let order = ['a', 'c']
@@ -118,7 +118,7 @@ describe('slideMoved', () => {
     expect(c.slid).toEqual([[{ translate: '0px -40px' }, { translate: '0px 0px' }]])
   })
 
-  test('the items it is told to leave, a duration of 0, and a stopped facet slide nothing', async () => {
+  test('slides nothing when skipped stopped or instant', async () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     let order = ['a', 'b', 'c']
@@ -154,7 +154,7 @@ describe('slideMoved', () => {
     expect(d.slid).toEqual([])
   })
 
-  test('a dropped item is no longer slid', async () => {
+  test('stops sliding a destroyed item', async () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     let x = 0

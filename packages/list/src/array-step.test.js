@@ -12,14 +12,14 @@ describe('arrayStep', () => {
     expect(await step(undefined, 2)).toBe('b')
   })
 
-  test('steps from a key, stopping at the ends', async () => {
+  test('steps from a key up to the ends', async () => {
     expect(await step('b', 1)).toBe('c')
     expect(await step('b', -1)).toBe('a')
     expect(await step('c', 5)).toBe('d')
     expect(await step('b', -5)).toBe('a')
   })
 
-  test('steps from a key it lacks as from an edge, and gives none for no keys', async () => {
+  test('steps from a missing key or over no keys', async () => {
     expect(await step('z', 1)).toBe('a')
     /** @type {readonly string[]} */
     const none = []
@@ -31,7 +31,7 @@ describe('arrayStep', () => {
 describe('wrapStep', () => {
   const step = wrapStep(arrayStep(() => ['a', 'b', 'c']))
 
-  test('goes to the other edge from a key at the edge it goes towards, and steps as before elsewhere', async () => {
+  test('wraps around at the edges', async () => {
     expect(await step('c', 1)).toBe('a')
     expect(await step('a', -1)).toBe('c')
     expect(await step('a', 1)).toBe('b')

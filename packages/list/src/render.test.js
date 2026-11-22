@@ -25,7 +25,7 @@ function shown(container) {
 }
 
 describe('render', () => {
-  test('draws each key in order, and follows the keys changing without remaking what stays', () => {
+  test('draws the keys in order reusing kept elements', () => {
     const container = document.createElement('div')
     const list = arrayList(['a', 'b', 'c'])
     render({ create, rendered: list, facets: [], mount: flowMount(container) })
@@ -36,7 +36,7 @@ describe('render', () => {
     expect(container.children[1]).toBe(b)
   })
 
-  test('applies every facet to an element once it is mounted, and again for the keys a facet reports', () => {
+  test('applies facets on mount and on report', () => {
     const container = document.createElement('div')
     const list = arrayList(['a', 'b'])
     /** @type {((keys?: readonly string[]) => void)[]} */
@@ -95,7 +95,7 @@ describe('render', () => {
     expect(shown(container)).toEqual(['a'])
   })
 
-  test('tells every facet, when it stops, that each element it drew is no longer drawn', () => {
+  test('tells facets on stop that elements are gone', () => {
     const container = document.createElement('div')
     /** @type {string[]} */
     const dropped = []
@@ -117,7 +117,7 @@ describe('render', () => {
     expect(dropped.toSorted()).toEqual(['a', 'b'])
   })
 
-  test('tells what made an element, once, that it is done with it: after the facets, when taken out or stopping', () => {
+  test('calls destroy once after the facets', () => {
     const container = document.createElement('div')
     const list = arrayList(['a', 'b'])
     /** @type {string[]} */

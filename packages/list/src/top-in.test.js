@@ -62,7 +62,7 @@ const placeSized = (element, top, height) => {
 }
 
 describe('topIn', () => {
-  test("is the element's top in the container's content and is heard when something above it changes size", () => {
+  test("tracks the element's top in the container", () => {
     globalThis.ResizeObserver = FakeResizeObserver
     const container = document.createElement('div')
     const above = document.createElement('div')
@@ -88,7 +88,7 @@ describe('topIn', () => {
     expect([heard, observers.size]).toEqual([1, 0])
   })
 
-  test("is the element's bottom in the container's content, heard when it or something above it changes size", () => {
+  test("tracks the element's bottom with 'bottom'", () => {
     globalThis.ResizeObserver = FakeResizeObserver
     const container = document.createElement('div')
     const above = document.createElement('div')

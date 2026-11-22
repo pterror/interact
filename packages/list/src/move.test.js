@@ -66,7 +66,7 @@ describe('move', () => {
     expect(it.key()).toBe(0)
   })
 
-  test('queues moves made while one is under way, each from the one before', async () => {
+  test('queues moves made while one is under way', async () => {
     const it = later()
     const moves = move({ get: it.key, step: it.step, set: it.set })
     const all = Promise.all([moves.by(1), moves.by(1), moves.by(1)])
@@ -75,7 +75,7 @@ describe('move', () => {
     expect(it.key()).toBe(3)
   })
 
-  test('drops what is queued when the key changes from elsewhere', async () => {
+  test('drops queued moves when the key changes elsewhere', async () => {
     const it = later()
     const moves = move({ get: it.key, step: it.step, set: it.set })
     const all = Promise.all([moves.by(1), moves.by(1)])
@@ -86,7 +86,7 @@ describe('move', () => {
     expect(it.key()).toBe(7)
   })
 
-  test('rejects a move whose step fails, and drops what is queued after it', async () => {
+  test('rejects a move whose step fails', async () => {
     let key = 0
     const moves = move({
       get: () => key,

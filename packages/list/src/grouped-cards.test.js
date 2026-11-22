@@ -21,7 +21,7 @@ function layout() {
 }
 
 describe('groupedCards', () => {
-  test('places each header across the width and its cards in rows under it', () => {
+  test('places headers across the width above card rows', () => {
     const at = layout()
     expect(at.place(0)).toEqual({ height: 20, x: 0, y: 0 })
     expect(at.place(5)).toEqual({ height: 50, width: 100, x: 100, y: 70 })
@@ -31,14 +31,14 @@ describe('groupedCards', () => {
     expect(at.extent(10)).toEqual({ height: 210 })
   })
 
-  test('gives the ranks in a span of pixels, by whole headers and rows', () => {
+  test('gives the ranks in a span by whole rows', () => {
     const at = layout()
     expect(at.ranksIn(0, 10, 10)).toEqual({ from: 0, to: 1 })
     expect(at.ranksIn(30, 80, 10)).toEqual({ from: 1, to: 6 })
     expect(at.ranksIn(125, 210, 10)).toEqual({ from: 6, to: 10 })
   })
 
-  test('steps rows up and down across groups, keeping the column, skipping headers and empty groups', () => {
+  test('steps rows across groups keeping the column', () => {
     const at = layout()
     expect(at.rowStep(undefined, 1)).toBe(1)
     expect(at.rowStep(undefined, -1)).toBe(9)
@@ -61,8 +61,8 @@ function shown(groups) {
   return groups.groups().map(([group, keys]) => [group, ...keys])
 }
 
-describe('arrayGroups and groupReorder', () => {
-  test('see rows with headers, options, sizes, and keys held through moves between groups', () => {
+describe('arrayGroups', () => {
+  test('keeps rows and keys through moves between groups', () => {
     const groups = arrayGroups({
       headerOf: (group) => `#${group}`,
       initial: [
@@ -87,7 +87,7 @@ describe('arrayGroups and groupReorder', () => {
 })
 
 describe('gridStep', () => {
-  test('steps through keys by the layout rows, from ranks', async () => {
+  test('steps keys by the layout rows', async () => {
     const at = layout()
     const rows = ['#a', 'a1', 'a2', 'a3', 'a4', 'a5', '#b', '#c', 'c1', 'c2']
     const step = gridStep({

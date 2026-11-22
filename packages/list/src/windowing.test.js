@@ -43,7 +43,7 @@ function fixed(value) {
 }
 
 describe('rows', () => {
-  test('gives the ranks in a span of pixels, where a rank goes, and how tall all are', () => {
+  test('lays out rows of one height', () => {
     const layout = rows(20)
     expect(layout.ranksIn(30, 95, 100)).toEqual({ from: 1, to: 5 })
     expect(layout.ranksIn(30, 95, 3)).toEqual({ from: 1, to: 3 })
@@ -68,7 +68,7 @@ describe('visibleRanks', () => {
 })
 
 describe('windowing', () => {
-  test('draws a billion-key list by the screen, a screen more each way, plus the kept keys wherever they are', async () => {
+  test('draws a screen each way plus pinned keys', async () => {
     const ranks = observable({ from: 500, to: 510 })
     /** @type {readonly string[]} */
     const last = ['k999999999']
@@ -127,8 +127,8 @@ describe('windowing', () => {
   })
 })
 
-describe('array and computed lists', () => {
-  test('answer counts, ranks and steps', async () => {
+describe('computedStep', () => {
+  test('answers counts locations and steps', async () => {
     const list = arrayList(['a', 'b'])
     expect(arrayCount(list).get()).toBe(2)
     expect(await arrayLocate(list.keys)('b')).toBe(1)
@@ -140,10 +140,10 @@ describe('array and computed lists', () => {
   })
 })
 
-describe('place, sizer and posInSet', () => {
+describe('posInSet', () => {
   const rank = { rank: (/** @type {string} */ key) => rankOf(key), watchRanks: () => () => undefined }
 
-  test('place an element at its rank, size the container, and tell its position among all', () => {
+  test('places sizes and positions elements', () => {
     const element = document.createElement('div')
     place({ layout: rows(10), rank }).apply('k3', element)
     expect([element.style.position, element.style.top, element.style.height]).toEqual(['absolute', '30px', '10px'])

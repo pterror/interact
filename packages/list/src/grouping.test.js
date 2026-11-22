@@ -48,7 +48,7 @@ function grouped(keys) {
 }
 
 describe('withHeaders', () => {
-  test('puts a header before each group, and gives the same keys while nothing changed', () => {
+  test('puts a header before each group', () => {
     const list = arrayList(['a1', 'a2', 'b1'])
     const rendered = withHeaders({ rendered: list, groupOf, headerOf: (group) => `#${group}` })
     expect(rendered.keys()).toEqual(['#a', 'a1', 'a2', '#b', 'b1'])
@@ -57,7 +57,7 @@ describe('withHeaders', () => {
 })
 
 describe('groupMount', () => {
-  test('puts each row in its group, labelled, in order', () => {
+  test('mounts each row labelled in its group', () => {
     const { container } = grouped(['a1', 'a2', 'b1'])
     expect(shown(container)).toEqual([
       ['header-a', '#a', 'a1', 'a2'],
@@ -65,7 +65,7 @@ describe('groupMount', () => {
     ])
   })
 
-  test('follows groups appearing, moving and emptying', () => {
+  test('follows groups as they change', () => {
     const { container, list } = grouped(['a1', 'b1', 'c1'])
     list.set(['c1', 'c2', 'a1', 'd1'])
     expect(shown(container)).toEqual([

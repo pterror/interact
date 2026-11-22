@@ -27,7 +27,7 @@ function row() {
 }
 
 describe('leadingGaps', () => {
-  test("takes the next slot once the dragged item's leading edge enters the next item", () => {
+  test('moves on once the leading edge enters an item', () => {
     const gap = row()
     const drag = { from: { x: 50, y: 10 }, key: 'a' }
     expect(gap({ x: 55, y: 10 }, drag)).toEqual({ after: false, target: 'a' })
@@ -38,7 +38,7 @@ describe('leadingGaps', () => {
     expect(gap({ x: 230, y: 10 }, back)).toEqual({ after: false, target: 'b' })
   })
 
-  test('turns only once the pointer comes back further than a few pixels', () => {
+  test('turns back only after a few pixels', () => {
     const gap = row()
     const drag = { from: { x: 50, y: 10 }, key: 'a' }
     expect(gap({ x: 70, y: 10 }, drag)).toEqual({ after: true, target: 'b' })
