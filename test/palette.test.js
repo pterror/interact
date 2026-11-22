@@ -2,7 +2,7 @@
  * The command palette and the right-click menu in every browser: each opens from a command bound with keybinds, in the
  * top layer, holds focus and the keys while open, and runs a command, giving focus back.
  * @import { Page } from 'playwright-core'
- * @import { MenuSeen, PaletteSeen } from './page-palette.js'
+ * @import { MenuState, PaletteState } from './page-palette.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -23,33 +23,33 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 async function put(page) {
   await page.evaluate(async () => {
     const ui = await import('./page-palette.js')
-    ui.putPalette()
+    ui.mountPalette()
   })
 }
 
 /**
  * What the palette shows, once focus has moved
  * @param {Page} page - The page
- * @returns {Promise<PaletteSeen>} What shows
+ * @returns {Promise<PaletteState>} What shows
  */
-async function shown(page) {
+async function palette(page) {
   return page.evaluate(async () => {
     await Promise.resolve()
     const ui = await import('./page-palette.js')
-    return ui.paletteSeen()
+    return ui.paletteState()
   })
 }
 
 /**
  * What the menu shows, once focus has moved
  * @param {Page} page - The page
- * @returns {Promise<MenuSeen>} What shows
+ * @returns {Promise<MenuState>} What shows
  */
 async function menu(page) {
   return page.evaluate(async () => {
     await Promise.resolve()
     const ui = await import('./page-palette.js')
-    return ui.menuSeen()
+    return ui.menuState()
   })
 }
 
@@ -58,7 +58,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
-      const opened = await shown(page)
+      const opened = await palette(page)
       expect(opened).toMatchObject({ active: 'Copy', focused: 'field', named: true, open: true, query: '' })
       expect(opened.options.map((option) => option.split('|')[0])).toEqual([
         'Copy',
@@ -69,14 +69,14 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
       ])
       expect(opened.options[0]?.split('|')[1]).toMatch(/^(?:Ctrl|⌘)\+C$/u)
       await page.keyboard.type('c')
-      expect(await shown(page)).toMatchObject({ active: 'Copy', query: 'c' })
+      expect(await palette(page)).toMatchObject({ active: 'Copy', query: 'c' })
       await page.keyboard.type('u')
-      const narrowed = await shown(page)
+      const narrowed = await palette(page)
       expect(narrowed.options.map((option) => option.split('|')[0])).toEqual(['Cut'])
       await page.keyboard.press('Backspace')
       await page.keyboard.press('Backspace')
       await page.keyboard.type('tab clo')
-      expect(await shown(page)).toMatchObject({ active: 'Close tab', options: ['Close tab|'] })
+      expect(await palette(page)).toMatchObject({ active: 'Close tab', options: ['Close tab|'] })
     })
   })
 
@@ -85,12 +85,12 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
       await page.keyboard.press('ArrowUp')
-      expect(await shown(page)).toMatchObject({ active: 'From start', named: true })
+      expect(await palette(page)).toMatchObject({ active: 'From start', named: true })
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowDown')
-      expect(await shown(page)).toMatchObject({ active: 'Cut' })
+      expect(await palette(page)).toMatchObject({ active: 'Cut' })
       await page.keyboard.press('Enter')
-      expect(await shown(page)).toMatchObject({ focused: 'Start', open: false, ran: ['cut'] })
+      expect(await palette(page)).toMatchObject({ focused: 'Start', open: false, ran: ['cut'] })
     })
   })
 
@@ -99,13 +99,13 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
       await page.keyboard.type('x')
-      expect(await shown(page)).toMatchObject({ pressed: 0, query: 'x' })
+      expect(await palette(page)).toMatchObject({ pressed: 0, query: 'x' })
       await page.keyboard.press('Escape')
-      expect(await shown(page)).toMatchObject({ focused: 'Start', open: false, ran: [] })
+      expect(await palette(page)).toMatchObject({ focused: 'Start', open: false, ran: [] })
       await page.keyboard.press('ControlOrMeta+k')
-      expect(await shown(page)).toMatchObject({ open: true, query: '' })
+      expect(await palette(page)).toMatchObject({ open: true, query: '' })
       await page.mouse.click(5, 290)
-      expect(await shown(page)).toMatchObject({ open: false })
+      expect(await palette(page)).toMatchObject({ open: false })
     })
   })
 
@@ -115,7 +115,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
       await page.keyboard.press('ControlOrMeta+k')
       await page.keyboard.type('from')
       await page.keyboard.press('Enter')
-      expect(await shown(page)).toMatchObject({ focused: 'Start', open: false, ran: ['start'] })
+      expect(await palette(page)).toMatchObject({ focused: 'Start', open: false, ran: ['start'] })
     })
   })
 
@@ -124,7 +124,7 @@ describe.each(BROWSERS)('the palette and the right-click menu, in %s', (engine) 
       await put(page)
       await page.keyboard.press('ControlOrMeta+k')
       await page.click('[role=option]:nth-child(3)')
-      expect(await shown(page)).toMatchObject({ open: false, ran: ['paste'] })
+      expect(await palette(page)).toMatchObject({ open: false, ran: ['paste'] })
     })
   })
 

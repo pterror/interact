@@ -35,7 +35,7 @@ const ROW_HEIGHT = 24
  * What the list shows now
  * @typedef {Readonly<{ active: string | undefined, position: string | undefined, size: string | undefined,
  *   group: string | undefined, inView: boolean, selected: readonly string[], drawn: number, scrolled: number }>}
- *   WindowedSeen
+ *   WindowedState
  */
 
 /**
@@ -126,7 +126,7 @@ function fixed(value) {
  * @param {() => Promise<void>} start - The move
  * @returns {Readonly<{ keys: readonly string[], run: () => void }>} The binding
  */
-function moving(key, start) {
+function asyncBinding(key, start) {
   return {
     keys: [key],
     run: () => {
@@ -140,7 +140,7 @@ const LATE_MS = 40
 
 /** Each time `aria-activedescendant` named an element that wasn't there */
 /** @type {string[]} */
-const wrong = []
+const danglingIds = []
 
 /**
  * An answer, late if asked
@@ -149,7 +149,7 @@ const wrong = []
  * @param {() => Promise<T>} answer - The answer
  * @returns {Promise<T>} It
  */
-async function answering(late, answer) {
+async function respond(late, answer) {
   if (late) {
     /** @type {PromiseWithResolvers<void>} */
     const waited = Promise.withResolvers()
@@ -164,11 +164,11 @@ async function answering(late, answer) {
  * @param {Element} box - The listbox
  * @returns {void}
  */
-function watchNamed(box) {
+function watchActiveDescendant(box) {
   const check = () => {
     const id = box.getAttribute('aria-activedescendant')
     if (id !== null && box.querySelector(`#${CSS.escape(id)}`) === null) {
-      wrong.push(id)
+      danglingIds.push(id)
     }
   }
   new MutationObserver(check).observe(box, {
@@ -184,7 +184,7 @@ function watchNamed(box) {
  * @param {Readonly<{ late?: boolean }>} [options] - Whether the list answers late, as a server would
  * @returns {void}
  */
-function putWindowed({ late = false } = {}) {
+function mountWindowed({ late = false } = {}) {
   const scroller = document.createElement('div')
   scroller.style.cssText = `height: ${String(ROW_HEIGHT * 10)}px; overflow: auto`
   const box = document.createElement('div')
@@ -202,7 +202,7 @@ function putWindowed({ late = false } = {}) {
   const shown = viewport(scroller)
   const rowsAt = computedKeysAt({ count: count.get(), keyAt: rowAt })
   const locateRow = computedLocate(rowOf)
-  watchNamed(box)
+  watchActiveDescendant(box)
   const rendered = windowing({
     pinned: {
       get() {
@@ -212,10 +212,10 @@ function putWindowed({ late = false } = {}) {
       watch: (listener) => active.watch(listener),
     },
     keysAt: {
-      keysAt: async (from, to) => answering(late, async () => rowsAt.keysAt(from, to)),
+      keysAt: async (from, to) => respond(late, async () => rowsAt.keysAt(from, to)),
       watch: rowsAt.watch,
     },
-    locate: async (key) => answering(late, async () => locateRow(key)),
+    locate: async (key) => respond(late, async () => locateRow(key)),
     ranks: visibleRanks({ count, layout, visible: shown }),
   })
   sizer({ count, element: box, layout })
@@ -250,11 +250,11 @@ function putWindowed({ late = false } = {}) {
   })
   keybinds(
     [
-      moving('ArrowDown', async () => moves.by(1)),
-      moving('ArrowUp', async () => moves.by(-1)),
-      moving('Home', async () => moves.edge(1)),
-      moving('End', async () => moves.edge(-1)),
-      moving('PageDown', async () => moves.by(Math.floor(scroller.clientHeight / ROW_HEIGHT))),
+      asyncBinding('ArrowDown', async () => moves.by(1)),
+      asyncBinding('ArrowUp', async () => moves.by(-1)),
+      asyncBinding('Home', async () => moves.edge(1)),
+      asyncBinding('End', async () => moves.edge(-1)),
+      asyncBinding('PageDown', async () => moves.by(Math.floor(scroller.clientHeight / ROW_HEIGHT))),
       {
         keys: ['Enter', 'Space'],
         run: () => {
@@ -280,9 +280,9 @@ function scrollTo(fraction) {
 
 /**
  * What the list shows now
- * @returns {WindowedSeen} What a screen reader is told, and what is drawn
+ * @returns {WindowedState} What a screen reader is told, and what is drawn
  */
-function seenWindowed() {
+function windowedState() {
   const box = document.querySelector('[role=listbox]')
   const scroller = box?.parentElement
   const named = box?.getAttribute('aria-activedescendant')
@@ -309,8 +309,8 @@ function seenWindowed() {
  * Each time `aria-activedescendant` named an element that wasn't there
  * @returns {readonly string[]} The ids it named
  */
-function wronglyNamed() {
-  return wrong
+function danglingActiveIds() {
+  return danglingIds
 }
 
-export { putWindowed, scrollTo, seenWindowed, wronglyNamed }
+export { danglingActiveIds, mountWindowed, scrollTo, windowedState }

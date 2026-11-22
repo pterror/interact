@@ -9,13 +9,13 @@ import { contextMenu, keybinds, palette } from '@pterror/interact-keybinds'
 /**
  * What the palette shows, and where focus is
  * @typedef {Readonly<{ open: boolean, focused: string, query: string, options: readonly string[],
- *   active: string | undefined, named: boolean, ran: readonly string[], pressed: number }>} PaletteSeen
+ *   active: string | undefined, named: boolean, ran: readonly string[], pressed: number }>} PaletteState
  */
 
 /**
  * What the menu shows, where it is, and where focus is
  * @typedef {Readonly<{ open: boolean, focused: string, items: readonly string[], disabled: readonly string[],
- *   active: string | undefined, left: number, top: number, ran: readonly string[], prevented: boolean }>} MenuSeen
+ *   active: string | undefined, left: number, top: number, ran: readonly string[], prevented: boolean }>} MenuState
  */
 
 /** @type {string[]} */
@@ -30,7 +30,7 @@ let menuPrevented = false
  * @param {Readonly<{ keys?: readonly string[], when?: () => boolean }>} [more] - Its keys, and when it applies
  * @returns {import('@pterror/interact-keybinds/palette').Command} The command
  */
-function noting(id, label, more = {}) {
+function recordingCommand(id, label, more = {}) {
   return {
     id,
     label,
@@ -42,29 +42,29 @@ function noting(id, label, more = {}) {
 }
 
 const COMMANDS = [
-  noting('copy', 'Copy', { keys: ['$mod+c'] }),
-  noting('cut', 'Cut', { keys: ['$mod+x'] }),
-  noting('paste', 'Paste'),
-  noting('close', 'Close tab'),
-  noting('never', 'Never shown', { when: () => false }),
-  noting('start', 'From start', { when: () => document.activeElement?.textContent === 'Start' }),
+  recordingCommand('copy', 'Copy', { keys: ['$mod+c'] }),
+  recordingCommand('cut', 'Cut', { keys: ['$mod+x'] }),
+  recordingCommand('paste', 'Paste'),
+  recordingCommand('close', 'Close tab'),
+  recordingCommand('never', 'Never shown', { when: () => false }),
+  recordingCommand('start', 'From start', { when: () => document.activeElement?.textContent === 'Start' }),
 ]
 
 /**
  * Puts a button, the target, and the palette and menu in the page, with their opening commands bound
  * @returns {void}
  */
-function putPalette() {
+function mountPalette() {
   const start = document.createElement('button')
   start.textContent = 'Start'
   const target = document.createElement('div')
   target.id = 'target'
   target.textContent = 'Right-click here'
   target.style.cssText = 'position: fixed; left: 40px; top: 60px; width: 200px; height: 40px'
-  const shownIn = document.createElement('div')
+  const paletteIn = document.createElement('div')
   const menuIn = document.createElement('div')
-  document.body.append(start, target, shownIn, menuIn)
-  const shown = palette({ commands: () => COMMANDS, element: shownIn, hoverDelay: 10 })
+  document.body.append(start, target, paletteIn, menuIn)
+  const commandPalette = palette({ commands: () => COMMANDS, element: paletteIn, hoverDelay: 10 })
   const menu = contextMenu({ element: menuIn, hoverDelay: 10 })
   document.addEventListener('contextmenu', (event) => {
     menuPrevented = event.defaultPrevented
@@ -73,7 +73,7 @@ function putPalette() {
     {
       keys: ['$mod+k'],
       run() {
-        shown.open.set(true)
+        commandPalette.open.set(true)
       },
     },
     {
@@ -107,7 +107,7 @@ function putPalette() {
  * @param {Element | undefined} element - The element naming it
  * @returns {string | undefined} The named element's label
  */
-function named(element) {
+function activeDescendantLabel(element) {
   const id = element?.getAttribute('aria-activedescendant')
   return id === null || id === undefined
     ? undefined
@@ -131,9 +131,9 @@ function focusedName() {
 
 /**
  * What the palette shows now
- * @returns {PaletteSeen} It
+ * @returns {PaletteState} It
  */
-function paletteSeen() {
+function paletteState() {
   const dialog = document.querySelector('[role=dialog]')
   const field = dialog?.querySelector('[role=combobox]')
   const options = [...(dialog?.querySelectorAll('[role=option]') ?? [])]
@@ -141,7 +141,7 @@ function paletteSeen() {
   return {
     active: active?.querySelector('span')?.textContent ?? undefined,
     focused: focusedName(),
-    named: named(field ?? undefined) === (active?.querySelector('span')?.textContent ?? undefined),
+    named: activeDescendantLabel(field ?? undefined) === (active?.querySelector('span')?.textContent ?? undefined),
     open: dialog?.matches(':popover-open') ?? false,
     options: options.map(
       (option) =>
@@ -155,9 +155,9 @@ function paletteSeen() {
 
 /**
  * What the menu shows now
- * @returns {MenuSeen} It
+ * @returns {MenuState} It
  */
-function menuSeen() {
+function menuState() {
   const menu = document.querySelector('[role=menu]')
   const items = [...(menu?.querySelectorAll('[role=menuitem]') ?? [])]
   const box = menu?.getBoundingClientRect()
@@ -178,4 +178,4 @@ function menuSeen() {
   }
 }
 
-export { menuSeen, paletteSeen, putPalette }
+export { menuState, mountPalette, paletteState }

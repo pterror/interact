@@ -58,7 +58,7 @@ function headerOf(kind) {
 /**
  * What the listbox shows a screen reader, and where focus is
  * @typedef {Readonly<{ focused: boolean, active: string | undefined, selected: readonly string[],
- *   groups: readonly string[], options: number }>} ListboxSeen
+ *   groups: readonly string[], options: number }>} ListboxState
  */
 
 /**
@@ -92,7 +92,7 @@ function create(key) {
  * @param {Readonly<{ grouped?: boolean }>} [options] - Whether its fruit is grouped by kind, with a header each
  * @returns {void}
  */
-function putListbox({ grouped = false } = {}) {
+function mountListbox({ grouped = false } = {}) {
   const box = document.createElement('div')
   box.setAttribute('role', 'listbox')
   box.setAttribute('aria-label', 'Fruit')
@@ -172,9 +172,9 @@ function removeItem(key) {
 
 /**
  * What the listbox shows now
- * @returns {ListboxSeen} What a screen reader is told, and whether the listbox has focus
+ * @returns {ListboxState} What a screen reader is told, and whether the listbox has focus
  */
-function seenListbox() {
+function listboxState() {
   const box = document.querySelector('[role=listbox]')
   const named = box?.getAttribute('aria-activedescendant')
   const active = named === null || named === undefined ? undefined : document.querySelector(`#${CSS.escape(named)}`)
@@ -190,4 +190,4 @@ function seenListbox() {
   }
 }
 
-export { putListbox, removeItem, seenListbox }
+export { listboxState, mountListbox, removeItem }

@@ -3,7 +3,7 @@
  * and closed by keys, the pointer resting, Escape and a press outside, placed against what opened it, with focus
  * following, and told to a screen reader by its attributes.
  * @import { Page } from 'playwright-core'
- * @import { MenuSeen } from './page-menu.js'
+ * @import { MenuState } from './page-menu.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -19,13 +19,13 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the menu shows, once focus has moved
  * @param {Page} page - The page
- * @returns {Promise<MenuSeen>} What shows
+ * @returns {Promise<MenuState>} What shows
  */
-async function look(page) {
+async function snapshot(page) {
   return page.evaluate(async () => {
     await Promise.resolve()
     const menu = await import('./page-menu.js')
-    return menu.seenMenu()
+    return menu.menuState()
   })
 }
 
@@ -34,10 +34,10 @@ async function look(page) {
  * @param {Page} page - The page
  * @returns {Promise<void>} When it is in place
  */
-async function putMenu(page) {
+async function mountMenu(page) {
   await page.evaluate(async () => {
     const menu = await import('./page-menu.js')
-    menu.putMenu()
+    menu.mountMenu()
   })
   await page.focus('button')
 }
@@ -45,9 +45,9 @@ async function putMenu(page) {
 describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
   test('moves, opens and closes levels by keys bound on each level, inside its popover', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      await putMenu(page)
+      await mountMenu(page)
       await page.keyboard.press('ArrowDown')
-      expect(await look(page)).toMatchObject({
+      expect(await snapshot(page)).toMatchObject({
         active: { Edit: 'Cut' },
         expanded: 'true',
         focused: 'Edit',
@@ -57,7 +57,7 @@ describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowRight')
-      expect(await look(page)).toMatchObject({
+      expect(await snapshot(page)).toMatchObject({
         active: { Edit: 'Find', Find: 'Find…' },
         focused: 'Find',
         open: ['Edit', 'Find'],
@@ -66,27 +66,31 @@ describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
       expect(await audit(page, '[role=menu]')).toEqual([])
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowLeft')
-      expect(await look(page)).toMatchObject({ focused: 'Edit', open: ['Edit'], submenus: { Find: 'false' } })
+      expect(await snapshot(page)).toMatchObject({ focused: 'Edit', open: ['Edit'], submenus: { Find: 'false' } })
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Enter')
-      expect(await look(page)).toMatchObject({ active: { Share: 'Email' }, focused: 'Share', open: ['Edit', 'Share'] })
+      expect(await snapshot(page)).toMatchObject({
+        active: { Share: 'Email' },
+        focused: 'Share',
+        open: ['Edit', 'Share'],
+      })
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Enter')
-      expect(await look(page)).toMatchObject({ expanded: 'false', focused: 'button', open: [], ran: 'Link' })
+      expect(await snapshot(page)).toMatchObject({ expanded: 'false', focused: 'button', open: [], ran: 'Link' })
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Escape')
-      expect(await look(page)).toMatchObject({ focused: 'button', open: [] })
+      expect(await snapshot(page)).toMatchObject({ focused: 'button', open: [] })
     })
   })
 
   test('opens the submenu the pointer rests on, not those it crosses, beside its item', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      await putMenu(page)
+      await mountMenu(page)
       await page.click('button')
       await page.hover('#menu-Edit-Find')
       await page.hover('#menu-Edit-Share')
       await page.waitForTimeout(RESTED_MS)
-      expect(await look(page)).toMatchObject({ active: { Edit: 'Share' }, open: ['Edit', 'Share'] })
+      expect(await snapshot(page)).toMatchObject({ active: { Edit: 'Share' }, open: ['Edit', 'Share'] })
       const placed = await page.evaluate(async () => {
         const menu = await import('./page-menu.js')
         return menu.placement('Share', 'Share')
@@ -96,19 +100,19 @@ describe.each(BROWSERS)('a menu with submenus, in %s', (engine) => {
       await page.hover('#menu-Share-Email')
       await page.waitForTimeout(RESTED_MS)
       await page.click('#menu-Share-Email')
-      expect(await look(page)).toMatchObject({ focused: 'button', open: [], ran: 'Email' })
+      expect(await snapshot(page)).toMatchObject({ focused: 'button', open: [], ran: 'Email' })
     })
   })
 
   test('closes on a press outside, and opens with focus in it again', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      await putMenu(page)
+      await mountMenu(page)
       await page.click('button')
-      expect(await look(page)).toMatchObject({ focused: 'Edit', open: ['Edit'] })
+      expect(await snapshot(page)).toMatchObject({ focused: 'Edit', open: ['Edit'] })
       await page.mouse.click(5, 300)
-      expect(await look(page)).toMatchObject({ expanded: 'false', open: [] })
+      expect(await snapshot(page)).toMatchObject({ expanded: 'false', open: [] })
       await page.click('button')
-      expect(await look(page)).toMatchObject({ focused: 'Edit', open: ['Edit'] })
+      expect(await snapshot(page)).toMatchObject({ focused: 'Edit', open: ['Edit'] })
     })
   })
 })

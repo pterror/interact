@@ -3,7 +3,7 @@
  * Positioning) and against a point (placed by `popover`): flipped to the anchor's other side across or along when it
  * would come within 8 px of an edge it grows towards.
  * @import { Page } from 'playwright-core'
- * @import { PopoverSeen } from './page-popover.js'
+ * @import { PopoverState } from './page-popover.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -21,17 +21,17 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
  * @param {Page} page - The page
  * @param {Readonly<{ x: number, y: number, point: boolean, side: 'below' | 'right' | 'left' }>} at - Where its anchor
  *   is, whether it is a point, and the side
- * @returns {Promise<PopoverSeen>} Where it is
+ * @returns {Promise<PopoverState>} Where it is
  */
 async function shown(page, at) {
   await page.evaluate(async (where) => {
     const popover = await import('./page-popover.js')
-    popover.putPopover(where)
+    popover.mountPopover(where)
   }, at)
   await page.waitForTimeout(FRAME_MS)
   return page.evaluate(async () => {
     const popover = await import('./page-popover.js')
-    return popover.seenPopover()
+    return popover.popoverState()
   })
 }
 

@@ -2,7 +2,7 @@
  * A chat counted from the bottom, in every browser: a new message shows at the bottom while the view is there, and
  * arrives below the view, leaving what is on screen in place, once the view is scrolled up.
  * @import { Page } from 'playwright-core'
- * @import { ChatSeen } from './page-chat.js'
+ * @import { ChatState } from './page-chat.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -18,13 +18,13 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the chat shows once it has settled
  * @param {Page} page - The page
- * @returns {Promise<ChatSeen>} What shows
+ * @returns {Promise<ChatState>} What shows
  */
-async function look(page) {
+async function snapshot(page) {
   await page.waitForTimeout(SETTLE_MS)
   return page.evaluate(async () => {
     const chat = await import('./page-chat.js')
-    return chat.seenChat()
+    return chat.chatState()
   })
 }
 
@@ -33,10 +33,10 @@ async function look(page) {
  * @param {Page} page - The page
  * @returns {Promise<void>} When it is said
  */
-async function say(page) {
+async function addMessage(page) {
   await page.evaluate(async () => {
     const chat = await import('./page-chat.js')
-    chat.say()
+    chat.addMessage()
   })
 }
 
@@ -45,29 +45,29 @@ describe.each(BROWSERS)('a chat, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const chat = await import('./page-chat.js')
-        chat.putChat()
+        chat.mountChat()
       })
-      expect(await look(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm49' })
-      await say(page)
-      expect(await look(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm50' })
-      await say(page)
-      await say(page)
-      expect(await look(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm52' })
+      expect(await snapshot(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm49' })
+      await addMessage(page)
+      expect(await snapshot(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm50' })
+      await addMessage(page)
+      await addMessage(page)
+      expect(await snapshot(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm52' })
       await page.evaluate(async () => {
         const chat = await import('./page-chat.js')
         chat.scrollUp(48)
       })
-      expect(await look(page)).toEqual({ atBottom: false, fromBottom: 48, lowest: 'm50' })
-      await say(page)
-      expect(await look(page)).toEqual({ atBottom: false, fromBottom: 72, lowest: 'm50' })
+      expect(await snapshot(page)).toEqual({ atBottom: false, fromBottom: 48, lowest: 'm50' })
+      await addMessage(page)
+      expect(await snapshot(page)).toEqual({ atBottom: false, fromBottom: 72, lowest: 'm50' })
       await page.evaluate(async () => {
         const chat = await import('./page-chat.js')
         chat.scrollUp(-1000)
       })
-      const back = await look(page)
+      const back = await snapshot(page)
       expect(back.lowest).toBe('m53')
-      await say(page)
-      expect(await look(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm54' })
+      await addMessage(page)
+      expect(await snapshot(page)).toEqual({ atBottom: true, fromBottom: 0, lowest: 'm54' })
     })
   })
 })

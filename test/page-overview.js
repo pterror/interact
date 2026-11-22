@@ -57,7 +57,7 @@ const MORE = '+'
 /**
  * What the overview shows now
  * @typedef {Readonly<{ active: string | undefined, depth: number, inView: boolean, selected: number,
- *   drawnTop: number, drawn: number, position: string | undefined, focused: boolean }>} OverviewSeen
+ *   drawnTop: number, drawn: number, position: string | undefined, focused: boolean }>} OverviewState
  */
 
 /** @type {Map<string, readonly string[]>} */
@@ -256,7 +256,7 @@ function rankOfTop(id) {
  * Tells everyone the overview changed
  * @returns {void}
  */
-function tell() {
+function notify() {
   for (const listener of changed) {
     listener()
   }
@@ -285,7 +285,7 @@ function insertTop(rank, count) {
       }
     }
   }
-  tell()
+  notify()
 }
 
 /**
@@ -309,7 +309,7 @@ function removeTop(rank, count) {
       }
     }
   }
-  tell()
+  notify()
 }
 
 /**
@@ -451,7 +451,7 @@ function reorder(key, target, after) {
     at = rest.indexOf(targetEntry) + (after ? 1 : 0)
   }
   edited.set(into, [...rest.slice(0, at), entry, ...rest.slice(at)])
-  tell()
+  notify()
   return true
 }
 
@@ -512,7 +512,7 @@ function dragTest(dragging, holds) {
  * @param {() => Promise<void>} start - What it does
  * @returns {Readonly<{ keys: readonly string[], run: () => void }>} The binding
  */
-function later(key, start) {
+function asyncBinding(key, start) {
   return {
     keys: [key],
     run: () => {
@@ -530,7 +530,7 @@ let regions = undefined
  * Puts the overview in the page
  * @returns {void}
  */
-function putOverview() {
+function mountOverview() {
   const scroller = document.createElement('div')
   scroller.style.cssText = 'width: 480px; height: 600px; overflow: auto; overflow-anchor: none'
   const box = document.createElement('div')
@@ -725,15 +725,15 @@ function putOverview() {
   }
   keybinds(
     [
-      later('ArrowDown', async () => moves.by(1)),
-      later('ArrowUp', async () => moves.by(-1)),
-      later('Home', async () => moves.edge(1)),
-      later('End', async () => moves.edge(-1)),
-      later('ArrowLeft', async () => {
+      asyncBinding('ArrowDown', async () => moves.by(1)),
+      asyncBinding('ArrowUp', async () => moves.by(-1)),
+      asyncBinding('Home', async () => moves.edge(1)),
+      asyncBinding('End', async () => moves.edge(-1)),
+      asyncBinding('ArrowLeft', async () => {
         const region = activeRegion()
         return region === undefined || region.closed ? out.by(1) : opening.close(region.key)
       }),
-      later('ArrowRight', async () => {
+      asyncBinding('ArrowRight', async () => {
         const region = activeRegion()
         if (region?.closed === true) {
           opening.open(region.key)
@@ -755,9 +755,9 @@ function putOverview() {
 
 /**
  * What the overview shows now
- * @returns {OverviewSeen} What a screen reader is told, and what is drawn
+ * @returns {OverviewState} What a screen reader is told, and what is drawn
  */
-function seenOverview() {
+function overviewState() {
   const named = tree?.getAttribute('aria-activedescendant')
   const active = named === null || named === undefined ? undefined : document.querySelector(`#${CSS.escape(named)}`)
   let depth = 0
@@ -896,11 +896,11 @@ export {
   idOf,
   insertTop,
   membersNow,
+  mountOverview,
   openRegion,
-  putOverview,
+  overviewState,
   regionAboveView,
   removeTop,
   scrollToFraction,
-  seenOverview,
   topsInView,
 }

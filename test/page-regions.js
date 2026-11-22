@@ -51,7 +51,7 @@ const HEADER = '#'
  * What the grid shows now
  * @typedef {Readonly<{ active: string | undefined, region: string | undefined, left: number, top: number,
  *   inView: boolean, selected: readonly string[], drawn: number, total: number, headerWidth: number,
- *   gridWidth: number }>} RegionsSeen
+ *   gridWidth: number }>} RegionsState
  */
 
 /**
@@ -129,7 +129,7 @@ function dragTest(dragging, holds) {
  * @param {() => Promise<void>} start - What it does
  * @returns {Readonly<{ keys: readonly string[], run: () => void }>} The binding
  */
-function later(key, start) {
+function asyncBinding(key, start) {
   return {
     keys: [key],
     run: () => {
@@ -142,7 +142,7 @@ function later(key, start) {
  * Puts the grid in the page
  * @returns {void}
  */
-function putRegions() {
+function mountRegions() {
   const scroller = document.createElement('div')
   scroller.style.cssText = 'width: 420px; height: 480px; overflow: auto'
   const box = document.createElement('div')
@@ -261,14 +261,14 @@ function putRegions() {
   }
   keybinds(
     [
-      later('ArrowRight', async () => sideways.by(1)),
-      later('ArrowLeft', async () => sideways.by(-1)),
-      later('ArrowDown', async () => vertical.by(1)),
-      later('ArrowUp', async () => vertical.by(-1)),
-      later('Home', async () => sideways.edge(1)),
-      later('End', async () => sideways.edge(-1)),
-      later('alt+ArrowRight', async () => shift(1)),
-      later('alt+ArrowLeft', async () => shift(-1)),
+      asyncBinding('ArrowRight', async () => sideways.by(1)),
+      asyncBinding('ArrowLeft', async () => sideways.by(-1)),
+      asyncBinding('ArrowDown', async () => vertical.by(1)),
+      asyncBinding('ArrowUp', async () => vertical.by(-1)),
+      asyncBinding('Home', async () => sideways.edge(1)),
+      asyncBinding('End', async () => sideways.edge(-1)),
+      asyncBinding('alt+ArrowRight', async () => shift(1)),
+      asyncBinding('alt+ArrowLeft', async () => shift(-1)),
       {
         keys: ['Enter', 'Space'],
         run: () => {
@@ -301,9 +301,9 @@ function entriesIn(region) {
 
 /**
  * What the grid shows now
- * @returns {RegionsSeen} What a screen reader is told, and what is drawn
+ * @returns {RegionsState} What a screen reader is told, and what is drawn
  */
-function seenRegions() {
+function regionsState() {
   const named = grid?.getAttribute('aria-activedescendant')
   const active = named === null || named === undefined ? undefined : document.querySelector(`#${CSS.escape(named)}`)
   const label = active?.parentElement?.getAttribute('aria-labelledby')
@@ -327,4 +327,4 @@ function seenRegions() {
   }
 }
 
-export { entriesIn, putRegions, seenRegions, whereIs }
+export { entriesIn, mountRegions, regionsState, whereIs }

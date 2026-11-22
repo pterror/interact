@@ -30,12 +30,12 @@ const FIRST = 50
 
 /**
  * What the chat shows now
- * @typedef {Readonly<{ atBottom: boolean, fromBottom: number, lowest: string | undefined }>} ChatSeen
+ * @typedef {Readonly<{ atBottom: boolean, fromBottom: number, lowest: string | undefined }>} ChatState
  */
 
 /** @type {Readonly<{ scroller: HTMLElement, list: ReturnType<typeof arrayList<string>> }> | undefined} */
 let chat = undefined
-let said = FIRST
+let nextId = FIRST
 
 /**
  * A message
@@ -53,7 +53,7 @@ function create(key) {
  * Puts a chat of fifty messages, scrolled to its bottom
  * @returns {void}
  */
-function putChat() {
+function mountChat() {
   document.body.style.margin = '0'
   const scroller = document.createElement('div')
   scroller.style.cssText = `height: ${String(VIEW_HEIGHT)}px; overflow: auto`
@@ -95,10 +95,10 @@ function putChat() {
  * A new message, the newest
  * @returns {void}
  */
-function say() {
+function addMessage() {
   if (chat !== undefined) {
-    chat.list.set([`m${String(said)}`, ...chat.list.keys()])
-    said += 1
+    chat.list.set([`m${String(nextId)}`, ...chat.list.keys()])
+    nextId += 1
   }
 }
 
@@ -115,11 +115,11 @@ function scrollUp(px) {
 
 /**
  * What the chat shows now
- * @returns {ChatSeen} What shows
+ * @returns {ChatState} What shows
  */
-function seenChat() {
+function chatState() {
   if (chat === undefined) {
-    throw new Error('putChat first')
+    throw new Error('mountChat first')
   }
   const { scroller } = chat
   const fromBottom = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
@@ -130,4 +130,4 @@ function seenChat() {
   return { atBottom: fromBottom < 1, fromBottom: Math.round(fromBottom), lowest: lowest?.dataset['message'] }
 }
 
-export { putChat, say, scrollUp, seenChat }
+export { addMessage, chatState, mountChat, scrollUp }

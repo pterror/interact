@@ -45,7 +45,7 @@ const CARD_HEIGHT = 80
 /**
  * What the grid shows now
  * @typedef {Readonly<{ active: string | undefined, position: string | undefined, inView: boolean,
- *   selected: readonly string[], drawn: number, columns: number }>} CardsSeen
+ *   selected: readonly string[], drawn: number, columns: number }>} CardsState
  */
 
 /**
@@ -105,7 +105,7 @@ function create(key) {
  * @param {() => Promise<void>} start - The move
  * @returns {Readonly<{ keys: readonly string[], run: () => void }>} The binding
  */
-function moving(key, start) {
+function asyncBinding(key, start) {
   return {
     keys: [key],
     run: () => {
@@ -118,7 +118,7 @@ function moving(key, start) {
  * Puts the grid in the page
  * @returns {Grid} Its parts
  */
-function putCards() {
+function mountCards() {
   const scroller = document.createElement('div')
   scroller.style.cssText = 'width: 400px; height: 240px; overflow: auto'
   const box = document.createElement('div')
@@ -219,14 +219,14 @@ function putCards() {
   const moves = move({ get: active.get, step, set: active.set })
   keybinds(
     [
-      moving('ArrowRight', async () => moves.by(1)),
-      moving('ArrowLeft', async () => moves.by(-1)),
-      moving('ArrowDown', async () => moves.by(layout.columns.get())),
-      moving('ArrowUp', async () => moves.by(-layout.columns.get())),
-      moving('Home', async () => moves.edge(1)),
-      moving('End', async () => moves.edge(-1)),
-      moving('alt+ArrowRight', async () => shift(1)),
-      moving('alt+ArrowLeft', async () => shift(-1)),
+      asyncBinding('ArrowRight', async () => moves.by(1)),
+      asyncBinding('ArrowLeft', async () => moves.by(-1)),
+      asyncBinding('ArrowDown', async () => moves.by(layout.columns.get())),
+      asyncBinding('ArrowUp', async () => moves.by(-layout.columns.get())),
+      asyncBinding('Home', async () => moves.edge(1)),
+      asyncBinding('End', async () => moves.edge(-1)),
+      asyncBinding('alt+ArrowRight', async () => shift(1)),
+      asyncBinding('alt+ArrowLeft', async () => shift(-1)),
       {
         keys: ['Enter', 'Space'],
         run: () => {
@@ -253,9 +253,9 @@ function widen(width) {
 
 /**
  * What the grid shows now
- * @returns {CardsSeen} What a screen reader is told, and what is drawn
+ * @returns {CardsState} What a screen reader is told, and what is drawn
  */
-function seenCards() {
+function cardsState() {
   const box = grid?.box
   const named = box?.getAttribute('aria-activedescendant')
   const active = named === null || named === undefined ? undefined : document.querySelector(`#${CSS.escape(named)}`)
@@ -292,4 +292,4 @@ function indexOf(key) {
   return grid?.list.keys().indexOf(key) ?? -1
 }
 
-export { indexOf, order, putCards, seenCards, widen }
+export { cardsState, indexOf, mountCards, order, widen }

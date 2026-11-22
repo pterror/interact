@@ -4,7 +4,7 @@
  * slides from where it was let go into its place once the reorder has changed the list, or back if it is refused.
  * The tab keeps to the pointer while the strip scrolls or tabs come and go under it, and can be grabbed mid-slide.
  * @import { Page } from 'playwright-core'
- * @import { TabsSeen } from './page-tabs.js'
+ * @import { TabsState } from './page-tabs.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -22,56 +22,56 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the strip shows now
  * @param {Page} page - The page
- * @returns {Promise<TabsSeen>} What shows
+ * @returns {Promise<TabsState>} What shows
  */
-async function look(page) {
+async function snapshot(page) {
   return page.evaluate(async () => {
     const strip = await import('./page-tabs.js')
-    return strip.seenTabs()
+    return strip.tabsState()
   })
 }
 
 /**
  * How far each tab is drawn from its place across, in px, in order
- * @param {TabsSeen} seen - What shows
+ * @param {TabsState} state - What shows
  * @returns {number[]} The shifts
  */
-function shifts(seen) {
-  return seen.tabs.map((tab) => tab.shift)
+function shifts(state) {
+  return state.tabs.map((tab) => tab.shift)
 }
 
 /**
  * Each tab, where it is drawn across and whether it slides, in order
- * @param {TabsSeen} seen - What shows
+ * @param {TabsState} state - What shows
  * @returns {(string | number | boolean)[][]} The tabs
  */
-function placed(seen) {
-  return seen.tabs.map((tab) => [tab.key, tab.left, tab.sliding])
+function placed(state) {
+  return state.tabs.map((tab) => [tab.key, tab.left, tab.sliding])
 }
 
 /**
  * Where a tab is drawn across
- * @param {TabsSeen} seen - What shows
+ * @param {TabsState} state - What shows
  * @param {string} key - The tab
  * @returns {number | undefined} Its left edge, if it is drawn
  */
-function leftOf(seen, key) {
-  return seen.tabs.find((tab) => tab.key === key)?.left
+function leftOf(state, key) {
+  return state.tabs.find((tab) => tab.key === key)?.left
 }
 
 /**
  * Puts the strip
  * @param {Page} page - The page
- * @param {'now' | 'late' | 'refused'} answers - How its reorder answers
+ * @param {'now' | 'late' | 'rejected'} reorderResponse - How its reorder answers
  * @returns {Promise<Readonly<{ settle: number, late: number, room: number }>>} How long a dropped tab slides, a
  *   reorder takes to answer, and tabs slide aside
  */
-async function putTabs(page, answers) {
+async function mountTabs(page, reorderResponse) {
   return page.evaluate(async (how) => {
     const strip = await import('./page-tabs.js')
-    strip.putTabs(how)
+    strip.mountTabs(how)
     return { late: strip.LATE_MS, room: strip.ROOM_MS, settle: strip.SETTLE_MS }
-  }, answers)
+  }, reorderResponse)
 }
 
 /**
@@ -85,7 +85,7 @@ async function dropPastC(page, room) {
   await page.mouse.down()
   await page.mouse.move(60, Y)
   await page.mouse.move(200, Y)
-  expect(shifts(await look(page))).toEqual([150, -110, -110, 0])
+  expect(shifts(await snapshot(page))).toEqual([150, -110, -110, 0])
   await page.waitForTimeout(room + 50)
   await page.mouse.up()
 }
@@ -93,24 +93,24 @@ async function dropPastC(page, room) {
 describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
   test('drags a tab by its leading edge, making room, and settles it where it is dropped', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      const { room, settle } = await putTabs(page, 'now')
+      const { room, settle } = await mountTabs(page, 'now')
       await page.mouse.move(50, Y)
       await page.mouse.down()
       await page.mouse.move(60, Y)
-      expect(shifts(await look(page))).toEqual([10, 0, 0, 0])
+      expect(shifts(await snapshot(page))).toEqual([10, 0, 0, 0])
       await page.mouse.move(75, Y)
-      const entered = await look(page)
+      const entered = await snapshot(page)
       expect(entered.dragging).toEqual(['a'])
       expect(shifts(entered)).toEqual([25, -110, 0, 0])
       await page.mouse.move(71, Y)
-      expect(shifts(await look(page))).toEqual([21, -110, 0, 0])
+      expect(shifts(await snapshot(page))).toEqual([21, -110, 0, 0])
       await page.mouse.move(65, Y)
-      expect(shifts(await look(page))).toEqual([15, 0, 0, 0])
+      expect(shifts(await snapshot(page))).toEqual([15, 0, 0, 0])
       await page.mouse.move(200, Y)
-      expect(shifts(await look(page))).toEqual([150, -110, -110, 0])
+      expect(shifts(await snapshot(page))).toEqual([150, -110, -110, 0])
       await page.waitForTimeout(room + 50)
       await page.mouse.up()
-      const dropped = await look(page)
+      const dropped = await snapshot(page)
       expect(dropped.order).toEqual(['b', 'c', 'a', 'd'])
       expect(dropped.dragging).toEqual([])
       expect(dropped.settling).toEqual(['a'])
@@ -125,7 +125,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
         [330, false],
       ])
       await page.waitForTimeout(settle + 100)
-      const settled = await look(page)
+      const settled = await snapshot(page)
       expect(settled.settling).toEqual([])
       expect(placed(settled)).toEqual([
         ['b', 0, false],
@@ -138,9 +138,9 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
 
   test('holds a drop where it was let go until a late reorder lands, then settles', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      const { late, room, settle } = await putTabs(page, 'late')
+      const { late, room, settle } = await mountTabs(page, 'late')
       await dropPastC(page, room)
-      const waiting = await look(page)
+      const waiting = await snapshot(page)
       expect(waiting.order).toEqual(['a', 'b', 'c', 'd'])
       expect(shifts(waiting)).toEqual([150, -110, -110, 0])
       expect(placed(waiting)).toEqual([
@@ -150,12 +150,12 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
         ['d', 330, false],
       ])
       await page.waitForTimeout(late + 50)
-      const landed = await look(page)
+      const landed = await snapshot(page)
       expect(landed.order).toEqual(['b', 'c', 'a', 'd'])
       expect(shifts(landed)).toEqual([0, 0, 0, 0])
       expect(landed.settling).toEqual(['a'])
       await page.waitForTimeout(settle + 100)
-      expect(placed(await look(page))).toEqual([
+      expect(placed(await snapshot(page))).toEqual([
         ['b', 0, false],
         ['c', 110, false],
         ['a', 220, false],
@@ -166,16 +166,16 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
 
   test('slides everything back to the order as it is when the reorder is refused', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      const { late, room, settle } = await putTabs(page, 'refused')
+      const { late, room, settle } = await mountTabs(page, 'rejected')
       await dropPastC(page, room)
-      expect(shifts(await look(page))).toEqual([150, -110, -110, 0])
+      expect(shifts(await snapshot(page))).toEqual([150, -110, -110, 0])
       await page.waitForTimeout(late + 50)
-      const refused = await look(page)
-      expect(refused.order).toEqual(['a', 'b', 'c', 'd'])
-      expect(shifts(refused)).toEqual([0, 0, 0, 0])
-      expect(refused.tabs.map((tab) => tab.sliding)).toEqual([true, true, true, false])
+      const rejected = await snapshot(page)
+      expect(rejected.order).toEqual(['a', 'b', 'c', 'd'])
+      expect(shifts(rejected)).toEqual([0, 0, 0, 0])
+      expect(rejected.tabs.map((tab) => tab.sliding)).toEqual([true, true, true, false])
       await page.waitForTimeout(settle + 100)
-      expect(placed(await look(page))).toEqual([
+      expect(placed(await snapshot(page))).toEqual([
         ['a', 0, false],
         ['b', 110, false],
         ['c', 220, false],
@@ -186,7 +186,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
 
   test('slides a cancelled drag back to where it started, and the tabs it passed with it', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      const { room, settle } = await putTabs(page, 'now')
+      const { room, settle } = await mountTabs(page, 'now')
       await page.mouse.move(50, Y)
       await page.mouse.down()
       await page.mouse.move(60, Y)
@@ -197,7 +197,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
         strip.loseTabs()
       })
       await page.waitForTimeout(50)
-      const cancelled = await look(page)
+      const cancelled = await snapshot(page)
       expect(cancelled.order).toEqual(['a', 'b', 'c', 'd'])
       expect(cancelled.dragging).toEqual([])
       expect(cancelled.settling).toEqual(['a'])
@@ -206,7 +206,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
       expect(leftOf(cancelled, 'a')).toBeGreaterThan(0)
       await page.mouse.up()
       await page.waitForTimeout(settle + 100)
-      expect(placed(await look(page))).toEqual([
+      expect(placed(await snapshot(page))).toEqual([
         ['a', 0, false],
         ['b', 110, false],
         ['c', 220, false],
@@ -217,34 +217,34 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
 
   test('keeps the dragged tab under a still pointer while the strip scrolls, and lands it by where it is drawn', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      await putTabs(page, 'now')
+      await mountTabs(page, 'now')
       await page.mouse.move(50, Y)
       await page.mouse.down()
       await page.mouse.move(60, Y)
       await page.mouse.move(75, Y)
-      expect(shifts(await look(page))).toEqual([25, -110, 0, 0])
+      expect(shifts(await snapshot(page))).toEqual([25, -110, 0, 0])
       await page.evaluate(async () => {
         const strip = await import('./page-tabs.js')
         strip.scrollTabs(120)
       })
       await page.waitForTimeout(SCROLLED_MS)
-      const scrolled = await look(page)
+      const scrolled = await snapshot(page)
       expect(leftOf(scrolled, 'a')).toBe(25)
       expect(shifts(scrolled)).toEqual([145, -110, -110, 0])
       await page.mouse.up()
-      const dropped = await look(page)
+      const dropped = await snapshot(page)
       expect(dropped.order).toEqual(['b', 'c', 'a', 'd'])
     })
   })
 
   test('slides tabs a change of order moves outside a drag from where they were to their new places', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      const { room } = await putTabs(page, 'now')
+      const { room } = await mountTabs(page, 'now')
       await page.evaluate(async () => {
         const strip = await import('./page-tabs.js')
         strip.setTabs(['b', 'a', 'c', 'd'])
       })
-      const moving = await look(page)
+      const moving = await snapshot(page)
       expect(moving.order).toEqual(['b', 'a', 'c', 'd'])
       expect(moving.tabs.map((tab) => [tab.key, tab.sliding])).toEqual([
         ['b', true],
@@ -255,7 +255,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
       expect(leftOf(moving, 'a')).toBeLessThan(110)
       expect(leftOf(moving, 'b')).toBeGreaterThan(0)
       await page.waitForTimeout(room + 50)
-      expect(placed(await look(page))).toEqual([
+      expect(placed(await snapshot(page))).toEqual([
         ['b', 0, false],
         ['a', 110, false],
         ['c', 220, false],
@@ -266,45 +266,45 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
 
   test('keeps a drag going as tabs come and go under it, and cancels it when its own tab goes', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      await putTabs(page, 'now')
+      await mountTabs(page, 'now')
       await page.mouse.move(160, Y)
       await page.mouse.down()
       await page.mouse.move(168, Y)
-      expect(leftOf(await look(page), 'b')).toBe(118)
+      expect(leftOf(await snapshot(page), 'b')).toBe(118)
       await page.evaluate(async () => {
         const strip = await import('./page-tabs.js')
         strip.setTabs(['z', 'a', 'b', 'c', 'd'])
       })
-      const added = await look(page)
+      const added = await snapshot(page)
       expect(added.dragging).toEqual(['b'])
       expect(leftOf(added, 'b')).toBe(118)
       expect(shifts(added)).toEqual([0, 110, -102, 0, 0])
       await page.mouse.move(178, Y)
-      const forward = await look(page)
+      const forward = await snapshot(page)
       expect(leftOf(forward, 'b')).toBe(128)
       expect(shifts(forward)).toEqual([0, 0, -92, 0, 0])
       await page.evaluate(async () => {
         const strip = await import('./page-tabs.js')
         strip.setTabs(['z', 'a', 'c', 'd'])
       })
-      const gone = await look(page)
+      const gone = await snapshot(page)
       expect(gone.dragging).toEqual([])
       expect(gone.order).toEqual(['z', 'a', 'c', 'd'])
       await page.mouse.up()
-      const released = await look(page)
+      const released = await snapshot(page)
       expect(released.order).toEqual(['z', 'a', 'c', 'd'])
     })
   })
 
   test('takes a tab grabbed while it settles from where it is drawn, and stops its slide', async () => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
-      const { room } = await putTabs(page, 'now')
+      const { room } = await mountTabs(page, 'now')
       await dropPastC(page, room)
-      const settling = leftOf(await look(page), 'a') ?? 0
+      const settling = leftOf(await snapshot(page), 'a') ?? 0
       await page.mouse.move(settling + 50, Y)
       await page.mouse.down()
       await page.mouse.move(settling + 60, Y)
-      const grabbed = await look(page)
+      const grabbed = await snapshot(page)
       expect(grabbed.settling).toEqual([])
       expect(grabbed.dragging).toEqual(['a'])
       const a = grabbed.tabs.find((tab) => tab.key === 'a')
@@ -312,7 +312,7 @@ describe.each(BROWSERS)('a tab strip, in %s', (engine) => {
       expect(a?.left).toBeGreaterThan(150)
       expect(a?.left).toBeLessThan(240)
       await page.mouse.move(settling + 40, Y)
-      expect(leftOf(await look(page), 'a')).toBe((a?.left ?? 0) - 20)
+      expect(leftOf(await snapshot(page), 'a')).toBe((a?.left ?? 0) - 20)
       await page.mouse.up()
     })
   })

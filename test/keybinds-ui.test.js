@@ -3,7 +3,7 @@
  * with its slots placed, takes focus and gives it back, and keeps the page's bindings from firing while open; the
  * cheatsheet opens while its modifier is held and closes as it is let go; the settings panel records a key.
  * @import { Page } from 'playwright-core'
- * @import { CheatsheetSeen, RadialSeen } from './page-keybinds-ui.js'
+ * @import { CheatsheetState, RadialState } from './page-keybinds-ui.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -22,26 +22,26 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the radial menu shows, once focus has moved
  * @param {Page} page - The page
- * @returns {Promise<RadialSeen>} What shows
+ * @returns {Promise<RadialState>} What shows
  */
 async function radial(page) {
   return page.evaluate(async () => {
     await Promise.resolve()
     const ui = await import('./page-keybinds-ui.js')
-    return ui.radialSeen()
+    return ui.radialState()
   })
 }
 
 /**
  * What the cheatsheet shows, once focus has moved
  * @param {Page} page - The page
- * @returns {Promise<CheatsheetSeen>} What shows
+ * @returns {Promise<CheatsheetState>} What shows
  */
 async function sheet(page) {
   return page.evaluate(async () => {
     await Promise.resolve()
     const ui = await import('./page-keybinds-ui.js')
-    return ui.cheatsheetSeen()
+    return ui.cheatsheetState()
   })
 }
 
@@ -50,7 +50,7 @@ describe.each(BROWSERS)('the ready-made UI, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const ui = await import('./page-keybinds-ui.js')
-        ui.putRadial()
+        ui.mountRadial()
       })
       const opened = await radial(page)
       expect(opened).toMatchObject({ focused: 'menu', open: true })
@@ -80,7 +80,7 @@ describe.each(BROWSERS)('the ready-made UI, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const ui = await import('./page-keybinds-ui.js')
-        ui.putCheatsheet()
+        ui.mountCheatsheet()
       })
       await page.keyboard.down('Shift')
       await page.waitForTimeout(HELD_MS)
@@ -94,7 +94,7 @@ describe.each(BROWSERS)('the ready-made UI, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const ui = await import('./page-keybinds-ui.js')
-        ui.putSettings()
+        ui.mountSettings()
       })
       await page.click('[data-keybinds=add]')
       await page.keyboard.press('Control+k')

@@ -3,7 +3,7 @@
  * in the editor's open popover, inside the editor in the DOM, placed at what they are shown for, and on top of a box
  * that clips the editor and of an element painted over it; the popover closes when no tooltip is left.
  * @import { Page } from 'playwright-core'
- * @import { TooltipSeen } from './page-editor-tooltips.js'
+ * @import { TooltipState } from './page-editor-tooltips.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -21,23 +21,29 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * The tooltips shown, once placed
  * @param {Page} page - The page
- * @returns {Promise<TooltipSeen[]>} Each
+ * @returns {Promise<TooltipState[]>} Each
  */
-async function look(page) {
+async function snapshot(page) {
   await page.waitForTimeout(SETTLE_MS)
   return page.evaluate(async () => {
     const tooltips = await import('./page-editor-tooltips.js')
-    return tooltips.seenTooltips()
+    return tooltips.tooltipsState()
   })
 }
 
 /**
  * Whether a tooltip is shown as the top layer shows it, where it belongs
- * @param {TooltipSeen} seen - The tooltip
+ * @param {TooltipState} tooltip - The tooltip
  * @returns {boolean} Whether it is in an open popover in the editor, on top and starting near what it is shown for
  */
-function inTopLayerAtAnchor(seen) {
-  return seen.open && seen.inEditor && seen.onTop && Math.abs(seen.below) <= NEAR_PX && Math.abs(seen.across) <= NEAR_PX
+function inTopLayerAtAnchor(tooltip) {
+  return (
+    tooltip.open &&
+    tooltip.inEditor &&
+    tooltip.onTop &&
+    Math.abs(tooltip.below) <= NEAR_PX &&
+    Math.abs(tooltip.across) <= NEAR_PX
+  )
 }
 
 describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
@@ -45,21 +51,21 @@ describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const tooltips = await import('./page-editor-tooltips.js')
-        tooltips.putEditor()
+        tooltips.mountEditor()
         tooltips.suggest()
       })
-      const suggested = await look(page)
-      expect(suggested.map((seen) => seen.kind)).toEqual(['suggestions'])
-      expect(suggested.filter((seen) => !inTopLayerAtAnchor(seen))).toEqual([])
+      const suggested = await snapshot(page)
+      expect(suggested.map((tooltip) => tooltip.kind)).toEqual(['suggestions'])
+      expect(suggested.filter((tooltip) => !inTopLayerAtAnchor(tooltip))).toEqual([])
 
       await page.keyboard.press('Escape')
       await page.evaluate(async () => {
         const tooltips = await import('./page-editor-tooltips.js')
         tooltips.pinAtStart(true)
       })
-      const pinned = await look(page)
-      expect(pinned.map((seen) => seen.kind)).toEqual(['pinned'])
-      expect(pinned.filter((seen) => !inTopLayerAtAnchor(seen))).toEqual([])
+      const pinned = await snapshot(page)
+      expect(pinned.map((tooltip) => tooltip.kind)).toEqual(['pinned'])
+      expect(pinned.filter((tooltip) => !inTopLayerAtAnchor(tooltip))).toEqual([])
 
       const word = await page.evaluate(async () => {
         const tooltips = await import('./page-editor-tooltips.js')
@@ -67,9 +73,9 @@ describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
         return tooltips.firstWord()
       })
       await page.mouse.move(word.x, word.y)
-      const hovered = await look(page)
-      expect(hovered.map((seen) => seen.kind)).toEqual(['hover'])
-      expect(hovered.filter((seen) => !inTopLayerAtAnchor(seen))).toEqual([])
+      const hovered = await snapshot(page)
+      expect(hovered.map((tooltip) => tooltip.kind)).toEqual(['hover'])
+      expect(hovered.filter((tooltip) => !inTopLayerAtAnchor(tooltip))).toEqual([])
     })
   })
 
@@ -77,11 +83,11 @@ describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const tooltips = await import('./page-editor-tooltips.js')
-        tooltips.putEditor()
+        tooltips.mountEditor()
         tooltips.pinAtStart(true)
       })
-      const shown = await look(page)
-      expect(shown.map((seen) => seen.open)).toEqual([true])
+      const shown = await snapshot(page)
+      expect(shown.map((tooltip) => tooltip.open)).toEqual([true])
       expect(
         await page.evaluate(() => {
           const open = document.querySelector(':popover-open')
@@ -92,7 +98,7 @@ describe.each(BROWSERS)('an editor’s tooltips, in %s', (engine) => {
         const tooltips = await import('./page-editor-tooltips.js')
         tooltips.pinAtStart(false)
       })
-      expect(await look(page)).toEqual([])
+      expect(await snapshot(page)).toEqual([])
       expect(await page.evaluate(() => document.querySelectorAll(':popover-open').length)).toBe(0)
     })
   })

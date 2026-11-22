@@ -33,7 +33,7 @@ const STRIP_WIDTH = 300
 /**
  * What the strip shows now
  * @typedef {Readonly<{ order: readonly string[], dragging: readonly string[], settling: readonly string[],
- *   tabs: readonly Readonly<{ key: string, left: number, shift: number, sliding: boolean }>[] }>} TabsSeen
+ *   tabs: readonly Readonly<{ key: string, left: number, shift: number, sliding: boolean }>[] }>} TabsState
  */
 
 /** @type {Readonly<{ strip: HTMLElement, list: ReturnType<typeof arrayList<string>> }> | undefined} */
@@ -60,10 +60,10 @@ function create(key) {
 
 /**
  * Puts a strip of four tabs, a to d, at the page's top left
- * @param {'now' | 'late' | 'refused'} [answers] - How its reorder answers (left out: at once)
+ * @param {'now' | 'late' | 'rejected'} [reorderResponse] - How its reorder answers (left out: at once)
  * @returns {void}
  */
-function putTabs(answers = 'now') {
+function mountTabs(reorderResponse = 'now') {
   document.body.style.margin = '0'
   const strip = document.createElement('div')
   strip.setAttribute('role', 'tablist')
@@ -105,16 +105,16 @@ function putTabs(answers = 'now') {
    * @returns {Promise<boolean> | boolean} Whether it moved it, once it has
    */
   const reorder = (key, target, after) => {
-    if (answers === 'now') {
+    if (reorderResponse === 'now') {
       return now(key, target, after)
     }
     /** @type {PromiseWithResolvers<boolean>} */
     const answered = Promise.withResolvers()
     setTimeout(() => {
-      if (answers === 'late') {
+      if (reorderResponse === 'late') {
         now(key, target, after)
       }
-      answered.resolve(answers === 'late')
+      answered.resolve(reorderResponse === 'late')
     }, LATE_MS)
     return answered.promise
   }
@@ -136,11 +136,11 @@ function putTabs(answers = 'now') {
 
 /**
  * What the strip shows now
- * @returns {TabsSeen} What shows
+ * @returns {TabsState} What shows
  */
-function seenTabs() {
+function tabsState() {
   if (tabs === undefined) {
-    throw new Error('putTabs first')
+    throw new Error('mountTabs first')
   }
   const elements = [...tabs.strip.querySelectorAll('[data-tab]')].filter((element) => element instanceof HTMLElement)
   return {
@@ -191,4 +191,4 @@ function loseTabs() {
   tabs?.strip.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: pressed }))
 }
 
-export { LATE_MS, loseTabs, putTabs, ROOM_MS, scrollTabs, seenTabs, setTabs, SETTLE_MS }
+export { LATE_MS, loseTabs, mountTabs, ROOM_MS, scrollTabs, setTabs, SETTLE_MS, tabsState }

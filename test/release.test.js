@@ -26,10 +26,10 @@ import { bump, parseArguments, publishedManifest, release } from '../scripts/rel
  */
 
 /** @type {string[]} */
-const made = []
+const tempRepos = []
 
 afterAll(async () => {
-  await Promise.all(made.map(async (root) => Bun.$`rm -rf ${root}`.quiet()))
+  await Promise.all(tempRepos.map(async (root) => Bun.$`rm -rf ${root}`.quiet()))
 })
 
 /**
@@ -52,7 +52,7 @@ async function git(root, args) {
 async function repo(packages, tags) {
   const temporary = await Bun.$`mktemp -d`.quiet()
   const root = temporary.text().trim()
-  made.push(root)
+  tempRepos.push(root)
   await Promise.all(
     packages.flatMap(({ dependencies, dir, name, private: isPrivate, version }) => [
       Bun.write(

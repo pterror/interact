@@ -1,7 +1,7 @@
 /**
  * An editor inside a small box that clips what overflows it and is transformed, with suggestions after `{{`, a hover
  * tooltip on every word, and a tooltip of the page's own through `showTooltip`, for the browser test of
- * `topLayerTooltips`. What each tooltip shows is in `seenTooltips`.
+ * `topLayerTooltips`. What each tooltip shows is in `tooltipsState`.
  */
 
 import { startCompletion } from '@codemirror/autocomplete'
@@ -18,7 +18,7 @@ import { suggestions, textEditor } from '@pterror/interact-editor'
  *   below: number,
  *   across: number,
  *   onTop: boolean,
- * }>} TooltipSeen
+ * }>} TooltipState
  */
 
 /** @type {import('@codemirror/state').StateEffectType<number | undefined>} */
@@ -76,13 +76,13 @@ const macros = (slice, pos) =>
     : undefined
 
 /** @type {ReturnType<typeof textEditor> | undefined} */
-let made = undefined
+let editor = undefined
 
 /**
  * Puts the editor in the page, its cursor at the end
  * @returns {void}
  */
-function putEditor() {
+function mountEditor() {
   const box = document.createElement('div')
   box.style.cssText = 'position: absolute; top: 40px; left: 40px; width: 300px; height: 30px; overflow: hidden;'
   box.style.transform = 'translateX(10px)'
@@ -91,26 +91,26 @@ function putEditor() {
   cover.style.background = 'white'
   document.body.append(box, cover)
   const text = 'hello {{'
-  made = textEditor({
+  editor = textEditor({
     edit: () => undefined,
     extensions: [suggestions([macros]), hover, pinned],
     parent: box,
     text: { get: () => ({ includes: undefined, text }), watch: () => () => undefined },
   })
-  made.view.focus()
-  made.view.dispatch({ selection: { anchor: text.length } })
+  editor.view.focus()
+  editor.view.dispatch({ selection: { anchor: text.length } })
 }
 
 /**
  * The view
  * @returns {import('@codemirror/view').EditorView} It
- * @throws {Error} Before putEditor
+ * @throws {Error} Before mountEditor
  */
 function view() {
-  if (made === undefined) {
-    throw new Error('putEditor first')
+  if (editor === undefined) {
+    throw new Error('mountEditor first')
   }
-  return made.view
+  return editor.view
 }
 
 /**
@@ -144,9 +144,9 @@ function firstWord() {
 
 /**
  * Every tooltip shown, and where it is against the position it is shown for
- * @returns {TooltipSeen[]} Each
+ * @returns {TooltipState[]} Each
  */
-function seenTooltips() {
+function tooltipsState() {
   const shown = view()
   return [...document.querySelectorAll('.cm-tooltip')].map((dom) => {
     const marked = dom.querySelector('[data-kind]') ?? dom
@@ -168,4 +168,4 @@ function seenTooltips() {
   })
 }
 
-export { firstWord, pinAtStart, putEditor, seenTooltips, suggest }
+export { firstWord, mountEditor, pinAtStart, suggest, tooltipsState }

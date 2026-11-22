@@ -3,7 +3,7 @@
  * width, moved through by keys across regions, picked, and dragged within and between regions, including onto a
  * header and while the grid scrolls under a still pointer.
  * @import { Page } from 'playwright-core'
- * @import { RegionsSeen } from './page-regions.js'
+ * @import { RegionsState } from './page-regions.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -19,13 +19,13 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the grid shows once what it was told to do has settled
  * @param {Page} page - The page
- * @returns {Promise<RegionsSeen>} What shows
+ * @returns {Promise<RegionsState>} What shows
  */
-async function look(page) {
+async function snapshot(page) {
   await page.waitForTimeout(SETTLE_MS)
   return page.evaluate(async () => {
     const regions = await import('./page-regions.js')
-    return regions.seenRegions()
+    return regions.regionsState()
   })
 }
 
@@ -92,35 +92,35 @@ describe.each(BROWSERS)('entries grouped by region in a grid, in %s', (engine) =
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const regions = await import('./page-regions.js')
-        regions.putRegions()
+        regions.mountRegions()
       })
       await page.focus('[role=listbox]')
-      const start = await look(page)
+      const start = await snapshot(page)
       expect(start.headerWidth).toBe(start.gridWidth)
       expect(start.drawn).toBeLessThan(40)
       expect(start.total).toBeGreaterThan(1000)
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowRight')
-      let seen = await look(page)
-      expect(seen).toMatchObject({ active: 'Entry 2', region: 'Region 2' })
-      const regionsSeen = new Set([seen.region])
+      let state = await snapshot(page)
+      expect(state).toMatchObject({ active: 'Entry 2', region: 'Region 2' })
+      const visitedRegions = new Set([state.region])
       for (const _ of Array.from({ length: 8 })) {
-        const before = seen
+        const before = state
         // oxlint-disable-next-line no-await-in-loop -- one key after another
         await page.keyboard.press('ArrowDown')
         // oxlint-disable-next-line no-await-in-loop -- each step is looked at before the next
-        seen = await look(page)
-        expect(seen.inView).toBe(true)
-        expect(seen.top).toBeGreaterThan(before.top)
-        expect(seen.left).toBeLessThanOrEqual(before.left + 1)
-        regionsSeen.add(seen.region)
+        state = await snapshot(page)
+        expect(state.inView).toBe(true)
+        expect(state.top).toBeGreaterThan(before.top)
+        expect(state.left).toBeLessThanOrEqual(before.left + 1)
+        visitedRegions.add(state.region)
       }
-      expect(regionsSeen.size).toBeGreaterThan(2)
+      expect(visitedRegions.size).toBeGreaterThan(2)
       await page.keyboard.press('End')
-      expect(await look(page)).toMatchObject({ active: `Entry ${String(start.total)}`, inView: true })
+      expect(await snapshot(page)).toMatchObject({ active: `Entry ${String(start.total)}`, inView: true })
       await page.keyboard.press('Home')
       await page.keyboard.press('Space')
-      expect(await look(page)).toMatchObject({ active: 'Entry 1', inView: true, selected: ['Entry 1'] })
+      expect(await snapshot(page)).toMatchObject({ active: 'Entry 1', inView: true, selected: ['Entry 1'] })
       expect(await audit(page, '[role=listbox]')).toEqual([])
     })
   })
@@ -129,7 +129,7 @@ describe.each(BROWSERS)('entries grouped by region in a grid, in %s', (engine) =
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const regions = await import('./page-regions.js')
-        regions.putRegions()
+        regions.mountRegions()
       })
       await page.waitForTimeout(SETTLE_MS)
       const [third] = await entriesIn(page, 2)

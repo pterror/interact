@@ -4,7 +4,7 @@
  * regions. Moved through by keys across region edges both ways, chosen by entry, focus kept on the tree, an entry
  * dragged into another region, and checked by axe.
  * @import { Page } from 'playwright-core'
- * @import { OverviewSeen } from './page-overview.js'
+ * @import { OverviewState } from './page-overview.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -20,13 +20,13 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the overview shows once settled
  * @param {Page} page - The page
- * @returns {Promise<OverviewSeen>} What shows
+ * @returns {Promise<OverviewState>} What shows
  */
-async function look(page) {
+async function snapshot(page) {
   await page.waitForTimeout(SETTLE_MS)
   return page.evaluate(async () => {
     const overview = await import('./page-overview.js')
-    return overview.seenOverview()
+    return overview.overviewState()
   })
 }
 
@@ -34,11 +34,11 @@ async function look(page) {
  * Presses a key, and gives what then shows
  * @param {Page} page - The page
  * @param {string} key - The key
- * @returns {Promise<OverviewSeen>} What shows
+ * @returns {Promise<OverviewState>} What shows
  */
 async function press(page, key) {
   await page.keyboard.press(key)
-  return look(page)
+  return snapshot(page)
 }
 
 /**
@@ -59,10 +59,10 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
-        overview.putOverview()
+        overview.mountOverview()
       })
       await page.focus('[role=tree]')
-      const start = await look(page)
+      const start = await snapshot(page)
       expect(start.drawnTop).toBeLessThan(60)
       const down = [
         ['Region 0', 0],
@@ -92,7 +92,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
       expect(await press(page, 'End')).toMatchObject({ active: '+5 more', depth: 1, inView: true, position: '100000' })
       expect(await press(page, 'ArrowUp')).toMatchObject({ active: 'Shared entry', inView: true })
       expect(await press(page, 'Home')).toMatchObject({ active: 'Region 0', depth: 0, inView: true, position: '1' })
-      const end = await look(page)
+      const end = await snapshot(page)
       expect(end.drawn).toBeLessThan(400)
       expect(await audit(page, '[role=tree]')).toEqual([])
     })
@@ -102,7 +102,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
-        overview.putOverview()
+        overview.mountOverview()
       })
       await page.focus('[role=tree]')
       expect(await press(page, 'ArrowDown')).toMatchObject({ active: 'Region 0', depth: 0 })
@@ -144,7 +144,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
-        overview.putOverview()
+        overview.mountOverview()
       })
       await page.focus('[role=tree]')
       await page.keyboard.press('ArrowDown')
@@ -154,7 +154,12 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
         const overview = await import('./page-overview.js')
         await overview.closeRegion('E0')
       })
-      expect(await look(page)).toMatchObject({ active: 'Region 0 (4 members)', depth: 0, focused: true, inView: true })
+      expect(await snapshot(page)).toMatchObject({
+        active: 'Region 0 (4 members)',
+        depth: 0,
+        focused: true,
+        inView: true,
+      })
     })
   })
 
@@ -162,7 +167,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
-        overview.putOverview()
+        overview.mountOverview()
         overview.scrollToFraction(0.5)
       })
       await page.waitForTimeout(SETTLE_MS * 2)
@@ -202,7 +207,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
-        overview.putOverview()
+        overview.mountOverview()
       })
       await page.waitForTimeout(SETTLE_MS)
       const head = async (/** @type {string} */ key) => {
@@ -224,7 +229,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
       expect(await tile.locator(':scope > div').first().textContent()).toBe('+4 more')
       await tile.evaluate((element) => {
         if (element instanceof HTMLElement) {
-          element.dataset['seen'] = ''
+          element.dataset['marked'] = ''
         }
       })
       const from = await head('E0/M0.1')
@@ -233,16 +238,16 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
       await page.mouse.down()
       await page.mouse.move(to.x + 20, to.y + to.height * 0.9, { steps: 8 })
       await page.mouse.up()
-      const seen = await look(page)
+      const state = await snapshot(page)
       expect(await members(page, 'E0')).not.toContain('M0.1')
       expect(await members(page, 'E3')).toEqual(['M3.0', 'M3.1', 'M0.1', 'Shared', 'M3.3', 'M3.4', 'M3.5', 'M3.6'])
       const moved = page.locator('[role=treeitem]', { hasText: /^Entry M0\.1$/u })
       const texts = await page.locator('[role=treeitem] > div:first-child').allTextContents()
       expect(texts.filter((text) => text === 'Entry M0.1')).toHaveLength(1)
       expect(await moved.count()).toBe(1)
-      expect(seen.selected).toBe(0)
+      expect(state.selected).toBe(0)
       expect(await tile.locator(':scope > div').first().textContent()).toBe('+5 more')
-      expect(await tile.getAttribute('data-seen')).toBe('')
+      expect(await tile.getAttribute('data-marked')).toBe('')
       expect(await audit(page, '[role=tree]')).toEqual([])
     })
   })
@@ -251,7 +256,7 @@ describe.each(BROWSERS)('the worldbuilding overview, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const overview = await import('./page-overview.js')
-        overview.putOverview()
+        overview.mountOverview()
         overview.scrollToFraction(0.5)
       })
       await page.waitForTimeout(SETTLE_MS * 2)

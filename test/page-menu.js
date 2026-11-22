@@ -36,7 +36,7 @@ const DELAY_MS = 50
  * What the menu shows a screen reader, and where focus is
  * @typedef {Readonly<{ expanded: string | undefined, open: readonly string[], focused: string | undefined,
  *   active: Readonly<Record<string, string | undefined>>, ran: string | undefined,
- *   submenus: Readonly<Record<string, string | null>> }>} MenuSeen
+ *   submenus: Readonly<Record<string, string | null>> }>} MenuState
  */
 
 /**
@@ -67,7 +67,7 @@ function idOf(menu, key) {
  * Puts the menu button and its menus in the page
  * @returns {void}
  */
-function putMenu() {
+function mountMenu() {
   const button = document.createElement('button')
   button.textContent = 'Edit'
   button.setAttribute('aria-haspopup', 'menu')
@@ -269,9 +269,9 @@ function putMenu() {
 
 /**
  * What the menu shows now
- * @returns {MenuSeen} What a screen reader is told, what is open, and where focus is
+ * @returns {MenuState} What a screen reader is told, what is open, and where focus is
  */
-function seenMenu() {
+function menuState() {
   const button = document.querySelector('button[aria-haspopup]')
   const menus = [...document.querySelectorAll('[role=menu]')]
   const focused = document.activeElement
@@ -321,4 +321,4 @@ function placement(item, menu) {
   }
 }
 
-export { placement, putMenu, seenMenu }
+export { menuState, mountMenu, placement }

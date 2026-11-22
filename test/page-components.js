@@ -197,7 +197,7 @@ function drawElements() {
  * }>} The changes told, the focused part (inside shadow roots), the popovers shown, a few parts' boxes, the elements
  *   made inert, and whether the document scrolls
  */
-function seen() {
+function componentsState() {
   let focused = document.activeElement
   while (focused?.shadowRoot?.activeElement !== null && focused?.shadowRoot?.activeElement !== undefined) {
     focused = focused.shadowRoot.activeElement
@@ -226,7 +226,7 @@ function seen() {
  *   Its value in the form's data, the trigger's accessible name source (the elements it is labelled by), its part's
  *   styles, and its expanded state
  */
-function elementSeen() {
+function elementState() {
   const element = document.querySelector('interact-select')
   const form = document.querySelector('form')
   const trigger = element?.shadowRoot?.querySelector('[role=combobox]') ?? null
@@ -251,4 +251,4 @@ function resetForm() {
   document.querySelector('form')?.reset()
 }
 
-export { drawDialog, drawElements, drawMenu, drawSelect, elementSeen, resetForm, seen }
+export { componentsState, drawDialog, drawElements, drawMenu, drawSelect, elementState, resetForm }

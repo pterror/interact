@@ -21,19 +21,19 @@ const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
  * of the box that holds the slots (its width, from its padding edge; rounded), whether each slot is what the page shows at its centre, and what ran
  * @typedef {Readonly<{ open: boolean, focused: string | undefined, centre: Readonly<{ x: number, y: number }>,
  *   slots: readonly (readonly [number, number])[], onTop: readonly boolean[], ran: string | undefined,
- *   pressed: number }>} RadialSeen
+ *   pressed: number }>} RadialState
  */
 
 /**
  * What the cheatsheet shows: whether it is open, where focus is, and its rows' text
- * @typedef {Readonly<{ open: boolean, focused: string | undefined, rows: readonly string[] }>} CheatsheetSeen
+ * @typedef {Readonly<{ open: boolean, focused: string | undefined, rows: readonly string[] }>} CheatsheetState
  */
 
 /**
  * The page's own binding, and a button that has focus, as an app's page has
  * @returns {HTMLButtonElement} The button
  */
-function putPage() {
+function mountPage() {
   const button = document.createElement('button')
   button.textContent = 'Start'
   document.body.append(button)
@@ -63,8 +63,8 @@ function focusedName() {
  * Puts the page and a radial menu of eight items, under an element covering the page, and opens it on the point
  * @returns {void}
  */
-function putRadial() {
-  putPage()
+function mountRadial() {
+  mountPage()
   const cover = document.createElement('div')
   cover.style.cssText = 'position: fixed; inset: 0; z-index: 2147483647'
   const element = document.createElement('div')
@@ -82,9 +82,9 @@ function putRadial() {
 
 /**
  * What the radial menu shows now
- * @returns {RadialSeen} What it shows
+ * @returns {RadialState} What it shows
  */
-function radialSeen() {
+function radialState() {
   const menu = document.querySelector('[role=menu]')
   const box = menu?.getBoundingClientRect()
   const extent = menu instanceof HTMLElement ? Number(menu.style.width.slice(0, -'px'.length)) : 0
@@ -116,8 +116,8 @@ function radialSeen() {
  * Puts the page and a cheatsheet opened by holding Shift
  * @returns {void}
  */
-function putCheatsheet() {
-  putPage()
+function mountCheatsheet() {
+  mountPage()
   const element = document.createElement('div')
   element.dataset['name'] = 'cheatsheet'
   element.setAttribute('aria-label', 'Shortcuts')
@@ -135,9 +135,9 @@ function putCheatsheet() {
 
 /**
  * What the cheatsheet shows now
- * @returns {CheatsheetSeen} What it shows
+ * @returns {CheatsheetState} What it shows
  */
-function cheatsheetSeen() {
+function cheatsheetState() {
   const sheet = document.querySelector('[data-name=cheatsheet]')
   return {
     focused: focusedName(),
@@ -150,7 +150,7 @@ function cheatsheetSeen() {
  * Puts a settings panel of one command, its overrides kept in memory
  * @returns {void}
  */
-function putSettings() {
+function mountSettings() {
   const element = document.createElement('div')
   document.body.append(element)
   settings({
@@ -171,4 +171,4 @@ function settingsChips() {
   )
 }
 
-export { cheatsheetSeen, putCheatsheet, putRadial, putSettings, radialSeen, settingsChips }
+export { cheatsheetState, mountCheatsheet, mountRadial, mountSettings, radialState, settingsChips }

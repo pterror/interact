@@ -2,7 +2,7 @@
  * Five thousand cards in a grid, drawn only around what is in view, in every browser: moved through in two
  * directions by keys, picked by keys and clicks, reflowed when the width changes, and told to a screen reader.
  * @import { Page } from 'playwright-core'
- * @import { CardsSeen } from './page-cards.js'
+ * @import { CardsState } from './page-cards.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -19,9 +19,9 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
  * What the grid shows once what it was told to do has settled
  * @param {Page} page - The page
  * @param {string} [active] - The card that should become active
- * @returns {Promise<CardsSeen>} What shows
+ * @returns {Promise<CardsState>} What shows
  */
-async function look(page, active) {
+async function snapshot(page, active) {
   if (active !== undefined) {
     await page.waitForFunction((text) => {
       const named = document.querySelector('[role=listbox]')?.getAttribute('aria-activedescendant')
@@ -33,7 +33,7 @@ async function look(page, active) {
   await page.waitForTimeout(SETTLE_MS)
   return page.evaluate(async () => {
     const grid = await import('./page-cards.js')
-    return grid.seenCards()
+    return grid.cardsState()
   })
 }
 
@@ -42,34 +42,34 @@ describe.each(BROWSERS)('a grid of five thousand cards, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const grid = await import('./page-cards.js')
-        grid.putCards()
+        grid.mountCards()
       })
       await page.focus('[role=listbox]')
-      const start = await look(page)
+      const start = await snapshot(page)
       expect(start.drawn).toBeLessThan(40)
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('ArrowRight')
-      expect(await look(page, 'Card 2')).toMatchObject({ position: '2' })
-      const { columns } = await look(page)
+      expect(await snapshot(page, 'Card 2')).toMatchObject({ position: '2' })
+      const { columns } = await snapshot(page)
       expect(columns).toBeGreaterThan(1)
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Space')
       const down = `Card ${String(2 + 3 * columns)}`
-      expect(await look(page, down)).toMatchObject({ inView: true, selected: [down] })
+      expect(await snapshot(page, down)).toMatchObject({ inView: true, selected: [down] })
       await page.evaluate(async () => {
         const grid = await import('./page-cards.js')
         grid.widen(700)
       })
-      const wide = await look(page)
+      const wide = await snapshot(page)
       expect(wide.columns).toBeGreaterThan(columns)
       await page.keyboard.press('ArrowUp')
-      expect(await look(page, `Card ${String(2 + 3 * columns - wide.columns)}`)).toMatchObject({ inView: true })
+      expect(await snapshot(page, `Card ${String(2 + 3 * columns - wide.columns)}`)).toMatchObject({ inView: true })
       await page.keyboard.press('End')
-      expect(await look(page, 'Card 5000')).toMatchObject({ inView: true, position: '5000' })
+      expect(await snapshot(page, 'Card 5000')).toMatchObject({ inView: true, position: '5000' })
       await page.click('[role=option] >> nth=3')
-      const picked = await look(page)
+      const picked = await snapshot(page)
       expect(picked.selected).toEqual([picked.active ?? ''])
       expect(picked.drawn).toBeLessThan(60)
       expect(await audit(page, '[role=listbox]')).toEqual([])
@@ -80,7 +80,7 @@ describe.each(BROWSERS)('a grid of five thousand cards, in %s', (engine) => {
     await withPage({ engine, moduleUrl: import.meta.url }, async (page) => {
       await page.evaluate(async () => {
         const grid = await import('./page-cards.js')
-        grid.putCards()
+        grid.mountCards()
       })
       await page.waitForTimeout(SETTLE_MS)
       const card = (/** @type {string} */ name) =>
@@ -103,7 +103,7 @@ describe.each(BROWSERS)('a grid of five thousand cards, in %s', (engine) => {
           return grid.order(4)
         })
       expect(await order()).toEqual(['Card 2', 'Card 3', 'Card 1', 'Card 4'])
-      const afterDrop = await look(page)
+      const afterDrop = await snapshot(page)
       expect(afterDrop.selected).toEqual([])
       expect(await page.locator('[data-drop-after], [data-dragging]').count()).toBe(0)
 
@@ -111,7 +111,7 @@ describe.each(BROWSERS)('a grid of five thousand cards, in %s', (engine) => {
       await page.keyboard.press('Alt+ArrowRight')
       await page.waitForTimeout(SETTLE_MS)
       expect(await order()).toEqual(['Card 3', 'Card 2', 'Card 1', 'Card 4'])
-      expect(await look(page, 'Card 2')).toMatchObject({ selected: ['Card 2'] })
+      expect(await snapshot(page, 'Card 2')).toMatchObject({ selected: ['Card 2'] })
 
       const four = await card('Card 4').boundingBox()
       const view = await page.locator('[role=listbox] >> xpath=..').boundingBox()

@@ -15,16 +15,16 @@ const ANCHOR_HEIGHT = 20
  *   anchor: Readonly<{ left: number, top: number, right: number, bottom: number }>,
  *   window: Readonly<{ width: number, height: number }>,
  *   byBrowser: boolean,
- * }>} PopoverSeen
+ * }>} PopoverState
  */
 
-/** @type {(() => PopoverSeen) | undefined} */
-let seen = undefined
+/** @type {(() => PopoverState) | undefined} */
+let readState = undefined
 
 /**
  * A box as plain numbers
  * @param {DOMRectReadOnly} rect - The box
- * @returns {PopoverSeen['box']} Its edges, rounded
+ * @returns {PopoverState['box']} Its edges, rounded
  */
 function edges(rect) {
   return {
@@ -41,7 +41,7 @@ function edges(rect) {
  *   left corner, whether it is a point rather than an element, and the side
  * @returns {void}
  */
-function putPopover({ point, side, x, y }) {
+function mountPopover({ point, side, x, y }) {
   document.body.style.margin = '0'
   const button = document.createElement('button')
   button.textContent = 'Open'
@@ -52,7 +52,7 @@ function putPopover({ point, side, x, y }) {
   document.body.append(button, panel)
   const anchor = point ? { getBoundingClientRect: () => new DOMRect(x, y, ANCHOR_WIDTH, ANCHOR_HEIGHT) } : button
   popover({ anchor, element: panel, open: observable(true), side })
-  seen = () => ({
+  readState = () => ({
     anchor: edges(button.getBoundingClientRect()),
     box: edges(panel.getBoundingClientRect()),
     byBrowser: panel.style.getPropertyValue('position-try-fallbacks') !== '',
@@ -62,13 +62,13 @@ function putPopover({ point, side, x, y }) {
 
 /**
  * Where the popover is now
- * @returns {PopoverSeen} What shows
+ * @returns {PopoverState} What shows
  */
-function seenPopover() {
-  if (seen === undefined) {
-    throw new Error('putPopover first')
+function popoverState() {
+  if (readState === undefined) {
+    throw new Error('mountPopover first')
   }
-  return seen()
+  return readState()
 }
 
-export { putPopover, seenPopover }
+export { mountPopover, popoverState }
