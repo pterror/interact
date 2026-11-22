@@ -3,18 +3,18 @@
  * keybinds' `modifierHeld`) each button with a key shows it in `data-keys`. A piece composed onto any buttons drawn
  * for tools (`toolbar`'s, `selectionBar`'s).
  */
-export type Drawn = import('./tool-buttons.js').Drawn;
+export type ToolButton = import('./tool-buttons.js').ToolButton;
 export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type KeyHintsOptions = Readonly<{
-    buttons: Observable<readonly Drawn[]>;
+    buttons: Observable<readonly ToolButton[]>;
     keyOf: (id: string) => readonly string[] | undefined;
     held?: Observable<boolean>;
 }>;
 /**
- * @typedef {import('./tool-buttons.js').Drawn} Drawn
+ * @typedef {import('./tool-buttons.js').ToolButton} ToolButton
  */
 /**
  * A value, and hearing it change
@@ -23,7 +23,7 @@ export type KeyHintsOptions = Readonly<{
  */
 /**
  * @typedef {Readonly<{
- *   buttons: Observable<readonly Drawn[]>,
+ *   buttons: Observable<readonly ToolButton[]>,
  *   keyOf: (id: string) => readonly string[] | undefined,
  *   held?: Observable<boolean>,
  * }>} KeyHintsOptions

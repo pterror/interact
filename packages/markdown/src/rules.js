@@ -1,25 +1,25 @@
 /**
- * How markdown is drawn, as three looks an app composes to match its grammar: `markdownLook` for CommonMark,
- * `gfmLook` for GFM's syntax, `htmlLook` for HTML inside markdown (`htmlInMarkdown`). Every mark (`#`, `*`, `[`, a
+ * How markdown is drawn, as three Rules an app composes to match its grammar: `markdownRules` for CommonMark,
+ * `gfmRules` for GFM's syntax, `htmlRules` for HTML inside markdown (`htmlInMarkdown`). Every mark (`#`, `*`, `[`, a
  * link's address, a table's pipes) is a `mark`; emphasis, strong, strikethrough, code and links are elements;
- * headings, quotes, lists and code blocks are blocks; tables are drawn as tables by the reader only, since a table
- * can't be drawn over the editor's lines. Images are pieces beside their source. A rule line, an escape, an entity, a
- * hard break and a task's box are drawn by the reader as what they stand for, and as their source in the editor.
+ * headings, quotes, lists and code blocks are blocks; tables are drawn as tables by the viewer only, since a table
+ * can't be drawn over the editor's lines. Images are widgets beside their source. A rule line, an escape, an entity, a
+ * hard break and a task's box are drawn by the viewer as what they stand for, and as their source in the editor.
  *
  * Every element with attributes from the text (an HTML tag, a link, an image) goes through the app's policy,
  * `html(name, attributes, content)`: what is allowed, and how classes and styles are rewritten. It answers the
  * element to draw, or none to draw the source as text. `content` is the text of an element whose content is raw text
  * (`style`, `script`, `textarea`, `title`). The editor can't put a block element inside a line, so it draws only
- * phrasing HTML elements, and the reader draws the rest. A close tag that closes nothing is hidden, as browsers ignore
+ * phrasing HTML elements, and the viewer draws the rest. A close tag that closes nothing is hidden, as browsers ignore
  * it.
  */
 
 /**
  * @typedef {import('@lezer/common').SyntaxNode} SyntaxNode
- * @typedef {import('@pterror/interact-editor/look').Look} Look
- * @typedef {import('@pterror/interact-editor/look').Piece} Piece
- * @typedef {import('@pterror/interact-editor/look').Read} Read
- * @typedef {import('@pterror/interact-editor/look').Rule} Rule
+ * @typedef {import('@pterror/interact-editor/rules').Rules} Rules
+ * @typedef {import('@pterror/interact-editor/rules').Widget} Widget
+ * @typedef {import('@pterror/interact-editor/rules').Slice} Slice
+ * @typedef {import('@pterror/interact-editor/rules').Rule} Rule
  */
 
 /**
@@ -38,8 +38,8 @@
 
 const MARK = { class: 'mark', mark: true }
 
-/** @type {import('@pterror/interact-editor/look').Surface} */
-const READER = 'reader'
+/** @type {import('@pterror/interact-editor/rules').Surface} */
+const VIEWER = 'viewer'
 
 const PHRASING = new Set([
   'a',
@@ -103,10 +103,10 @@ function openingOf(element) {
 /**
  * An HTML element as the text writes it
  * @param {SyntaxNode} element - The element
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {HtmlElement | undefined} Its name, attributes and raw content
  */
-function writtenElement(element, read) {
+function writtenElement(element, slice) {
   const opening = openingOf(element)
   const tagName = opening?.getChild('TagName')
   if (opening === undefined || tagName === null || tagName === undefined) {
@@ -122,8 +122,8 @@ function writtenElement(element, read) {
     const quoted = attribute.getChild('AttributeValue')
     const bare = attribute.getChild('UnquotedAttributeValue')
     const value =
-      quoted === null ? (bare === null ? '' : read(bare.from, bare.to)) : read(quoted.from + 1, quoted.to - 1)
-    attributes[read(name.from, name.to).toLowerCase()] = decoded(value)
+      quoted === null ? (bare === null ? '' : slice(bare.from, bare.to)) : slice(quoted.from + 1, quoted.to - 1)
+    attributes[slice(name.from, name.to).toLowerCase()] = decoded(value)
   }
   let raw = element.firstChild?.nextSibling ?? undefined
   while (raw !== undefined && !RAW_TEXT.has(raw.name)) {
@@ -131,19 +131,19 @@ function writtenElement(element, read) {
   }
   return {
     attributes,
-    name: read(tagName.from, tagName.to).toLowerCase(),
-    ...(raw === undefined ? {} : { content: read(raw.from, raw.to) }),
+    name: slice(tagName.from, tagName.to).toLowerCase(),
+    ...(raw === undefined ? {} : { content: slice(raw.from, raw.to) }),
   }
 }
 
 /**
- * A piece that draws an element
+ * A widget that draws an element
  * @param {HtmlElement} shown - The element
- * @returns {Piece} The piece
+ * @returns {Widget} The widget
  */
-function elementPiece(shown) {
+function elementWidget(shown) {
   return {
-    draw() {
+    toDOM() {
       const made = document.createElement(shown.name)
       for (const [name, value] of Object.entries(shown.attributes)) {
         made.setAttribute(name, value)
@@ -153,36 +153,36 @@ function elementPiece(shown) {
       }
       return made
     },
-    same: () => false,
+    eq: () => false,
   }
 }
 
 /**
- * A piece the reader draws for a node, standing for its source there
- * @param {(node: SyntaxNode, read: Read) => Piece | undefined} draw - The piece for a node
- * @returns {Rule} The rule: dimmed in the editor, the piece in the reader
+ * A widget the viewer draws for a node, standing for its source there
+ * @param {(node: SyntaxNode, slice: Slice) => Widget | undefined} create - The widget for a node
+ * @returns {Rule} The rule: dimmed in the editor, the widget in the viewer
  */
-function readerPiece(draw) {
+function viewerWidget(create) {
   return {
     class: 'mark',
-    piece: (node, read, surface) => (surface === 'reader' ? draw(node, read) : undefined),
+    widget: (node, slice, surface) => (surface === 'viewer' ? create(node, slice) : undefined),
     source: 'replaced',
   }
 }
 
 /**
- * A piece that draws some text
+ * A widget that draws some text
  * @param {string} text - The text
- * @returns {Piece} The piece
+ * @returns {Widget} The widget
  */
-function textPiece(text) {
+function textWidget(text) {
   return {
-    draw() {
+    toDOM() {
       const made = document.createElement('span')
       made.textContent = text
       return made
     },
-    same: () => false,
+    eq: () => false,
   }
 }
 
@@ -190,12 +190,12 @@ function textPiece(text) {
  * The text of a child, if there is one
  * @param {SyntaxNode} node - The node
  * @param {string} name - The child's name
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {string | undefined} Its text
  */
-function childText(node, name, read) {
+function childText(node, name, slice) {
   const child = node.getChild(name)
-  return child === null ? undefined : read(child.from, child.to)
+  return child === null ? undefined : slice(child.from, child.to)
 }
 
 /**
@@ -213,10 +213,10 @@ const definitionsByTree = new WeakMap()
 /**
  * The link reference definitions of the text a node is in, by label; the first of a label wins
  * @param {SyntaxNode} node - A node of the text
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {Map<string, SyntaxNode>} The definitions
  */
-function definitionsOf(node, read) {
+function definitionsOf(node, slice) {
   let top = node
   while (top.parent !== null) {
     top = top.parent
@@ -232,7 +232,7 @@ function definitionsOf(node, read) {
   do {
     if (cursor.name === 'LinkReference') {
       const label = cursor.node.getChild('LinkLabel')
-      const key = label === null ? '' : normalizedLabel(read(label.from, label.to))
+      const key = label === null ? '' : normalizedLabel(slice(label.from, label.to))
       if (key !== '' && !found.has(key)) {
         found.set(key, cursor.node)
       }
@@ -248,44 +248,44 @@ function definitionsOf(node, read) {
  * The definition a reference link or image refers to: by its label (`[text][label]`), or by its text (`[text][]`,
  * `[text]`). A link or image with its own URL refers to none.
  * @param {SyntaxNode} node - The link or image
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {SyntaxNode | undefined} The link reference definition, or none when nothing defines it
  */
-function definitionOf(node, read) {
+function definitionOf(node, slice) {
   if (node.getChild('URL') !== null) {
     return undefined
   }
   const label = node.getChild('LinkLabel')
-  const written = label === null ? '' : read(label.from, label.to)
+  const written = label === null ? '' : slice(label.from, label.to)
   /** @type {string} */
   let key = written.length > 2 ? normalizedLabel(written) : ''
   if (key === '') {
     const open = node.getChild('LinkMark')
     const close = open?.nextSibling
     key =
-      open === null || close === null || close === undefined ? '' : normalizedLabel(`[${read(open.to, close.from)}]`)
+      open === null || close === null || close === undefined ? '' : normalizedLabel(`[${slice(open.to, close.from)}]`)
   }
-  return key === '' ? undefined : definitionsOf(node, read).get(key)
+  return key === '' ? undefined : definitionsOf(node, slice).get(key)
 }
 
 /**
  * Where a link or image points and its title: its own, or its definition's
  * @param {SyntaxNode} node - The link or image
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {{ url: string, title?: string } | undefined} The target, or none for a reference nothing defines
  */
-function targetOf(node, read) {
-  const inline = node.getChildren('LinkMark').some((mark) => read(mark.from, mark.to) === '(')
-  const own = childText(node, 'URL', read)
+function targetOf(node, slice) {
+  const inline = node.getChildren('LinkMark').some((mark) => slice(mark.from, mark.to) === '(')
+  const own = childText(node, 'URL', slice)
   if (own === undefined && inline) {
     return { url: '' }
   }
-  const source = own === undefined ? definitionOf(node, read) : node
-  const url = source === undefined ? undefined : childText(source, 'URL', read)
+  const source = own === undefined ? definitionOf(node, slice) : node
+  const url = source === undefined ? undefined : childText(source, 'URL', slice)
   if (source === undefined || url === undefined) {
     return undefined
   }
-  const title = childText(source, 'LinkTitle', read)
+  const title = childText(source, 'LinkTitle', slice)
   return { url, ...(title === undefined ? {} : { title: decoded(title.slice(1, -1)) }) }
 }
 
@@ -305,22 +305,22 @@ function allowed(html, name, attributes) {
  * The rule for an HTML element
  * @param {Html} html - The policy
  * @param {SyntaxNode} element - The element
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {Rule | undefined} The rule, or none to draw its source as text
  */
-function elementRule(html, element, read) {
-  const written = writtenElement(element, read)
+function elementRule(html, element, slice) {
+  const written = writtenElement(element, slice)
   const shown = written === undefined ? undefined : html(written.name, written.attributes, written.content)
   if (written === undefined || shown === undefined) {
     return undefined
   }
   if (written.content !== undefined || openingOf(element)?.name === 'SelfClosingTag') {
-    return readerPiece(() => elementPiece(shown))
+    return viewerWidget(() => elementWidget(shown))
   }
   return {
     attributes: () => shown.attributes,
     element: shown.name,
-    ...(PHRASING.has(shown.name) ? {} : { only: READER }),
+    ...(PHRASING.has(shown.name) ? {} : { surface: VIEWER }),
   }
 }
 
@@ -328,19 +328,19 @@ function elementRule(html, element, read) {
  * The rule for a mark of a link or image: a mark when it points somewhere, its text when it is a reference nothing
  * defines
  * @param {SyntaxNode} node - The mark
- * @param {Read} read - The source
+ * @param {Slice} slice - The source
  * @returns {Rule | undefined} The rule
  */
-function linkMarkRule(node, read) {
-  return node.parent === null || targetOf(node.parent, read) !== undefined ? MARK : undefined
+function linkMarkRule(node, slice) {
+  return node.parent === null || targetOf(node.parent, slice) !== undefined ? MARK : undefined
 }
 
 /**
  * How CommonMark is drawn
  * @param {Html} html - The app's policy for elements whose attributes come from the text
- * @returns {Look} The look
+ * @returns {Rules} The rules
  */
-function markdownLook(html) {
+function markdownRules(html) {
   return {
     ATXHeading1: { block: true, element: 'h1' },
     ATXHeading2: { block: true, element: 'h2' },
@@ -348,8 +348,8 @@ function markdownLook(html) {
     ATXHeading4: { block: true, element: 'h4' },
     ATXHeading5: { block: true, element: 'h5' },
     ATXHeading6: { block: true, element: 'h6' },
-    Autolink: (node, read) => {
-      const url = childText(node, 'URL', read)
+    Autolink: (node, slice) => {
+      const url = childText(node, 'URL', slice)
       return url === undefined ? undefined : allowed(html, 'a', { href: url })
     },
     'Autolink/LinkMark': MARK,
@@ -363,26 +363,26 @@ function markdownLook(html) {
     Comment: MARK,
     Emphasis: { element: 'em' },
     EmphasisMark: MARK,
-    Entity: readerPiece((node, read) => textPiece(decoded(read(node.from, node.to)))),
-    Escape: readerPiece((node, read) => textPiece(read(node.from + 1, node.to))),
+    Entity: viewerWidget((node, slice) => textWidget(decoded(slice(node.from, node.to)))),
+    Escape: viewerWidget((node, slice) => textWidget(slice(node.from + 1, node.to))),
     FencedCode: {
-      attributes: (node, read) => {
-        const info = childText(node, 'CodeInfo', read)?.trim().split(/\s/u)[0]
+      attributes: (node, slice) => {
+        const info = childText(node, 'CodeInfo', slice)?.trim().split(/\s/u)[0]
         return info === undefined || info === '' ? {} : { 'data-language': info }
       },
       block: true,
       element: 'pre',
     },
-    HardBreak: readerPiece(() => elementPiece({ attributes: {}, name: 'br' })),
+    HardBreak: viewerWidget(() => elementWidget({ attributes: {}, name: 'br' })),
     HeaderMark: MARK,
-    HorizontalRule: { ...readerPiece(() => elementPiece({ attributes: {}, name: 'hr' })), mark: true },
+    HorizontalRule: { ...viewerWidget(() => elementWidget({ attributes: {}, name: 'hr' })), mark: true },
     Image: {
       class: 'mark',
-      piece: (node, read) => {
-        const target = targetOf(node, read)
+      widget: (node, slice) => {
+        const target = targetOf(node, slice)
         const alt = node.getChild('LinkMark')
         const altEnd = alt?.nextSibling
-        const altText = alt === null || altEnd === null || altEnd === undefined ? '' : read(alt.to, altEnd.from)
+        const altText = alt === null || altEnd === null || altEnd === undefined ? '' : slice(alt.to, altEnd.from)
         const shown =
           target === undefined
             ? undefined
@@ -399,7 +399,7 @@ function markdownLook(html) {
           return undefined
         }
         const sized = 'width' in shown.attributes || 'height' in shown.attributes
-        return elementPiece({
+        return elementWidget({
           ...shown,
           attributes: { ...shown.attributes, ...(sized ? {} : { 'data-unsized': '' }) },
         })
@@ -411,8 +411,8 @@ function markdownLook(html) {
     'Image/LinkTitle': MARK,
     'Image/URL': MARK,
     InlineCode: { element: 'code' },
-    Link: (node, read) => {
-      const target = targetOf(node, read)
+    Link: (node, slice) => {
+      const target = targetOf(node, slice)
       return target === undefined
         ? undefined
         : allowed(html, 'a', { href: target.url, ...(target.title === undefined ? {} : { title: target.title }) })
@@ -426,9 +426,9 @@ function markdownLook(html) {
     ListItem: { block: true, element: 'li' },
     ListMark: MARK,
     OrderedList: {
-      attributes: (node, read) => {
+      attributes: (node, slice) => {
         const mark = node.firstChild?.getChild('ListMark')
-        const digits = mark === null || mark === undefined ? undefined : /^\d+/u.exec(read(mark.from, mark.to))?.[0]
+        const digits = mark === null || mark === undefined ? undefined : /^\d+/u.exec(slice(mark.from, mark.to))?.[0]
         return digits === undefined || Number(digits) === 1 ? {} : { start: String(Number(digits)) }
       },
       block: true,
@@ -447,54 +447,54 @@ function markdownLook(html) {
 /**
  * How GFM's syntax is drawn: strikethrough, task boxes, bare URLs as links, and tables
  * @param {Html} html - The app's policy for elements whose attributes come from the text
- * @returns {Look} The look
+ * @returns {Rules} The rules
  */
-function gfmLook(html) {
+function gfmRules(html) {
   return {
     Strikethrough: { element: 'del' },
     StrikethroughMark: MARK,
-    Table: { block: true, element: 'table', only: 'reader' },
-    TableCell: { block: true, element: 'td', only: 'reader' },
+    Table: { block: true, element: 'table', surface: 'viewer' },
+    TableCell: { block: true, element: 'td', surface: 'viewer' },
     TableDelimiter: MARK,
-    TableHeader: { block: true, element: 'tr', only: 'reader' },
-    'TableHeader/TableCell': { block: true, element: 'th', only: 'reader' },
-    TableRow: { block: true, element: 'tr', only: 'reader' },
-    TaskMarker: readerPiece((node, read) => {
+    TableHeader: { block: true, element: 'tr', surface: 'viewer' },
+    'TableHeader/TableCell': { block: true, element: 'th', surface: 'viewer' },
+    TableRow: { block: true, element: 'tr', surface: 'viewer' },
+    TaskMarker: viewerWidget((node, slice) => {
       const box = html('input', { disabled: '', type: 'checkbox' }, undefined)
       if (box === undefined) {
         return undefined
       }
-      const checked = read(node.from + 1, node.to - 1).trim() !== ''
-      return elementPiece({ ...box, attributes: { ...box.attributes, ...(checked ? { checked: '' } : {}) } })
+      const checked = slice(node.from + 1, node.to - 1).trim() !== ''
+      return elementWidget({ ...box, attributes: { ...box.attributes, ...(checked ? { checked: '' } : {}) } })
     }),
-    URL: (node, read) => allowed(html, 'a', { href: read(node.from, node.to) }),
+    URL: (node, slice) => allowed(html, 'a', { href: slice(node.from, node.to) }),
   }
 }
 
 /**
  * How HTML inside markdown (`htmlInMarkdown`) is drawn
  * @param {Html} html - The app's policy
- * @returns {Look} The look
+ * @returns {Rules} The rules
  */
-function htmlLook(html) {
+function htmlRules(html) {
   /**
    * The rule for a tag of an HTML element: a mark while its element is drawn
    * @param {SyntaxNode} tag - The tag
-   * @param {Read} read - The source
+   * @param {Slice} slice - The source
    * @returns {Rule | undefined} The rule
    */
-  const tagRule = (tag, read) => {
+  const tagRule = (tag, slice) => {
     const element = tag.parent
-    return element?.name === 'Element' && elementRule(html, element, read) !== undefined ? MARK : undefined
+    return element?.name === 'Element' && elementRule(html, element, slice) !== undefined ? MARK : undefined
   }
   return {
     CloseTag: tagRule,
-    Element: (node, read) => elementRule(html, node, read),
-    EntityReference: readerPiece((node, read) => textPiece(decoded(read(node.from, node.to)))),
+    Element: (node, slice) => elementRule(html, node, slice),
+    EntityReference: viewerWidget((node, slice) => textWidget(decoded(slice(node.from, node.to)))),
     MismatchedCloseTag: MARK,
     OpenTag: tagRule,
     SelfClosingTag: tagRule,
   }
 }
 
-export { definitionOf, gfmLook, htmlLook, markdownLook }
+export { definitionOf, gfmRules, htmlRules, markdownRules }

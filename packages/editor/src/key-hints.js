@@ -5,7 +5,7 @@
  */
 
 /**
- * @typedef {import('./tool-buttons.js').Drawn} Drawn
+ * @typedef {import('./tool-buttons.js').ToolButton} ToolButton
  */
 
 /**
@@ -16,7 +16,7 @@
 
 /**
  * @typedef {Readonly<{
- *   buttons: Observable<readonly Drawn[]>,
+ *   buttons: Observable<readonly ToolButton[]>,
  *   keyOf: (id: string) => readonly string[] | undefined,
  *   held?: Observable<boolean>,
  * }>} KeyHintsOptions

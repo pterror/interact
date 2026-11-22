@@ -8,11 +8,11 @@ import { syntaxTree } from '@codemirror/language'
 import { ChangeSet, StateEffect } from '@codemirror/state'
 import { Decoration, ViewPlugin } from '@codemirror/view'
 
-import { settle } from './later.js'
+import { settle } from './maybe-promise.js'
 
 /**
- * @typedef {import('./reader.js').Overlay} Overlay
- * @typedef {import('./reader.js').Range} Range
+ * @typedef {import('./viewer.js').Overlay} Overlay
+ * @typedef {import('./viewer.js').Range} Range
  */
 
 /** @type {import('@codemirror/state').StateEffectType<undefined>} */
@@ -55,11 +55,11 @@ function overlays(list) {
           since = ChangeSet.empty(view.state.doc.length)
           const { from, to } = view.viewport
           const { state } = view
-          const text = {
-            read: (/** @type {number} */ start, /** @type {number} */ end) => state.sliceDoc(start, end),
+          const context = {
+            slice: (/** @type {number} */ start, /** @type {number} */ end) => state.sliceDoc(start, end),
             tree: syntaxTree(state),
           }
-          settle(overlay.ranges(from, to, text), (ranges) => {
+          settle(overlay.ranges(from, to, context), (ranges) => {
             if (asked !== question) {
               return
             }

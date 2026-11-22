@@ -5,8 +5,8 @@
  * @param {string} now - The other
  * @returns {Readonly<{ start: number, end: number }>} The shared lengths, never overlapping in either text
  */
-declare function shared(was: string, now: string): Readonly<{
+declare function commonAffixes(was: string, now: string): Readonly<{
     start: number;
     end: number;
 }>;
-export { shared };
+export { commonAffixes };

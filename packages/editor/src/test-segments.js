@@ -21,8 +21,8 @@ import { segments } from './segments.js'
 /**
  * An editor over segments
  * @param {readonly Readonly<{ key: string, text: string }>[]} initial - The segments
- * @param {(made: (transaction: import('@codemirror/state').Transaction) =>
- *   readonly import('./segments.js').Made<string>[]) => readonly import('@codemirror/state').Extension[]} [compose] -
+ * @param {(created: (transaction: import('@codemirror/state').Transaction) =>
+ *   readonly import('./segments.js').Created<string>[]) => readonly import('@codemirror/state').Extension[]} [compose] -
  *   What else is composed in, given the segments each transaction made
  * @returns {Readonly<{
  *   s: ReturnType<typeof segments<string>>,
@@ -56,7 +56,7 @@ function over(initial, compose = () => []) {
       EditorView.updateListener.of((update) => {
         seen.push(...update.transactions)
       }),
-      ...compose((transaction) => madeBy?.made(transaction) ?? []),
+      ...compose((transaction) => madeBy?.created(transaction) ?? []),
     ],
     initial: initial.map((each) => each.key),
     key: () => {

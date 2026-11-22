@@ -4,10 +4,10 @@ import { ensureSyntaxTree } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 
-import { inlineDecorations, lookChanged, lookDecorations } from './decorations.js'
-import { fromElsewhere } from './elsewhere.js'
+import { inlineDecorations, ruleDecorations, rulesChanged } from './decorations.js'
+import { isExternal } from './external.js'
 import { grammarLanguage } from './grammar-language.js'
-import { counted, testGrammar, testLook } from './test-look.js'
+import { counted, testGrammar, testRules } from './test-rules.js'
 import { textEditor } from './text-editor.js'
 
 /**
@@ -63,7 +63,7 @@ function editorOver(initial, more = []) {
     },
     extensions: [
       grammarLanguage(testGrammar),
-      lookDecorations(testLook(counted().counts)),
+      ruleDecorations(testRules(counted().counts)),
       EditorView.contentAttributes.of({ class: 'text' }),
       ...more,
     ],
@@ -90,7 +90,7 @@ async function settled() {
 function stateOf(doc) {
   const state = EditorState.create({
     doc,
-    extensions: [grammarLanguage(testGrammar), lookDecorations(testLook(counted().counts))],
+    extensions: [grammarLanguage(testGrammar), ruleDecorations(testRules(counted().counts))],
   })
   ensureSyntaxTree(state, doc.length, 1000)
   return state
@@ -115,7 +115,7 @@ function wrappersOf(each) {
 }
 
 /**
- * What a decoration draws: its element, a piece, or its attributes
+ * What a decoration draws: its element, a widget, or its attributes
  * @param {unknown} spec - The decoration's spec
  * @returns {unknown} What it draws
  */
@@ -126,7 +126,7 @@ function shownBy(spec) {
   if ('tagName' in spec) {
     return spec.tagName
   }
-  return 'widget' in spec ? 'piece' : 'attributes' in spec ? spec.attributes : undefined
+  return 'widget' in spec ? 'widget' : 'attributes' in spec ? spec.attributes : undefined
 }
 
 describe('textEditor', () => {
@@ -177,7 +177,7 @@ describe('textEditor', () => {
     held.apply([{ from: 0, insert: 'start ', to: 0 }], undefined)
     await settled()
     expect(editor.view.state.doc.toString()).toBe('start middle end')
-    expect(seen.map((each) => fromElsewhere(each))).toEqual([false, true])
+    expect(seen.map((each) => isExternal(each))).toEqual([false, true])
     const mine = edits[0]
     if (mine !== undefined) {
       held.apply([{ from: 12, insert: ' end', to: 12 }], mine.id)
@@ -194,7 +194,7 @@ describe('textEditor', () => {
     editor.view.dispatch({ changes: { from: 8, insert: '', to: 12 } })
     held.apply([{ from: 7, insert: ' three', to: 7 }], undefined)
     await settled()
-    const mid = editor.unincluded()
+    const mid = editor.unconfirmed()
     expect(mid.text).toBe('one two three')
     expect(mid.changes.apply(EditorState.create({ doc: mid.text }).doc).toString()).toBe('zero one three')
     const first = edits[0]
@@ -202,7 +202,7 @@ describe('textEditor', () => {
       held.apply(first.changes, first.id)
     }
     await settled()
-    const after = editor.unincluded()
+    const after = editor.unconfirmed()
     expect(after.text).toBe('zero one two three')
     /** @type {string[]} */
     const deleted = []
@@ -217,7 +217,7 @@ describe('textEditor', () => {
 describe('the editor drawing a look', () => {
   test('draws elements, dims marks and replaces pieces over the given ranges only', () => {
     const state = stateOf('a *b* `c`\n\nfar *away*')
-    const { atomic, decorations } = inlineDecorations(state, [{ from: 0, to: 9 }], testLook(counted().counts))
+    const { atomic, decorations } = inlineDecorations(state, [{ from: 0, to: 9 }], testRules(counted().counts))
     /** @type {string[]} */
     const drawn = []
     decorations.between(0, state.doc.length, (from, to, value) => {
@@ -226,7 +226,7 @@ describe('the editor drawing a look', () => {
       const shown = shownBy(spec)
       drawn.push(`${String(from)}-${String(to)}:${JSON.stringify(shown)}`)
     })
-    expect(drawn.toSorted()).toEqual(['2-3:{"class":"mark"}', '2-5:"em"', '4-5:{"class":"mark"}', '6-9:"piece"'])
+    expect(drawn.toSorted()).toEqual(['2-3:{"class":"mark"}', '2-5:"em"', '4-5:{"class":"mark"}', '6-9:"widget"'])
     expect(atomic.size).toBe(1)
   })
 
@@ -240,16 +240,16 @@ describe('the editor drawing a look', () => {
 
   test('draws again when told the look changed, the text unchanged', () => {
     let shown = 'one'
-    /** @type {import('./look.js').Look} */
-    const look = {
+    /** @type {import('./rules.js').Rules} */
+    const rules = {
       InlineCode: {
-        piece: () => ({
-          draw() {
+        widget: () => ({
+          toDOM() {
             const made = document.createElement('span')
             made.textContent = shown
             return made
           },
-          same: () => false,
+          eq: () => false,
         }),
         source: 'replaced',
       },
@@ -259,14 +259,14 @@ describe('the editor drawing a look', () => {
       parent: document.createElement('div'),
       state: EditorState.create({
         doc,
-        extensions: [grammarLanguage(testGrammar), lookDecorations(look)],
+        extensions: [grammarLanguage(testGrammar), ruleDecorations(rules)],
       }),
     })
     ensureSyntaxTree(view.state, doc.length, 1000)
     view.dispatch({})
     expect(view.contentDOM.textContent).toContain('one')
     shown = 'two'
-    view.dispatch({ effects: lookChanged.of(undefined) })
+    view.dispatch({ effects: rulesChanged.of(undefined) })
     expect(view.contentDOM.textContent).toContain('two')
     view.destroy()
   })
@@ -288,7 +288,7 @@ describe('the editor drawing a look', () => {
     const rebased = kept.editor.rebase('')
     expect(rebased).toBeDefined()
     expect(kept.editor.view.state.doc.toString()).toBe('ab')
-    const { changes, text } = kept.editor.unincluded()
+    const { changes, text } = kept.editor.unconfirmed()
     expect(text).toBe('')
     expect(changes.apply(EditorState.create({ doc: '' }).doc).toString()).toBe('ab')
     kept.held.apply([{ from: 0, insert: 'ab', to: 1 }], rebased)

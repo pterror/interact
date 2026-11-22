@@ -3,8 +3,8 @@
  * again when the text, the visible part or the overlay changes. An answer's positions are in the text as it was when
  * it was asked for, and are moved through the edits made since. Only the answer to the latest question is drawn.
  */
-export type Overlay = import('./reader.js').Overlay;
-export type Range = import('./reader.js').Range;
+export type Overlay = import('./viewer.js').Overlay;
+export type Range = import('./viewer.js').Range;
 /**
  * Draws overlays in an editor
  * @param {readonly Overlay[]} list - The overlays

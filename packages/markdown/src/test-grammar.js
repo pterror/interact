@@ -1,21 +1,21 @@
 /**
- * The grammar and look the markdown tests read: CommonMark, GFM and HTML inside, composed as an app composes them
+ * The grammar and rules the markdown tests read: CommonMark, GFM and HTML inside, composed as an app composes them
  */
 
 import { GFM, parser } from '@lezer/markdown'
 
 import { htmlInMarkdown } from './html-in-markdown.js'
-import { gfmLook, htmlLook, markdownLook } from './look.js'
+import { gfmRules, htmlRules, markdownRules } from './rules.js'
 
 const testGrammar = parser.configure([GFM, htmlInMarkdown])
 
 /**
- * Every look composed
- * @param {import('./look.js').Html} html - The policy
- * @returns {import('@pterror/interact-editor/look').Look} The look
+ * All the rules composed
+ * @param {import('./rules.js').Html} html - The policy
+ * @returns {import('@pterror/interact-editor/rules').Rules} The rules
  */
-function testLook(html) {
-  return { ...markdownLook(html), ...gfmLook(html), ...htmlLook(html) }
+function testRules(html) {
+  return { ...markdownRules(html), ...gfmRules(html), ...htmlRules(html) }
 }
 
-export { testGrammar, testLook }
+export { testGrammar, testRules }

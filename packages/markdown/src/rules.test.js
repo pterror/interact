@@ -4,13 +4,13 @@ import { ensureSyntaxTree } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
 import { inlineDecorations } from '@pterror/interact-editor/decorations'
 import { grammarLanguage } from '@pterror/interact-editor/grammar-language'
-import { reader } from '@pterror/interact-editor/reader'
+import { viewer } from '@pterror/interact-editor/viewer'
 
-import { testGrammar, testLook } from './test-grammar.js'
+import { testGrammar, testRules } from './test-grammar.js'
 
 /**
  * A policy letting everything through but `javascript:` addresses and `x-` elements
- * @type {import('./look.js').Html}
+ * @type {import('./rules.js').Html}
  */
 function policy(name, attributes, content) {
   if (name.startsWith('x-') || Object.values(attributes).some((value) => /^javascript:/iu.test(value))) {
@@ -20,13 +20,13 @@ function policy(name, attributes, content) {
 }
 
 /**
- * What the reader draws for a text
+ * What the viewer draws for a text
  * @param {string} text - The text
  * @returns {string} Its HTML
  */
 function drawn(text) {
-  const shown = reader({ grammar: testGrammar, look: testLook(policy), textClass: 'text' })
-  shown.show(text)
+  const shown = viewer({ grammar: testGrammar, rules: testRules(policy), textClass: 'text' })
+  shown.setText(text)
   return shown.element.innerHTML
 }
 
@@ -57,8 +57,8 @@ describe('the markdown look, read', () => {
   })
 
   test('draws SVG in the SVG namespace, with its mixed-case names', () => {
-    const shown = reader({ grammar: testGrammar, look: testLook(policy), textClass: 'text' })
-    shown.show('a <svg viewBox="0 0 10 10"><linearGradient id="g"></linearGradient><circle cx="5" r="4"/></svg> b')
+    const shown = viewer({ grammar: testGrammar, rules: testRules(policy), textClass: 'text' })
+    shown.setText('a <svg viewBox="0 0 10 10"><linearGradient id="g"></linearGradient><circle cx="5" r="4"/></svg> b')
     const svg = shown.element.querySelector('svg')
     expect(svg?.namespaceURI).toBe('http://www.w3.org/2000/svg')
     expect(svg?.getAttribute('viewBox')).toBe('0 0 10 10')
@@ -119,7 +119,7 @@ describe('the markdown look, edited', () => {
       extensions: grammarLanguage(grammar),
     })
     ensureSyntaxTree(state, doc.length, 1000)
-    const { decorations } = inlineDecorations(state, [{ from: 0, to: doc.length }], testLook(policy))
+    const { decorations } = inlineDecorations(state, [{ from: 0, to: doc.length }], testRules(policy))
     /** @type {string[]} */
     const tags = []
     decorations.between(0, doc.length, (from, to, value) => {

@@ -1,7 +1,7 @@
 /**
  * Formatting markdown text, read from the syntax tree, so italics aren't mistaken for half of bold and the marks are
  * found wherever the cursor is inside them (from cyoa's `format.ts`). Each is a CodeMirror command, with a test of
- * the state where it has one, for a tool's `on`.
+ * the state where it has one, for a tool's `isPressed`.
  *
  * With nothing selected, a style applies to the word at the cursor; between words it writes an empty pair to type
  * into, and pressing it again with nothing typed takes the pair out. At the end of words in a style, pressing it steps

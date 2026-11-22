@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { EditorSelection, Transaction } from '@codemirror/state'
 
-import { fromElsewhere } from './elsewhere.js'
+import { isExternal } from './external.js'
 import { over } from './test-segments.js'
 
 /**
@@ -62,12 +62,12 @@ describe('segments', () => {
     const e = over([{ key: 'a', text: 'onetwo' }])
     e.view.dispatch({ selection: EditorSelection.cursor(3) })
     e.s.split(e.view)
-    expect(e.s.made(last(e.seen))).toEqual([{ from: 'a', key: '+1' }])
+    expect(e.s.created(last(e.seen))).toEqual([{ from: 'a', key: '+1' }])
     e.stored.set('n', { includes: undefined, listeners: new Set(), text: 'new' })
     e.s.insert('a', 'n')
-    expect(e.s.made(last(e.seen))).toEqual([{ from: undefined, key: 'n' }])
+    expect(e.s.created(last(e.seen))).toEqual([{ from: undefined, key: 'n' }])
     e.view.dispatch({ changes: { from: 0, insert: 'x' } })
-    expect(e.s.made(last(e.seen))).toEqual([])
+    expect(e.s.created(last(e.seen))).toEqual([])
     e.s.stop()
   })
 
@@ -133,7 +133,7 @@ describe('segments', () => {
     await heard()
     expect(e.texts()).toEqual(['a:one', 'b:two and more!'])
     const laid = e.seen.at(-1)
-    expect(laid !== undefined && fromElsewhere(laid)).toBe(true)
+    expect(laid !== undefined && isExternal(laid)).toBe(true)
     expect(laid?.annotation(Transaction.addToHistory)).toBe(false)
     expect(e.edits).toHaveLength(1)
     e.hear('b', 'two and more!', typed?.id)
@@ -158,9 +158,7 @@ describe('segments', () => {
     e.s.remove('f')
     e.s.remove('n')
     expect(e.texts()).toEqual(['a:one', 'b:two'])
-    expect(e.seen.every((each) => fromElsewhere(each) && each.annotation(Transaction.addToHistory) === false)).toBe(
-      true,
-    )
+    expect(e.seen.every((each) => isExternal(each) && each.annotation(Transaction.addToHistory) === false)).toBe(true)
     expect(e.edits).toEqual([])
     expect([...(e.stored.get('n')?.listeners ?? [])]).toEqual([])
     e.s.stop()
@@ -178,7 +176,7 @@ describe('segments', () => {
     if (moved === undefined) {
       throw new Error('moved')
     }
-    expect([fromElsewhere(moved), moved.isUserEvent('move'), moved.annotation(Transaction.addToHistory)]).toEqual([
+    expect([isExternal(moved), moved.isUserEvent('move'), moved.annotation(Transaction.addToHistory)]).toEqual([
       false,
       true,
       undefined,

@@ -6,7 +6,7 @@
 
 import { popover } from '@pterror/interact-list/popover'
 
-import { drawButtons, showState } from './tool-buttons.js'
+import { renderButtons, showState } from './tool-buttons.js'
 import { viewUpdates } from './view-updates.js'
 
 /**
@@ -19,7 +19,7 @@ import { viewUpdates } from './view-updates.js'
  * @param {EditorView} view - The view
  * @returns {boolean} Whether text is selected in it and it has focus
  */
-function shownFor(view) {
+function shouldShow(view) {
   return view.hasFocus && !view.state.selection.main.empty
 }
 
@@ -29,16 +29,16 @@ function shownFor(view) {
  * @returns {Readonly<{
  *   element: HTMLElement,
  *   open: Readonly<{ get: () => boolean, watch: (listener: () => void) => () => void }>,
- *   buttons: Readonly<{ get: () => readonly import('./tool-buttons.js').Drawn[], watch: (listener: () => void) => () => void }>,
+ *   buttons: Readonly<{ get: () => readonly import('./tool-buttons.js').ToolButton[], watch: (listener: () => void) => () => void }>,
  *   stop: () => void,
  * }>} Its element (`role=toolbar`), whether it is shown, its buttons (which don't change), and stopping
  */
 function selectionBar({ tools, view }) {
   const element = view.dom.ownerDocument.createElement('div')
   element.setAttribute('role', 'toolbar')
-  const buttons = drawButtons(element, view, tools)
+  const buttons = renderButtons(element, view, tools)
   view.dom.append(element)
-  let shown = shownFor(view)
+  let shown = shouldShow(view)
   /** @type {Set<() => void>} */
   const listeners = new Set()
   const open = {
@@ -75,7 +75,7 @@ function selectionBar({ tools, view }) {
     for (const { button, tool } of buttons) {
       showState(button, tool, update.state)
     }
-    const now = shownFor(update.view)
+    const now = shouldShow(update.view)
     if (now !== shown || (now && update.selectionSet)) {
       shown = now
       for (const listener of listeners) {

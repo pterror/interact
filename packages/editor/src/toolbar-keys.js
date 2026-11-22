@@ -13,7 +13,7 @@ import { move } from '@pterror/interact-list/move'
 import { wrapStep } from '@pterror/interact-list/wrap-step'
 
 /**
- * @typedef {import('./tool-buttons.js').Drawn} Drawn
+ * @typedef {import('./tool-buttons.js').ToolButton} ToolButton
  */
 
 /**
@@ -25,7 +25,7 @@ import { wrapStep } from '@pterror/interact-list/wrap-step'
 /**
  * @typedef {Readonly<{
  *   element: HTMLElement,
- *   buttons: Observable<readonly Drawn[]>,
+ *   buttons: Observable<readonly ToolButton[]>,
  *   orientation?: 'horizontal' | 'vertical',
  * }>} ToolbarKeysOptions
  */

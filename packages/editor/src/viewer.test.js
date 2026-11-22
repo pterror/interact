@@ -1,25 +1,25 @@
 import { describe, expect, test } from 'bun:test'
 
-import { reader } from './reader.js'
-import { counted, testGrammar, testLook } from './test-look.js'
+import { counted, testGrammar, testRules } from './test-rules.js'
+import { viewer } from './viewer.js'
 
 /**
- * A reader over the test look
- * @param {readonly import('./reader.js').Overlay[]} [overlays] - Its overlays
+ * A viewer over the test rules
+ * @param {readonly import('./viewer.js').Overlay[]} [overlays] - Its overlays
  * @returns {Readonly<{
- *   shown: import('./reader.js').Reader,
+ *   shown: import('./viewer.js').Viewer,
  *   total: () => Readonly<{ drawn: number, dropped: number }>,
- * }>} The reader, and how many pieces it drew and dropped
+ * }>} The viewer, and how many widgets it drew and dropped
  */
 function made(overlays = []) {
   const { counts, total } = counted()
-  return { shown: reader({ grammar: testGrammar, look: testLook(counts), overlays, textClass: 'text' }), total }
+  return { shown: viewer({ grammar: testGrammar, rules: testRules(counts), overlays, textClass: 'text' }), total }
 }
 
 /**
  * An overlay that answers with the ranges it is given
- * @param {() => import('./later.js').Later<readonly import('./reader.js').Range[]>} answer - Its answer to each question
- * @returns {import('./reader.js').Overlay & { change: () => void }} The overlay, and saying it changed
+ * @param {() => import('./maybe-promise.js').MaybePromise<readonly import('./viewer.js').Range[]>} answer - Its answer to each question
+ * @returns {import('./viewer.js').Overlay & { change: () => void }} The overlay, and saying it changed
  */
 function overlayOf(answer) {
   /** @type {Set<() => void>} */
@@ -40,10 +40,10 @@ function overlayOf(answer) {
   }
 }
 
-describe('reader', () => {
+describe('viewer', () => {
   test('draws elements from the tree and leaves the marks out', () => {
     const { shown } = made()
-    shown.show('a *b* **c**\n\n# Title\n\n> one\n> two')
+    shown.setText('a *b* **c**\n\n# Title\n\n> one\n> two')
     expect(shown.element.className).toBe('text')
     expect(shown.element.innerHTML).toBe(
       '<p>a <em>b</em> <strong>c</strong></p><h1>Title</h1><blockquote><p>one\ntwo</p></blockquote>',
@@ -52,13 +52,13 @@ describe('reader', () => {
 
   test('keeps a single line break, as written', () => {
     const { shown } = made()
-    shown.show('one\ntwo')
+    shown.setText('one\ntwo')
     expect(shown.element.innerHTML).toBe('<p>one\ntwo</p>')
   })
 
   test('gives the source position of a place in what it drew', () => {
     const { shown } = made()
-    shown.show('a *bc* d')
+    shown.setText('a *bc* d')
     const em = shown.element.querySelector('em')
     const inside = em?.firstChild
     expect(inside?.textContent).toBe('bc')
@@ -69,9 +69,9 @@ describe('reader', () => {
 
   test('redraws from the first part that changed, keeping the parts before it', () => {
     const { shown } = made()
-    shown.show('first\n\nsecond')
+    shown.setText('first\n\nsecond')
     const [first, second] = shown.element.querySelectorAll('p')
-    shown.show('first\n\nsecond and more')
+    shown.setText('first\n\nsecond and more')
     const [firstAfter, secondAfter] = shown.element.querySelectorAll('p')
     expect(firstAfter).toBe(first)
     expect(secondAfter).not.toBe(second)
@@ -80,32 +80,32 @@ describe('reader', () => {
 
   test('draws a replaced piece for its source, and drops it when it is no longer drawn', () => {
     const { shown, total } = made()
-    shown.show('see `code` here')
-    expect(shown.element.innerHTML).toBe('<p>see <span data-piece="CODE">CODE</span> here</p>')
-    const piece = shown.element.querySelector('span')
-    expect(piece === null ? undefined : shown.positionAt(piece, 0)).toBe(4)
-    shown.show('see nothing')
+    shown.setText('see `code` here')
+    expect(shown.element.innerHTML).toBe('<p>see <span data-widget="CODE">CODE</span> here</p>')
+    const widget = shown.element.querySelector('span')
+    expect(widget === null ? undefined : shown.positionAt(widget, 0)).toBe(4)
+    shown.setText('see nothing')
     expect(total()).toEqual({ drawn: 1, dropped: 1 })
   })
 
   test('draws an overlay inside the elements it crosses', () => {
     const { shown } = made([overlayOf(() => [{ class: 'match', from: 1, to: 5 }])])
-    shown.show('ab *cd* e')
+    shown.setText('ab *cd* e')
     expect(shown.element.innerHTML).toBe(
       '<p>a<span class="match">b </span><em><span class="match">c</span>d</em> e</p>',
     )
   })
 
   test('asks an overlay with the source and tree of the text it is drawn on', () => {
-    /** @type {import('./reader.js').Overlay} */
+    /** @type {import('./viewer.js').Overlay} */
     const emphasis = {
-      ranges(_from, _to, { read, tree }) {
-        /** @type {import('./reader.js').Range[]} */
+      ranges(_from, _to, { slice, tree }) {
+        /** @type {import('./viewer.js').Range[]} */
         const found = []
         tree.iterate({
           enter(node) {
             if (node.name === 'Emphasis') {
-              found.push({ class: read(node.from + 1, node.to - 1), from: node.from, to: node.to })
+              found.push({ class: slice(node.from + 1, node.to - 1), from: node.from, to: node.to })
             }
           },
         })
@@ -114,21 +114,21 @@ describe('reader', () => {
       watch: () => () => undefined,
     }
     const { shown } = made([emphasis])
-    shown.show('a *hot* b')
+    shown.setText('a *hot* b')
     expect(shown.element.innerHTML).toBe('<p>a <em><span class="hot">hot</span></em> b</p>')
   })
 
   test('draws only the answer to the latest question', async () => {
-    /** @type {((ranges: readonly import('./reader.js').Range[]) => void)[]} */
+    /** @type {((ranges: readonly import('./viewer.js').Range[]) => void)[]} */
     const answers = []
     const overlay = overlayOf(() => {
-      /** @type {PromiseWithResolvers<readonly import('./reader.js').Range[]>} */
+      /** @type {PromiseWithResolvers<readonly import('./viewer.js').Range[]>} */
       const answer = Promise.withResolvers()
       answers.push(answer.resolve)
       return answer.promise
     })
     const { shown } = made([overlay])
-    shown.show('abc')
+    shown.setText('abc')
     overlay.change()
     answers[1]?.([{ class: 'new', from: 0, to: 1 }])
     answers[0]?.([{ class: 'old', from: 1, to: 2 }])
@@ -139,7 +139,7 @@ describe('reader', () => {
 
   test('stopping takes everything out and drops the pieces', () => {
     const { shown, total } = made()
-    shown.show('`a` and `b`')
+    shown.setText('`a` and `b`')
     shown.stop()
     expect(shown.element.innerHTML).toBe('')
     expect(total().dropped).toBe(2)

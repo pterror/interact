@@ -720,7 +720,7 @@ character with no Ctrl, Alt or Meta. Find gives every lookup's handlers best fir
 
 **The palette and the right-click menu** (from "Decided from editor.md"). Both show commands: a command is one
 `keybinds()` binds (`run(event)`, `when`, its bindings), with an `id` and a `label` (the cheatsheet's Entry). An
-editor's Tool becomes one in the app (`run: () => tool.run(view)`, `when: () => tool.applies?.(view.state) ?? true`).
+editor's Tool becomes one in the app (`run: () => tool.run(view)`, `when: () => tool.isEnabled?.(view.state) ?? true`).
 Neither opens itself: the app binds a command that does (`palette.open.set(true)`, `menu.openAt(anchor, commands)`).
 
 - `palette({ element, commands, matches?, label?, placeholder?, layout?, hoverDelay? })` is case 5: a field and a
@@ -755,8 +755,8 @@ editor.md changes. In short:
 
 - The text is the source of truth, exactly as written. It's drawn over and never changed to draw it.
 - CodeMirror with a lezer grammar, reparsed incrementally.
-- An editor shows formatting marks dimmed, in place. A reader shows none. Both are drawn from one syntax tree and one
-  table, and differ only in the marks and in how pieces such as macros are styled.
+- An editor shows formatting marks dimmed, in place. A viewer shows none. Both are drawn from one syntax tree and one
+  table, and differ only in the marks and in how widgets such as macros are styled.
 - Reading becomes editing by an explicit action.
 - Decorations cover the visible lines.
 - Nothing is reported as a side effect of drawing.
@@ -767,15 +767,15 @@ Names are **(P)**.
 
 ### Packages
 
-| Package                      | Holds                                                                                                                                                                        | Depends on (all peers)                                                                                                                                                                                               |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@pterror/interact-editor`   | the text and its port, the look table, the editor's decorations, the reader, pieces, overlays, suggestions, the toolbar and the selection bar                                | `@lezer/common`; `@codemirror/state`, `view`, `language` and `autocomplete`, optional, since the reader's modules import only `@lezer/common`; `@pterror/interact-list` (`popover`, `move`, `arrayStep`, `wrapStep`) |
-| `@pterror/interact-markdown` | a markdown grammar (lezer markdown with tables, task lists, strikethrough, autolinks, and HTML parsed by an HTML grammar), its look table, its formatting state and commands | `@pterror/interact-editor`, `@lezer/markdown`, `@lezer/html`, and the editor's CodeMirror peers                                                                                                                      |
+| Package                      | Holds                                                                                                                                                                         | Depends on (all peers)                                                                                                                                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pterror/interact-editor`   | the text and its port, the rules table, the editor's decorations, the viewer, widgets, overlays, suggestions, the toolbar and the selection bar                               | `@lezer/common`; `@codemirror/state`, `view`, `language` and `autocomplete`, optional, since the viewer's modules import only `@lezer/common`; `@pterror/interact-list` (`popover`, `move`, `arrayStep`, `wrapStep`) |
+| `@pterror/interact-markdown` | a markdown grammar (lezer markdown with tables, task lists, strikethrough, autolinks, and HTML parsed by an HTML grammar), its rules table, its formatting state and commands | `@pterror/interact-editor`, `@lezer/markdown`, `@lezer/html`, and the editor's CodeMirror peers                                                                                                                      |
 
 - **Nothing is bundled.** Each behaviour is its own piece the app composes: the editor is a view over a text port, and
-  the grammar's language, the Look's decorations, the text class, keys, key hints, overlays, suggestions, paste and
+  the grammar's language, the Rules' decorations, the text class, keys, key hints, overlays, suggestions, paste and
   overtype are extensions or modules beside it. A grammar is composed from lezer's own pieces (`GFM`) and
-  `htmlInMarkdown`; a Look from `markdownLook`, `gfmLook` and `htmlLook` to match.
+  `htmlInMarkdown`; Rules from `markdownRules`, `gfmRules` and `htmlRules` to match.
 - **The editor knows no markdown.** The grammar is passed in. cyoa draws markdown and wikitext with one look module, so
   a second grammar is a package beside `markdown`, and `editor` doesn't change for it.
 - **Everything is a peer.** CodeMirror stops working when a page loads two copies of `@codemirror/state`: an extension
@@ -791,56 +791,56 @@ Names are **(P)**.
 | Edit        | `(change: { from, to, insert }[], id: changeId) → void`, positions in the text before the edit          | textEditor            |
 | SegmentEdit | `(key, change: { from, to, insert }[], id: changeId) → void`, positions in the segment's text           | segments              |
 | Segments    | `of(state) → { key, from, to }[]`, in order                                                             | segmentGaps           |
-| Made        | `made(transaction) → { key, from: key \| none }[]`, split off `from`, or laid in from elsewhere         | segmentData           |
-| Grammar     | a lezer `Parser`                                                                                        | textEditor, reader    |
-| Look        | `{ [selector]: Rule \| (node, read) → Rule \| none }`; a selector is a node name or `Parent/Name`       | textEditor, reader    |
-| Piece       | `same(other) → bool`, `draw() → Element`, optional `drop(element)`                                      | textEditor, reader    |
-| Overlay     | `ranges(from, to, { read, tree }) → later { from, to, class, attributes? }[]`, `watch(fn(range?))`      | textEditor, reader    |
-| Suggest     | `(read, pos, explicit) → later { from, to, options: Option[] } \| none`                                 | suggestions           |
+| Created     | `created(transaction) → { key, from: key \| none }[]`, split off `from`, or laid in from elsewhere      | segmentData           |
+| Grammar     | a lezer `Parser`                                                                                        | textEditor, viewer    |
+| Rules       | `{ [selector]: Rule \| (node, slice) → Rule \| none }`; a selector is a node name or `Parent/Name`      | textEditor, viewer    |
+| Widget      | `eq(other) → bool`, `toDOM() → Element`, optional `destroy(element)`                                    | textEditor, viewer    |
+| Overlay     | `ranges(from, to, { slice, tree }) → later { from, to, class, attributes? }[]`, `watch(fn(range?))`     | textEditor, viewer    |
+| Suggest     | `(slice, pos, explicit) → later { from, to, options: Option[] } \| none`                                | suggestions           |
 | Command     | CodeMirror's `(view) → bool`                                                                            | toolbar, selectionBar |
-| Tool        | `{ id, label, icon?() → Element, run: Command, on?(state) → bool, applies?(state) → bool }`             | toolbar, selectionBar |
+| Tool        | `{ id, label, icon?() → Element, run: Command, isPressed?(state) → bool, isEnabled?(state) → bool }`    | toolbar, selectionBar |
 
-**Rule.** These fields describe how a node is drawn. Both surfaces read them. `read(from, to)` gives the source between
+**Rule.** These fields describe how a node is drawn. Both surfaces read them. `slice(from, to)` gives the source between
 two positions, so nothing copies the whole text to draw one node. A selector's entry can be a function of the node, for
 a rule that depends on more than the node's name (whether an HTML tag is drawn depends on its element's name).
 
 - `element` and `class`: the element the node is drawn as (`em`, `blockquote`, `h2`), and its classes.
-  `attributes(node, read)` gives an element's attributes (inline HTML's own, after the app's policy).
-- `block`: the element wraps whole lines. In the editor it is a CodeMirror `BlockWrapper`; in the reader it's a block
+  `attributes(node, slice)` gives an element's attributes (inline HTML's own, after the app's policy).
+- `block`: the element wraps whole lines. In the editor it is a CodeMirror `BlockWrapper`; in the viewer it's a block
   element.
-- `mark`: a formatting mark. The editor draws it dimmed, with a class. The reader leaves it out.
-- `piece(node, read, surface)` with `source`. With `replaced`, the piece stands for the source on both surfaces, and in
-  the editor it's an atomic range that Backspace deletes whole (a macro). With `beside`, the editor keeps the source as
-  editable text drawn with the rule's `class` and puts the piece after it, and the reader draws the piece alone (an
-  image, an emoji). `surface` is `editor` or `reader`, which is how a macro is a pill in one and its value in the other.
-  A piece for one surface only is how a node is drawn on the other by its other fields (a rule line is `---` dimmed in
-  the editor and `<hr>` in the reader).
-- `only`: the one surface the rule applies on. On the other the node is drawn as if it had no rule. A table can't be
-  drawn over the editor's lines, so the reader alone draws it as a table.
+- `mark`: a formatting mark. The editor draws it dimmed, with a class. The viewer leaves it out.
+- `widget(node, slice, surface)` with `source`. With `replaced`, the widget stands for the source on both surfaces, and
+  in the editor it's an atomic range that Backspace deletes whole (a macro). With `beside`, the editor keeps the source
+  as editable text drawn with the rule's `class` and puts the widget after it, and the viewer draws the widget alone (an
+  image, an emoji). `surface` is `editor` or `viewer`, which is how a macro is a pill in one and its value in the other.
+  A widget for one surface only is how a node is drawn on the other by its other fields (a rule line is `---` dimmed in
+  the editor and `<hr>` in the viewer).
+- `surface`: the one surface the rule applies on. On the other the node is drawn as if it had no rule. A table can't be
+  drawn over the editor's lines, so the viewer alone draws it as a table.
 
-A piece whose content changes later keeps its own element up to date, as when a macro's value arrives. `drop` is called
-when the piece is no longer drawn, as with list's `render`.
+A widget whose content changes later keeps its own element up to date, as when a macro's value arrives. `destroy` is
+called when the widget is no longer drawn, as with list's `render`.
 
 ### Modules (editor)
 
-- **`textEditor({ parent, text, edit, extensions })`** returns `{ view, stop, unincluded, rebase }`. It is a CodeMirror
+- **`textEditor({ parent, text, edit, extensions })`** returns `{ view, stop, unconfirmed, rebase }`. It is a CodeMirror
   view over the text, and the text port; everything else is composed in through `extensions`.
   - **Edits.** Each change is handed to `edit` with an id, as it is made.
   - **Text from elsewhere.** The editor keeps the changes the text doesn't yet `include`. It shows an outside text with
     those changes mapped over it (`ChangeSet.map`, as `@codemirror/collab` rebases), so an echo of its own change, or
     someone else's, never undoes what was typed since.
-  - **Saving what isn't included.** `unincluded()` gives the edits the text doesn't include yet, composed into one
+  - **Saving what isn't included.** `unconfirmed()` gives the edits the text doesn't include yet, composed into one
     change over the text they were last rebased onto, so an app can save them with what they were written over.
     `rebase(text)` takes another text as the one elsewhere while the editor keeps what it shows: the difference becomes
     one edit not yet included, as when what is being written moves to another text it belongs to.
-  - **Looks.** The app gives its content the class the reader takes (`EditorView.contentAttributes`), so one set of
+  - **Looks.** The app gives its content the class the viewer takes (`EditorView.contentAttributes`), so one set of
     styles applies to both. Nothing copies computed styles.
   - **What the app composes in.** `grammarLanguage(grammar)` (the grammar as CodeMirror's language),
-    `lookDecorations(look)` (the Look drawn), and its own extensions (history, search, paste, keys, overlays).
+    `ruleDecorations(rules)` (the Rules drawn), and its own extensions (history, search, paste, keys, overlays).
 - **`segments({ parent, initial, key, text, edit, extensions })`** returns
-  `{ view, stop, of, split, made, inverse, insert, remove, move, reorder }`: one editor over many texts that live apart
-  (a page's blocks, a thread's messages, a table's cells), as one document. It makes its editor as `textEditor` does,
-  with its tooltips in the top layer.
+  `{ view, stop, of, split, created, inverse, insert, remove, move, reorder }`: one editor over many texts that live
+  apart (a page's blocks, a thread's messages, a table's cells), as one document. It makes its editor as `textEditor`
+  does, with its tooltips in the top layer.
   - **The document** is the texts in order with one line break between two. Each segment has an opaque key, of the app's
     key type: the app gives the keys it starts with (`initial`), and `key()` makes one for each segment a split makes.
     `of(state)` gives the segments in order with where each text is.
@@ -855,15 +855,15 @@ when the piece is no longer drawn, as with list's `render`.
     joins the segment into the one before. A line break typed any other way (Shift+Enter, paste) is text inside a
     segment. `split`, a command the app binds (to Enter, with keybinds), splits at the cursor; at the start of a
     non-empty segment the new, empty one goes before it, so the text keeps its key, as block editors do.
-    `made(transaction)` gives the segments a transaction made: split off which, or laid in from elsewhere.
+    `created(transaction)` gives the segments a transaction made: split off which, or laid in from elsewhere.
   - **Undo.** A join keeps the segment it took out, mapped through later changes. An undo or redo that puts a line break
     back where a joined segment's was brings that segment back with its key; it reads only the transaction's
     `undo`/`redo` user event.
   - **From elsewhere.** `insert(after, key)`, `remove(key)` and `move(key, target, after)` lay in a segment laid in,
-    taken out or moved elsewhere. Each, and each text laid in from a port, is a transaction `fromElsewhere(tr)` tells
-    apart and that history doesn't record, so the app's own listener doesn't send it back, and undo never undoes someone
+    taken out or moved elsewhere. Each, and each text laid in from a port, is a transaction `isExternal(tr)` tells apart
+    and that history doesn't record, so the app's own listener doesn't send it back, and undo never undoes someone
     else's change. The selection is mapped through them, so the cursor stays where it was in what was typed; a selection
-    in a moved segment goes with it. `fromElsewhere` is one annotation, shared by `textEditor`, `segments` and
+    in a moved segment goes with it. `isExternal` is one annotation, shared by `textEditor`, `segments` and
     `segmentData`.
   - **The person's move.** `reorder(key, target, after)` is a Reorder (case 7), for `drag`: it moves a segment as `move`
     does, as the person's change (user event `move`), answering whether both keys are segments once it is applied. Undo
@@ -877,16 +877,16 @@ when the piece is no longer drawn, as with list's `render`.
     was added.
   - **Fixed after review:** `segments` dispatched on an `EditorView` the app made, with an annotation of its own, so
     `textEditor` and what is composed with it couldn't tell its transactions apart, and each app rebased each segment's
-    text by hand. It now makes its editor and takes a port per segment, and `fromElsewhere` is shared. Enter was bound
+    text by hand. It now makes its editor and takes a port per segment, and `isExternal` is shared. Enter was bound
     inside its extension, where no module binds a key; `split` is now a command only. Its keys were `+1`, `+2`, ... in
     the app's key space; they are the app's `key()`. A move by the person wasn't undone; it is `reorder`.
-- **`segmentData({ made, initial, splitOff })`** returns `{ extension, get, change, put, inverse, changed }`: a value
+- **`segmentData({ created, initial, splitOff })`** returns `{ extension, get, change, put, inverse, changed }`: a value
   kept with each segment of `segments` by its key (a block's type, whether a to-do is done), for what lives beside a
   text and isn't text.
   - **It goes with its segment.** Values are by key, so a moved segment keeps its own, a segment joined into another
     keeps it while undo may bring it back, and a segment laid in from elsewhere has none until `put` gives its key one.
   - **Split.** A segment split off another starts with `splitOff(value)` of the other's (a heading's next block is text,
-    a to-do's another to-do), before or after it. Which segments a transaction split off which is `segments`' `made`;
+    a to-do's another to-do), before or after it. Which segments a transaction split off which is `segments`' `created`;
     nothing of `segments` beyond it is read.
   - **Changing one.** `change(key, value)` is an effect for the app's own transaction, so turning a block's type and
     taking its markdown off are one change. `put(view, key, value)` is a change from elsewhere that history doesn't
@@ -908,40 +908,40 @@ when the piece is no longer drawn, as with list's `render`.
   lines of the editor, which no element of its own stands for and which the editor redraws as it likes. `drag` itself
   needs no change: its `itemOf` is the app's (the handle beside the hovered segment), its RenderedKeys is the segments'
   keys heard through `viewUpdates`, its Reorder is `segments`' `reorder`, and `onDrag` draws a drop line.
-- **Decorations.** Elements, marks and pieces are built for `view.visibleRanges`. They're rebuilt when the text, the
-  viewport or the tree changes, and from scratch when the app dispatches `lookChanged`: what the Look draws changed with
-  the text unchanged (a macro's value arrived, macros shown as written). While an IME composes, they're only moved with
-  the text (kept from cyoa), and rebuilt once it ends.
+- **Decorations.** Elements, marks and widgets are built for `view.visibleRanges`. They're rebuilt when the text, the
+  viewport or the tree changes, and from scratch when the app dispatches `rulesChanged`: what the Rules draw changed
+  with the text unchanged (a macro's value arrived, macros shown as written). While an IME composes, they're only moved
+  with the text (kept from cyoa), and rebuilt once it ends.
   - Decorations that change vertical layout can't come from a function of the view (`@codemirror/view`,
     `EditorView.decorations`): block wrappers, block widgets, and replaced ranges that cover a line break. These are a
     state field instead. It moves through each change, and is rebuilt only for the top-level blocks whose node changed
     type or extent. A block wrapper wraps the lines starting in its range, so it starts where its node's line starts: a
     block nested on its parent's line (`> > quote`) starts after the line.
-- **`reader({ grammar, look, overlays, textClass })`** returns
-  `{ element, show(text), positionAt(node, offset), stop }`. It walks the syntax tree into DOM, using the same Look as
-  the editor.
-  - **Drawing.** It draws elements, leaves marks out, and draws pieces. Text inside a block is drawn as written, with
+- **`viewer({ grammar, rules, overlays, textClass })`** returns
+  `{ element, setText(text), positionAt(node, offset), stop }`. It walks the syntax tree into DOM, using the same Rules
+  as the editor.
+  - **Drawing.** It draws elements, leaves marks out, and draws widgets. Text inside a block is drawn as written, with
     the editor's `white-space: pre-wrap`, so a single newline is a line break on both surfaces. Each text node is a run
     of the source. Inline elements are drawn over the ranges they cover, whichever tree they come from, and an element
     is split where it overlaps another without nesting. An element whose content is all marks or nothing (an icon's
     `<i></i>`, an empty `<div>`) is still drawn, empty. An `<svg>` and what is in it are drawn in the SVG namespace,
     with the mixed-case element and attribute names the HTML standard restores (`viewBox`, `linearGradient`), since the
     HTML grammar hands them over lowercased.
-  - **Space around marks.** The reader also leaves out the whitespace that only separates a mark from the text of its
+  - **Space around marks.** The viewer also leaves out the whitespace that only separates a mark from the text of its
     line (`# Title`, `> quote`), the whitespace between two marks of one node (a link's address and its title), the line
     break of a line holding nothing but marks (a code fence), and the whitespace at the ends of a run between blocks.
     Without that, `pre-wrap` would draw them.
-  - **`show(text)`.** It reparses with the last tree's fragments, then redraws from the first top-level block that
+  - **`setText(text)`.** It reparses with the last tree's fragments, then redraws from the first top-level block that
     differs. A streamed reply therefore costs its last block per chunk.
-  - **`positionAt`.** It gives the source position for a place in the reader's DOM. Every element knows the node it was
+  - **`positionAt`.** It gives the source position for a place in the viewer's DOM. Every element knows the node it was
     drawn from.
 - **Overlays.** An overlay is asked with the text's source and syntax tree as they were when it was asked, since some
   overlays are found from the tree (code highlighting needs each code block's language and content). In the editor,
   `overlays(list)` is an extension that draws overlay ranges as mark decorations over the visible part, asked for again
   when the text, the visible part or the overlay changes; an answer's positions are in the text as it was when asked,
-  moved through the edits since. In the reader, they are spans around the text runs they cover, split at the elements
-  they cross, asked for over the whole text at each `show`, and a later answer redraws from the first part it touches.
-  Only the answer to the latest question is drawn. Overlays never change the tree or the text.
+  moved through the edits since. In the viewer, they are spans around the text runs they cover, split at the elements
+  they cross, asked for over the whole text at each `setText`, and a later answer redraws from the first part it
+  touches. Only the answer to the latest question is drawn. Overlays never change the tree or the text.
 - **`suggestions(sources)`.** One completion mechanism over `@codemirror/autocomplete`, fed by Suggest values. An Option
   is `{ label, detail?, apply(view, from, to), info?() → later Element, section?, icon?() → Element }`. Options a label
   matches equally well keep their answer's order; options with a `section` are shown together under it, sections in the
@@ -951,9 +951,9 @@ when the piece is no longer drawn, as with list's `render`.
     and `icon` were added, both optional, and ties keep the source's order, which mentions and emoji (most relevant
     first) want too.
 - **`toolbar({ view, tools })`.** Buttons for an Observable list of Tools, in a space the field always reserves, so
-  showing it never moves the field. Its state is `aria-pressed` (from `on`) and `aria-disabled` (from `applies`). A
-  press keeps the editor's selection and focus. It gives its buttons as an Observable, for what is composed onto them.
-  Which tools a person has is the app's: the list it passes and keeps.
+  showing it never moves the field. Its state is `aria-pressed` (from `isPressed`) and `aria-disabled` (from
+  `isEnabled`). A press keeps the editor's selection and focus. It gives its buttons as an Observable, for what is
+  composed onto them. Which tools a person has is the app's: the list it passes and keeps.
 - **`keyHints({ buttons, keyOf, held })`.** Composed onto any tool buttons (the toolbar's, the selection bar's): each
   button's tooltip names its key from `keyOf(id)`, the key as shown, which the app makes with keybinds' `formatSteps`,
   so the editor imports nothing from keybinds. While `held` holds (keybinds' `modifierHeld`, an Observable boolean),
@@ -1002,23 +1002,23 @@ module here reads a key event.
     wrapper over the range it covers, nesting the markdown inside it.
   - Without it (an app's "show tags as text"), nothing is mounted on the HTML nodes, and with no rule for them their
     source is drawn as text.
-- **`markdownLook(html)`, `gfmLook(html)`, `htmlLook(html)`** return the Looks of CommonMark, of GFM's syntax and of
+- **`markdownRules(html)`, `gfmRules(html)`, `htmlRules(html)`** return the Rules of CommonMark, of GFM's syntax and of
   HTML inside markdown, which the app composes to match its grammar.
   - Every mark node (`EmphasisMark`, `HeaderMark`, `Link/URL`, ...) is a `mark`.
   - Emphasis, strong, strikethrough, code and links are elements. Headings, quotes, lists and code blocks are `block`.
-    Tables are `block`s for the reader `only`. A code block carries its language in `data-language`.
-  - Images are `beside` pieces, with `data-unsized` when the text gives no size.
+    Tables are `block`s with `surface` `viewer`. A code block carries its language in `data-language`.
+  - Images are `beside` widgets, with `data-unsized` when the text gives no size.
   - Reference links and images (`[text][label]`, `[text][]`, `[text]`) point where their definition does; one that
-    nothing defines is drawn as written. `definitionOf(node, read)` gives the definition, for an app's own fields on it
+    nothing defines is drawn as written. `definitionOf(node, slice)` gives the definition, for an app's own fields on it
     (an image size).
-  - A rule line, an escape, an entity, a hard break and a task's box are pieces for the reader only: what they stand for
-    in the reader, and their source, dimmed, in the editor.
+  - A rule line, an escape, an entity, a hard break and a task's box are widgets for the viewer only: what they stand
+    for in the viewer, and their source, dimmed, in the editor.
   - Every element with attributes from the text (an HTML element, a link, an image, a task's box) goes through
     `html(name, attributes, content) → { name, attributes, content } | none`. That is the app's policy (what's allowed,
     how classes and styles are rewritten). `none` draws the source as text. `content` is the text of an element whose
-    content is raw text (`style`, `script`, `textarea`, `title`), which the reader draws as a piece.
+    content is raw text (`style`, `script`, `textarea`, `title`), which the viewer draws as a widget.
   - The editor can't put a block element inside a line, so it draws only phrasing HTML elements (`b`, `span`, ...) and
-    leaves the rest to the reader. A void element (`br`, `img`) is a piece for the reader. A close tag that closes
+    leaves the rest to the viewer. A void element (`br`, `img`) is a widget for the viewer. A close tag that closes
     nothing is hidden, as browsers ignore it.
 - **Formatting state and commands** (cyoa's `format.ts`).
   - `hasStyle(state, style)` reads the syntax tree, so italics aren't mistaken for half of bold.
@@ -1027,12 +1027,12 @@ module here reads a key event.
     This is the "switch for what's typed next" and its pressed state.
   - Styles are bold, italic, strikethrough, code and underline. Underline is `<u>`, found by walking the overlay its
     tags are in, since a position between the tags isn't in it.
-  - `heading`, `quote`, `list`, `codeBlock` and `link`, each a Command, with `on` where it has a state: `inHeading`,
-    `inQuote`, `inList`, `inCodeBlock`, `inLink`.
-- **Paste.** `htmlToMarkdown(html, shows)` turns each block of HTML into markdown, and keeps as HTML a block whose
-  markdown `shows` other visible text (`shows` draws markdown, with the reader). `markdownPaste({ choose, shows })`
-  pastes HTML as `choose({ markdown, html, plain })` picks, the markdown by default. Offering the other texts after a
-  paste is the app's.
+  - `heading`, `quote`, `list`, `codeBlock` and `link`, each a Command, with `isPressed` where it has a state:
+    `inHeading`, `inQuote`, `inList`, `inCodeBlock`, `inLink`.
+- **Paste.** `htmlToMarkdown(html, visibleText)` turns each block of HTML into markdown, and keeps as HTML a block whose
+  markdown shows other visible text (`visibleText` draws markdown, with the viewer).
+  `markdownPaste({ choose, visibleText })` pastes HTML as `choose({ markdown, html, plain })` picks, the markdown by
+  default. Offering the other texts after a paste is the app's.
 
 ### What is SillyTavern's
 
@@ -1047,9 +1047,9 @@ module here reads a key event.
   - `encode_tags`, which removes the HTML nodes;
   - slash commands, in the chat box.
 
-  Each comes with its Look entries.
+  Each comes with its Rules entries.
 
-- **Pieces:**
+- **Widgets:**
   - the macro pill, from `MacroValues`: "Filled in when sent", "sends nothing", a person's card on hover;
   - emoji;
   - images, which follow the external media setting.
@@ -1075,14 +1075,14 @@ module here reads a key event.
 
 ### SillyTavern's surfaces on it
 
-| Surface                                                                                                                                     | Drawn by                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| a chat message                                                                                                                              | `reader`, with the lore marks overlay; Edit opens `textEditor` over the same text, Look and class |
-| a streamed reply                                                                                                                            | the same `reader`, `show` per chunk, with the fade-in overlay over what the chunk added           |
-| reasoning                                                                                                                                   | `reader`, without lore marks                                                                      |
-| the Alternatives list                                                                                                                       | `reader` per alternative, with the search-match overlay                                           |
-| the bias line; an edit's Done and Cancel                                                                                                    | `reader`, over the stored text                                                                    |
-| the chat box, card fields, greetings and other alternatives, worldbuilding text, prompt manager prompts, author's note, persona description | `textEditor`                                                                                      |
+| Surface                                                                                                                                     | Drawn by                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| a chat message                                                                                                                              | `viewer`, with the lore marks overlay; Edit opens `textEditor` over the same text, Rules and class |
+| a streamed reply                                                                                                                            | the same `viewer`, `setText` per chunk, with the fade-in overlay over what the chunk added         |
+| reasoning                                                                                                                                   | `viewer`, without lore marks                                                                       |
+| the Alternatives list                                                                                                                       | `viewer` per alternative, with the search-match overlay                                            |
+| the bias line; an edit's Done and Cancel                                                                                                    | `viewer`, over the stored text                                                                     |
+| the chat box, card fields, greetings and other alternatives, worldbuilding text, prompt manager prompts, author's note, persona description | `textEditor`                                                                                       |
 
 Some code goes:
 
@@ -1103,7 +1103,7 @@ The textarea proxy (`mount.js`) goes once nothing reads a textarea's `value` for
   The palette is a combobox (case 5) over the commands; the right-click menu is a menu (case 4) over them. Neither reads
   keys to open: they are opened by commands the app binds. Built as keybinds' `palette` and `contextMenu` (Keybinds,
   above), with list's `textValue` and `filtered`.
-- **Edit keeps the reader's place.** A selection in the reader becomes the same source range in the editor, through
+- **Edit keeps the viewer's place.** A selection in the viewer becomes the same source range in the editor, through
   `positionAt`; with none, the cursor goes to the end of the text, where a person continues writing.
 - **Paste is the markdown package's.** Converting HTML to markdown is general markdown; the choice of what is pasted is
   its option.
@@ -1113,7 +1113,7 @@ The textarea proxy (`mount.js`) goes once nothing reads a textarea's `value` for
   is separate and stays.
 - **An image takes its space before it loads** (no layout shift). An upload writes `=WxH` when it inserts the image, so
   its size is in the text. An image without a size is drawn in a box of fixed size and fitted inside it. editor.md's
-  "the same space either way" is about the cursor being in the source or not, which the `beside` piece meets.
+  "the same space either way" is about the cursor being in the source or not, which the `beside` widget meets.
 
 ## SOLID check
 

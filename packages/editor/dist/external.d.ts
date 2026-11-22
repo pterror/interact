@@ -4,11 +4,11 @@
  * them apart from the person's in one way.
  */
 /** @type {import('@codemirror/state').AnnotationType<boolean>} */
-declare const elsewhere: import('@codemirror/state').AnnotationType<boolean>;
+declare const external: import('@codemirror/state').AnnotationType<boolean>;
 /**
  * Whether a transaction lays in a change made elsewhere, not one the person made
  * @param {import('@codemirror/state').Transaction} transaction - The transaction
  * @returns {boolean} Whether it does
  */
-declare function fromElsewhere(transaction: import('@codemirror/state').Transaction): boolean;
-export { elsewhere, fromElsewhere };
+declare function isExternal(transaction: import('@codemirror/state').Transaction): boolean;
+export { external, isExternal };

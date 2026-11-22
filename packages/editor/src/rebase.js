@@ -5,7 +5,7 @@
 
 import { ChangeSet } from '@codemirror/state'
 
-import { shared } from './shared.js'
+import { commonAffixes } from './common-affixes.js'
 
 /**
  * What identifies one edit made in an editor
@@ -52,7 +52,7 @@ function replacementsOf(changes) {
  * @returns {ChangeSet} The change
  */
 function changeBetween(was, now) {
-  const { end, start } = shared(was, now)
+  const { end, start } = commonAffixes(was, now)
   if (start === was.length && start === now.length) {
     return ChangeSet.empty(was.length)
   }
@@ -63,18 +63,18 @@ function changeBetween(was, now) {
  * Takes in a text heard from elsewhere
  * @param {string} confirmed - The text elsewhere as last heard
  * @param {readonly Pending[]} pending - The edits made here since, in order
- * @param {Readonly<{ text: string, includes: ChangeId | undefined }>} heard - The text heard now
+ * @param {Readonly<{ text: string, includes: ChangeId | undefined }>} incoming - The text heard now
  * @param {(text: string) => import('@codemirror/state').Text} toText - A string as an editor's text
  * @returns {Readonly<{ other: ChangeSet, pending: Pending[] }>} The change that lays the heard text over what is
  *   shown (the text heard with every edit it doesn't include over it), and the edits it doesn't include, rebased
  */
-function rebase(confirmed, pending, heard, toText) {
-  const included = heard.includes === undefined ? 0 : pending.findIndex((each) => each.id === heard.includes) + 1
+function rebase(confirmed, pending, incoming, toText) {
+  const included = incoming.includes === undefined ? 0 : pending.findIndex((each) => each.id === incoming.includes) + 1
   let base = toText(confirmed)
   for (const each of pending.slice(0, included)) {
     base = each.changes.apply(base)
   }
-  let other = changeBetween(base.toString(), heard.text)
+  let other = changeBetween(base.toString(), incoming.text)
   /** @type {Pending[]} */
   const rest = []
   for (const each of pending.slice(included)) {

@@ -60,7 +60,7 @@ function viewOver(doc, extensions = []) {
 const upper = {
   id: 'upper',
   label: 'Upper case',
-  on: (state) => state.doc.toString() === state.doc.toString().toUpperCase(),
+  isPressed: (state) => state.doc.toString() === state.doc.toString().toUpperCase(),
   run(view) {
     view.dispatch({ changes: { from: 0, insert: view.state.doc.toString().toUpperCase(), to: view.state.doc.length } })
     return true
@@ -69,7 +69,7 @@ const upper = {
 
 /** @type {import('./tool-buttons.js').Tool} */
 const never = {
-  applies: () => false,
+  isEnabled: () => false,
   id: 'never',
   label: 'Never',
   run() {
@@ -81,8 +81,8 @@ const never = {
  * Suggests macros after `{{`
  * @type {import('./suggestions.js').Suggest}
  */
-function macros(read, pos) {
-  const before = read(Math.max(0, pos - 2), pos)
+function macros(slice, pos) {
+  const before = slice(Math.max(0, pos - 2), pos)
   return before === '{{'
     ? {
         from: pos,

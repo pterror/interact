@@ -18,10 +18,10 @@ import { over } from './test-segments.js'
 function valued(initial) {
   /** @type {{ d?: ReturnType<typeof segmentData<string, string>> }} */
   const kept = {}
-  const e = over(initial, (made) => {
+  const e = over(initial, (created) => {
     const d = segmentData({
       initial: initial.flatMap((each) => (each.value === undefined ? [] : [{ key: each.key, value: each.value }])),
-      made,
+      created,
       splitOff: (value) => (value === 'heading' ? 'text' : value),
     })
     kept.d = d

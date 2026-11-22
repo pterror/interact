@@ -8,7 +8,7 @@
 
 import { StateEffect, StateField, Transaction } from '@codemirror/state'
 
-import { elsewhere, fromElsewhere } from './elsewhere.js'
+import { external, isExternal } from './external.js'
 
 /**
  * @typedef {import('@codemirror/state').EditorState} EditorState
@@ -16,15 +16,15 @@ import { elsewhere, fromElsewhere } from './elsewhere.js'
  */
 
 /**
- * A segment a transaction made: split off `from`, or laid in from elsewhere (`from` none); `segments`' Made
+ * A segment a transaction made: split off `from`, or laid in from elsewhere (`from` none); `segments`' Created
  * @template K
- * @typedef {Readonly<{ key: K, from: K | undefined }>} Made
+ * @typedef {Readonly<{ key: K, from: K | undefined }>} Created
  */
 
 /**
  * @template K, T
  * @typedef {Readonly<{
- *   made: (transaction: Transaction) => readonly Made<K>[],
+ *   created: (transaction: Transaction) => readonly Created<K>[],
  *   initial: readonly Readonly<{ key: K, value: T }>[],
  *   splitOff: (value: T) => T,
  * }>} SegmentDataOptions
@@ -33,7 +33,7 @@ import { elsewhere, fromElsewhere } from './elsewhere.js'
 /**
  * Values kept with segments
  * @template K, T
- * @param {SegmentDataOptions<K, T>} options - The segments each transaction made (`segments`' `made`); the values the
+ * @param {SegmentDataOptions<K, T>} options - The segments each transaction made (`segments`' `created`); the values the
  *   app's segments start with; and the value a segment split off another starts with, from the other's
  * @returns {Readonly<{
  *   extension: import('@codemirror/state').Extension,
@@ -48,7 +48,7 @@ import { elsewhere, fromElsewhere } from './elsewhere.js'
  *   composes in (CodeMirror's `invertedEffects.of(inverse)`); and the keys whose values a transaction changed other
  *   than by `put`, for the app to save
  */
-function segmentData({ initial, made, splitOff }) {
+function segmentData({ initial, created, splitOff }) {
   /** @type {import('@codemirror/state').StateEffectType<Readonly<{ key: K, value: T | undefined }>>} */
   const assign = StateEffect.define()
 
@@ -62,7 +62,7 @@ function segmentData({ initial, made, splitOff }) {
      */
     update(value, transaction) {
       const assigned = transaction.effects.filter((effect) => effect.is(assign))
-      const splits = made(transaction).filter((each) => each.from !== undefined && !value.has(each.key))
+      const splits = created(transaction).filter((each) => each.from !== undefined && !value.has(each.key))
       if (assigned.length === 0 && splits.length === 0) {
         return value
       }
@@ -91,7 +91,7 @@ function segmentData({ initial, made, splitOff }) {
     change: (key, value) => assign.of({ key, value }),
     extension: field,
     changed(transaction) {
-      if (fromElsewhere(transaction)) {
+      if (isExternal(transaction)) {
         return []
       }
       const was = transaction.startState.field(field)
@@ -109,7 +109,7 @@ function segmentData({ initial, made, splitOff }) {
     },
     put(view, key, value) {
       view.dispatch({
-        annotations: [elsewhere.of(true), Transaction.addToHistory.of(false)],
+        annotations: [external.of(true), Transaction.addToHistory.of(false)],
         effects: assign.of({ key, value }),
       })
     },

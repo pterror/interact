@@ -4,15 +4,15 @@
  * syntax for are kept as HTML; `span`, `font`, `abbr`, `time` and `label` without a style or class are left out
  * around their content. What is pasted (the markdown, the HTML or the plain text) is the app's choice.
  */
-export type Shows = (markdown: string) => string;
+export type VisibleText = (markdown: string) => string;
 /**
  * HTML as markdown
  * @param {string} html - The HTML
- * @param {Shows} [shows] - What a markdown text shows (its visible text as the reader draws it); with it, each block
+ * @param {VisibleText} [visibleText] - What a markdown text shows (its visible text as the viewer draws it); with it, each block
  *   is checked
  * @returns {string} The markdown
  */
-declare function htmlToMarkdown(html: string, shows?: Shows): string;
+declare function htmlToMarkdown(html: string, visibleText?: VisibleText): string;
 export type Pasted = Readonly<{
     markdown: string;
     html: string;
@@ -20,12 +20,12 @@ export type Pasted = Readonly<{
 }>;
 /**
  * Pastes HTML as markdown
- * @param {Readonly<{ choose?: (pasted: Pasted) => string | undefined, shows?: Shows }>} [options] - Which text to
+ * @param {Readonly<{ choose?: (pasted: Pasted) => string | undefined, visibleText?: VisibleText }>} [options] - Which text to
  *   insert (default the markdown; none leaves the paste to the editor), and what a markdown text shows
  * @returns {import('@codemirror/state').Extension} The extension
  */
-declare function markdownPaste({ choose, shows }?: Readonly<{
+declare function markdownPaste({ choose, visibleText }?: Readonly<{
     choose?: (pasted: Pasted) => string | undefined;
-    shows?: Shows;
+    visibleText?: VisibleText;
 }>): import('@codemirror/state').Extension;
 export { htmlToMarkdown, markdownPaste };

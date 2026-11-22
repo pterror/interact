@@ -8,12 +8,12 @@
  * @typedef {Readonly<{
  *   innerHeight: number,
  *   visualViewport: (EventTarget & Readonly<{ height: number, offsetTop: number }>) | null,
- * }>} Viewed
+ * }>} ViewportWindow
  */
 
 /**
  * Follows the keyboard's inset
- * @param {Readonly<{ window?: Viewed }>} [options] - The window (default the global one)
+ * @param {Readonly<{ window?: ViewportWindow }>} [options] - The window (default the global one)
  * @returns {Readonly<{ get: () => number, watch: (listener: () => void) => () => void, stop: () => void }>} The inset in
  *   CSS pixels, told when it changes, and stopping
  */

@@ -14,7 +14,7 @@
 import { ChangeSet, EditorSelection, EditorState, StateEffect, StateField, Transaction } from '@codemirror/state'
 import { Decoration, EditorView } from '@codemirror/view'
 
-import { elsewhere, fromElsewhere } from './elsewhere.js'
+import { external, isExternal } from './external.js'
 import { changeBetween, rebase, replacementsOf } from './rebase.js'
 import { topLayerTooltips } from './top-layer-tooltips.js'
 
@@ -38,7 +38,7 @@ import { topLayerTooltips } from './top-layer-tooltips.js'
 /**
  * A segment a transaction made: split off `from`, or laid in from elsewhere (`from` none)
  * @template K
- * @typedef {Readonly<{ key: K, from: K | undefined }>} Made
+ * @typedef {Readonly<{ key: K, from: K | undefined }>} Created
  */
 
 /**
@@ -67,7 +67,7 @@ import { topLayerTooltips } from './top-layer-tooltips.js'
  *   stop: () => void,
  *   of: (state: EditorState) => Segment<K>[],
  *   split: import('@codemirror/view').Command,
- *   made: (transaction: Transaction) => readonly Made<K>[],
+ *   created: (transaction: Transaction) => readonly Created<K>[],
  *   inverse: (transaction: Transaction) => readonly StateEffect<unknown>[],
  *   insert: (after: K | undefined, key: K) => void,
  *   remove: (key: K) => void,
@@ -162,10 +162,10 @@ function segments({ edit, extensions = [], initial, key: keyOf, parent, text }) 
 
   /**
    * What is known of each segment's text elsewhere
-   * @typedef {{ port: Text, unwatch: () => void, confirmed: string, pending: Pending[], scheduled: boolean }} Held
+   * @typedef {{ port: Text, unwatch: () => void, confirmed: string, pending: Pending[], scheduled: boolean }} SegmentState
    */
-  /** @type {Map<K, Held>} */
-  const held = new Map()
+  /** @type {Map<K, SegmentState>} */
+  const states = new Map()
 
   /** @type {EditorView | undefined} */
   let shown = undefined
@@ -173,23 +173,23 @@ function segments({ edit, extensions = [], initial, key: keyOf, parent, text }) 
   /**
    * A segment's port, opened the first time the segment comes in
    * @param {K} key - The segment
-   * @returns {Held} What is known of its text
+   * @returns {SegmentState} What is known of its text
    */
   const open = (key) => {
-    const known = held.get(key)
+    const known = states.get(key)
     if (known !== undefined) {
       return known
     }
     const port = text(key)
-    /** @type {Held} */
+    /** @type {SegmentState} */
     const each = { confirmed: port.get().text, pending: [], port, scheduled: false, unwatch: () => undefined }
-    held.set(key, each)
+    states.set(key, each)
     each.unwatch = port.watch(() => {
       if (!each.scheduled) {
         each.scheduled = true
         queueMicrotask(() => {
           each.scheduled = false
-          if (held.get(key) === each) {
+          if (states.get(key) === each) {
             receive(key)
           }
         })
@@ -407,26 +407,26 @@ function segments({ edit, extensions = [], initial, key: keyOf, parent, text }) 
     }
     const { joined, marks } = shown.state.field(field)
     const live = new Set([...marks, ...joined].map((mark) => mark.key))
-    for (const [key, each] of held) {
+    for (const [key, each] of states) {
       if (!live.has(key)) {
         each.unwatch()
-        held.delete(key)
+        states.delete(key)
       }
     }
   }
 
-  const quiet = [elsewhere.of(true), Transaction.addToHistory.of(false)]
+  const quiet = [external.of(true), Transaction.addToHistory.of(false)]
 
   const view = new EditorView({
     parent,
     state: EditorState.create({
-      doc: initial.map((key) => held.get(key)?.confirmed ?? '').join('\n'),
+      doc: initial.map((key) => states.get(key)?.confirmed ?? '').join('\n'),
       extensions: [
         field,
         lines,
         EditorView.updateListener.of((update) => {
           for (const transaction of update.transactions) {
-            if (transaction.docChanged && !fromElsewhere(transaction)) {
+            if (transaction.docChanged && !isExternal(transaction)) {
               edited(transaction)
             }
           }
@@ -551,7 +551,7 @@ function segments({ edit, extensions = [], initial, key: keyOf, parent, text }) 
         : undefined
       return order === undefined ? [] : [arranged.of(order)]
     },
-    made(transaction) {
+    created(transaction) {
       return transaction.effects.flatMap((effect) =>
         effect.is(splitAt) ? [{ from: effect.value.from, key: effect.value.key }] : [],
       )
@@ -574,10 +574,10 @@ function segments({ edit, extensions = [], initial, key: keyOf, parent, text }) 
     reorder: (key, target, after) => arrange(key, target, after, false),
     split,
     stop() {
-      for (const each of held.values()) {
+      for (const each of states.values()) {
         each.unwatch()
       }
-      held.clear()
+      states.clear()
       view.destroy()
     },
     view,

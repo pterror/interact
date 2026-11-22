@@ -4,12 +4,12 @@
  * onto them (`keyHints`). Which tools a person has is the app's: the list it passes and keeps.
  */
 
-import { drawButtons, showState } from './tool-buttons.js'
+import { renderButtons, showState } from './tool-buttons.js'
 import { viewUpdates } from './view-updates.js'
 
 /**
  * @typedef {import('./tool-buttons.js').Tool} Tool
- * @typedef {import('./tool-buttons.js').Drawn} Drawn
+ * @typedef {import('./tool-buttons.js').ToolButton} ToolButton
  */
 
 /**
@@ -22,19 +22,19 @@ import { viewUpdates } from './view-updates.js'
  * A toolbar
  * @param {Readonly<{ view: import('@codemirror/view').EditorView, tools: Observable<readonly Tool[]> }>} options - The
  *   editor and its tools
- * @returns {Readonly<{ element: HTMLElement, buttons: Observable<readonly Drawn[]>, stop: () => void }>} Its element
+ * @returns {Readonly<{ element: HTMLElement, buttons: Observable<readonly ToolButton[]>, stop: () => void }>} Its element
  *   (`role=toolbar`), the buttons it draws, and stopping
  */
 function toolbar({ tools, view }) {
   const element = view.dom.ownerDocument.createElement('div')
   element.setAttribute('role', 'toolbar')
-  let buttons = drawButtons(element, view, tools.get())
+  let buttons = renderButtons(element, view, tools.get())
   /** @type {Set<() => void>} */
   const listeners = new Set()
 
   const stops = [
     tools.watch(() => {
-      buttons = drawButtons(element, view, tools.get())
+      buttons = renderButtons(element, view, tools.get())
       for (const listener of listeners) {
         listener()
       }

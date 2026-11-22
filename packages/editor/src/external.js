@@ -7,15 +7,15 @@
 import { Annotation } from '@codemirror/state'
 
 /** @type {import('@codemirror/state').AnnotationType<boolean>} */
-const elsewhere = Annotation.define()
+const external = Annotation.define()
 
 /**
  * Whether a transaction lays in a change made elsewhere, not one the person made
  * @param {import('@codemirror/state').Transaction} transaction - The transaction
  * @returns {boolean} Whether it does
  */
-function fromElsewhere(transaction) {
-  return transaction.annotation(elsewhere) === true
+function isExternal(transaction) {
+  return transaction.annotation(external) === true
 }
 
-export { elsewhere, fromElsewhere }
+export { external, isExternal }

@@ -7,14 +7,14 @@
  * the moves (with keybinds) on the toolbar's element, the arrow keys along `orientation` to `by`, Home and End to
  * `edge`.
  */
-export type Drawn = import('./tool-buttons.js').Drawn;
+export type ToolButton = import('./tool-buttons.js').ToolButton;
 export type Observable<T> = Readonly<{
     get: () => T;
     watch: (listener: () => void) => () => void;
 }>;
 export type ToolbarKeysOptions = Readonly<{
     element: HTMLElement;
-    buttons: Observable<readonly Drawn[]>;
+    buttons: Observable<readonly ToolButton[]>;
     orientation?: 'horizontal' | 'vertical';
 }>;
 export type ToolbarKeys = Readonly<{
@@ -23,7 +23,7 @@ export type ToolbarKeys = Readonly<{
     stop: () => void;
 }>;
 /**
- * @typedef {import('./tool-buttons.js').Drawn} Drawn
+ * @typedef {import('./tool-buttons.js').ToolButton} ToolButton
  */
 /**
  * A value, and hearing it change
@@ -33,7 +33,7 @@ export type ToolbarKeys = Readonly<{
 /**
  * @typedef {Readonly<{
  *   element: HTMLElement,
- *   buttons: Observable<readonly Drawn[]>,
+ *   buttons: Observable<readonly ToolButton[]>,
  *   orientation?: 'horizontal' | 'vertical',
  * }>} ToolbarKeysOptions
  */

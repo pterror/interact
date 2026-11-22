@@ -8,12 +8,12 @@
 import { StateEffect, Transaction } from '@codemirror/state';
 export type EditorState = import('@codemirror/state').EditorState;
 export type EditorView = import('@codemirror/view').EditorView;
-export type Made<K> = Readonly<{
+export type Created<K> = Readonly<{
     key: K;
     from: K | undefined;
 }>;
 export type SegmentDataOptions<K, T> = Readonly<{
-    made: (transaction: Transaction) => readonly Made<K>[];
+    created: (transaction: Transaction) => readonly Created<K>[];
     initial: readonly Readonly<{
         key: K;
         value: T;
@@ -25,14 +25,14 @@ export type SegmentDataOptions<K, T> = Readonly<{
  * @typedef {import('@codemirror/view').EditorView} EditorView
  */
 /**
- * A segment a transaction made: split off `from`, or laid in from elsewhere (`from` none); `segments`' Made
+ * A segment a transaction made: split off `from`, or laid in from elsewhere (`from` none); `segments`' Created
  * @template K
- * @typedef {Readonly<{ key: K, from: K | undefined }>} Made
+ * @typedef {Readonly<{ key: K, from: K | undefined }>} Created
  */
 /**
  * @template K, T
  * @typedef {Readonly<{
- *   made: (transaction: Transaction) => readonly Made<K>[],
+ *   created: (transaction: Transaction) => readonly Created<K>[],
  *   initial: readonly Readonly<{ key: K, value: T }>[],
  *   splitOff: (value: T) => T,
  * }>} SegmentDataOptions
@@ -40,7 +40,7 @@ export type SegmentDataOptions<K, T> = Readonly<{
 /**
  * Values kept with segments
  * @template K, T
- * @param {SegmentDataOptions<K, T>} options - The segments each transaction made (`segments`' `made`); the values the
+ * @param {SegmentDataOptions<K, T>} options - The segments each transaction made (`segments`' `created`); the values the
  *   app's segments start with; and the value a segment split off another starts with, from the other's
  * @returns {Readonly<{
  *   extension: import('@codemirror/state').Extension,
@@ -55,7 +55,7 @@ export type SegmentDataOptions<K, T> = Readonly<{
  *   composes in (CodeMirror's `invertedEffects.of(inverse)`); and the keys whose values a transaction changed other
  *   than by `put`, for the app to save
  */
-declare function segmentData<K, T>({ initial, made, splitOff }: SegmentDataOptions<K, T>): Readonly<{
+declare function segmentData<K, T>({ initial, created, splitOff }: SegmentDataOptions<K, T>): Readonly<{
     extension: import('@codemirror/state').Extension;
     get: (state: EditorState, key: K) => T | undefined;
     change: (key: K, value: T | undefined) => StateEffect<Readonly<{

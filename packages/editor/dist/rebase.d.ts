@@ -61,12 +61,12 @@ declare function changeBetween(was: string, now: string): ChangeSet;
  * Takes in a text heard from elsewhere
  * @param {string} confirmed - The text elsewhere as last heard
  * @param {readonly Pending[]} pending - The edits made here since, in order
- * @param {Readonly<{ text: string, includes: ChangeId | undefined }>} heard - The text heard now
+ * @param {Readonly<{ text: string, includes: ChangeId | undefined }>} incoming - The text heard now
  * @param {(text: string) => import('@codemirror/state').Text} toText - A string as an editor's text
  * @returns {Readonly<{ other: ChangeSet, pending: Pending[] }>} The change that lays the heard text over what is
  *   shown (the text heard with every edit it doesn't include over it), and the edits it doesn't include, rebased
  */
-declare function rebase(confirmed: string, pending: readonly Pending[], heard: Readonly<{
+declare function rebase(confirmed: string, pending: readonly Pending[], incoming: Readonly<{
     text: string;
     includes: ChangeId | undefined;
 }>, toText: (text: string) => import('@codemirror/state').Text): Readonly<{

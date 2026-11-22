@@ -1,6 +1,6 @@
 /**
- * The buttons for a list of tools, kept in step with the editor's state: `aria-pressed` while a tool's `on` holds,
- * `aria-disabled` while its `applies` doesn't. A press keeps the editor's selection and focus, and runs the tool's
+ * The buttons for a list of tools, kept in step with the editor's state: `aria-pressed` while a tool's `isPressed` holds,
+ * `aria-disabled` while its `isEnabled` doesn't. A press keeps the editor's selection and focus, and runs the tool's
  * command on the editor.
  */
 
@@ -16,8 +16,8 @@
  *   label: string,
  *   icon?: () => Element,
  *   run: (view: EditorView) => boolean,
- *   on?: (state: EditorState) => boolean,
- *   applies?: (state: EditorState) => boolean,
+ *   isPressed?: (state: EditorState) => boolean,
+ *   isEnabled?: (state: EditorState) => boolean,
  * }>} Tool
  */
 
@@ -42,7 +42,7 @@ function buttonFor(view, tool) {
     event.preventDefault()
   })
   button.addEventListener('click', () => {
-    if (tool.applies?.(view.state) === false) {
+    if (tool.isEnabled?.(view.state) === false) {
       return
     }
     tool.run(view)
@@ -59,12 +59,12 @@ function buttonFor(view, tool) {
  * @returns {void}
  */
 function showState(button, tool, state) {
-  if (tool.on === undefined) {
+  if (tool.isPressed === undefined) {
     button.removeAttribute('aria-pressed')
   } else {
-    button.setAttribute('aria-pressed', String(tool.on(state)))
+    button.setAttribute('aria-pressed', String(tool.isPressed(state)))
   }
-  if (tool.applies === undefined || tool.applies(state)) {
+  if (tool.isEnabled === undefined || tool.isEnabled(state)) {
     button.removeAttribute('aria-disabled')
   } else {
     button.setAttribute('aria-disabled', 'true')
@@ -73,7 +73,7 @@ function showState(button, tool, state) {
 
 /**
  * A tool and the button drawn for it
- * @typedef {Readonly<{ button: HTMLElement, tool: Tool }>} Drawn
+ * @typedef {Readonly<{ button: HTMLElement, tool: Tool }>} ToolButton
  */
 
 /**
@@ -81,10 +81,10 @@ function showState(button, tool, state) {
  * @param {Element} into - The element
  * @param {EditorView} view - The editor
  * @param {readonly Tool[]} tools - The tools
- * @returns {readonly Drawn[]} The buttons
+ * @returns {readonly ToolButton[]} The buttons
  */
-function drawButtons(into, view, tools) {
-  /** @type {readonly Drawn[]} */
+function renderButtons(into, view, tools) {
+  /** @type {readonly ToolButton[]} */
   const buttons = tools.map((tool) => {
     const button = buttonFor(view, tool)
     showState(button, tool, view.state)
@@ -94,4 +94,4 @@ function drawButtons(into, view, tools) {
   return buttons
 }
 
-export { drawButtons, showState }
+export { renderButtons, showState }

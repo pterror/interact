@@ -1,9 +1,9 @@
 /**
- * The editor's drawing of a Look: the elements, marks and pieces over the source text. What can't change the editor's
+ * The editor's drawing of Rules: the elements, marks and widgets over the source text. What can't change the editor's
  * vertical layout is built for the visible ranges only, and rebuilt when the text, the viewport or the tree changes.
- * What can (block wrappers, and replaced pieces that cover a line break) can't come from a function of the view
+ * What can (block wrappers, and replaced widgets that cover a line break) can't come from a function of the view
  * (`EditorView.decorations`), so it is a state field: it moves through each change, and is rebuilt only for the
- * top-level nodes that are new or changed. Both are drawn again from scratch on `lookChanged`. While an IME composes,
+ * top-level nodes that are new or changed. Both are drawn again from scratch on `rulesChanged`. While an IME composes,
  * the visible decorations only move with the text, since replacing them around the text being composed can break the
  * composition. A block wrapper wraps the lines that start in its range, so it starts where its node's line does: a
  * block nested on its parent's line (`> > quote`) starts after it.
@@ -13,7 +13,7 @@ import { syntaxTree } from '@codemirror/language'
 import { StateEffect, StateField } from '@codemirror/state'
 import { BlockWrapper, Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view'
 
-import { ruleOf } from './look.js'
+import { ruleOf } from './rules.js'
 import { walk } from './walk.js'
 
 /**
@@ -22,37 +22,37 @@ import { walk } from './walk.js'
  * @typedef {import('@codemirror/state').Range<Decoration>} DecorationRange
  * @typedef {import('@codemirror/view').DecorationSet} DecorationSet
  * @typedef {import('@lezer/common').SyntaxNode} SyntaxNode
- * @typedef {import('./look.js').Look} Look
- * @typedef {import('./look.js').Piece} Piece
+ * @typedef {import('./rules.js').Rules} Rules
+ * @typedef {import('./rules.js').Widget} Widget
  */
 
 /**
- * Says that what a Look draws changed without the text changing (a macro's value arrived, macros are shown as
- * written), so everything it draws is drawn again
+ * Says that what Rules draw changed without the text changing (a macro's value arrived, macros are shown as
+ * written), so everything they draw is drawn again
  * @type {import('@codemirror/state').StateEffectType<undefined>}
  */
-const lookChanged = StateEffect.define()
+const rulesChanged = StateEffect.define()
 
 /**
- * Whether a transaction says the look changed
+ * Whether a transaction says the rules changed
  * @param {import('@codemirror/state').Transaction} transaction - The transaction
  * @returns {boolean} Whether it does
  */
-function saysLookChanged(transaction) {
-  return transaction.effects.some((effect) => effect.is(lookChanged))
+function saysRulesChanged(transaction) {
+  return transaction.effects.some((effect) => effect.is(rulesChanged))
 }
 
 /**
- * A piece as CodeMirror draws it
+ * A widget as CodeMirror draws it
  */
-class PieceWidget extends WidgetType {
+class CodeMirrorWidget extends WidgetType {
   /**
-   * @param {Piece} piece - The piece
+   * @param {Widget} widget - The widget
    */
-  constructor(piece) {
+  constructor(widget) {
     super()
     /** @readonly */
-    this.piece = piece
+    this.widget = widget
   }
 
   /**
@@ -61,14 +61,14 @@ class PieceWidget extends WidgetType {
    * @returns {boolean} Whether it draws the same
    */
   eq(other) {
-    return other instanceof PieceWidget && this.piece.same(other.piece)
+    return other instanceof CodeMirrorWidget && this.widget.eq(other.widget)
   }
 
   /**
    * @returns {HTMLElement} Its element
    */
   toDOM() {
-    return this.piece.draw()
+    return this.widget.toDOM()
   }
 
   /**
@@ -77,7 +77,7 @@ class PieceWidget extends WidgetType {
    * @returns {void}
    */
   destroy(element) {
-    this.piece.drop?.(element)
+    this.widget.destroy?.(element)
   }
 
   /**
@@ -127,13 +127,13 @@ function depthOf(node) {
  * The decorations that can't change the layout, over some ranges of the text
  * @param {EditorState} state - The state
  * @param {readonly Readonly<{ from: number, to: number }>[]} ranges - The ranges
- * @param {Look} look - The look
+ * @param {Rules} rules - The rules
  * @returns {Readonly<{ decorations: DecorationSet, atomic: DecorationSet }>} The decorations, and those Backspace deletes
  *   whole
  */
-function inlineDecorations(state, ranges, look) {
-  /** @type {import('./look.js').Read} */
-  const read = (from, to) => state.sliceDoc(from, to)
+function inlineDecorations(state, ranges, rules) {
+  /** @type {import('./rules.js').Slice} */
+  const slice = (from, to) => state.sliceDoc(from, to)
   /** @type {DecorationRange[]} */
   const decorations = []
   /** @type {DecorationRange[]} */
@@ -153,24 +153,24 @@ function inlineDecorations(state, ranges, look) {
   const top = syntaxTree(state).topNode
   for (const { from, to } of ranges) {
     walk(top, from, to, (node) => {
-      const rule = ruleOf(look, node, read, 'editor')
+      const rule = ruleOf(rules, node, slice, 'editor')
       if (rule === undefined) {
         return true
       }
       const key = `${node.name}:${String(node.from)}:${String(node.to)}`
-      const piece = rule.piece?.(node, read, 'editor')
-      if (piece !== undefined) {
+      const widget = rule.widget?.(node, slice, 'editor')
+      if (widget !== undefined) {
         if (rule.source === 'beside') {
           if (fresh(key)) {
             if (rule.class !== undefined && node.from < node.to) {
               decorations.push(Decoration.mark({ class: rule.class }).range(node.from, node.to))
             }
-            decorations.push(Decoration.widget({ side: 1, widget: new PieceWidget(piece) }).range(node.to))
+            decorations.push(Decoration.widget({ side: 1, widget: new CodeMirrorWidget(widget) }).range(node.to))
           }
           return true
         }
         if (!crossesLines(state, node.from, node.to) && fresh(key)) {
-          const replaced = Decoration.replace({ widget: new PieceWidget(piece) }).range(node.from, node.to)
+          const replaced = Decoration.replace({ widget: new CodeMirrorWidget(widget) }).range(node.from, node.to)
           decorations.push(replaced)
           atomic.push(replaced)
         }
@@ -189,7 +189,7 @@ function inlineDecorations(state, ranges, look) {
       if (rule.element !== undefined || rule.class !== undefined || rule.attributes !== undefined) {
         decorations.push(
           Decoration.mark({
-            attributes: attributesOf(rule.class, rule.attributes?.(node, read)),
+            attributes: attributesOf(rule.class, rule.attributes?.(node, slice)),
             ...(rule.element === undefined ? {} : { tagName: rule.element }),
           }).range(node.from, node.to),
         )
@@ -204,26 +204,26 @@ function inlineDecorations(state, ranges, look) {
  * The decorations that can change the layout, under one top-level node
  * @param {EditorState} state - The state
  * @param {SyntaxNode} top - The node
- * @param {Look} look - The look
+ * @param {Rules} rules - The rules
  * @returns {Readonly<{ wrappers: import('@codemirror/state').Range<BlockWrapper>[], replaced: DecorationRange[] }>}
- *   Its block wrappers and its replaced pieces that cover a line break
+ *   Its block wrappers and its replaced widgets that cover a line break
  */
-function layoutUnder(state, top, look) {
-  /** @type {import('./look.js').Read} */
-  const read = (from, to) => state.sliceDoc(from, to)
+function layoutUnder(state, top, rules) {
+  /** @type {import('./rules.js').Slice} */
+  const slice = (from, to) => state.sliceDoc(from, to)
   /** @type {import('@codemirror/state').Range<BlockWrapper>[]} */
   const wrappers = []
   /** @type {DecorationRange[]} */
   const replaced = []
   walk(top, top.from, top.to, (node) => {
-    const rule = ruleOf(look, node, read, 'editor')
+    const rule = ruleOf(rules, node, slice, 'editor')
     if (rule === undefined) {
       return true
     }
-    const piece = rule.piece?.(node, read, 'editor')
-    if (piece !== undefined) {
+    const widget = rule.widget?.(node, slice, 'editor')
+    if (widget !== undefined) {
       if (rule.source !== 'beside' && crossesLines(state, node.from, node.to)) {
-        replaced.push(Decoration.replace({ widget: new PieceWidget(piece) }).range(node.from, node.to))
+        replaced.push(Decoration.replace({ widget: new CodeMirrorWidget(widget) }).range(node.from, node.to))
         return false
       }
       return rule.source === 'beside'
@@ -231,7 +231,7 @@ function layoutUnder(state, top, look) {
     if (rule.block === true && node.from < node.to) {
       wrappers.push(
         BlockWrapper.create({
-          attributes: attributesOf(rule.class, rule.attributes?.(node, read)),
+          attributes: attributesOf(rule.class, rule.attributes?.(node, slice)),
           rank: Math.max(0, 100 - depthOf(node)),
           tagName: rule.element ?? 'div',
         }).range(state.doc.lineAt(node.from).from, node.to),
@@ -270,11 +270,11 @@ function topsOf(tree) {
 }
 
 /**
- * The layout state field for a look
- * @param {Look} look - The look
+ * The layout state field for rules
+ * @param {Rules} rules - The rules
  * @returns {StateField<Layout>} The field
  */
-function layoutField(look) {
+function layoutField(rules) {
   /**
    * Builds the layout of a state, keeping what an earlier layout drew for the top-level nodes that didn't change
    * @param {EditorState} state - The state
@@ -307,7 +307,7 @@ function layoutField(look) {
     /** @type {DecorationRange[]} */
     const replaced = []
     for (const top of dirty) {
-      const under = layoutUnder(state, top, look)
+      const under = layoutUnder(state, top, rules)
       wrappers.push(...under.wrappers)
       replaced.push(...under.replaced)
     }
@@ -341,7 +341,7 @@ function layoutField(look) {
       EditorView.atomicRanges.of((view) => view.state.field(field).replaced),
     ],
     update(layout, transaction) {
-      if (saysLookChanged(transaction)) {
+      if (saysRulesChanged(transaction)) {
         return build(transaction.state, undefined, undefined)
       }
       if (!transaction.docChanged && syntaxTree(transaction.state) === layout.tree) {
@@ -353,14 +353,14 @@ function layoutField(look) {
 }
 
 /**
- * The visible decorations for a look
- * @param {Look} look - The look
+ * The visible decorations for rules
+ * @param {Rules} rules - The rules
  * @returns {Extension} The view plugin drawing them
  */
-function visibleDecorations(look) {
+function visibleDecorations(rules) {
   const plugin = ViewPlugin.define(
     (view) => {
-      let built = inlineDecorations(view.state, view.visibleRanges, look)
+      let built = inlineDecorations(view.state, view.visibleRanges, rules)
       let stale = false
       return {
         get atomic() {
@@ -377,12 +377,12 @@ function visibleDecorations(look) {
           }
           if (
             stale ||
-            update.transactions.some((transaction) => saysLookChanged(transaction)) ||
+            update.transactions.some((transaction) => saysRulesChanged(transaction)) ||
             update.docChanged ||
             update.viewportChanged ||
             syntaxTree(update.state) !== syntaxTree(update.startState)
           ) {
-            built = inlineDecorations(update.state, update.view.visibleRanges, look)
+            built = inlineDecorations(update.state, update.view.visibleRanges, rules)
             stale = false
           }
         },
@@ -397,12 +397,12 @@ function visibleDecorations(look) {
 }
 
 /**
- * Everything the editor draws for a look
- * @param {Look} look - The look
+ * Everything the editor draws for rules
+ * @param {Rules} rules - The rules
  * @returns {Extension} The extensions
  */
-function lookDecorations(look) {
-  return [layoutField(look), visibleDecorations(look)]
+function ruleDecorations(rules) {
+  return [layoutField(rules), visibleDecorations(rules)]
 }
 
-export { inlineDecorations, lookChanged, lookDecorations }
+export { inlineDecorations, ruleDecorations, rulesChanged }

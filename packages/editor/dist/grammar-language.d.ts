@@ -1,5 +1,5 @@
 /**
- * A grammar as CodeMirror's language for an editor: what `syntaxTree` reads, and what the Look and the commands read
+ * A grammar as CodeMirror's language for an editor: what `syntaxTree` reads, and what the Rules and the commands read
  * the text's structure from
  */
 /**

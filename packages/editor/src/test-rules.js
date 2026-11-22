@@ -1,40 +1,40 @@
 /**
- * A small markdown look for the editor's tests, which know no particular grammar's look
+ * Small markdown rules for the editor's tests, which know no particular grammar's rules
  */
 
 /**
- * Hears what pieces draw and drop
+ * Hears what widgets draw and drop
  * @typedef {Readonly<{ drew: () => void, dropped: () => void }>} Counts
  */
 
 /**
- * A piece drawn as a span holding its text
+ * A widget drawn as a span holding its text
  * @param {string} shown - Its text
  * @param {Counts} counts - Hears what it draws and drops
- * @returns {import('./look.js').Piece} The piece
+ * @returns {import('./rules.js').Widget} The widget
  */
-function textPiece(shown, counts) {
+function textWidget(shown, counts) {
   return {
-    draw() {
+    toDOM() {
       counts.drew()
       const element = document.createElement('span')
-      element.dataset['piece'] = shown
+      element.dataset['widget'] = shown
       element.textContent = shown
       return element
     },
-    drop() {
+    destroy() {
       counts.dropped()
     },
-    same: () => false,
+    eq: () => false,
   }
 }
 
 /**
- * The look, with inline code drawn as a replaced piece
- * @param {Counts} counts - Hears what the pieces draw and drop
- * @returns {import('./look.js').Look} The look
+ * The rules, with inline code drawn as a replaced widget
+ * @param {Counts} counts - Hears what the widgets draw and drop
+ * @returns {import('./rules.js').Rules} The rules
  */
-function testLook(counts) {
+function testRules(counts) {
   return {
     ATXHeading1: { block: true, element: 'h1' },
     Blockquote: { block: true, element: 'blockquote' },
@@ -42,7 +42,7 @@ function testLook(counts) {
     EmphasisMark: { class: 'mark', mark: true },
     HeaderMark: { class: 'mark', mark: true },
     InlineCode: {
-      piece: (node, read) => textPiece(read(node.from + 1, node.to - 1).toUpperCase(), counts),
+      widget: (node, slice) => textWidget(slice(node.from + 1, node.to - 1).toUpperCase(), counts),
       source: 'replaced',
     },
     Paragraph: { block: true, element: 'p' },
@@ -52,7 +52,7 @@ function testLook(counts) {
 }
 
 /**
- * Counts of what pieces draw and drop
+ * Counts of what widgets draw and drop
  * @returns {Readonly<{ counts: Counts, total: () => Readonly<{ drawn: number, dropped: number }> }>} The counts, and
  *   their totals
  */
@@ -73,4 +73,4 @@ function counted() {
 }
 
 export { parser as testGrammar } from '@lezer/markdown'
-export { counted, testLook }
+export { counted, testRules }

@@ -1,24 +1,24 @@
 /**
- * A text drawn for reading: a walk over its syntax tree into DOM, by the same Look the editor draws with, leaving the
+ * A text drawn for reading: a walk over its syntax tree into DOM, by the same Rules the editor draws with, leaving the
  * marks out. Text is drawn exactly as written (the app's text class keeps whitespace, `white-space: pre-wrap`, as the
  * editor's does), so each text node is a run of the source and every place in the DOM maps back to a source position.
- * The reader also leaves out the whitespace that only separates a mark from the text of its line ("# Title",
+ * The viewer also leaves out the whitespace that only separates a mark from the text of its line ("# Title",
  * "> quote"), and the line break of a line holding nothing but marks (a code fence).
  */
 
 import { TreeFragment } from '@lezer/common'
 
-import { settle } from './later.js'
-import { ruleOf } from './look.js'
-import { shared } from './shared.js'
+import { commonAffixes } from './common-affixes.js'
+import { settle } from './maybe-promise.js'
+import { ruleOf } from './rules.js'
 import { adoptedInto, createElementIn, setAttribute } from './svg.js'
 import { walk } from './walk.js'
 
 /**
  * @typedef {import('@lezer/common').SyntaxNode} SyntaxNode
- * @typedef {import('./look.js').Look} Look
- * @typedef {import('./look.js').Piece} Piece
- * @typedef {import('./look.js').Rule} Rule
+ * @typedef {import('./rules.js').Rules} Rules
+ * @typedef {import('./rules.js').Widget} Widget
+ * @typedef {import('./rules.js').Rule} Rule
  */
 
 /**
@@ -35,7 +35,7 @@ import { walk } from './walk.js'
 
 /**
  * The text an overlay is asked about: its source and its syntax tree, as they were when it was asked
- * @typedef {Readonly<{ read: import('./look.js').Read, tree: import('@lezer/common').Tree }>} Asked
+ * @typedef {Readonly<{ slice: import('./rules.js').Slice, tree: import('@lezer/common').Tree }>} OverlayContext
  */
 
 /**
@@ -43,22 +43,22 @@ import { walk } from './walk.js'
  * `ranges` answers for a part of the text, now or later, from its source and tree; `watch` hears that ranges changed,
  * within one range of the text or anywhere.
  * @typedef {Readonly<{
- *   ranges: (from: number, to: number, text: Asked) => import('./later.js').Later<readonly Range[]>,
+ *   ranges: (from: number, to: number, context: OverlayContext) => import('./maybe-promise.js').MaybePromise<readonly Range[]>,
  *   watch: (listener: (range?: Readonly<{ from: number, to: number }>) => void) => () => void,
  * }>} Overlay
  */
 
 /**
- * @typedef {Readonly<{ grammar: Grammar, look: Look, overlays?: readonly Overlay[], textClass: string }>} ReaderOptions
+ * @typedef {Readonly<{ grammar: Grammar, rules: Rules, overlays?: readonly Overlay[], textClass: string }>} ViewerOptions
  */
 
 /**
  * @typedef {Readonly<{
  *   element: HTMLElement,
- *   show: (text: string) => void,
+ *   setText: (text: string) => void,
  *   positionAt: (node: Node, offset: number) => number | undefined,
  *   stop: () => void,
- * }>} Reader
+ * }>} Viewer
  */
 
 /**
@@ -67,8 +67,8 @@ import { walk } from './walk.js'
  */
 
 /**
- * A piece and the element drawn for it
- * @typedef {Readonly<{ piece: Piece, element: Element }>} DrawnPiece
+ * A widget and the element drawn for it
+ * @typedef {Readonly<{ widget: Widget, element: Element }>} RenderedWidget
  */
 
 /**
@@ -78,8 +78,8 @@ import { walk } from './walk.js'
  *   from: number,
  *   to: number,
  *   nodes: readonly ChildNode[],
- *   pieces: readonly DrawnPiece[],
- * }>} Drawn
+ *   widgets: readonly RenderedWidget[],
+ * }>} RenderedBlock
  */
 
 /**
@@ -101,8 +101,8 @@ import { walk } from './walk.js'
 const SPACE = /^[ \t]*$/u
 
 /**
- * Takes what parts drew out of the element, telling their pieces
- * @param {readonly Drawn[]} parts - The parts
+ * Takes what parts drew out of the element, telling their widgets
+ * @param {readonly RenderedBlock[]} parts - The parts
  * @returns {void}
  */
 function remove(parts) {
@@ -110,19 +110,19 @@ function remove(parts) {
     for (const node of part.nodes) {
       node.remove()
     }
-    for (const { element: made, piece } of part.pieces) {
-      piece.drop?.(made)
+    for (const { element: made, widget } of part.widgets) {
+      widget.destroy?.(made)
     }
   }
 }
 
 /**
  * Draws texts for reading
- * @param {ReaderOptions} options - The grammar, the look, the overlays drawn on the text, and the class the text takes
- * @returns {Reader} The element it draws into, showing a text, the source position of a place in the element, and
+ * @param {ViewerOptions} options - The grammar, the rules, the overlays drawn on the text, and the class the text takes
+ * @returns {Viewer} The element it draws into, showing a text, the source position of a place in the element, and
  *   stopping
  */
-function reader({ grammar, look, overlays = [], textClass }) {
+function viewer({ grammar, rules, overlays = [], textClass }) {
   const document = globalThis.document
   const element = document.createElement('div')
   element.className = textClass
@@ -130,8 +130,8 @@ function reader({ grammar, look, overlays = [], textClass }) {
   let tree = grammar.parse('')
   /** @type {readonly TreeFragment[]} */
   let fragments = TreeFragment.addTree(tree)
-  /** @type {Drawn[]} */
-  let drawn = []
+  /** @type {RenderedBlock[]} */
+  let rendered = []
   /** @type {WeakMap<Node, number>} */
   let starts = new WeakMap()
   /** @type {WeakMap<Node, { from: number, to: number }>} */
@@ -141,8 +141,8 @@ function reader({ grammar, look, overlays = [], textClass }) {
   /** @type {number[]} */
   const asked = overlays.map(() => 0)
 
-  /** @type {import('./look.js').Read} */
-  const read = (from, to) => text.slice(from, to)
+  /** @type {import('./rules.js').Slice} */
+  const slice = (from, to) => text.slice(from, to)
 
   /**
    * The blocks under a node and the runs between them
@@ -158,12 +158,12 @@ function reader({ grammar, look, overlays = [], textClass }) {
         top = false
         return true
       }
-      const rule = ruleOf(look, each, read, 'reader')
-      if (rule?.block === true && rule.piece?.(each, read, 'reader') === undefined) {
+      const rule = ruleOf(rules, each, slice, 'viewer')
+      if (rule?.block === true && rule.widget?.(each, slice, 'viewer') === undefined) {
         blocks.push({ block: each, rule })
         return false
       }
-      return rule === undefined || (rule.mark !== true && rule.piece === undefined)
+      return rule === undefined || (rule.mark !== true && rule.widget === undefined)
     })
     /** @type {Part[]} */
     const parts = []
@@ -196,7 +196,7 @@ function reader({ grammar, look, overlays = [], textClass }) {
   }
 
   /**
-   * The ranges the reader leaves out around marks: the space between a mark and its line's text, the space between two
+   * The ranges the viewer leaves out around marks: the space between a mark and its line's text, the space between two
    * marks of one node (a link's address and its title), and the line break of a line holding only marks
    * @param {readonly Readonly<{ from: number, to: number, parent: string }>[]} marks - The marks, each with what
    *   identifies the node it is in
@@ -256,15 +256,15 @@ function reader({ grammar, look, overlays = [], textClass }) {
    * @param {SyntaxNode} parent - The node it is in
    * @param {number} from - Where the run starts
    * @param {number} to - Where it ends
-   * @param {(drawn: DrawnPiece) => void} drew - Hears each piece it draws
+   * @param {(widget: RenderedWidget) => void} onWidget - Hears each widget it draws
    * @returns {boolean} Whether it drew anything but whitespace
    */
-  const drawInline = (into, parent, from, to, drew) => {
+  const drawInline = (into, parent, from, to, onWidget) => {
     /** @type {Wrapper[]} */
     const wrappers = []
     /** @type {Readonly<{ from: number, to: number, parent: string }>[]} */
     const marks = []
-    /** @type {Readonly<{ from: number, to: number, piece: Piece }>[]} */
+    /** @type {Readonly<{ from: number, to: number, widget: Widget }>[]} */
     const atoms = []
     let top = true
     walk(parent, from, to, (node) => {
@@ -275,16 +275,16 @@ function reader({ grammar, look, overlays = [], textClass }) {
       if (node.to <= from || node.from >= to) {
         return false
       }
-      const rule = ruleOf(look, node, read, 'reader')
+      const rule = ruleOf(rules, node, slice, 'viewer')
       if (rule === undefined) {
         return true
       }
       if (rule.block === true) {
         return false
       }
-      const piece = rule.piece?.(node, read, 'reader')
-      if (piece !== undefined) {
-        atoms.push({ from: node.from, piece, to: node.to })
+      const widget = rule.widget?.(node, slice, 'viewer')
+      if (widget !== undefined) {
+        atoms.push({ from: node.from, widget, to: node.to })
         return false
       }
       if (rule.mark === true) {
@@ -294,7 +294,7 @@ function reader({ grammar, look, overlays = [], textClass }) {
       const name = rule.element ?? (rule.class === undefined ? undefined : 'span')
       if (name !== undefined) {
         wrappers.push({
-          attributes: rule.attributes?.(node, read) ?? {},
+          attributes: rule.attributes?.(node, slice) ?? {},
           class: rule.class,
           element: name,
           from: node.from,
@@ -377,10 +377,10 @@ function reader({ grammar, look, overlays = [], textClass }) {
       if (atom !== undefined) {
         if (start === atom.from || start === from) {
           const holder = enter(start, atom.to)
-          const made = adoptedInto(atom.piece.draw(), holder)
+          const made = adoptedInto(atom.widget.toDOM(), holder)
           spans.set(made, { from: atom.from, to: atom.to })
           holder.append(made)
-          drew({ element: made, piece: atom.piece })
+          onWidget({ element: made, widget: atom.widget })
           visible = true
         }
         continue
@@ -402,12 +402,12 @@ function reader({ grammar, look, overlays = [], textClass }) {
    * Draws a block and what is in it
    * @param {SyntaxNode} node - The block
    * @param {Rule} rule - How it is drawn
-   * @param {(drawn: DrawnPiece) => void} drew - Hears each piece it draws
+   * @param {(widget: RenderedWidget) => void} onWidget - Hears each widget it draws
    * @returns {HTMLElement} Its element
    */
-  const drawBlock = (node, rule, drew) => {
+  const drawBlock = (node, rule, onWidget) => {
     const made = document.createElement(rule.element ?? 'div')
-    for (const [name, value] of Object.entries(rule.attributes?.(node, read) ?? {})) {
+    for (const [name, value] of Object.entries(rule.attributes?.(node, slice) ?? {})) {
       made.setAttribute(name, value)
     }
     if (rule.class !== undefined) {
@@ -418,11 +418,11 @@ function reader({ grammar, look, overlays = [], textClass }) {
     const holdsBlocks = parts.some((part) => 'block' in part)
     for (const part of parts) {
       if ('block' in part) {
-        made.append(drawBlock(part.block, part.rule, drew))
+        made.append(drawBlock(part.block, part.rule, onWidget))
         continue
       }
       const run = document.createDocumentFragment()
-      if (drawInline(run, node, part.from, part.to, drew) || !holdsBlocks) {
+      if (drawInline(run, node, part.from, part.to, onWidget) || !holdsBlocks) {
         made.append(run)
       }
     }
@@ -433,37 +433,37 @@ function reader({ grammar, look, overlays = [], textClass }) {
    * Draws one part of the top node
    * @param {SyntaxNode} root - The top node
    * @param {Part} part - The part
-   * @returns {Drawn} What it drew
+   * @returns {RenderedBlock} What it drew
    */
   const drawPart = (root, part) => {
-    /** @type {DrawnPiece[]} */
-    const pieces = []
-    /** @param {DrawnPiece} each - A piece drawn */
-    const drew = (each) => {
-      pieces.push(each)
+    /** @type {RenderedWidget[]} */
+    const widgets = []
+    /** @param {RenderedWidget} each - A widget drawn */
+    const onWidget = (each) => {
+      widgets.push(each)
     }
     if ('block' in part) {
-      const made = drawBlock(part.block, part.rule, drew)
-      return { from: part.block.from, key: part.block.name, nodes: [made], pieces, to: part.block.to }
+      const made = drawBlock(part.block, part.rule, onWidget)
+      return { from: part.block.from, key: part.block.name, nodes: [made], widgets, to: part.block.to }
     }
     const run = document.createDocumentFragment()
-    const nodes = drawInline(run, root, part.from, part.to, drew) ? [...run.childNodes] : []
-    return { from: part.from, key: '', nodes, pieces, to: part.to }
+    const nodes = drawInline(run, root, part.from, part.to, onWidget) ? [...run.childNodes] : []
+    return { from: part.from, key: '', nodes, widgets, to: part.to }
   }
 
   /**
    * Draws the parts of the top node from one on, keeping those before it
-   * @param {(part: Drawn, index: number) => boolean} keep - Whether a part drawn before still stands
+   * @param {(part: RenderedBlock, index: number) => boolean} keep - Whether a part drawn before still stands
    * @returns {void}
    */
   const redraw = (keep) => {
     const root = tree.topNode
     const parts = partsOf(root)
-    /** @type {Drawn[]} */
+    /** @type {RenderedBlock[]} */
     const next = []
     let index = 0
-    while (index < parts.length && index < drawn.length) {
-      const was = drawn[index]
+    while (index < parts.length && index < rendered.length) {
+      const was = rendered[index]
       const part = parts[index]
       if (was === undefined || part === undefined) {
         break
@@ -476,7 +476,7 @@ function reader({ grammar, look, overlays = [], textClass }) {
       next.push(was)
       index += 1
     }
-    remove(drawn.slice(index))
+    remove(rendered.slice(index))
     for (const part of parts.slice(index)) {
       const made = drawPart(root, part)
       for (const node of made.nodes) {
@@ -484,7 +484,7 @@ function reader({ grammar, look, overlays = [], textClass }) {
       }
       next.push(made)
     }
-    drawn = next
+    rendered = next
   }
 
   /**
@@ -509,7 +509,7 @@ function reader({ grammar, look, overlays = [], textClass }) {
     asked[index] = question
     let now = true
     const source = text
-    settle(overlay.ranges(0, text.length, { read: (from, to) => source.slice(from, to), tree }), (ranges) => {
+    settle(overlay.ranges(0, text.length, { slice: (from, to) => source.slice(from, to), tree }), (ranges) => {
       if (asked[index] !== question) {
         return
       }
@@ -534,7 +534,7 @@ function reader({ grammar, look, overlays = [], textClass }) {
    * The source position of a place in the element
    * @param {Node} node - A node in the element
    * @param {number} offset - An offset in it, as a DOM selection gives
-   * @returns {number | undefined} The position, or none for a node the reader didn't draw
+   * @returns {number | undefined} The position, or none for a node the viewer didn't draw
    */
   const positionAt = (node, offset) => {
     const start = starts.get(node)
@@ -560,11 +560,11 @@ function reader({ grammar, look, overlays = [], textClass }) {
   return {
     element,
     positionAt,
-    show(next) {
-      if (next === text && drawn.length > 0) {
+    setText(next) {
+      if (next === text && rendered.length > 0) {
         return
       }
-      const { end, start } = shared(text, next)
+      const { end, start } = commonAffixes(text, next)
       fragments = TreeFragment.applyChanges(fragments, [
         { fromA: start, fromB: start, toA: text.length - end, toB: next.length - end },
       ])
@@ -578,12 +578,12 @@ function reader({ grammar, look, overlays = [], textClass }) {
       for (const stop of stops) {
         stop()
       }
-      remove(drawn)
-      drawn = []
+      remove(rendered)
+      rendered = []
       starts = new WeakMap()
       spans = new WeakMap()
     },
   }
 }
 
-export { reader }
+export { viewer }

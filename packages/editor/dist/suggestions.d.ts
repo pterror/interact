@@ -8,11 +8,11 @@ export type Option = Readonly<{
     label: string;
     detail?: string;
     apply: (view: EditorView, from: number, to: number) => void;
-    info?: () => import('./later.js').Later<HTMLElement>;
+    info?: () => import('./maybe-promise.js').MaybePromise<HTMLElement>;
     section?: string;
     icon?: () => Element;
 }>;
-export type Suggest = (read: (from: number, to: number) => string, pos: number, explicit: boolean) => import('./later.js').Later<Readonly<{
+export type Suggest = (slice: (from: number, to: number) => string, pos: number, explicit: boolean) => import('./maybe-promise.js').MaybePromise<Readonly<{
     from: number;
     to: number;
     options: readonly Option[];

@@ -5,7 +5,7 @@
  * @param {string} now - The other
  * @returns {Readonly<{ start: number, end: number }>} The shared lengths, never overlapping in either text
  */
-function shared(was, now) {
+function commonAffixes(was, now) {
   const most = Math.min(was.length, now.length)
   let start = 0
   while (start < most && was[start] === now[start]) {
@@ -18,4 +18,4 @@ function shared(was, now) {
   return { end, start }
 }
 
-export { shared }
+export { commonAffixes }

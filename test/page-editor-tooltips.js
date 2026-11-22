@@ -70,8 +70,10 @@ const hover = hoverTooltip((_view, pos) => ({
 }))
 
 /** @type {import('@pterror/interact-editor/suggestions').Suggest} */
-const macros = (read, pos) =>
-  read(pos - 2, pos) === '{{' ? { from: pos, options: [{ apply: () => undefined, label: 'user' }], to: pos } : undefined
+const macros = (slice, pos) =>
+  slice(pos - 2, pos) === '{{'
+    ? { from: pos, options: [{ apply: () => undefined, label: 'user' }], to: pos }
+    : undefined
 
 /** @type {ReturnType<typeof textEditor> | undefined} */
 let made = undefined

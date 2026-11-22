@@ -17,19 +17,19 @@ import { autocompletion } from '@codemirror/autocomplete'
  *   label: string,
  *   detail?: string,
  *   apply: (view: EditorView, from: number, to: number) => void,
- *   info?: () => import('./later.js').Later<HTMLElement>,
+ *   info?: () => import('./maybe-promise.js').MaybePromise<HTMLElement>,
  *   section?: string,
  *   icon?: () => Element,
  * }>} Option
  */
 
 /**
- * A source of suggestions: the source text is read with `read(from, to)`
+ * A source of suggestions: the source text is read with `slice(from, to)`
  * @typedef {(
- *   read: (from: number, to: number) => string,
+ *   slice: (from: number, to: number) => string,
  *   pos: number,
  *   explicit: boolean,
- * ) => import('./later.js').Later<Readonly<{ from: number, to: number, options: readonly Option[] }> | undefined>} Suggest
+ * ) => import('./maybe-promise.js').MaybePromise<Readonly<{ from: number, to: number, options: readonly Option[] }> | undefined>} Suggest
  */
 
 /**

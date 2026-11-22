@@ -23,7 +23,7 @@ export type Mark<K> = Readonly<{
     key: K;
     at: number;
 }>;
-export type Made<K> = Readonly<{
+export type Created<K> = Readonly<{
     key: K;
     from: K | undefined;
 }>;
@@ -45,7 +45,7 @@ export type Segments<K> = Readonly<{
     stop: () => void;
     of: (state: EditorState) => Segment<K>[];
     split: import('@codemirror/view').Command;
-    made: (transaction: Transaction) => readonly Made<K>[];
+    created: (transaction: Transaction) => readonly Created<K>[];
     inverse: (transaction: Transaction) => readonly StateEffect<unknown>[];
     insert: (after: K | undefined, key: K) => void;
     remove: (key: K) => void;

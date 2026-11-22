@@ -35,7 +35,7 @@ const ADDRESS_SPECIAL = /[()\s]/gu
 
 /**
  * What a markdown text shows: its visible text as drawn
- * @typedef {(markdown: string) => string} Shows
+ * @typedef {(markdown: string) => string} VisibleText
  */
 
 /**
@@ -197,11 +197,11 @@ function blockOf(element) {
 /**
  * The markdown of the blocks in a node: each block element, and each run of inline content between them
  * @param {Node} container - The node
- * @param {Shows} [shows] - What a markdown text shows; with it, a block whose markdown shows other text than its HTML
+ * @param {VisibleText} [visibleText] - What a markdown text shows; with it, a block whose markdown shows other text than its HTML
  *   is kept as HTML
  * @returns {string} The blocks as markdown, a blank line between each two
  */
-function blocksOf(container, shows) {
+function blocksOf(container, visibleText) {
   /** @type {string[]} */
   const blocks = []
   /** @type {Node[]} */
@@ -220,7 +220,8 @@ function blocksOf(container, shows) {
       .map((node) => node.textContent ?? '')
       .join('')
       .replaceAll(/\s+/gu, '')
-    const same = markdown !== undefined && (shows === undefined || shows(markdown).replaceAll(/\s+/gu, '') === visible)
+    const same =
+      markdown !== undefined && (visibleText === undefined || visibleText(markdown).replaceAll(/\s+/gu, '') === visible)
     const kept = same ? markdown : html.trim()
     if (kept !== '') {
       blocks.push(kept)
@@ -262,14 +263,14 @@ function escapedHtml(text) {
 /**
  * HTML as markdown
  * @param {string} html - The HTML
- * @param {Shows} [shows] - What a markdown text shows (its visible text as the reader draws it); with it, each block
+ * @param {VisibleText} [visibleText] - What a markdown text shows (its visible text as the viewer draws it); with it, each block
  *   is checked
  * @returns {string} The markdown
  */
-function htmlToMarkdown(html, shows) {
+function htmlToMarkdown(html, visibleText) {
   const template = document.createElement('template')
   template.innerHTML = html
-  return blocksOf(template.content, shows)
+  return blocksOf(template.content, visibleText)
 }
 
 /**
@@ -288,11 +289,11 @@ function asMarkdown(pasted) {
 
 /**
  * Pastes HTML as markdown
- * @param {Readonly<{ choose?: (pasted: Pasted) => string | undefined, shows?: Shows }>} [options] - Which text to
+ * @param {Readonly<{ choose?: (pasted: Pasted) => string | undefined, visibleText?: VisibleText }>} [options] - Which text to
  *   insert (default the markdown; none leaves the paste to the editor), and what a markdown text shows
  * @returns {import('@codemirror/state').Extension} The extension
  */
-function markdownPaste({ choose = asMarkdown, shows } = {}) {
+function markdownPaste({ choose = asMarkdown, visibleText } = {}) {
   return EditorView.domEventHandlers({
     paste(event, view) {
       const html = event.clipboardData?.getData('text/html') ?? ''
@@ -300,7 +301,7 @@ function markdownPaste({ choose = asMarkdown, shows } = {}) {
         return false
       }
       const plain = event.clipboardData?.getData('text/plain') ?? ''
-      const chosen = choose({ html, markdown: htmlToMarkdown(html, shows), plain })
+      const chosen = choose({ html, markdown: htmlToMarkdown(html, visibleText), plain })
       if (chosen === undefined) {
         return false
       }
