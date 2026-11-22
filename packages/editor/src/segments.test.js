@@ -27,7 +27,7 @@ async function heard() {
 }
 
 describe('segments', () => {
-  test("the document is each segment's text as its port has it, in order, one line break between two", () => {
+  test('joins the segment texts with one line break', () => {
     const e = over([
       { key: 'a', text: 'one\ntwo' },
       { key: 'b', text: '' },
@@ -38,7 +38,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('split, a command it binds to no key, splits at the cursor with a key the app makes', () => {
+  test('splits at the cursor only through split', () => {
     const e = over([{ key: 'a', text: 'onetwo' }])
     e.view.dispatch({ selection: EditorSelection.cursor(3) })
     e.view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
@@ -50,7 +50,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('split at the start of a segment puts the new, empty one before it, so the text keeps its key', () => {
+  test('puts the new segment first when splitting at the start', () => {
     const e = over([{ key: 'a', text: 'one' }])
     e.view.dispatch({ selection: EditorSelection.cursor(0) })
     e.s.split(e.view)
@@ -58,7 +58,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('reports the segments a transaction made: split off which, or laid in from elsewhere', () => {
+  test('reports the segments a transaction created', () => {
     const e = over([{ key: 'a', text: 'onetwo' }])
     e.view.dispatch({ selection: EditorSelection.cursor(3) })
     e.s.split(e.view)
@@ -71,7 +71,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test("hands each edit on with its segment's key and an id, positions in the segment's text", () => {
+  test('hands each edit on per segment with an id', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -96,7 +96,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('deleting the line break between two joins them, and undo brings the second back with its key', () => {
+  test('restores a segment joined at its line break on undo', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -109,7 +109,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('a selection deleted across segments joins them all into the first; undo brings each back in order', () => {
+  test('restores every segment a deletion joined on undo', () => {
     const e = over([
       { key: 'a', text: 'aa' },
       { key: 'b', text: 'bb' },
@@ -122,7 +122,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test("lays a text heard from elsewhere into its segment over the edits it doesn't include, from elsewhere", async () => {
+  test('lays a heard text under the edits it lacks', async () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -143,7 +143,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('laying in, taking out and moving a segment are from elsewhere, and kept out of undo', () => {
+  test('keeps changes from elsewhere out of undo', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -164,7 +164,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test("the person's move is undone like their other changes, by the effects inverse gives", () => {
+  test('makes reorder undoable through inverse', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: '' },
@@ -198,7 +198,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('a cursor in a moved segment goes with it; one elsewhere stays where it was in its text', () => {
+  test('keeps each cursor in its text through a move', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -213,7 +213,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test('typing, joining and undo go on as before after a move', () => {
+  test('keeps editing working after a move', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -226,7 +226,7 @@ describe('segments', () => {
     e.s.stop()
   })
 
-  test("each segment's first line is marked, empty ones as such, for the app to style", () => {
+  test("marks each segment's first line for styling", () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: '' },

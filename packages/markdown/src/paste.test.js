@@ -21,13 +21,13 @@ function visibleText(markdown) {
 }
 
 describe('htmlToMarkdown', () => {
-  test('writes inline formatting, links and images as markdown', () => {
+  test('writes inline formatting as markdown', () => {
     expect(htmlToMarkdown('<b>bold</b> <i>it </i><a href="u">link</a> <img src="i.png" alt="a"> <code>x</code>')).toBe(
       '**bold** *it* [link](u) ![a](i.png) `x`',
     )
   })
 
-  test('writes blocks with a blank line between', () => {
+  test('separates blocks with a blank line', () => {
     expect(
       htmlToMarkdown('<h2>Title</h2><p>one</p><ul><li>a</li><li>b</li></ul><blockquote><p>q</p></blockquote>'),
     ).toBe('## Title\n\none\n\n- a\n- b\n\n> q')
@@ -37,11 +37,11 @@ describe('htmlToMarkdown', () => {
     expect(htmlToMarkdown('<p>2 * 3 = [6]</p>')).toBe(String.raw`2 \* 3 = \[6\]`)
   })
 
-  test('keeps elements markdown has no syntax for as HTML', () => {
+  test('keeps elements without markdown syntax as HTML', () => {
     expect(htmlToMarkdown('<p>a <span class="k">b</span> <span>c</span></p>')).toBe('a <span class="k">b</span> c')
   })
 
-  test('keeps a block as HTML when its markdown would show other text', () => {
+  test('keeps a block as HTML when markdown shows otherwise', () => {
     expect(htmlToMarkdown('<p>one</p><p>two</p>', () => 'something else')).toBe('<p>one</p>\n\n<p>two</p>')
     expect(htmlToMarkdown('<p><b>one</b></p>', visibleText)).toBe('**one**')
   })

@@ -20,7 +20,7 @@ function over(initial) {
 }
 
 describe('segmentGaps', () => {
-  test('before or after the segment at the point, by which half of it the point is in', () => {
+  test('picks before or after by the half pointed at', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two\nlines' },
@@ -35,7 +35,7 @@ describe('segmentGaps', () => {
     e.s.stop()
   })
 
-  test('above the first segment is before it, below the last after it', () => {
+  test('treats points past the ends as at the ends', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },
@@ -46,7 +46,7 @@ describe('segmentGaps', () => {
     e.s.stop()
   })
 
-  test('the gaps follow the segments as they change', () => {
+  test('follows the segments as they move', () => {
     const e = over([
       { key: 'a', text: 'one' },
       { key: 'b', text: 'two' },

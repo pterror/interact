@@ -50,7 +50,7 @@ describe('overtype', () => {
     view.destroy()
   })
 
-  test('takes a word replaced by itself and one more character as that keystroke', () => {
+  test('takes a word rewritten plus one character as a keystroke', () => {
     const view = viewOf('*it*', 3)
     expect(typed(view, 1, 3, 'it*')).toBe(true)
     expect(view.state.doc.toString()).toBe('*it*')
@@ -58,7 +58,7 @@ describe('overtype', () => {
     view.destroy()
   })
 
-  test('writes an opening mark, or a character that is not next', () => {
+  test('leaves opening marks and unexpected characters alone', () => {
     const opening = viewOf('**bold**', 0)
     expect(typed(opening, 0, 0, '*')).toBe(false)
     opening.destroy()

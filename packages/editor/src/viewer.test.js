@@ -41,7 +41,7 @@ function overlayOf(answer) {
 }
 
 describe('viewer', () => {
-  test('draws elements from the tree and leaves the marks out', () => {
+  test('draws elements from the tree without marks', () => {
     const { shown } = made()
     shown.setText('a *b* **c**\n\n# Title\n\n> one\n> two')
     expect(shown.element.className).toBe('text')
@@ -50,13 +50,13 @@ describe('viewer', () => {
     )
   })
 
-  test('keeps a single line break, as written', () => {
+  test('keeps a single line break as written', () => {
     const { shown } = made()
     shown.setText('one\ntwo')
     expect(shown.element.innerHTML).toBe('<p>one\ntwo</p>')
   })
 
-  test('gives the source position of a place in what it drew', () => {
+  test('gives the source position of a drawn place', () => {
     const { shown } = made()
     shown.setText('a *bc* d')
     const em = shown.element.querySelector('em')
@@ -67,7 +67,7 @@ describe('viewer', () => {
     expect(shown.positionAt(shown.element, 0)).toBe(0)
   })
 
-  test('redraws from the first part that changed, keeping the parts before it', () => {
+  test('redraws from the first changed part', () => {
     const { shown } = made()
     shown.setText('first\n\nsecond')
     const [first, second] = shown.element.querySelectorAll('p')
@@ -78,7 +78,7 @@ describe('viewer', () => {
     expect(secondAfter?.textContent).toBe('second and more')
   })
 
-  test('draws a replaced piece for its source, and drops it when it is no longer drawn', () => {
+  test('draws and drops replaced pieces with the text', () => {
     const { shown, total } = made()
     shown.setText('see `code` here')
     expect(shown.element.innerHTML).toBe('<p>see <span data-widget="CODE">CODE</span> here</p>')
@@ -96,7 +96,7 @@ describe('viewer', () => {
     )
   })
 
-  test('asks an overlay with the source and tree of the text it is drawn on', () => {
+  test('asks an overlay with the source and tree', () => {
     /** @type {import('./viewer.js').Overlay} */
     const emphasis = {
       ranges(_from, _to, { slice, tree }) {
@@ -118,7 +118,7 @@ describe('viewer', () => {
     expect(shown.element.innerHTML).toBe('<p>a <em><span class="hot">hot</span></em> b</p>')
   })
 
-  test('draws only the answer to the latest question', async () => {
+  test('draws only the latest overlay answer', async () => {
     /** @type {((ranges: readonly import('./viewer.js').Range[]) => void)[]} */
     const answers = []
     const overlay = overlayOf(() => {
@@ -137,7 +137,7 @@ describe('viewer', () => {
     expect(shown.element.innerHTML).toBe('<p><span class="new">a</span>bc</p>')
   })
 
-  test('stopping takes everything out and drops the pieces', () => {
+  test('empties itself and drops the pieces on stop', () => {
     const { shown, total } = made()
     shown.setText('`a` and `b`')
     shown.stop()

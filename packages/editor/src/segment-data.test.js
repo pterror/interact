@@ -51,7 +51,7 @@ function valued(initial) {
 }
 
 describe('segmentData', () => {
-  test('each segment starts with the value the app gave it, and a change is in the transaction that makes it', () => {
+  test("tracks each segment's value through its changes", () => {
     const e = valued([
       { key: 'a', text: 'one', value: 'heading' },
       { key: 'b', text: 'two' },
@@ -63,7 +63,7 @@ describe('segmentData', () => {
     e.s.stop()
   })
 
-  test('a segment split off another starts with what the app derives from it, before or after it', () => {
+  test('gives a split-off segment the value splitOff derives', () => {
     const e = valued([
       { key: 'a', text: 'onetwo', value: 'heading' },
       { key: 'b', text: 'three', value: 'todo' },
@@ -78,7 +78,7 @@ describe('segmentData', () => {
     e.s.stop()
   })
 
-  test("a segment laid in from elsewhere next to another never takes the other's value", () => {
+  test("leaves a segment laid in without a neighbour's value", () => {
     const e = valued([{ key: 'a', text: 'one', value: 'heading' }])
     e.stored.set('n', { includes: undefined, listeners: new Set(), text: 'laid in' })
     e.s.insert('a', 'n')
@@ -88,7 +88,7 @@ describe('segmentData', () => {
     e.s.stop()
   })
 
-  test('a value goes with its segment through a move, and comes back with a joined segment on undo', () => {
+  test('keeps a value with its segment through move and undo', () => {
     const e = valued([
       { key: 'a', text: 'one', value: 'heading' },
       { key: 'b', text: 'two', value: 'todo' },
@@ -102,7 +102,7 @@ describe('segmentData', () => {
     e.s.stop()
   })
 
-  test('a value put from elsewhere is kept out of undo and out of what the app saves', () => {
+  test('keeps a put value out of undo and saving', () => {
     const e = valued([{ key: 'a', text: 'one', value: 'text' }])
     e.d.put(e.view, 'a', 'quote')
     const put = e.last()
@@ -116,7 +116,7 @@ describe('segmentData', () => {
     e.s.stop()
   })
 
-  test("inverse gives the effects that put back what a transaction's changes replaced", () => {
+  test('restores replaced values through inverse', () => {
     const e = valued([
       { key: 'a', text: 'one', value: 'text' },
       { key: 'b', text: 'two' },

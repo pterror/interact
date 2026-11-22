@@ -134,7 +134,7 @@ function blocks(_read, pos) {
 }
 
 describe('toolbar', () => {
-  test('draws a button per tool, its state following the editor', () => {
+  test('draws a button per tool following the editor', () => {
     const view = viewOver('abc')
     const bar = toolbar({ tools: held([upper, never]), view })
     const [button, other] = bar.element.querySelectorAll('button')
@@ -149,7 +149,23 @@ describe('toolbar', () => {
     view.destroy()
   })
 
-  test('key hints name each key in its tooltip, and show them all while a modifier is held', () => {
+  test('redraws its buttons when the tools change', () => {
+    const view = viewOver('abc')
+    const tools = held([upper])
+    const bar = toolbar({ tools, view })
+    tools.set([never, upper])
+    expect(
+      [...bar.element.querySelectorAll('[data-tool]')].map((each) =>
+        each instanceof HTMLElement ? each.dataset['tool'] : undefined,
+      ),
+    ).toEqual(['never', 'upper'])
+    bar.stop()
+    view.destroy()
+  })
+})
+
+describe('keyHints', () => {
+  test("shows each button's keys in tooltips and while held", () => {
     const view = viewOver('abc')
     const showing = held(false)
     const bar = toolbar({ tools: held([upper, never]), view })
@@ -169,22 +185,10 @@ describe('toolbar', () => {
     bar.stop()
     view.destroy()
   })
+})
 
-  test('redraws its buttons when the tools change', () => {
-    const view = viewOver('abc')
-    const tools = held([upper])
-    const bar = toolbar({ tools, view })
-    tools.set([never, upper])
-    expect(
-      [...bar.element.querySelectorAll('[data-tool]')].map((each) =>
-        each instanceof HTMLElement ? each.dataset['tool'] : undefined,
-      ),
-    ).toEqual(['never', 'upper'])
-    bar.stop()
-    view.destroy()
-  })
-
-  test("its moves: one Tab stop, wrapping by steps, the ends, a button that doesn't apply among them, no key read", async () => {
+describe('toolbarKeys', () => {
+  test('moves a single Tab stop by step and edge', async () => {
     const view = viewOver('abc')
     const tools = held([upper, never, { ...upper, id: 'third', label: 'Third' }])
     const bar = toolbar({ tools, view })
@@ -228,7 +232,7 @@ describe('toolbar', () => {
 })
 
 describe('selectionBar', () => {
-  test('is closed while the editor doesn’t have focus, and goes when stopped', () => {
+  test('stays closed while the editor lacks focus', () => {
     const view = viewOver('some text')
     const bar = selectionBar({ tools: [upper], view })
     expect(bar.element.parentElement).toBe(view.dom)
@@ -241,7 +245,7 @@ describe('selectionBar', () => {
 })
 
 describe('suggestions', () => {
-  test('shows what a source answers for the text before the cursor', async () => {
+  test('shows the options a source gives at the cursor', async () => {
     const view = viewOver('hi {{', [suggestions([macros])])
     view.dispatch({ selection: { anchor: 5 } })
     startCompletion(view)
@@ -250,7 +254,7 @@ describe('suggestions', () => {
     view.destroy()
   })
 
-  test("options keep their answer's order, sections in the order they first come, each with its icon", async () => {
+  test("keeps the answer's order with sections and icons", async () => {
     const view = viewOver('', [suggestions([blocks])])
     startCompletion(view)
     await Bun.sleep(100)
@@ -275,7 +279,7 @@ describe('suggestions', () => {
 })
 
 describe('keyboardInset', () => {
-  test('is how much of the window the visual viewport leaves at the bottom', () => {
+  test('tracks the height the visual viewport leaves below', () => {
     const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 })
     const inset = keyboardInset({ window: { innerHeight: 800, visualViewport: viewport } })
     let heard = 0

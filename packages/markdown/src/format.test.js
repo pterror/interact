@@ -53,30 +53,32 @@ function after(written, command) {
   return result
 }
 
-describe('styles', () => {
-  test('wrap the selection, leaving trailing space outside', () => {
+describe('toggleStyle', () => {
+  test('wraps the selection leaving trailing space outside', () => {
     expect(after('a [word ]b', toggleStyle('bold'))).toBe('a **[word]** b')
   })
 
-  test('wrap the word at the cursor, or write an empty pair between words', () => {
+  test('wraps the cursor word or writes an empty pair', () => {
     expect(after('a wo|rd b', toggleStyle('italic'))).toBe('a *wo|rd* b')
     expect(after('a | b', toggleStyle('italic'))).toBe('a *|* b')
   })
 
-  test('take an empty pair out again', () => {
+  test('removes an empty pair', () => {
     expect(after('a *|* b', toggleStyle('italic'))).toBe('a | b')
   })
 
-  test('step past the closing mark at the end of styled words', () => {
+  test('steps past the closing mark at a style end', () => {
     expect(after('**bold|** b', toggleStyle('bold'))).toBe('**bold**| b')
   })
 
-  test('take the style off text already in it, read from the tree', () => {
+  test('removes the style from text already in it', () => {
     expect(after('***[both]***', toggleStyle('italic'))).toBe('**[both]**')
     expect(after('<u>[under]</u>', toggleStyle('underline'))).toBe('[under]')
   })
+})
 
-  test('are on where the selection is in them', () => {
+describe('hasStyle', () => {
+  test('reports the styles the selection is in', () => {
     const view = viewOf('x ***b|oth*** y')
     expect([hasStyle(view.state, 'bold'), hasStyle(view.state, 'italic'), hasStyle(view.state, 'code')]).toEqual([
       true,
@@ -87,13 +89,15 @@ describe('styles', () => {
   })
 })
 
-describe('blocks', () => {
-  test('headings grow a level each time to the third, then go', () => {
+describe('heading', () => {
+  test('adds a level up to the third then removes it', () => {
     expect(after('ti|tle', heading)).toBe('# ti|tle')
     expect(after('### ti|tle', heading)).toBe('ti|tle')
   })
+})
 
-  test('quotes and lists go on every line the selection touches, and off when all have them', () => {
+describe('quote', () => {
+  test('toggles on every line the selection touches', () => {
     expect(after('[one\ntwo]', quote)).toBe('> [one\n> two]')
     expect(after('> [one\n> two]', quote)).toBe('[one\ntwo]')
     expect(after('it|em', list)).toBe('- it|em')
@@ -101,15 +105,17 @@ describe('blocks', () => {
     expect(inQuote(view.state)).toBe(true)
     view.destroy()
   })
+})
 
-  test('code blocks fence the lines, and lose their fences again', () => {
+describe('codeBlock', () => {
+  test('toggles fences around the lines', () => {
     expect(after('co|de', codeBlock)).toBe('```\nco|de\n```')
     expect(after('```\nco|de\n```', codeBlock)).toBe('co|de')
   })
 })
 
-describe('links', () => {
-  test('wrap the word with the cursor where the address goes, and unwrap to their text', () => {
+describe('link', () => {
+  test('toggles a link around the cursor word', () => {
     expect(after('see th|is', link)).toBe('see [this](|)')
     const linked = new EditorView({
       parent: document.createElement('div'),

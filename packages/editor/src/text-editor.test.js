@@ -130,7 +130,7 @@ function shownBy(spec) {
 }
 
 describe('textEditor', () => {
-  test('hands each edit on with an id, as replacements in the text before it', () => {
+  test('hands each edit on with an id', () => {
     const { edits, editor } = editorOver('hello')
     editor.view.dispatch({
       changes: [
@@ -151,7 +151,7 @@ describe('textEditor', () => {
     editor.stop()
   })
 
-  test('an echo of an earlier edit never undoes what was typed since', async () => {
+  test('keeps later typing when an earlier edit echoes', async () => {
     const { edits, editor, held } = editorOver('ab')
     editor.view.dispatch({ changes: { from: 2, insert: 'c' } })
     editor.view.dispatch({ changes: { from: 3, insert: 'd' } })
@@ -165,7 +165,7 @@ describe('textEditor', () => {
     editor.stop()
   })
 
-  test("someone else's edit is laid under the edits not yet included", async () => {
+  test("lays someone else's edit under unconfirmed ones", async () => {
     /** @type {import('@codemirror/state').Transaction[]} */
     const seen = []
     const { edits, editor, held } = editorOver('middle', [
@@ -188,7 +188,7 @@ describe('textEditor', () => {
     editor.stop()
   })
 
-  test('gives the edits the text does not include, as one change from the text as last heard', async () => {
+  test('gives unconfirmed edits as one change', async () => {
     const { edits, editor, held } = editorOver('one two')
     editor.view.dispatch({ changes: { from: 0, insert: 'zero ', to: 0 } })
     editor.view.dispatch({ changes: { from: 8, insert: '', to: 12 } })
@@ -212,10 +212,33 @@ describe('textEditor', () => {
     expect(deleted).toEqual([' two'])
     editor.stop()
   })
+
+  test('keeps the shown text as one edit on rebase', async () => {
+    const { editor, held } = editorOver('first')
+    editor.view.dispatch({ changes: { from: 5, insert: ' typed', to: 5 } })
+    held.apply([{ from: 0, insert: 'second', to: 5 }], undefined)
+    const id = editor.rebase('second')
+    await settled()
+    expect(editor.view.state.doc.toString()).toBe('first typed')
+    const kept = editorOver('a')
+    kept.editor.view.dispatch({ changes: { from: 1, insert: 'b', to: 1 } })
+    const rebased = kept.editor.rebase('')
+    expect(rebased).toBeDefined()
+    expect(kept.editor.view.state.doc.toString()).toBe('ab')
+    const { changes, text } = kept.editor.unconfirmed()
+    expect(text).toBe('')
+    expect(changes.apply(EditorState.create({ doc: '' }).doc).toString()).toBe('ab')
+    kept.held.apply([{ from: 0, insert: 'ab', to: 1 }], rebased)
+    await settled()
+    expect(kept.editor.view.state.doc.toString()).toBe('ab')
+    expect(id).toBeDefined()
+    editor.stop()
+    kept.editor.stop()
+  })
 })
 
-describe('the editor drawing a look', () => {
-  test('draws elements, dims marks and replaces pieces over the given ranges only', () => {
+describe('inlineDecorations', () => {
+  test('decorates only the given ranges', () => {
     const state = stateOf('a *b* `c`\n\nfar *away*')
     const { atomic, decorations } = inlineDecorations(state, [{ from: 0, to: 9 }], testRules(counted().counts))
     /** @type {string[]} */
@@ -229,8 +252,10 @@ describe('the editor drawing a look', () => {
     expect(drawn.toSorted()).toEqual(['2-3:{"class":"mark"}', '2-5:"em"', '4-5:{"class":"mark"}', '6-9:"widget"'])
     expect(atomic.size).toBe(1)
   })
+})
 
-  test('wraps blocks, and keeps the wrappers of blocks an edit didn’t touch', () => {
+describe('ruleDecorations', () => {
+  test('keeps the wrappers of blocks an edit missed', () => {
     const state = stateOf('one\n\n> two\n\nthree')
     expect(wrappersOf(state).toSorted()).toEqual(['0-3', '12-17', '5-10', '5-10'])
     const next = state.update({ changes: { from: 17, insert: ' and four' } }).state
@@ -238,7 +263,12 @@ describe('the editor drawing a look', () => {
     expect(wrappersOf(next).toSorted()).toEqual(['0-3', '12-26', '5-10', '5-10'])
   })
 
-  test('draws again when told the look changed, the text unchanged', () => {
+  test('wraps a nested block from its line start', () => {
+    const state = stateOf('> > nested')
+    expect(wrappersOf(state).toSorted()).toEqual(['0-10', '0-10', '0-10'])
+  })
+
+  test('redraws on rulesChanged with the text unchanged', () => {
     let shown = 'one'
     /** @type {import('./rules.js').Rules} */
     const rules = {
@@ -269,33 +299,5 @@ describe('the editor drawing a look', () => {
     view.dispatch({ effects: rulesChanged.of(undefined) })
     expect(view.contentDOM.textContent).toContain('two')
     view.destroy()
-  })
-
-  test('wraps a block nested on its parent\u2019s line from the start of that line', () => {
-    const state = stateOf('> > nested')
-    expect(wrappersOf(state).toSorted()).toEqual(['0-10', '0-10', '0-10'])
-  })
-
-  test('takes another text as the one elsewhere, keeping what it shows as one edit over it', async () => {
-    const { editor, held } = editorOver('first')
-    editor.view.dispatch({ changes: { from: 5, insert: ' typed', to: 5 } })
-    held.apply([{ from: 0, insert: 'second', to: 5 }], undefined)
-    const id = editor.rebase('second')
-    await settled()
-    expect(editor.view.state.doc.toString()).toBe('first typed')
-    const kept = editorOver('a')
-    kept.editor.view.dispatch({ changes: { from: 1, insert: 'b', to: 1 } })
-    const rebased = kept.editor.rebase('')
-    expect(rebased).toBeDefined()
-    expect(kept.editor.view.state.doc.toString()).toBe('ab')
-    const { changes, text } = kept.editor.unconfirmed()
-    expect(text).toBe('')
-    expect(changes.apply(EditorState.create({ doc: '' }).doc).toString()).toBe('ab')
-    kept.held.apply([{ from: 0, insert: 'ab', to: 1 }], rebased)
-    await settled()
-    expect(kept.editor.view.state.doc.toString()).toBe('ab')
-    expect(id).toBeDefined()
-    editor.stop()
-    kept.editor.stop()
   })
 })
