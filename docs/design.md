@@ -15,7 +15,7 @@ Every name and every UX choice here is a proposal for the owner, not decided. Pr
   which elements exist at a given moment.
 - Keys are opaque item identities. Nothing reads their contents.
 - Ready-made UI is unstyled: light DOM, no shadow root, no stylesheet; its state shows only as `aria-*` and `data-*`
-  attributes; the only inline style is geometry that is behaviour (a popover's place, a radial slot's place). The app
+  attributes; the only inline style is geometry that is behavior (a popover's place, a radial slot's place). The app
   styles it.
 
 ## Abstractions
@@ -148,7 +148,7 @@ item mustn't carry) is a small facet in the page; open whether `mark` should tak
   `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`; the margin is the popover's margin on the
   sides it grows towards, which the flips swap. Otherwise (a point, or no anchor positioning) `popover` measures the
   shown element's layout size (not its box, which an opening animation scales) and places and flips it the same way,
-  again on scroll, resize and a change of the element's size. A centred popover is unchanged: whether it is kept inside
+  again on scroll, resize and a change of the element's size. A centered popover is unchanged: whether it is kept inside
   the window is open (the backlog's keybinds decisions).
 - `side: 'left'` puts the popover beside its anchor on the left, ending where the anchor starts, placed by `right` so
   its width is never needed: a block menu opening beside a handle at the left of its block.
@@ -185,19 +185,19 @@ item is needs its key. `flowMount` ignores it.
 
 **Runs** (found building the antisocial network's chat). A chat puts a message in the same run as the one before it when
 the two belong together, by the app's measure (one author, within five minutes). A run has no header and no element of
-its own. It isn't a group known from the key: whether a key continues a run depends on its neighbour, and that answer
+its own. It isn't a group known from the key: whether a key continues a run depends on its neighbor, and that answer
 may come late, or after the answer about a later key. `withHeaders` and `groupMount` take `groupOf(key)` and stay as
 they are. Adds:
 
-- `adjacent`: each key's neighbour on one side. Parameters: step (a Step, as `move` takes; `step(k, by)` answering `k`
-  itself means `k` is at the edge), by (`-1`: the key before), changes (hearing the keys whose neighbour may have
+- `adjacent`: each key's neighbor on one side. Parameters: step (a Step, as `move` takes; `step(k, by)` answering `k`
+  itself means `k` is at the edge), by (`-1`: the key before), changes (hearing the keys whose neighbor may have
   changed; none: any), rendered (RenderedKeys). Gives Adjacent: `of(key)`, not known until asked and answered, then
-  `{key}` (none at the edge); `watch(fn(keys?))`, the keys whose neighbour became known or changed; and `stop()`. A key
+  `{key}` (none at the edge); `watch(fn(keys?))`, the keys whose neighbor became known or changed; and `stop()`. A key
   is asked about the first time it is wanted, and let go of once it is no longer drawn, as `windowing` lets go of its
   rank, so only what is drawn costs anything. Each key takes only the answer to its latest question; after a change it
   keeps its last answer until the new one comes, so nothing marked from it flickers while the list asks again. A failed
   question is asked again the next time the key is wanted.
-- `runs`: a Test, whether a key continues the run of the key before it: its neighbour is known and the two belong
+- `runs`: a Test, whether a key continues the run of the key before it: its neighbor is known and the two belong
   together. Parameters: before (an Adjacent), sameRun (`sameRun(before, key)`, false while what it needs isn't known,
   and `watch(fn(keys?))`; a question about two keys, so not Test's `has`). A change `sameRun` reports is heard as a
   change to any key, since it changes the answer for the key after too.
@@ -225,7 +225,7 @@ an `observable` that `onDrag` sets: `data-dragging`, `data-drop-before`, `data-d
 moves the active item one place **(P)**.
 
 **Changed while building:** Gap was `before: key | none` and Reorder `move(key, before)`. `gaps` knows only the item
-under the pointer, so "after the last item" or "after X" would need X's neighbour, from another question; now both say
+under the pointer, so "after the last item" or "after X" would need X's neighbor, from another question; now both say
 `{target, after}`, which an array and a server answer alike.
 
 **Changed while building:** `drag` asked Gap only when the pointer moved, so while `edgeScroll` scrolled under a still
@@ -268,7 +268,7 @@ an argument the existing implementations ignore, so they behave as before; drag 
   when the drawn keys change.
 - **Items changing under a drag.** drag takes a **tracked key** of the list (`track(undefined, 'none')`), which it sets
   to the dragged key while the drag lasts and to none when it ends. A list that draws its tracked keys keeps the dragged
-  item drawn; when the list removes the key, the tracked key moves off it and the drag is cancelled. Any other change to
+  item drawn; when the list removes the key, the tracked key moves off it and the drag is canceled. Any other change to
   the drawn keys asks Gap again, and `leadingGaps`, `follow` and `displace` measure again, so the drag goes on with the
   dragged item still under the pointer. A list that never moves a tracked key (a plain `observable`) never cancels a
   drag.
@@ -279,9 +279,9 @@ an argument the existing implementations ignore, so they behave as before; drag 
   later move with no button down started a drag. A press now lasts only while its button is held: the pressed element
   captures the pointer at the press (the container takes it over once a drag starts, as the item's element may be taken
   out under it); a release anywhere in the page ends the press, dropping a drag; a cancel, the capture being lost, or a
-  move with the button up lets it go, cancelling a drag.
+  move with the button up lets it go, canceling a drag.
 - **Settling.** `follow` marks the dragged item `data-settling` **(P)** while it slides into place, so an app can raise
-  it over its neighbours. Grabbing it mid-slide stops the slide, unmarks it, and drags it from where it is drawn.
+  it over its neighbors. Grabbing it mid-slide stops the slide, unmarks it, and drags it from where it is drawn.
 - **Stopping.** `stop()` during a drag cancels and ends it, and during a drop waiting for its answer ends it; either way
   the tracked key is let go of, so nothing is left drawn as dragged.
 
@@ -298,7 +298,7 @@ dragged item itself while it holds its own place.
 Adds two Facets that are also a DragListener, as alternatives to the drop marks **(P)**:
 
 - `follow`: the dragged item drawn by its `translate` where the pointer takes it, along one axis or both; once the drag
-  ends, it slides from where it was let go to where it is laid out, dropped or cancelled alike, so a cancelled drag
+  ends, it slides from where it was let go to where it is laid out, dropped or canceled alike, so a canceled drag
   slides back to where it started, as an OS's drag and drop and a browser's tabs do on Escape; marked `data-settling`
   while it does. Parameters: axis, duration (ms; 0 jumps, which an app passes for reduced motion).
 - `displace`: the items between the dragged item's place and where it would land drawn one place towards the place it
@@ -317,7 +317,7 @@ dragged item from `motion` (`data-dragging` while `moving`). `test/page-tabs.js`
 
 `leadingGaps` measures only its element's children, so it is for items drawn in flow in one container; `leadingGaps`,
 `follow` and `displace` take `translate` to be the only transform the items have. `test/page-tabs.js` also drives a late
-and a refused Reorder, a cancelled drag, a scroll and edits under a drag, and grabbing a settling tab.
+and a refused Reorder, a canceled drag, a scroll and edits under a drag, and grabbing a settling tab.
 
 **Found building the antisocial network's tab strip:** outside a drag, items still move: the keys move a tab, a tab
 opens between others, one closes. A browser's strip slides the tabs that moved; here they jumped. Adds `slideMoved`, a
@@ -495,12 +495,12 @@ one at a time; only the latest question's answer is used, and a read that fails 
 selected (an `observable`). It can't give one. Pages carries no removals, and it holds one run of pages: after a change,
 a key missing from the run read again may be removed, or only moved past the run's end by items added before it, and it
 can't tell which. The huge case already says where tracked keys come from on a server: its removals carry each removed
-key's neighbours. Adds, beside `cursorPages`, which is unchanged:
+key's neighbors. Adds, beside `cursorPages`, which is unchanged:
 
 - `trackedKeys`: tracked keys moved by reported removals. No parameters. Gives `track(initial, whenRemoved)` (a tracked
-  key as above: Observable, Set and Test), `remove(removals)`, a Removal being a removed key with its neighbours before
+  key as above: Observable, Set and Test), `remove(removals)`, a Removal being a removed key with its neighbors before
   the edit (`{key, next, previous}`), and `add(keys)`, keys the list has again (a removal undone, an item put back under
-  its key). A neighbour removed in the same edit is passed over, whatever order the removals come in. The app calls
+  its key). A neighbor removed in the same edit is passed over, whatever order the removals come in. The app calls
   `remove` inside the edit, before it tells Pages' listeners, so no tracked key names a removed item when `windowing`
   asks again.
 
@@ -515,7 +515,7 @@ under its key could never be tracked. Knowing no membership but what is reported
 removed and not since reported back (`add`), and takes every other key to be in the list. The removed keys are kept
 until added back, for the tracked keys' lifetime (see "Releasing a tracked key").
 
-The server sends removals, each with its neighbours, as the huge case says; the antisocial network's server doesn't yet
+The server sends removals, each with its neighbors, as the huge case says; the antisocial network's server doesn't yet
 (its `page` reads and its version say only that something changed), so nothing there calls `remove` until it does.
 
 **Unchanged and verified:** one `active`, and one `activeDescendant` facet given to every nested render, works as is:
@@ -616,9 +616,9 @@ above it closes or opens.
   - Scroll bindings need `wheel.bound(query)`, so the page is held still only during a bound gesture.
   - `formatX` formats one step; `formatSteps` adds then/Release/Hold/Tap; `splitBinding` is the one step/suffix
     splitter.
-  - list's `popover` gained an Anchor shape (anything with `getBoundingClientRect`, so a point) and a centred side, so
+  - list's `popover` gained an Anchor shape (anything with `getBoundingClientRect`, so a point) and a centered side, so
     the radial menu and the cheatsheet are manual popovers (in the top layer, blocking the page's bindings by the
-    overlay rule) rather than hidden and positioned by the app; `radialPlace` lost its centre.
+    overlay rule) rather than hidden and positioned by the app; `radialPlace` lost its center.
   - `recording` hands `done(slot, binding)` and leaves the conflict question to the settings panel; `rebind` writes a
     replace in one set.
   - The `gamepad` field is now `pad` (a hard cutover).
@@ -655,8 +655,8 @@ Only implementations change; every module above stays as is.
 | KeysAt, Locate, count         | an order-statistic index (each node counts its subtree), so rank → key and key → rank are logarithmic                                                                      |
 | Find                          | an index over (text prefix, position), answering "the first match after `k`"                                                                                               |
 | Compare                       | each window's answer says where every tracked key lies relative to it; nothing else is compared                                                                            |
-| tracked keys                  | the server's removals carry each removed key's neighbours; the client moves its holds inside that edit                                                                     |
-| Reorder                       | the moved item gets a position between its new neighbours (fractional); its key is unchanged                                                                               |
+| tracked keys                  | the server's removals carry each removed key's neighbors; the client moves its holds inside that edit                                                                     |
+| Reorder                       | the moved item gets a position between its new neighbors (fractional); its key is unchanged                                                                               |
 | RenderedKeys, count changes   | the server pushes changes; `windowing` asks again                                                                                                                          |
 | Scroll / visible range, Place | a `scaledViewport` that maps a capped physical scroll height onto the full extent (browsers cap element height), and the Place that `place` uses near the current position |
 
@@ -724,7 +724,7 @@ editor's Tool becomes one in the app (`run: () => tool.run(view)`, `when: () => 
 Neither opens itself: the app binds a command that does (`palette.open.set(true)`, `menu.openAt(anchor, commands)`).
 
 - `palette({ element, commands, matches?, label?, placeholder?, layout?, hoverDelay? })` is case 5: a field and a
-  listbox in a manual popover centred on the viewport, its keys bound on the field with `allowInInput` (Up, Down,
+  listbox in a manual popover centered on the viewport, its keys bound on the field with `allowInInput` (Up, Down,
   Enter). It reads `commands()` each time it opens and keeps those whose `when` holds. Running closes it first, so focus
   is back where it was when the command runs, and passes `run` the press or click that chose it.
 - `contextMenu({ element, label?, layout?, hoverDelay? })` is case 4 without submenus: `openAt(anchor, commands)` opens
@@ -772,7 +772,7 @@ Names are **(P)**.
 | `@pterror/interact-editor`   | the text and its port, the rules table, the editor's decorations, the viewer, widgets, overlays, suggestions, the toolbar and the selection bar                               | `@lezer/common`; `@codemirror/state`, `view`, `language` and `autocomplete`, optional, since the viewer's modules import only `@lezer/common`; `@pterror/interact-list` (`popover`, `move`, `arrayStep`, `wrapStep`) |
 | `@pterror/interact-markdown` | a markdown grammar (lezer markdown with tables, task lists, strikethrough, autolinks, and HTML parsed by an HTML grammar), its rules table, its formatting state and commands | `@pterror/interact-editor`, `@lezer/markdown`, `@lezer/html`, and the editor's CodeMirror peers                                                                                                                      |
 
-- **Nothing is bundled.** Each behaviour is its own piece the app composes: the editor is a view over a text port, and
+- **Nothing is bundled.** Each behavior is its own piece the app composes: the editor is a view over a text port, and
   the grammar's language, the Rules' decorations, the text class, keys, key hints, overlays, suggestions, paste and
   overtype are extensions or modules beside it. A grammar is composed from lezer's own pieces (`GFM`) and
   `htmlInMarkdown`; Rules from `markdownRules`, `gfmRules` and `htmlRules` to match.
@@ -1134,10 +1134,10 @@ owns what it uses.
 | pick, hoverIntent                                  | ItemOf, Set                                                                      | —                                 | pointer → key                  | —                                           | —                                                | —                                                  | owns all     |
 | rangeSelection                                     | tracked keys, Compare                                                            | Test, toggle/extend/all           | selected intervals             | —                                           | any Compare                                      | —                                                  | owns all     |
 | typeahead                                          | Find, Value, Set                                                                 | `type`, Observable                | prefix → key                   | —                                           | late answers dropped if superseded               | —                                                  | owns all     |
-| observable, popover, focusWhen, dismiss, textValue | Observable / Set                                                                 | Observable, Set                   | one DOM behaviour each         | popover fits by its own placing             | —                                                | —                                                  | owns all     |
+| observable, popover, focusWhen, dismiss, textValue | Observable / Set                                                                 | Observable, Set                   | one DOM behavior each         | popover fits by its own placing             | —                                                | —                                                  | owns all     |
 | filtered                                           | keys and watch, Observable query                                                 | RenderedKeys, Value, tracked keys | the keys a query keeps         | beside arrayList, unchanged                 | any list, any query                              | `keys` and `watch` only, of the list               | owns all     |
 | withHeaders                                        | RenderedKeys                                                                     | RenderedKeys                      | one transform                  | new RenderedKeys                            | —                                                | —                                                  | owns all     |
-| adjacent                                           | Step, changes, RenderedKeys                                                      | Adjacent                          | one neighbour per drawn key    | added for runs                              | applies only each key's latest answer            | one Step direction                                 | owns all     |
+| adjacent                                           | Step, changes, RenderedKeys                                                      | Adjacent                          | one neighbor per drawn key    | added for runs                              | applies only each key's latest answer            | one Step direction                                 | owns all     |
 | runs                                               | Adjacent, SameRun                                                                | Test                              | one predicate over pairs       | new Test; withHeaders, groupMount unchanged | any answer timing                                | no items, no layout                                | owns all     |
 | drag, gaps, edgeScroll                             | ItemOf, Gap, Reorder, DragListener, RenderedKeys, tracked keys / ItemOf / Scroll | Gap                               | the gesture / gap / scrolling  | Gap and DragListener widened (tab strip)    | any Gap, any RenderedKeys                        | —                                                  | owns all     |
 | leadingGaps                                        | ItemOf                                                                           | Gap                               | the gap by the leading edge    | beside gaps, unchanged                      | any Gap's answer: a key and a side               | the drag's key and press only                      | owns all     |

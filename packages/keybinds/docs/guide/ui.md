@@ -2,7 +2,7 @@
 
 `cheatsheet()`, `radialMenu()`, `palette()`, `contextMenu()` and `settings()` each build into an element the app gives
 them. They are unstyled: light DOM, no shadow root, no stylesheet; state shows only as `aria-*` and `data-*` attributes,
-and the only inline style is geometry that is behaviour (a popover's place, a radial slot's place). The app styles them
+and the only inline style is geometry that is behavior (a popover's place, a radial slot's place). The app styles them
 with its own CSS. Until it does, the cheatsheet and the radial menu, which are popovers, have the browser's default
 popover styles.
 
@@ -39,11 +39,11 @@ localStorage that hears other tabs. `bound(schema, overrides)` is each id's bind
 const sheet = cheatsheet({ element, overrides, schema })
 ```
 
-Every bound id not `hidden`, under a header per category (each group a `role=group` labelled by its header), its
+Every bound id not `hidden`, under a header per category (each group a `role=group` labeled by its header), its
 bindings as `<kbd>`s, axes included. An id whose command doesn't apply now (`isActive(id)` false) is `aria-disabled`. It
 opens while `$mod` is held on its own for `delay` ms (default 1000), until let go, or after it is tapped twice, until
 tapped twice again; `modifier` picks another. Escape or a press outside closes it. While open it is a manual popover
-centred on the viewport, and has focus (given back as it closes), so by the overlay rule the page's bindings don't fire.
+centered on the viewport, and has focus (given back as it closes), so by the overlay rule the page's bindings don't fire.
 `sheet.open` is an observable: `sheet.open.set(true)` opens it from a button.
 
 ## radialMenu()
@@ -60,7 +60,7 @@ keybinds([{ mouse: ['RightClick'], run: (event) => menu.openAt({ x: event.client
 ```
 
 Up to eight items evenly round a point (the first at the top, then clockwise), `radius` px out (default 100), each slot
-`size` px square (default 64). While open it is a manual popover (`role=menu`, items `role=menuitem`) centred on the
+`size` px square (default 64). While open it is a manual popover (`role=menu`, items `role=menuitem`) centered on the
 point, with focus, so the page's bindings don't fire. Arrows point at a slot (or the filled one nearest), Tab and
 Shift+Tab go round, Enter and Space run the active item (`data-active`), the pointer resting on an item makes it active,
 a click runs it, and Escape or a press outside closes it; focus goes back where it was. An item whose `when` is false is
@@ -80,7 +80,7 @@ keybinds([...commands, { keys: ['$mod+k'], run: () => shown.open.set(true) }])
 The commands whose `when` holds, each with its bindings as `<kbd>`s, filtered as the person types: a field
 (`role=combobox`) and a `role=listbox`, in a `role=dialog`. Up and Down move the active command (`data-active`,
 `aria-selected=true`), Enter or a click runs it after closing, so it runs where focus was. Escape or a press outside
-closes it. While open it is a manual popover centred on the viewport, with focus in its field, so the page's bindings
+closes it. While open it is a manual popover centered on the viewport, with focus in its field, so the page's bindings
 don't fire. It reads no key to open: the app binds a command that opens it.
 
 ## contextMenu()

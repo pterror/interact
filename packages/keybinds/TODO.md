@@ -25,7 +25,7 @@
 
 ## Open
 
-- [ ] A centred popover (the radial menu, the cheatsheet) isn't kept inside the viewport.
+- [ ] A centered popover (the radial menu, the cheatsheet) isn't kept inside the viewport.
 - [ ] The browser's default popover styles (border, background) apply until the app styles them. The radial menu sets
       its box's padding to 0 inline, as its slots are placed inside it.
 - [ ] The cheatsheet takes focus while open, so a shortcut pressed while it is open goes to it, not the page.

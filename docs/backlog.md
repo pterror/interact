@@ -9,7 +9,7 @@
   - Default values: radial menu radius 100px, slot size 64px, cheatsheet hold delay 1s, recording pause 1s.
   - How the Release switch works, and the settings panel's wording.
   - The open cheatsheet takes focus, so a shortcut pressed then goes to it, not the page.
-  - A centred popover isn't kept inside the window.
+  - A centered popover isn't kept inside the window.
 - `mark` writes its off value to every key, so a plain menu item would carry `aria-expanded="false"`. The menu page sets
   that attribute with a facet of its own. Open: whether `mark` should take the keys it applies to.
 - Bridges for React, Vue, Svelte and Angular, one at a time, React first. Check whether React's bridge works for Preact

@@ -1,7 +1,7 @@
 # Ready-made UI
 
 Each builds into the element it is given: light DOM, no shadow root, no stylesheet, state only as `aria-*` and `data-*`
-attributes; the only inline style is geometry that is behaviour. Each is a short composition of the pieces below and
+attributes; the only inline style is geometry that is behavior. Each is a short composition of the pieces below and
 `@pterror/interact-list`, so an app can copy it and replace one piece.
 
 ```ts
@@ -39,10 +39,10 @@ type CheatsheetOptions = Readonly<{
 }>
 ```
 
-Every bound id not hidden, grouped by category (`role=group`, labelled by its header row), its bindings as spans of
+Every bound id not hidden, grouped by category (`role=group`, labeled by its header row), its bindings as spans of
 `<kbd>`s, axes included; `aria-disabled` where `isActive(id)` is false. Opens while `modifier` is held alone for `delay`
 ms, until let go, or tapped twice, until tapped twice again; Escape or a press outside closes it. Open, it is a manual
-popover centred on the viewport with focus, given back as it closes.
+popover centered on the viewport with focus, given back as it closes.
 
 Pieces: `cheatsheetKeys({ bindings, open })` (the ids, as RenderedKeys), `cheatsheetRow({ entryOf, parts, watch })` (a
 row's contents, as a Facet), `cheatsheetTrigger({ open, setOpen, modifier?, delay?, target? })` (when it opens),
@@ -66,9 +66,9 @@ type Item = Readonly<{ label: string; run: () => void; when?: () => boolean }>
 type Point = Readonly<{ x: number; y: number }>
 ```
 
-The first eight items, evenly round `point` (default the viewport's centre); read each time it opens. `role=menu`, items
+The first eight items, evenly round `point` (default the viewport's center); read each time it opens. `role=menu`, items
 `role=menuitem`, the active one `data-active` and named by `aria-activedescendant`, one that doesn't apply
-`aria-disabled`. Open, it is a manual popover centred on the point, with focus; its keys are bound on itself (arrows,
+`aria-disabled`. Open, it is a manual popover centered on the point, with focus; its keys are bound on itself (arrows,
 Tab, Shift+Tab, Enter, Space). `hoverDelay` is how long the pointer rests on an item to make it active.
 
 Pieces: `radialPlace({ radius?, size? })` (a Place: slot `rank` round the circle, rank 0 at the top, clockwise, in a box
@@ -107,7 +107,7 @@ every word typed is in the label, ignoring case), in their order, and makes the 
 `<span>` with the label and a span of `<kbd>`s per binding; the active one is `data-active` and `aria-selected=true`. Up
 and Down move (wrapping), Enter or a click runs (closing first, focus back where it was, `run` given the press or
 click), the pointer resting `hoverDelay` ms makes one active, Escape or a press outside closes. Open, it is a manual
-popover centred on the viewport with focus in its field.
+popover centered on the viewport with focus in its field.
 
 Pieces: list's `textValue({ field })` (the query) and `filtered({ list, query, matches })` (the matching keys, a list
 with holds of its own), `cheatsheetRow`, `bindingParts`, `focusReturn`.

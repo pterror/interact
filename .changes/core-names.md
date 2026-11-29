@@ -25,7 +25,7 @@ argument `look` -> `style`. The announcement message `refused` -> `rejected` (an
 codegen: a widget's effects `'ask'` and `'wake'` -> `'request'` and `'setTimer'` among those the host carries out, and
 the custom elements manifest's `words` -> `messages`. `Generated.refused` -> `luaErrors`.
 
-elements: the property `words` -> `messages`; a source is recognised by its `fetch`. The list element's `shown` ->
+elements: the property `words` -> `messages`; a source is recognized by its `fetch`. The list element's `shown` ->
 `visible`. The change event's `detail.refuse` -> `detail.reject`. `InteractElement#given()` -> `props()`.
 
 react: the host prop `words` -> `messages`; the change callback's `refuse` -> `reject`; `Given` -> `ComponentProps`; the
