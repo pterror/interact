@@ -1,12 +1,12 @@
 {
-  "name": "@pterror/interact-editor",
+  "name": "@pterror/interact-text",
   "version": "0.1.0",
   "description": "Text as the source of truth, drawn from its syntax tree: an editor over it, a viewer of it, and the widgets, overlays, suggestions and toolbars an app adds, as small modules wired by hand",
   "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/pterror/interact.git",
-    "directory": "packages/editor"
+    "directory": "packages/text"
   },
   "files": [
     "src",

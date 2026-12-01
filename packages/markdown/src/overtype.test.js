@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { ensureSyntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { grammarLanguage } from '@pterror/interact-editor/grammar-language'
+import { grammarLanguage } from '@pterror/interact-text/grammar-language'
 
 import { overtype } from './overtype.js'
 import { testGrammar } from './test-grammar.js'

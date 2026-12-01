@@ -1,7 +1,7 @@
 ---
 list: minor
 keybinds: minor
-editor: minor
+text: minor
 solid: minor
 ---
 
@@ -10,7 +10,7 @@ type of a value with listeners (`get` and `watch`), `Watched` -> `Observable`.
 
 keybinds: the type of a value with listeners, `Watched` -> `Observable`.
 
-editor: the type of a value with listeners, `Watched` -> `Observable`.
+text: the type of a value with listeners, `Watched` -> `Observable`.
 
 solid: `fromWatched` -> `fromObservable`, `toWatched` -> `toObservable`, `fromWatchedWith` -> `fromObservableWith`,
 `toWatchedWith` -> `toObservableWith`, and their subpaths `/from-watched` -> `/from-observable`, `/to-watched` ->

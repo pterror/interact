@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { viewer } from '@pterror/interact-editor/viewer'
+import { viewer } from '@pterror/interact-text/viewer'
 
 import { htmlToMarkdown } from './paste.js'
 import { testGrammar, testRules } from './test-grammar.js'

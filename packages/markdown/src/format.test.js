@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { grammarLanguage } from '@pterror/interact-editor/grammar-language'
+import { grammarLanguage } from '@pterror/interact-text/grammar-language'
 
 import { codeBlock, hasStyle, heading, inLink, inQuote, link, list, quote, toggleStyle } from './format.js'
 import { testGrammar } from './test-grammar.js'

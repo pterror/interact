@@ -1,9 +1,9 @@
 ---
-editor: minor
+text: minor
 markdown: minor
 ---
 
-editor: the selector table `Look` -> `Rules`, `lookDecorations(look)` -> `ruleDecorations(rules)`, `lookChanged` ->
+text: the selector table `Look` -> `Rules`, `lookDecorations(look)` -> `ruleDecorations(rules)`, `lookChanged` ->
 `rulesChanged`, and the option `look` -> `rules`. `reader` -> `viewer`, `Reader` -> `Viewer`, `ReaderOptions` ->
 `ViewerOptions`, its `show(text)` -> `setText(text)`, and the Surface `'reader'` -> `'viewer'`. A Rule's `only` ->
 `surface` and `piece` -> `widget`. `Piece { same, draw, drop }` -> `Widget { eq, toDOM, destroy }`. `Read` -> `Slice`,

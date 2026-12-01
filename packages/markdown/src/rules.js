@@ -16,10 +16,10 @@
 
 /**
  * @typedef {import('@lezer/common').SyntaxNode} SyntaxNode
- * @typedef {import('@pterror/interact-editor/rules').Rules} Rules
- * @typedef {import('@pterror/interact-editor/rules').Widget} Widget
- * @typedef {import('@pterror/interact-editor/rules').Slice} Slice
- * @typedef {import('@pterror/interact-editor/rules').Rule} Rule
+ * @typedef {import('@pterror/interact-text/rules').Rules} Rules
+ * @typedef {import('@pterror/interact-text/rules').Widget} Widget
+ * @typedef {import('@pterror/interact-text/rules').Slice} Slice
+ * @typedef {import('@pterror/interact-text/rules').Rule} Rule
  */
 
 /**
@@ -38,7 +38,7 @@
 
 const MARK = { class: 'mark', mark: true }
 
-/** @type {import('@pterror/interact-editor/rules').Surface} */
+/** @type {import('@pterror/interact-text/rules').Surface} */
 const VIEWER = 'viewer'
 
 const PHRASING = new Set([

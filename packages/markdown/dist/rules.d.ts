@@ -14,10 +14,10 @@
  * it.
  */
 export type SyntaxNode = import('@lezer/common').SyntaxNode;
-export type Rules = import('@pterror/interact-editor/rules').Rules;
-export type Widget = import('@pterror/interact-editor/rules').Widget;
-export type Slice = import('@pterror/interact-editor/rules').Slice;
-export type Rule = import('@pterror/interact-editor/rules').Rule;
+export type Rules = import('@pterror/interact-text/rules').Rules;
+export type Widget = import('@pterror/interact-text/rules').Widget;
+export type Slice = import('@pterror/interact-text/rules').Slice;
+export type Rule = import('@pterror/interact-text/rules').Rule;
 export type HtmlElement = Readonly<{
     name: string;
     attributes: Readonly<Record<string, string>>;

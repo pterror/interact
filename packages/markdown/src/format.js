@@ -11,7 +11,7 @@
 
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { EditorSelection } from '@codemirror/state'
-import { walk } from '@pterror/interact-editor/walk'
+import { walk } from '@pterror/interact-text/walk'
 
 /**
  * @typedef {import('@codemirror/state').EditorState} EditorState

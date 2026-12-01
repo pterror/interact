@@ -890,7 +890,11 @@ source that answers for the selection), a key and a drag all invoke the same act
 
 Every surface counts a use (`usage.use`), so choosing an action in the palette teaches the marking menu too.
 
-## Editor (`packages/editor`, `packages/markdown`)
+## Text: an editor and a viewer (`packages/text`, `packages/markdown`)
+
+**Renamed for the UI base:** the package was `@pterror/interact-editor`, but it views text as much as it edits it
+(`viewer`, read-only surfaces). It is `@pterror/interact-text`, never released under either name. Its module
+`textEditor` keeps its name: it is the editor.
 
 The requirements are SillyTavern's `docs/design/editor.md`. Its design comes from cyoa's `src/client/editor`, with what
 editor.md changes. In short:
@@ -911,8 +915,8 @@ Names are **(P)**.
 
 | Package                      | Holds                                                                                                                                                                         | Depends on (all peers)                                                                                                                                                                                               |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@pterror/interact-editor`   | the text and its port, the rules table, the editor's decorations, the viewer, widgets, overlays, suggestions, the toolbar and the selection bar                               | `@lezer/common`; `@codemirror/state`, `view`, `language` and `autocomplete`, optional, since the viewer's modules import only `@lezer/common`; `@pterror/interact-list` (`popover`, `move`, `arrayStep`, `wrapStep`) |
-| `@pterror/interact-markdown` | a markdown grammar (lezer markdown with tables, task lists, strikethrough, autolinks, and HTML parsed by an HTML grammar), its rules table, its formatting state and commands | `@pterror/interact-editor`, `@lezer/markdown`, `@lezer/html`, and the editor's CodeMirror peers                                                                                                                      |
+| `@pterror/interact-text`     | the text and its port, the rules table, the editor's decorations, the viewer, widgets, overlays, suggestions, the toolbar and the selection bar                               | `@lezer/common`; `@codemirror/state`, `view`, `language` and `autocomplete`, optional, since the viewer's modules import only `@lezer/common`; `@pterror/interact-list` (`popover`, `move`, `arrayStep`, `wrapStep`) |
+| `@pterror/interact-markdown` | a markdown grammar (lezer markdown with tables, task lists, strikethrough, autolinks, and HTML parsed by an HTML grammar), its rules table, its formatting state and commands | `@pterror/interact-text`, `@lezer/markdown`, `@lezer/html`, and the editor's CodeMirror peers                                                                                                                        |
 
 - **Nothing is bundled.** Each behavior is its own piece the app composes: the editor is a view over a text port, and
   the grammar's language, the Rules' decorations, the text class, keys, key hints, overlays, suggestions, paste and

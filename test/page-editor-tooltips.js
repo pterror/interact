@@ -7,7 +7,7 @@
 import { startCompletion } from '@codemirror/autocomplete'
 import { StateEffect, StateField } from '@codemirror/state'
 import { hoverTooltip, showTooltip } from '@codemirror/view'
-import { suggestions, textEditor } from '@pterror/interact-editor'
+import { suggestions, textEditor } from '@pterror/interact-text'
 
 /**
  * Where a tooltip is against what it is shown for, and whether anything hides it
@@ -69,7 +69,7 @@ const hover = hoverTooltip((_view, pos) => ({
   pos,
 }))
 
-/** @type {import('@pterror/interact-editor/suggestions').Suggest} */
+/** @type {import('@pterror/interact-text/suggestions').Suggest} */
 const macros = (slice, pos) =>
   slice(pos - 2, pos) === '{{'
     ? { from: pos, options: [{ apply: () => undefined, label: 'user' }], to: pos }

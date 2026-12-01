@@ -1,7 +1,7 @@
 /**
  * Text as the source of truth, drawn from its syntax tree: an editor over it and a viewer of it, drawn by the same Rules,
  * and what an app adds to them, as small modules the app wires by hand. Each is also its own module
- * (`@pterror/interact-editor/viewer`, ...).
+ * (`@pterror/interact-text/viewer`, ...).
  */
 
 export { ruleDecorations, rulesChanged } from './decorations.js'

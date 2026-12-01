@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import { ensureSyntaxTree } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
-import { inlineDecorations } from '@pterror/interact-editor/decorations'
-import { grammarLanguage } from '@pterror/interact-editor/grammar-language'
-import { viewer } from '@pterror/interact-editor/viewer'
+import { inlineDecorations } from '@pterror/interact-text/decorations'
+import { grammarLanguage } from '@pterror/interact-text/grammar-language'
+import { viewer } from '@pterror/interact-text/viewer'
 
 import { testGrammar, testRules } from './test-grammar.js'
 

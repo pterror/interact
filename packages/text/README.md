@@ -1,11 +1,11 @@
-# @pterror/interact-editor
+# @pterror/interact-text
 
 Text as the source of truth, drawn from its syntax tree. An editor over it and a viewer of it draw by the same Rules, a
 table from syntax nodes to elements, classes, marks and widgets, and differ only in the marks and in how widgets look.
 The grammar is passed in: the editor knows no markdown (`@pterror/interact-markdown` has a grammar and its Rules).
 
 ```bash
-npm install @pterror/interact-editor @codemirror/state @codemirror/view @codemirror/language @lezer/common
+npm install @pterror/interact-text @codemirror/state @codemirror/view @codemirror/language @lezer/common
 ```
 
 | Module                                | Does                                                                                           |

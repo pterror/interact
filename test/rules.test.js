@@ -19,11 +19,6 @@ import {
 describe('packages', () => {
   test('depend outside the repo only on what they adapt', async () => {
     expect(outsideDependencies(await manifests())).toEqual([
-      '@pterror/interact-editor -> @codemirror/autocomplete',
-      '@pterror/interact-editor -> @codemirror/language',
-      '@pterror/interact-editor -> @codemirror/state',
-      '@pterror/interact-editor -> @codemirror/view',
-      '@pterror/interact-editor -> @lezer/common',
       '@pterror/interact-markdown -> @codemirror/language',
       '@pterror/interact-markdown -> @codemirror/state',
       '@pterror/interact-markdown -> @codemirror/view',
@@ -34,6 +29,11 @@ describe('packages', () => {
       '@pterror/interact-solid -> @solidjs/web',
       '@pterror/interact-solid -> solid-js',
       '@pterror/interact-svelte -> svelte',
+      '@pterror/interact-text -> @codemirror/autocomplete',
+      '@pterror/interact-text -> @codemirror/language',
+      '@pterror/interact-text -> @codemirror/state',
+      '@pterror/interact-text -> @codemirror/view',
+      '@pterror/interact-text -> @lezer/common',
       '@pterror/interact-vue -> vue',
     ])
   })

@@ -1,9 +1,9 @@
 ---
-editor: minor
+text: minor
 markdown: minor
 ---
 
-editor: `textEditor` is the view and its text port only; the grammar (`grammarLanguage`), the Rules (`ruleDecorations`)
+text: `textEditor` is the view and its text port only; the grammar (`grammarLanguage`), the Rules (`ruleDecorations`)
 and the text class are composed in. Key hints are their own piece, `keyHints`, over the buttons `toolbar` and
 `selectionBar` give.
 

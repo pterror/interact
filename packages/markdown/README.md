@@ -1,10 +1,10 @@
 # @pterror/interact-markdown
 
-Markdown for `@pterror/interact-editor`: a lossless grammar with HTML parsed inside it, the Rules its editor and viewer
+Markdown for `@pterror/interact-text`: a lossless grammar with HTML parsed inside it, the Rules its editor and viewer
 draw it by, formatting read from the syntax tree, and pasted HTML as markdown.
 
 ```bash
-npm install @pterror/interact-markdown @pterror/interact-editor @lezer/markdown @lezer/html @lezer/common
+npm install @pterror/interact-markdown @pterror/interact-text @lezer/markdown @lezer/html @lezer/common
 ```
 
 | Module                                                     | Does                                                                                    |

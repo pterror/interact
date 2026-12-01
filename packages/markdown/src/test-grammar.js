@@ -12,7 +12,7 @@ const testGrammar = parser.configure([GFM, htmlInMarkdown])
 /**
  * All the rules composed
  * @param {import('./rules.js').Html} html - The policy
- * @returns {import('@pterror/interact-editor/rules').Rules} The rules
+ * @returns {import('@pterror/interact-text/rules').Rules} The rules
  */
 function testRules(html) {
   return { ...markdownRules(html), ...gfmRules(html), ...htmlRules(html) }
