@@ -185,9 +185,9 @@ item is needs its key. `flowMount` ignores it.
 
 **Runs** (found building the antisocial network's chat). A chat puts a message in the same run as the one before it when
 the two belong together, by the app's measure (one author, within five minutes). A run has no header and no element of
-its own. It isn't a group known from the key: whether a key continues a run depends on its neighbor, and that answer
-may come late, or after the answer about a later key. `withHeaders` and `groupMount` take `groupOf(key)` and stay as
-they are. Adds:
+its own. It isn't a group known from the key: whether a key continues a run depends on its neighbor, and that answer may
+come late, or after the answer about a later key. `withHeaders` and `groupMount` take `groupOf(key)` and stay as they
+are. Adds:
 
 - `adjacent`: each key's neighbor on one side. Parameters: step (a Step, as `move` takes; `step(k, by)` answering `k`
   itself means `k` is at the edge), by (`-1`: the key before), changes (hearing the keys whose neighbor may have
@@ -298,9 +298,9 @@ dragged item itself while it holds its own place.
 Adds two Facets that are also a DragListener, as alternatives to the drop marks **(P)**:
 
 - `follow`: the dragged item drawn by its `translate` where the pointer takes it, along one axis or both; once the drag
-  ends, it slides from where it was let go to where it is laid out, dropped or canceled alike, so a canceled drag
-  slides back to where it started, as an OS's drag and drop and a browser's tabs do on Escape; marked `data-settling`
-  while it does. Parameters: axis, duration (ms; 0 jumps, which an app passes for reduced motion).
+  ends, it slides from where it was let go to where it is laid out, dropped or canceled alike, so a canceled drag slides
+  back to where it started, as an OS's drag and drop and a browser's tabs do on Escape; marked `data-settling` while it
+  does. Parameters: axis, duration (ms; 0 jumps, which an app passes for reduced motion).
 - `displace`: the items between the dragged item's place and where it would land drawn one place towards the place it
   leaves, sliding there; kept where they are drawn through a drop or cancel until `ended`, then slid from there to where
   they are laid out (not at all, when the reorder put them where they were drawn). One place is measured when the drag
@@ -655,8 +655,8 @@ Only implementations change; every module above stays as is.
 | KeysAt, Locate, count         | an order-statistic index (each node counts its subtree), so rank → key and key → rank are logarithmic                                                                      |
 | Find                          | an index over (text prefix, position), answering "the first match after `k`"                                                                                               |
 | Compare                       | each window's answer says where every tracked key lies relative to it; nothing else is compared                                                                            |
-| tracked keys                  | the server's removals carry each removed key's neighbors; the client moves its holds inside that edit                                                                     |
-| Reorder                       | the moved item gets a position between its new neighbors (fractional); its key is unchanged                                                                               |
+| tracked keys                  | the server's removals carry each removed key's neighbors; the client moves its holds inside that edit                                                                      |
+| Reorder                       | the moved item gets a position between its new neighbors (fractional); its key is unchanged                                                                                |
 | RenderedKeys, count changes   | the server pushes changes; `windowing` asks again                                                                                                                          |
 | Scroll / visible range, Place | a `scaledViewport` that maps a capped physical scroll height onto the full extent (browsers cap element height), and the Place that `place` uses near the current position |
 
@@ -1134,10 +1134,10 @@ owns what it uses.
 | pick, hoverIntent                                  | ItemOf, Set                                                                      | —                                 | pointer → key                  | —                                           | —                                                | —                                                  | owns all     |
 | rangeSelection                                     | tracked keys, Compare                                                            | Test, toggle/extend/all           | selected intervals             | —                                           | any Compare                                      | —                                                  | owns all     |
 | typeahead                                          | Find, Value, Set                                                                 | `type`, Observable                | prefix → key                   | —                                           | late answers dropped if superseded               | —                                                  | owns all     |
-| observable, popover, focusWhen, dismiss, textValue | Observable / Set                                                                 | Observable, Set                   | one DOM behavior each         | popover fits by its own placing             | —                                                | —                                                  | owns all     |
+| observable, popover, focusWhen, dismiss, textValue | Observable / Set                                                                 | Observable, Set                   | one DOM behavior each          | popover fits by its own placing             | —                                                | —                                                  | owns all     |
 | filtered                                           | keys and watch, Observable query                                                 | RenderedKeys, Value, tracked keys | the keys a query keeps         | beside arrayList, unchanged                 | any list, any query                              | `keys` and `watch` only, of the list               | owns all     |
 | withHeaders                                        | RenderedKeys                                                                     | RenderedKeys                      | one transform                  | new RenderedKeys                            | —                                                | —                                                  | owns all     |
-| adjacent                                           | Step, changes, RenderedKeys                                                      | Adjacent                          | one neighbor per drawn key    | added for runs                              | applies only each key's latest answer            | one Step direction                                 | owns all     |
+| adjacent                                           | Step, changes, RenderedKeys                                                      | Adjacent                          | one neighbor per drawn key     | added for runs                              | applies only each key's latest answer            | one Step direction                                 | owns all     |
 | runs                                               | Adjacent, SameRun                                                                | Test                              | one predicate over pairs       | new Test; withHeaders, groupMount unchanged | any answer timing                                | no items, no layout                                | owns all     |
 | drag, gaps, edgeScroll                             | ItemOf, Gap, Reorder, DragListener, RenderedKeys, tracked keys / ItemOf / Scroll | Gap                               | the gesture / gap / scrolling  | Gap and DragListener widened (tab strip)    | any Gap, any RenderedKeys                        | —                                                  | owns all     |
 | leadingGaps                                        | ItemOf                                                                           | Gap                               | the gap by the leading edge    | beside gaps, unchanged                      | any Gap's answer: a key and a side               | the drag's key and press only                      | owns all     |

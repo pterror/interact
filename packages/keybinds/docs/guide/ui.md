@@ -39,11 +39,11 @@ localStorage that hears other tabs. `bound(schema, overrides)` is each id's bind
 const sheet = cheatsheet({ element, overrides, schema })
 ```
 
-Every bound id not `hidden`, under a header per category (each group a `role=group` labeled by its header), its
-bindings as `<kbd>`s, axes included. An id whose command doesn't apply now (`isActive(id)` false) is `aria-disabled`. It
-opens while `$mod` is held on its own for `delay` ms (default 1000), until let go, or after it is tapped twice, until
-tapped twice again; `modifier` picks another. Escape or a press outside closes it. While open it is a manual popover
-centered on the viewport, and has focus (given back as it closes), so by the overlay rule the page's bindings don't fire.
+Every bound id not `hidden`, under a header per category (each group a `role=group` labeled by its header), its bindings
+as `<kbd>`s, axes included. An id whose command doesn't apply now (`isActive(id)` false) is `aria-disabled`. It opens
+while `$mod` is held on its own for `delay` ms (default 1000), until let go, or after it is tapped twice, until tapped
+twice again; `modifier` picks another. Escape or a press outside closes it. While open it is a manual popover centered
+on the viewport, and has focus (given back as it closes), so by the overlay rule the page's bindings don't fire.
 `sheet.open` is an observable: `sheet.open.set(true)` opens it from a button.
 
 ## radialMenu()
