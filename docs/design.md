@@ -757,6 +757,29 @@ a key on.
   `modifierOpens` (open while a modifier is held alone, or until it is tapped twice again).
 - Composition: `keybinds(bindings, options)`.
 
+**Control schemes** (settled with the owner). The earlier detection in pc-as-a-game switched a person to vim on one
+`dd`. What is learned is what this person means by each input in context, not which scheme they are; schemes are only
+starting guesses about which bindings go together.
+`schemes({ schemes, native, commands, evidence, context, disabled, reverts })` gives one command per input (keybinds'
+shape, so tables, sequences, holds and rebinding take it as any other), whose `run` chooses the meaning as the input is
+pressed:
+
+- native (the platform's, chosen by `byPlatform`) starts `margin` **(P: 2)** ahead and so wins a conflict by default;
+- another scheme applies where native has no meaning (none bound, or none whose `when` holds);
+- evidence decides a conflict: a meaning that runs counts for itself when the person carries on (the next resolved
+  input, or `settle` **(P: 3 s)** with nothing), against itself when what follows is a revert (a `reverts` command:
+  undo, cancel; or `reverted()` for one bound elsewhere). It is judged per input in a context the app names
+  (`context()`: what has focus, a mode), so vim in one place and emacs keys in another are no special case;
+- a scheme's evidence over its other inputs counts a little (`cohesion` **(P: 0.1)**): one distinctive sequence counts
+  for little;
+- `schemeEvidence({ state, halfLife })` keeps the evidence, recent outweighing old (a record halves after `halfLife`
+  **(P: 100)** more in the context), in a store the app keeps;
+- `disabled` turns any scheme off, native included. Custom bindings are configured, never inferred: the app binds them
+  ahead of these commands.
+
+Open: an input written two ways in two schemes (`$mod+z`, `ctrl+z`) is two inputs; schemes should write an input one
+way. The schemes themselves (CUA, the Mac's, vim, emacs) are the app's data over its command ids; none ships.
+
 **Changed: the UI left the package.** keybinds held the cheatsheet, the radial menu, the palette, the right-click menu
 and the settings panel beside the engine and rebinding, so an app that wanted the engine took a dependency on list and
 on every surface. keybinds is now input to what runs, and depends on nothing. What shows commands is

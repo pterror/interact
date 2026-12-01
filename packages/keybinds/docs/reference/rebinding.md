@@ -58,3 +58,31 @@ type Input = Readonly<{
 
 Each input as a settings panel shows and records it. `rebindPad({ pads })` is recordable only while a pad is connected;
 `rebindAxes({ pads?, syntax?, layout? })` records an axis.
+
+## schemes(options), schemeEvidence(options)
+
+```ts
+function schemes(
+  options: SchemesOptions,
+): Readonly<{ commands: readonly Command[]; reverted: () => void; stop: () => void }>
+type SchemesOptions = Readonly<{
+  schemes: readonly Readonly<{ name: string; bindings: Readonly<Record<string, Rebindable>> }>[]
+  native: string // byPlatform({ mac: 'mac', other: 'cua' })
+  commands: Readonly<Record<string, Handler>>
+  evidence: Evidence
+  context?: () => string
+  disabled?: Readonly<{ has: (scheme: string) => boolean }>
+  reverts?: readonly string[] // undo, cancel
+  margin?: number // default 2
+  cohesion?: number // default 0.1
+  settle?: number // default 3000 ms
+}>
+function schemeEvidence(options: Readonly<{ state: EvidenceStore; halfLife?: number }>): Evidence
+type EvidenceStore = Readonly<{ get: () => EvidenceState; set: (state: EvidenceState) => void }>
+```
+
+Control schemes as starting guesses: one command per input, whose `run` chooses what the input means where it is
+pressed. Native starts `margin` ahead and wins a conflict; another scheme applies where native means nothing; another
+wins a conflict only by evidence, from the person carrying on after a meaning (for it) or reverting it (against). A
+scheme's other inputs count a little (`cohesion`); recent evidence outweighs old (`halfLife` records). Bind custom
+bindings ahead of `commands`: they are configured, never inferred.
