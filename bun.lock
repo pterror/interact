@@ -8,6 +8,7 @@
         "@codemirror/autocomplete": "6.20.4",
         "@codemirror/state": "6.7.6",
         "@codemirror/view": "6.43.15",
+        "@pterror/interact-actions": "workspace:*",
         "@pterror/interact-core": "workspace:*",
         "@pterror/interact-editor": "workspace:*",
         "@pterror/interact-elements": "workspace:*",
@@ -26,6 +27,10 @@
         "oxlint-tsgolint": "^7.0.2005",
         "playwright-core": "^1.64.1",
       },
+    },
+    "packages/actions": {
+      "name": "@pterror/interact-actions",
+      "version": "0.1.0",
     },
     "packages/codegen": {
       "name": "@pterror/interact-codegen",
@@ -409,6 +414,8 @@
     "@oxlint/binding-win32-ia32-msvc": ["@oxlint/binding-win32-ia32-msvc@1.90.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-+x42rDHQGbTCuT3EzpWAzhP3NoVPE/cJsG4gnrakOSg0olV+GCdMpPU23Nvrl3zZMnXxFZdTtDv4D3SuaA5ZeQ=="],
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.90.0", "", { "os": "win32", "cpu": "x64" }, "sha512-30JiaFEBUB9peEOcvVM8ggo88SoN/IdSr9DW505JdBji/R6dM66gKEiG65hw6qcaF2f4mO0cEJ+RwRZprmun9g=="],
+
+    "@pterror/interact-actions": ["@pterror/interact-actions@workspace:packages/actions"],
 
     "@pterror/interact-codegen": ["@pterror/interact-codegen@workspace:packages/codegen"],
 

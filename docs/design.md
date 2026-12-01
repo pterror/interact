@@ -770,6 +770,47 @@ UX **(P)**: the palette's and the menu's moves wrap at the ends; the pointer res
 palette's default texts ("Commands", "Type a command") and the menu's label ("Actions"); the radial layout's radius 100
 px, slot 64 px and eight slots.
 
+## Actions (`packages/actions`)
+
+One action model behind every surface: the palette, a marking menu, the search over what is selected (the palette with a
+source that answers for the selection), a key and a drag all invoke the same action. No DOM.
+
+| Abstraction | Shape                                                                                      | Owned by             |
+| ----------- | ------------------------------------------------------------------------------------------ | -------------------- |
+| Action      | `{ id, needs?: Param[], run(args, { trigger, signal }) → later }`                          | invoke               |
+| Param       | `{ name }` and whatever the app's asks read                                                | invoke               |
+| Ask         | `(param, { action, given, trigger, signal }) → later value \| none` (none: not this ask's) | invoke, firstAsk     |
+| Start       | `() → { signal, done() }`                                                                  | invoke               |
+| Usage       | `score(contexts, id) → number`, `use(contexts, id, weight?)`                               | adaptiveSlots        |
+| Store       | `get() → state`, `set(state)`, state plain data the app keeps where it likes               | usage, adaptiveSlots |
+
+- `invoke({ ask, start })` → `(action, { given, trigger }) → later { ran, result? }`. An action triggered without all
+  its arguments gets each one it lacks from `ask`, in order, each ask seeing the arguments got before it. There is no
+  one way to get an argument: a destination is the drop when moved by dragging, the next place clicked after a marking
+  menu, a picker after the palette. Which is the app's, by the action and by `trigger`, which invoke passes on and never
+  reads; `firstAsk(asks)` tries asks in turn. Asking and running are one piece of pending work (`start`): cancelling it,
+  an ask refused (rejected), or an argument no ask gets, and nothing runs. The action sees the same signal.
+- `pending()`: what is pending, cancelled latest first. `start()`, `cancel() → bool`, `active` (Observable). Escape is
+  the app's binding to `cancel`, with `when: active`, so it goes on to whatever else takes Escape (a menu's dismiss, a
+  drag's cancel) when nothing is pending. Anything that starts work a person may call off takes `start`.
+- `usage({ state, halfLife, strength })`: uses per context, an opaque key the app chooses, asked about as a chain from
+  the most specific (a thing) to the most general (its type, everywhere). Recent use outweighs old: a use's weight
+  halves after `halfLife` **(P: 50)** more uses in that context. A score is the first context's share of use, drawn
+  toward the next context's by how little the first has seen (shrinkage, `strength` **(P: 2)** uses), so a thing used
+  twice isn't judged by two uses, and its own habits take over as they build up.
+- `adaptiveSlots({ count, usage, state, ratio, prior })`: a marking menu's slots, set by hand at first, then adapted to
+  use. A marking menu is fast because each direction is learned, so a fixed rule ("pin after three uses") is wrong both
+  ways: it moves slots on noise and never moves them back. Here an action takes a slot only from the least used one
+  there, only once it is used `ratio` **(P: 2)** times as much (hysteresis, decayed so recent use counts), and the
+  others keep their slots. Slots set by hand start with `prior` **(P: 5)** uses' weight, which fades as real use builds
+  up. An action whose slot's context doesn't offer it now leaves its slot empty rather than lending it, so a direction
+  never means something else for a moment. `place(context, id, slot)` is the person's, and stays until `release`. Per
+  type or per thing is the context the app arranges by, the first of the chain: a type's slots for every thing of that
+  type (one layout to learn, the usual choice), its scores drawn from every thing of it; a thing arranged by itself
+  where it differs enough to earn its own.
+
+Every surface counts a use (`usage.use`), so choosing an action in the palette teaches the marking menu too.
+
 ## Editor (`packages/editor`, `packages/markdown`)
 
 The requirements are SillyTavern's `docs/design/editor.md`. Its design comes from cyoa's `src/client/editor`, with what
