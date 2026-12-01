@@ -6,11 +6,6 @@
  * started), marked `data-settling` while it does. It sets the `translate` of the dragged item's element only, and no
  * other style.
  */
-export type Dragging<K> = Readonly<{
-    key: K;
-    target: K;
-    after: boolean;
-}>;
 export type Motion<K> = Readonly<{
     key: K;
     from: Readonly<{
@@ -31,7 +26,7 @@ export type Follow<K> = Readonly<{
     apply: (key: K, element: Element) => void;
     watch: (listener: (keys?: readonly K[]) => void) => () => void;
     destroy: (key: K, element: Element) => void;
-    onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void;
+    onDrag: (at: unknown, motion: Motion<K>) => void;
     has: (key: K) => boolean;
 }>;
 /**

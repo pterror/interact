@@ -48,13 +48,15 @@ export type RadialMenuOptions<I extends Item> = Readonly<{
     items: (signal: AbortSignal) => Slots<I>;
     layout?: Layout;
     hoverDelay?: number;
+    decorate?: (item: I, slot: Element) => void;
     deadzone?: number;
 }>;
 /**
  * Builds a marking menu in an element
  * @template {Item} I
  * @param {RadialMenuOptions<I>} options - Its element; its items, as slots, asked for each time it opens (those past
- *   the layout's slots aren't shown); where the slots go (default list's radial()); how long the pointer rests on an
+ *   the layout's slots aren't shown); where the slots go (default list's radial()); what the app adds to an item's slot once it is made (its id as an
+ *   attribute, an icon); how long the pointer rests on an
  *   item to make it active, as for hoverIntent(); and how far, in px, a stroke goes before its direction chooses
  *   (default 16)
  * @returns {Readonly<{ openAt: (point?: Point, press?: Readonly<{ pointer: number }>) => void, close: () => void,
@@ -64,7 +66,7 @@ export type RadialMenuOptions<I extends Item> = Readonly<{
  *   pointer or not, afresh if it is open; closing it; whether it is open; making the item nearest a slot active; going
  *   round; running the active item; its keys (the arrows, Tab, Shift+Tab, Enter, Space); and stopping
  */
-declare function radialMenu<I extends Item>({ deadzone, element, hoverDelay, items, layout }: RadialMenuOptions<I>): Readonly<{
+declare function radialMenu<I extends Item>({ deadzone, decorate, element, hoverDelay, items, layout }: RadialMenuOptions<I>): Readonly<{
     openAt: (point?: Point, press?: Readonly<{
         pointer: number;
     }>) => void;

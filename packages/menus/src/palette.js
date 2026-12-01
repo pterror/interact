@@ -63,6 +63,7 @@ import { withStrings } from './strings.js'
  *   element: HTMLElement,
  *   commands: (signal: AbortSignal) => Answer<C>,
  *   describe?: (command: C) => readonly (readonly string[])[],
+ *   decorate?: (command: C, row: Element) => void,
  *   matches?: (command: C, query: string) => boolean,
  *   strings?: StringsOption,
  *   hoverDelay?: number,
@@ -104,7 +105,8 @@ function labelHasWords(command, query) {
  * Builds a command palette in an element
  * @template {Command} C
  * @param {PaletteOptions<C>} options - Its element; its commands, asked for each time it opens (those that apply are
- *   shown); each command's bindings, as display parts (keybinds' bindingParts(); default none); whether a command
+ *   shown); each command's bindings, as display parts (keybinds' bindingParts(); default none); what the app adds to a command's row once it is filled (its
+ *   id as an attribute, an icon); whether a command
  *   matches what is typed (default: every word is in its label); the words to show in place of English (`commands`
  *   labels the dialog, `typeCommand` is the field's placeholder); and how long the pointer rests on a command to make
  *   it active, as for hoverIntent()
@@ -118,7 +120,15 @@ function labelHasWords(command, query) {
  * keybinds(shown.keys, { target: shown.field })
  * keybinds([...commands, { keys: ['$mod+k'], run: () => shown.open.set(true) }])
  */
-function palette({ commands, describe = () => NO_PARTS, element, hoverDelay, matches = labelHasWords, strings }) {
+function palette({
+  commands,
+  decorate,
+  describe = () => NO_PARTS,
+  element,
+  hoverDelay,
+  matches = labelHasWords,
+  strings,
+}) {
   const words = withStrings(strings)
   const label = words.commands
   instances += 1
@@ -173,7 +183,12 @@ function palette({ commands, describe = () => NO_PARTS, element, hoverDelay, mat
     rendered: shown,
     facets: [
       ids(idOf),
-      commandRow({ entryOf: (id) => byId.get(id), parts: describe, watch: () => () => undefined }),
+      commandRow({
+        entryOf: (id) => byId.get(id),
+        parts: describe,
+        watch: () => () => undefined,
+        ...(decorate === undefined ? {} : { decorate }),
+      }),
       activeDescendant({ active, element: field, idOf }),
       mark({ attribute: 'data-active', on: '', test: active }),
       mark({ attribute: 'aria-selected', off: 'false', on: 'true', test: active }),

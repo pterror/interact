@@ -184,13 +184,14 @@ function mountCards() {
       selected.set(key)
     },
   })
+  const gap = gaps({ axis: 'x', itemOf: handle.itemOf })
   drag({
     rendered,
     element: box,
     dragged: list.track(undefined, 'none'),
-    gap: gaps({ axis: 'x', itemOf: handle.itemOf }),
+    gap,
     itemOf: handle.itemOf,
-    reorder,
+    drop: (key, { after, target }) => reorder(key, target, after),
     onDrag: dragging.set,
   })
   edgeScroll({

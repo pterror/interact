@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { freeform } from './freeform.js'
 import { place } from './place.js'
 import { rows } from './rows.js'
 
@@ -22,6 +23,25 @@ describe('place', () => {
       const unranked = document.createElement('li')
       facet.apply('z', unranked)
       expect(unranked.getAttribute('style')).toBeNull()
+    })
+  })
+
+  describe('by key', () => {
+    test('places an element where a freeform layout put its key, as wide as its content', () => {
+      const layout = freeform([['a', { x: 10, y: 20 }]])
+      const facet = place({
+        layout,
+        rank: { rank: (/** @type {string} */ key) => key, watchRanks: () => () => undefined },
+        unsized: 'content',
+      })
+      const element = document.createElement('div')
+      facet.apply('a', element)
+      expect([element.style.left, element.style.top, element.style.right, element.style.width]).toEqual([
+        '10px',
+        '20px',
+        '',
+        '',
+      ])
     })
   })
 })

@@ -22,33 +22,33 @@ Every name and every UX choice here is a proposal for the owner, not decided. Pr
 
 Each is owned by the module(s) named, which declare it.
 
-| Abstraction  | Shape                                                                       | Owned by                                                                                      |
-| ------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Value        | `() → T`                                                                    | move (`get`), typeahead (`from`)                                                              |
-| Observable   | `get() → T`, `watch(fn) → stop`                                             | activeDescendant, popover, focusWhen, windowing, sizer, posInSet, viewFrom, stickToBottom     |
-| Set          | `(T) → void`                                                                | move (`set`), typeahead (`to`), pick (`onPick`), dismiss (`setOpen`), hoverIntent (`onHover`) |
-| Step         | `step(k \| none, n) → later key \| none`                                    | move, adjacent, wrapStep                                                                      |
-| Find         | `find(prefix, after: k \| none) → later key \| none`                        | typeahead                                                                                     |
-| RenderedKeys | `keys() → Key[]`, `watch(fn)`                                               | render, adjacent, drag (`watch` only), slideMoved (`watch` only)                              |
-| Mount        | `insert(key, element, before: element \| none)`, `remove(element)`          | render                                                                                        |
-| Facet        | `apply(key, element)`, `watch(fn(keys?))`, optional `destroy(key, element)` | render                                                                                        |
-| ItemOf       | `itemOf(eventTarget) → {key, element} \| none`                              | pick, drag, gaps, leadingGaps, hoverIntent                                                    |
-| Test         | `has(key) → bool`, `watch(fn(keys?))`                                       | mark, slideMoved (`has` only)                                                                 |
-| KeysAt       | `keysAt(fromRank, toRank) → later Key[]`, `watch(fn)`                       | windowing                                                                                     |
-| Locate       | `locate(key) → later rank \| none`                                          | windowing                                                                                     |
-| Rank         | `rank(key) → rank \| none` (immediate), `watchRanks(fn)`                    | place, posInSet, displace (`rank` only)                                                       |
-| Compare      | `compare(a, b) → -1 \| 0 \| 1` (drawn or tracked keys only, immediate)      | rangeSelection                                                                                |
-| RanksIn      | `ranksIn(fromPx, toPx, count) → [fromRank, toRank)`, `watch(fn)`            | visibleRanks                                                                                  |
-| Place        | `place(rank) → rect`, `watch(fn)`                                           | place                                                                                         |
-| Extent       | `extent(count) → size`, `watch(fn)`                                         | sizer                                                                                         |
-| Gap          | `gapAt(point, drag: {key, from}) → {target: key, after: bool} \| none`      | drag                                                                                          |
-| DragListener | `onDrag(at: Dragging \| none, motion: {key, from, point, phase})`           | drag                                                                                          |
-| Reorder      | `move(key, target: key, after: bool) → later bool`                          | drag                                                                                          |
-| Scroll       | `scrollBy(px)`                                                              | edgeScroll, viewFrom, stickToBottom                                                           |
-| Pages        | `fetch(from: cursor \| none, count) → later Page[]`, `watch(fn)`            | cursorPages                                                                                   |
-| Removal      | `{key, next: key \| none, previous: key \| none}`, one per removed key      | trackedKeys                                                                                   |
-| Adjacent     | `of(key) → {key: key \| none} \| not known` (immediate), `watch(fn(keys?))` | runs                                                                                          |
-| SameRun      | `sameRun(before, key) → bool` (immediate), `watch(fn(keys?))`               | runs                                                                                          |
+| Abstraction  | Shape                                                                        | Owned by                                                                                      |
+| ------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Value        | `() → T`                                                                     | move (`get`), typeahead (`from`)                                                              |
+| Observable   | `get() → T`, `watch(fn) → stop`                                              | activeDescendant, popover, focusWhen, windowing, sizer, posInSet, viewFrom, stickToBottom     |
+| Set          | `(T) → void`                                                                 | move (`set`), typeahead (`to`), pick (`onPick`), dismiss (`setOpen`), hoverIntent (`onHover`) |
+| Step         | `step(k \| none, n) → later key \| none`                                     | move, adjacent, wrapStep                                                                      |
+| Find         | `find(prefix, after: k \| none) → later key \| none`                         | typeahead                                                                                     |
+| RenderedKeys | `keys() → Key[]`, `watch(fn)`                                                | render, adjacent, drag (`watch` only), slideMoved (`watch` only)                              |
+| Mount        | `insert(key, element, before: element \| none)`, `remove(element)`           | render                                                                                        |
+| Facet        | `apply(key, element)`, `watch(fn(keys?))`, optional `destroy(key, element)`  | render                                                                                        |
+| ItemOf       | `itemOf(eventTarget) → {key, element} \| none`                               | pick, drag, gaps, leadingGaps, hoverIntent                                                    |
+| Test         | `has(key) → bool`, `watch(fn(keys?))`                                        | mark, slideMoved (`has` only)                                                                 |
+| KeysAt       | `keysAt(fromRank, toRank) → later Key[]`, `watch(fn)`                        | windowing                                                                                     |
+| Locate       | `locate(key) → later rank \| none`                                           | windowing                                                                                     |
+| Rank         | `rank(key) → rank \| none` (immediate), `watchRanks(fn)`                     | place, posInSet, displace (`rank` only)                                                       |
+| Compare      | `compare(a, b) → -1 \| 0 \| 1` (drawn or tracked keys only, immediate)       | rangeSelection                                                                                |
+| RanksIn      | `ranksIn(fromPx, toPx, count) → [fromRank, toRank)`, `watch(fn)`             | visibleRanks                                                                                  |
+| Place        | `place(rank) → rect`, `watch(fn)`                                            | place                                                                                         |
+| Extent       | `extent(count) → size`, `watch(fn)`                                          | sizer                                                                                         |
+| Gap          | `gapAt(point, drag: {key, from}) → Landing \| none`, Landing `{target, ...}` | drag                                                                                          |
+| DragListener | `onDrag(at: Dragging \| none, motion: {key, from, point, phase})`            | drag                                                                                          |
+| Drop         | `drop(key, Landing) → later bool` (a list: Reorder `(key, target, after)`)   | drag                                                                                          |
+| Scroll       | `scrollBy(px)`                                                               | edgeScroll, viewFrom, stickToBottom                                                           |
+| Pages        | `fetch(from: cursor \| none, count) → later Page[]`, `watch(fn)`             | cursorPages                                                                                   |
+| Removal      | `{key, next: key \| none, previous: key \| none}`, one per removed key       | trackedKeys                                                                                   |
+| Adjacent     | `of(key) → {key: key \| none} \| not known` (immediate), `watch(fn(keys?))`  | runs                                                                                          |
+| SameRun      | `sameRun(before, key) → bool` (immediate), `watch(fn(keys?))`                | runs                                                                                          |
 
 `Step`: `step(none, 1)` is the first key, `step(none, -1)` the last; `step(k, n)` goes `n` keys on and stops at the
 edge; `none` comes back only for an empty list. `Find` returns the first key after `after` (wrapping) whose text starts
@@ -340,6 +340,23 @@ one.
 puts it first in that group, so an empty group can be dropped into. Alt+arrow across a group's end puts the item at the
 near end of the next group **(P)**.
 
+**Changed for the UI base: drag lands anywhere.** Gap answered `{target, after}` and drag called Reorder: one kind of
+landing, next to an item in an ordered list. A freeform canvas lands at a point, a container lands an item inside it, a
+canvas inside a canvas lands in whichever is innermost. drag reads only a landing's `target` (the item or container it
+lands by, the dragged item itself being nowhere), so it now takes any Landing and hands it whole to
+`drop(key, landing)`, which a list wires to its Reorder (`(key, { target, after }) => reorder(key, target, after)`);
+`onDrag` gets the landing with the dragged key (`{key, target, after}` for a list, as before). Breaking (`reorder` is
+`drop`), so a minor version below 1.0. Also:
+
+- **Cancelling.** drag takes `start` (pending()'s, `@pterror/interact-actions`): each drag is pending work, and
+  cancelling it (the app's Escape) cancels the drag, as the pointer's cancel does.
+- **Which page.** drag heard the page of its element when made; an element a framework builds from a template before
+  placing it belongs to the template's document then, so no release was heard. It now listens to the element's document
+  as each press starts.
+- `follow` reads nothing of the landing, so it takes any.
+- Typing: a Gap made by a generic call inside the options (`gap: gaps({...})`) can leave the landing's type uninferred
+  (TypeScript fixes it before the call is checked); a Gap made beforehand (`const gap = gaps(...)`) is inferred.
+
 ## Case 8: long lists, drawn only partly (windowing)
 
 **Changed:** `arrayList` first answered every question (Step, RenderedKeys, Compare, ...). Case 2 would have added
@@ -571,6 +588,45 @@ neither drawn nor in Up/Down's reading order. Heads carry `aria-expanded`. Adds:
 The source answers with the closed set taken into account: a closed region comes back with no members and its count, so
 `nest`, `content`, `windowing`, `measure` and `scrollAnchor` need nothing new; the view stays in place when a region
 above it closes or opens.
+
+## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
+
+pc-as-a-game's canvases: items anywhere, an item that holds other items, a canvas inside a canvas, an area that rotates,
+docks and radial docks; selecting, dragging and opening the same way at every depth. A layout here is what `place`
+places by, so these are layouts beside `rows` and `cards`, and the rest is drag, render and `nest` as they were. Adds:
+
+- `place` places by any position, not only a rank: a layout by key (`rank: (key) => key`). `unsized`: a place with no
+  width is as wide as the container (`stretch`, as before) or as its content (`content`, a canvas).
+- `freeform`: each item where it was put, by key, in memory (`place`, `set`, `moveTo`, `moveBy`, `delete`,
+  `watch(keys)`); an app keeping positions on a server gives the same shape. `dock`: items docked to the sides in order,
+  `fill` taking what is left. `radial` (from keybinds' `radialPlace`): any number of slots round a circle, for a marking
+  menu or a radial dock.
+- **Frames.** A drop at a point or a box drawn by the pointer needs the point in a container's own coordinates, through
+  scrolling, zoom and rotation, at any depth. Frame is one question, `toLocal(point)`, asked when needed.
+  `elementFrame(element)` measures an untransformed element; `transformed({ frame, matrix })` is the coordinates inside
+  a frame mapped by a matrix, and `transformStyle({ element, matrix })` draws the element by the same matrix, so what
+  draws a rotating or zooming canvas is what maps the pointer into it. A canvas in a canvas is `transformed` over its
+  parent's frame. Measuring arbitrary CSS transforms from the DOM is not built: the app owns the matrices it draws by.
+- `pointGap({ frame, target, snap? })`: a Gap landing `{ target, point }` (snap to a grid by composing `snap`).
+  `innermostGap({ containerOf, gapIn })`: the Gap of the innermost container under the pointer, so nested canvases and
+  items holding items take drops at every depth.
+- `items()` gains `inRect(rect)`: every drawn item, across renders and nesting, whose box meets a rectangle.
+  `marquee({ element, itemOf, hits, onBox, start? })`: a box drawn from a press away from every item selects what it
+  meets (`hits`: `items().inRect`); Escape (pending work) or a lost press ends it with nothing.
+- **Feedback where it happened.** `notes({ container, duration? })`: `show(anchor, content)` shows a `role=status` note
+  against the element or point an action was about, placed as a popover is and kept in the window, gone after a while
+  **(P: 2 s)**. No corner toasts: the anchor is where the action happened, which the action's trigger knows.
+
+**What a layout is** (the owner's working definition: a container holding several items, purely structural). Read that
+way, a layout here is the placing alone (a Place by rank or key); the container is the element render mounts into, and
+its items are what render draws. Nothing here depends on reading it more narrowly: rotation and zoom are the container's
+matrix, not the layout's; an item that holds items is an item whose element `nest` fills with another render and layout.
+If a layout were also to own its container's behavior (scrolling, drop rules), those would move from the app's wiring
+into it.
+
+Open: `dock` and `freeform` have no keyboard moves of their own (the app binds `moveBy`, as Alt+arrow is bound to
+Reorder in a list); touch dragging needs `touch-action: none` on what is dragged, which is the app's style; `slideMoved`
+slides only within one parent.
 
 ## Changed after review
 

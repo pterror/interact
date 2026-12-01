@@ -208,4 +208,23 @@ describe('radialMenu', () => {
     await Bun.sleep(0)
     expect(slots(element)).toEqual([undefined])
   })
+
+  test('lets the app add to each slot', () => {
+    const element = document.createElement('div')
+    document.body.append(element)
+    /** @type {readonly Readonly<{ id: string, label: string, run: () => void }>[]} */
+    const items = [{ id: 'copy', label: 'Copy', run: () => undefined }]
+    const menu = radialMenu({
+      decorate: (item, slot) => {
+        slot.setAttribute('title', item.id)
+      },
+      element,
+      items: () => items,
+    })
+    cleanups.push(menu.stop, () => {
+      element.remove()
+    })
+    menu.openAt({ x: 100, y: 100 })
+    expect(element.querySelector('[role=menuitem]')?.getAttribute('title')).toBe('copy')
+  })
 })

@@ -118,13 +118,14 @@ function mountTabs(reorderResponse = 'now') {
     }, LATE_MS)
     return answered.promise
   }
+  const gap = leadingGaps({ axis: 'x', element: strip, itemOf: handle.itemOf })
   drag({
     rendered: list,
     element: strip,
     dragged: list.track(undefined, 'none'),
-    gap: leadingGaps({ axis: 'x', element: strip, itemOf: handle.itemOf }),
+    gap,
     itemOf: handle.itemOf,
-    reorder,
+    drop: (key, { after, target }) => reorder(key, target, after),
     onDrag: (at, motion) => {
       dragged.set(motion.phase === 'moving' ? motion.key : undefined)
       followed.onDrag(at, motion)

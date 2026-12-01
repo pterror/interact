@@ -79,7 +79,7 @@ function dragged(options = {}) {
       return { after: true, target: x > 40 ? 'c' : x > 20 ? 'b' : 'a' }
     },
     itemOf: (target) => (target === a ? { key: 'a' } : undefined),
-    reorder: (key, target, after) => {
+    drop: (key, { after, target }) => {
       seen.push(`reorder ${key}->${target}`)
       return reorder(key, target, after)
     },
@@ -90,8 +90,17 @@ function dragged(options = {}) {
   return { a, tracked, list, picked, seen, stop }
 }
 
+/**
+ * Where a drag lands: at the point, in a canvas past 50, by the dragged item itself before
+ * @param {Readonly<{ x: number }>} point - The pointer
+ * @returns {Readonly<{ point: Readonly<{ x: number, y: number }>, target: string }>} The landing
+ */
+function atPoint({ x }) {
+  return x > 50 ? { point: { x: x - 50, y: 0 }, target: 'canvas' } : { point: { x, y: 0 }, target: 'a' }
+}
+
 describe('drag', () => {
-  test('drops a dragged item through reorder', async () => {
+  test('drops a dragged item where it lands', async () => {
     const { a, list, picked, seen } = dragged()
     point(a, 'pointerdown', 5)
     point(a, 'pointermove', 7)
@@ -275,7 +284,7 @@ describe('drag', () => {
         return undefined
       },
       itemOf: (target) => (target === a ? { key: 'a' } : undefined),
-      reorder: () => true,
+      drop: () => true,
       onDrag: () => undefined,
     })
     point(a, 'pointerdown', 5)
@@ -305,7 +314,7 @@ describe('drag', () => {
       element,
       gap: () => ({ after: true, target: scrolled > 0 ? 'far' : 'near' }),
       itemOf: (target) => (target === a ? { key: 'a' } : undefined),
-      reorder: (key, target) => {
+      drop: (key, { target }) => {
         moves.push(`${key}->${target}`)
         return true
       },
@@ -317,5 +326,78 @@ describe('drag', () => {
     document.dispatchEvent(new Event('scroll'))
     point(a, 'pointerup', 60)
     expect(moves).toEqual(['a->far'])
+  })
+
+  test('lands anywhere its gap says, by any target', () => {
+    const element = document.createElement('div')
+    const a = document.createElement('div')
+    element.append(a)
+    document.body.append(element)
+    a.setPointerCapture = () => undefined
+    element.setPointerCapture = () => undefined
+    /** @type {unknown[]} */
+    const drops = []
+    /** @type {unknown[]} */
+    const shown = []
+    drag({
+      rendered: arrayList(['a']),
+      dragged: arrayList(['a']).track(undefined, 'none'),
+      element,
+      gap: atPoint,
+      itemOf: (target) => (target === a ? { key: 'a' } : undefined),
+      drop: (key, at) => {
+        drops.push([key, at])
+        return true
+      },
+      onDrag: (/** @type {unknown} */ at) => {
+        shown.push(at)
+      },
+    })
+    point(a, 'pointerdown', 0)
+    point(a, 'pointermove', 30)
+    point(a, 'pointermove', 80)
+    point(a, 'pointerup', 80)
+    expect(shown.slice(0, 2)).toEqual([undefined, { key: 'a', point: { x: 30, y: 0 }, target: 'canvas' }])
+    expect(drops).toEqual([['a', { point: { x: 30, y: 0 }, target: 'canvas' }]])
+  })
+
+  test('cancels a drag when its pending work is cancelled', async () => {
+    const work = new AbortController()
+    let done = 0
+    const element = document.createElement('div')
+    const a = document.createElement('div')
+    element.append(a)
+    document.body.append(element)
+    a.setPointerCapture = () => undefined
+    element.setPointerCapture = () => undefined
+    /** @type {string[]} */
+    const phases = []
+    const list = arrayList(['a', 'b'])
+    drag({
+      rendered: list,
+      dragged: list.track(undefined, 'none'),
+      element,
+      gap: () => ({ after: true, target: 'b' }),
+      itemOf: (target) => (target === a ? { key: 'a' } : undefined),
+      drop: () => {
+        phases.push('drop')
+        return true
+      },
+      onDrag: (_at, { phase }) => {
+        phases.push(phase)
+      },
+      start: () => ({
+        done() {
+          done += 1
+        },
+        signal: work.signal,
+      }),
+    })
+    point(a, 'pointerdown', 0)
+    point(a, 'pointermove', 60)
+    work.abort()
+    point(a, 'pointerup', 60)
+    await heard()
+    expect([phases, done]).toEqual([['moving', 'cancelled', 'ended'], 1])
   })
 })

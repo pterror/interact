@@ -35,6 +35,7 @@ export type PaletteOptions<C extends Command> = Readonly<{
     element: HTMLElement;
     commands: (signal: AbortSignal) => Answer<C>;
     describe?: (command: C) => readonly (readonly string[])[];
+    decorate?: (command: C, row: Element) => void;
     matches?: (command: C, query: string) => boolean;
     strings?: StringsOption;
     hoverDelay?: number;
@@ -43,7 +44,8 @@ export type PaletteOptions<C extends Command> = Readonly<{
  * Builds a command palette in an element
  * @template {Command} C
  * @param {PaletteOptions<C>} options - Its element; its commands, asked for each time it opens (those that apply are
- *   shown); each command's bindings, as display parts (keybinds' bindingParts(); default none); whether a command
+ *   shown); each command's bindings, as display parts (keybinds' bindingParts(); default none); what the app adds to a command's row once it is filled (its
+ *   id as an attribute, an icon); whether a command
  *   matches what is typed (default: every word is in its label); the words to show in place of English (`commands`
  *   labels the dialog, `typeCommand` is the field's placeholder); and how long the pointer rests on a command to make
  *   it active, as for hoverIntent()
@@ -57,7 +59,7 @@ export type PaletteOptions<C extends Command> = Readonly<{
  * keybinds(shown.keys, { target: shown.field })
  * keybinds([...commands, { keys: ['$mod+k'], run: () => shown.open.set(true) }])
  */
-declare function palette<C extends Command>({ commands, describe, element, hoverDelay, matches, strings }: PaletteOptions<C>): Readonly<{
+declare function palette<C extends Command>({ commands, decorate, describe, element, hoverDelay, matches, strings, }: PaletteOptions<C>): Readonly<{
     open: Readonly<{
         get: () => boolean;
         set: (open: boolean) => void;

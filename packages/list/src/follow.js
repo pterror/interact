@@ -11,12 +11,6 @@ import { slide, sliding, stopSlide, visualPosition } from './slide.js'
 import { translated } from './translated.js'
 
 /**
- * Where a drag would land, as drag shows it
- * @template K
- * @typedef {Readonly<{ key: K, target: K, after: boolean }>} Dragging
- */
-
-/**
  * A drag's pointer and how it stands, as drag shows it
  * @template K
  * @typedef {Readonly<{ key: K, from: Readonly<{ x: number, y: number }>, point: Readonly<{ x: number, y: number }>,
@@ -28,13 +22,14 @@ import { translated } from './translated.js'
  */
 
 /**
- * The facet; showing it a drag (drag's `onDrag`); and whether it draws a key's `translate` now
+ * The facet; showing it a drag (drag's `onDrag`, whatever the drag lands on, which it doesn't read); and whether it
+ * draws a key's `translate` now
  * @template K
  * @typedef {Readonly<{
  *   apply: (key: K, element: Element) => void,
  *   watch: (listener: (keys?: readonly K[]) => void) => () => void,
  *   destroy: (key: K, element: Element) => void,
- *   onDrag: (at: Dragging<K> | undefined, motion: Motion<K>) => void,
+ *   onDrag: (at: unknown, motion: Motion<K>) => void,
  *   has: (key: K) => boolean,
  * }>} Follow
  */

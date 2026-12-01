@@ -690,13 +690,14 @@ function mountOverview() {
       selectedEntry.set(entryOf(key))
     },
   })
+  const gap = gaps({ axis: 'y', itemOf: all.itemOf })
   drag({
     rendered,
     element: box,
     dragged: keyObservable(undefined),
-    gap: gaps({ axis: 'y', itemOf: all.itemOf }),
+    gap,
     itemOf: all.itemOf,
-    reorder,
+    drop: (key, { after, target }) => reorder(key, target, after),
     onDrag: dragging.set,
   })
   edgeScroll({

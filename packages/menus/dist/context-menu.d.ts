@@ -39,6 +39,7 @@ export type Anchor = Readonly<{
 export type ContextMenuOptions<C extends Command> = Readonly<{
     element: HTMLElement;
     describe?: (command: C) => readonly (readonly string[])[];
+    decorate?: (command: C, row: Element) => void;
     strings?: StringsOption;
     hoverDelay?: number;
 }>;
@@ -46,7 +47,8 @@ export type ContextMenuOptions<C extends Command> = Readonly<{
  * Builds a right-click menu in an element
  * @template {Command} C
  * @param {ContextMenuOptions<C>} options - Its element; each command's bindings, as display parts (keybinds'
- *   bindingParts(); default none); the words to show in place of English (`actions` labels it); and how long the
+ *   bindingParts(); default none); what the app adds to a command's row once it is filled (its id as an attribute,
+ *   an icon); the words to show in place of English (`actions` labels it); and how long the
  *   pointer rests on a command to make it active, as for hoverIntent()
  * @returns {Readonly<{ openAt: (anchor: Anchor, commands: Answer<C>) => void, close: () => void,
  *   open: Readonly<{ get: () => boolean, watch: (listener: () => void) => () => void }>,
@@ -59,7 +61,7 @@ export type ContextMenuOptions<C extends Command> = Readonly<{
  * keybinds(menu.keys, { target: element })
  * keybinds([{ mouse: ['RightClick'], run: (event) => menu.openAt(pointOf(event), messageCommands) }])
  */
-declare function contextMenu<C extends Command>({ describe, element, hoverDelay, strings }: ContextMenuOptions<C>): Readonly<{
+declare function contextMenu<C extends Command>({ decorate, describe, element, hoverDelay, strings }: ContextMenuOptions<C>): Readonly<{
     openAt: (anchor: Anchor, commands: Answer<C>) => void;
     close: () => void;
     open: Readonly<{

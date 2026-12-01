@@ -74,6 +74,7 @@ import { radialStep } from './radial-step.js'
  *   items: (signal: AbortSignal) => Slots<I>,
  *   layout?: Layout,
  *   hoverDelay?: number,
+ *   decorate?: (item: I, slot: Element) => void,
  *   deadzone?: number,
  * }>} RadialMenuOptions
  */
@@ -133,7 +134,8 @@ function isFilled(item) {
  * Builds a marking menu in an element
  * @template {Item} I
  * @param {RadialMenuOptions<I>} options - Its element; its items, as slots, asked for each time it opens (those past
- *   the layout's slots aren't shown); where the slots go (default list's radial()); how long the pointer rests on an
+ *   the layout's slots aren't shown); where the slots go (default list's radial()); what the app adds to an item's slot once it is made (its id as an
+ *   attribute, an icon); how long the pointer rests on an
  *   item to make it active, as for hoverIntent(); and how far, in px, a stroke goes before its direction chooses
  *   (default 16)
  * @returns {Readonly<{ openAt: (point?: Point, press?: Readonly<{ pointer: number }>) => void, close: () => void,
@@ -143,7 +145,7 @@ function isFilled(item) {
  *   pointer or not, afresh if it is open; closing it; whether it is open; making the item nearest a slot active; going
  *   round; running the active item; its keys (the arrows, Tab, Shift+Tab, Enter, Space); and stopping
  */
-function radialMenu({ deadzone = DEADZONE, element, hoverDelay, items, layout = radial() }) {
+function radialMenu({ deadzone = DEADZONE, decorate, element, hoverDelay, items, layout = radial() }) {
   instances += 1
   const prefix = `interact-radial-${String(instances)}`
   const open = observable(false)
@@ -172,6 +174,7 @@ function radialMenu({ deadzone = DEADZONE, element, hoverDelay, items, layout = 
       const slot = document.createElement('div')
       slot.setAttribute('role', 'menuitem')
       slot.textContent = item.label
+      decorate?.(item, slot)
       return slot
     },
     rendered: { keys, watch: shownChanged.watch },
