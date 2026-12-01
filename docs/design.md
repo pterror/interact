@@ -697,12 +697,18 @@ a key on.
 - Rebinding: `bindingStore` over a storage (`localStorageBindings`), `bound`, `rebind`, `changedFields`, `findConflict`,
   `bindingLookup`, `flipRelease`; `recording` (the state machine) and `recordKey`, `recordMouse`, `recordPad`,
   `recordAxis`.
-- Compositions: `keybinds(bindings, options)`, and the ready-made UI `cheatsheet`, `radialMenu`, `palette`,
-  `contextMenu`, `settings`, each wiring exported pieces (`cheatsheetKeys`, `cheatsheetRow`, `cheatsheetTrigger`,
-  `categoryHeaders`, `focusReturn`; `radialPlace`, a Place, and `radialStep`, a Step; `settingsKeys`, `settingsRow`,
-  `settingsChip`, `settingsPrompt`, `settingsConflict`, `settingsRecorder`, `conflictPrompt`,
-  `rebindKeys`/`Mouse`/`Pad`/`Axes`) with list's render, groupMount, mark, move, pick, hoverIntent, popover, focusWhen
-  and dismiss.
+- Rebinding inputs: `rebindKeys`/`Mouse`/`Pad`/`Axes`, each input as a settings panel shows and records it;
+  `modifierOpens` (open while a modifier is held alone, or until it is tapped twice again).
+- Composition: `keybinds(bindings, options)`.
+
+**Changed: the UI left the package.** keybinds held the cheatsheet, the radial menu, the palette, the right-click menu
+and the settings panel beside the engine and rebinding, so an app that wanted the engine took a dependency on list and
+on every surface. keybinds is now input to what runs, and depends on nothing. What shows commands is
+`@pterror/interact-menus` (Menus, below); the settings panel is `@pterror/interact-keybinds-settings`, the one package
+that is UI over keybinds' rebinding (`rebind`, `recording`, `findConflict`, the inputs). The generic pieces went to
+list: `focusReturn` beside `focusWhen`, `categoryHeaders` beside `withHeaders`, and `radialPlace` as the layout `radial`
+beside `rows` and `cards` (any number of slots, any start, and `slotAt(dx, dy)`, the slot a direction points at).
+`cheatsheetTrigger` was never about a cheatsheet; it is `modifierOpens`.
 
 Wiring, for one input: `keyListen → sequences → releases → holds → presses`; `releases` is given `handledBy` from holds
 and presses. Which table a binding goes in is the syntax it names (`k:up`, `k:hold`, `k:tap`, `g i`), decided in
@@ -711,42 +717,58 @@ and presses. Which table a binding goes in is the syntax it names (`k:up`, `k:ho
 **The overlay rule.** An open `<dialog>`, popover or `[data-keybinds-modal][open]` blocks a listener when it lies
 between the event's target and where the listener listens: `outsideOverlay(listener)`, passed as `blocked`. Bindings on
 the overlay or inside it fire, so a menu level binds its keys on itself. Gamepads and axes have no event path, so they
-are blocked by `focusInOverlay(listener)`, the same rule from the focused element. The radial menu and the cheatsheet
-are manual popovers with focus while open, so the page's bindings don't fire then.
+are blocked by `focusInOverlay(listener)`, the same rule from the focused element. The menus are manual popovers with
+focus while open, so the page's bindings don't fire then.
 
 **Typeahead.** `printable()` adds the key name `printable`: a fallback lookup, after every other, for a key typing one
 character with no Ctrl, Alt or Meta. Find gives every lookup's handlers best first, so Space bound with
 `when: not typing` leaves a Space inside a prefix to the `printable` binding.
 
-**The palette and the right-click menu** (from "Decided from editor.md"). Both show commands: a command is one
-`keybinds()` binds (`run(event)`, `when`, its bindings), with an `id` and a `label` (the cheatsheet's Entry). An
-editor's Tool becomes one in the app (`run: () => tool.run(view)`, `when: () => tool.isEnabled?.(view.state) ?? true`).
-Neither opens itself: the app binds a command that does (`palette.open.set(true)`, `menu.openAt(anchor, commands)`).
+UX **(P)**: recording takes the steps so far after a 1000 ms pause; `modifierOpens` opens after its modifier is held
+1000 ms; the settings panel shows a Release switch only on a binding that is a release (it turns it back into a press),
+and recording a release is a switch in the prompt; the panel's texts ("Press a key...", "+ Key", "Reset", "Reset all",
+"Already bound to …", "Replace", "Cancel").
 
-- `palette({ element, commands, matches?, label?, placeholder?, layout?, hoverDelay? })` is case 5: a field and a
-  listbox in a manual popover centered on the viewport, its keys bound on the field with `allowInInput` (Up, Down,
-  Enter). It reads `commands()` each time it opens and keeps those whose `when` holds. Running closes it first, so focus
-  is back where it was when the command runs, and passes `run` the press or click that chose it.
-- `contextMenu({ element, label?, layout?, hoverDelay? })` is case 4 without submenus: `openAt(anchor, commands)` opens
-  a menu below a point or an element, its keys bound on itself (Up, Down, Home, End, Enter, Space). A command whose
-  `when` doesn't hold is shown `aria-disabled`, as in the radial menu.
-- Each row is `cheatsheetRow` over the command: its label, and its bindings through `bindingParts`.
-- **Changed while wiring SillyTavern:** a command's `when` is often about where focus is (the chat box, a message), and
-  the palette and the menu hold focus while open, so a command chosen there didn't apply. Choosing one now closes the
-  surface first, giving focus back, and then asks `when` and runs it; the menu shows `aria-disabled` from `when` as it
-  opens, while focus is still where it was.
+## Menus (`packages/menus`)
+
+Surfaces that show commands, each a few lines wiring list's modules: `palette` (case 5), `contextMenu` (case 4 without
+submenus), `radialMenu` (a marking menu) and `cheatsheet`, with the pieces `commandRow` (a row: label and bindings),
+`cheatsheetKeys` and `radialStep`. A command is `{ id, label, run(event), when? }` (keybinds' command with an id and a
+label). An editor's Tool becomes one in the app (`run: () => tool.run(view)`,
+`when: () => tool.isEnabled?.(view.state) ?? true`). None opens itself: the app binds a command that does.
+
+- **No key, no keybinds.** Each gives its moves as operations (`by`, `edge`, `toward`, `choose`) and as `keys`, bindings
+  in the shape keybinds takes (`{ id, keys, run, allowInInput? }`), which the app binds on the surface's element (the
+  palette's `field`) or replaces: rebinding, schemes and the cheatsheet see them as they see the app's own. How a
+  command's bindings look is `describe(command)`, display parts (keybinds' `bindingParts`). So the menus depend on list
+  alone, as editor's `toolbarKeys` already did.
+- **Every answer may be late.** The palette asks `commands(signal)` each time it opens, and
+  `contextMenu.openAt(anchor, commands)` takes the same: the items now, a promise of them, or an async iterable of
+  batches. Each batch is shown as it comes; closing aborts the signal, and an answer still coming is dropped. The
+  palette over the actions on what is selected is the palette with a source that answers for the selection; it needs
+  nothing of its own.
+- **The marking menu.** `radialMenu` takes its items as slots, an empty slot undefined, so a slot keeps its direction
+  whatever else is there. Opened during a press (`openAt(point, { pointer })`), it is a marking menu (Kurtenbach and
+  Buxton): moving the pointer past a deadzone **(P: 16 px)** makes the item in that direction active, by angle, not by
+  what is under the pointer, and letting go runs it; let go inside the deadzone, it stays open as a menu. Where the
+  slots go is list's `radial()` layout, which also answers the slot a direction points at. Which item is in which slot
+  is the app's, by hand or adapted to use (`@pterror/interact-actions`' `adaptiveSlots`).
+- **The cheatsheet** takes the entries (keybinds' `bound(schema, overrides)`) and `describe` as Observables, and opens
+  from a command the app binds (`$mod+slash`) or from keybinds' `modifierOpens`.
+- **Changed while wiring SillyTavern** (when they were keybinds'): a command's `when` is often about where focus is (the
+  chat box, a message), and the palette and the menu hold focus while open, so a command chosen there didn't apply.
+  Choosing one now closes the surface first, giving focus back, and then asks `when` and runs it; the menu shows
+  `aria-disabled` from `when` as it opens, while focus is still where it was.
 - **Changed for the right-click menu:** a `RightClick` binding ran, and the browser's menu opened over it. `mouseListen`
   now cancels the `contextmenu` of a right press a handler took, heard on the window until the next press, since it goes
   to what is under the pointer by then, which can be the menu the press opened there.
-- Not built: typeahead in the menu (case 3 would add it), submenus, ranking the palette's matches, and opening the menu
-  from a long press on a touch screen (no `RightClick` there).
+- Not built: typeahead in the menu (case 3 would add it), submenus, ranking the palette's matches, opening the menu from
+  a long press on a touch screen (no `RightClick` there), and a marking menu shown only after a pause (mark-ahead works,
+  since the direction chooses; the menu is shown at once).
 
 UX **(P)**: the palette's and the menu's moves wrap at the ends; the pointer resting 100 ms makes a command active; the
-palette's default texts ("Commands", "Type a command") and the menu's label ("Actions"); the radial menu's radius 100 px
-and slot 64 px; the cheatsheet opens after its modifier is held 1000 ms; recording takes the steps so far after a 1000
-ms pause; the settings panel shows a Release switch only on a binding that is a release (it turns it back into a press),
-and recording a release is a switch in the prompt; the panel's texts ("Press a key...", "+ Key", "Reset", "Reset all",
-"Already bound to …", "Replace", "Cancel").
+palette's default texts ("Commands", "Type a command") and the menu's label ("Actions"); the radial layout's radius 100
+px, slot 64 px and eight slots.
 
 ## Editor (`packages/editor`, `packages/markdown`)
 
@@ -1101,8 +1123,8 @@ The textarea proxy (`mount.js`) goes once nothing reads a textarea's `value` for
 
 - **The palette and the right-click menu are interact modules.** editor.md puts commands and their surfaces in the core.
   The palette is a combobox (case 5) over the commands; the right-click menu is a menu (case 4) over them. Neither reads
-  keys to open: they are opened by commands the app binds. Built as keybinds' `palette` and `contextMenu` (Keybinds,
-  above), with list's `textValue` and `filtered`.
+  keys to open: they are opened by commands the app binds. Built as `palette` and `contextMenu` (Menus, above), with
+  list's `textValue` and `filtered`.
 - **Edit keeps the viewer's place.** A selection in the viewer becomes the same source range in the editor, through
   `positionAt`; with none, the cursor goes to the end of the text, where a person continues writing.
 - **Paste is the markdown package's.** Converting HTML to markdown is general markdown; the choice of what is pasted is

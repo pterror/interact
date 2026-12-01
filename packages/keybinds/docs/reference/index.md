@@ -1,7 +1,7 @@
 # API
 
 Every function here is exported from the package and from its own module (`@pterror/interact-keybinds/<file>`, the
-kebab-case name: `key-listen` for `keyListen`). The ready-made UI and its pieces are in [Ready-made UI](./ui).
+kebab-case name: `key-listen` for `keyListen`). People's rebindings and what shows them are in [Rebinding](./rebinding).
 
 ## Shapes
 

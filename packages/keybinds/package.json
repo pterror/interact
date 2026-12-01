@@ -1,7 +1,7 @@
 {
   "name": "@pterror/interact-keybinds",
   "version": "0.1.0",
-  "description": "Keybindings for the web as small modules wired by hand: keys, mouse, gamepads and axes, rebinding, and an unstyled cheatsheet, radial menu and settings panel",
+  "description": "Keybindings for the web as small modules wired by hand: keys, mouse, gamepads and axes, and rebinding",
   "license": "ISC",
   "repository": {
     "type": "git",
@@ -35,11 +35,5 @@
   },
   "scripts": {
     "check": "tsgo --noEmit"
-  },
-  "devDependencies": {
-    "@pterror/interact-list": "workspace:*"
-  },
-  "peerDependencies": {
-    "@pterror/interact-list": "workspace:^"
   }
 }

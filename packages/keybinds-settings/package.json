@@ -1,0 +1,47 @@
+{
+  "name": "@pterror/interact-keybinds-settings",
+  "version": "0.1.0",
+  "description": "A settings panel where people rebind what @pterror/interact-keybinds binds, unstyled, as small modules wired by hand",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pterror/interact.git",
+    "directory": "packages/keybinds-settings"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/test-*.js",
+    "dist",
+    "!dist/**/*.test.d.ts",
+    "!dist/test-*.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "src/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./src/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "tsgo --noEmit"
+  },
+  "devDependencies": {
+    "@pterror/interact-keybinds": "workspace:*",
+    "@pterror/interact-list": "workspace:*"
+  },
+  "peerDependencies": {
+    "@pterror/interact-keybinds": "workspace:^",
+    "@pterror/interact-list": "workspace:^"
+  }
+}

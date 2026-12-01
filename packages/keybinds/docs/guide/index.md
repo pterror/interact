@@ -85,4 +85,6 @@ It reads zero while its `when` is false or an overlay holds focus.
 ## Going further
 
 - [Modules](./modules): the engine and the inputs, wired by hand.
-- [Ready-made UI](./ui): the cheatsheet, the radial menu, the settings panel, and people's rebindings.
+- [Rebinding](./rebinding): people's rebindings, kept and laid over a schema. The menus that show commands (palette,
+  right-click menu, marking menu, cheatsheet) are `@pterror/interact-menus`; the settings panel is
+  `@pterror/interact-keybinds-settings`.

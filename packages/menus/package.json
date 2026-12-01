@@ -1,0 +1,46 @@
+{
+  "name": "@pterror/interact-menus",
+  "version": "0.1.0",
+  "description": "Menus of commands as small modules wired by hand: a command palette, a right-click menu, a marking menu and a cheatsheet, unstyled, over @pterror/interact-list",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pterror/interact.git",
+    "directory": "packages/menus"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/test-*.js",
+    "dist",
+    "!dist/**/*.test.d.ts",
+    "!dist/test-*.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "src/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./src/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "tsgo --noEmit"
+  },
+  "devDependencies": {
+    "@pterror/interact-keybinds": "workspace:*",
+    "@pterror/interact-list": "workspace:*"
+  },
+  "peerDependencies": {
+    "@pterror/interact-list": "workspace:^"
+  }
+}

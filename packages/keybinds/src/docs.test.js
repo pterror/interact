@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test'
 
 const keybinds = await import('./index.js')
 const PACKAGE = new URL('..', import.meta.url).pathname
-const REFERENCE = ['docs/reference/index.md', 'docs/reference/ui.md']
+const REFERENCE = ['docs/reference/index.md', 'docs/reference/rebinding.md']
 const TYPESCRIPT_OWN = new Set(['Omit', 'Partial', 'Pick', 'Readonly', 'ReadonlyMap', 'Record', 'Window'])
 const TYPE_PARAMETER = /^[A-Z]$/u
 

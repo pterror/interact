@@ -18,14 +18,14 @@ export default defineConfig({
           items: [
             { text: 'Getting Started', link: '/guide/' },
             { text: 'Modules', link: '/guide/modules' },
-            { text: 'Ready-made UI', link: '/guide/ui' },
+            { text: 'Rebinding', link: '/guide/rebinding' },
           ],
         },
         {
           text: 'Reference',
           items: [
             { text: 'API', link: '/reference/' },
-            { text: 'Ready-made UI', link: '/reference/ui' },
+            { text: 'Rebinding', link: '/reference/rebinding' },
           ],
         },
       ],

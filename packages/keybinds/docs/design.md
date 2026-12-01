@@ -9,10 +9,9 @@ The design, its rules and what changed in review are in the repo's
   the engine has no list of phases or inputs.
 - An overlay blocks a binding by where the binding listens: inside the overlay, or on it, it hears its keys.
 
-## Why it ships UI, and no stylesheet
+## Why it ships no UI
 
-The cheatsheet, the radial menu and the settings panel own hard parts an app shouldn't redo: recording a binding with
-its modifiers and suffix, asking before taking another command's binding, writing only what differs from the defaults, a
-radial menu's directions, focus going in and coming back, the overlay rule while open. How they look is the app's: they
-are light DOM with their state in `aria-*` and `data-*` attributes, so the app's own CSS styles them with no specificity
-or shadow boundary to fight, and a piece the app wants otherwise is replaced by copying a few lines of wiring.
+keybinds turns input into what runs. Showing commands and bindings (a palette, menus, a cheatsheet) is
+`@pterror/interact-menus`, and editing bindings (the settings panel) is `@pterror/interact-keybinds-settings`: each
+takes bindings as data and how they look (`bindingParts`), and reads no key, so an app binds their moves as it binds its
+own commands. An app that shows no bindings ships none of that code.

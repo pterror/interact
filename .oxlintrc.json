@@ -107,6 +107,7 @@
           {
             "from": "lib",
             "name": [
+              "AbortSignal",
               "CSSStyleSheet",
               "ChildNode",
               "ClipboardEvent",

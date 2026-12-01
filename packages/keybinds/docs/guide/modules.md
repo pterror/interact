@@ -113,7 +113,7 @@ Observable glyph map, where the browser can tell.
 
 `modifierHold({ modifiers, delay, setHeld })` is true once a modifier is held on its own for `delay` ms, false when let
 go; `modifierTaps({ modifiers, count, within, run })` runs on a modifier tapped `count` times; both are made from
-`modifierAlone`. The cheatsheet's trigger (`cheatsheetTrigger`) is the two together.
+`modifierAlone`. `modifierOpens` is the two together: open while held, or until tapped twice again (a cheatsheet).
 
 `modifierHeld({ modifier })` is whether a modifier is held now, with or without other keys, as an Observable: what a
 drag reads to keep both places while Alt is held.

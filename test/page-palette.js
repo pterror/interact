@@ -4,7 +4,8 @@
  * light DOM; what they show is in their aria and data attributes.
  */
 
-import { contextMenu, keybinds, palette } from '@pterror/interact-keybinds'
+import { bindingParts, keybinds } from '@pterror/interact-keybinds'
+import { contextMenu, palette } from '@pterror/interact-menus'
 
 /**
  * What the palette shows, and where focus is
@@ -28,7 +29,7 @@ let menuPrevented = false
  * @param {string} id - Its id
  * @param {string} label - Its label
  * @param {Readonly<{ keys?: readonly string[], when?: () => boolean }>} [more] - Its keys, and when it applies
- * @returns {import('@pterror/interact-keybinds/palette').Command} The command
+ * @returns {import('@pterror/interact-menus/palette').Command & Readonly<{ keys?: readonly string[] }>} The command
  */
 function recordingCommand(id, label, more = {}) {
   return {
@@ -39,6 +40,15 @@ function recordingCommand(id, label, more = {}) {
     },
     ...more,
   }
+}
+
+/**
+ * A command's bindings, as shown
+ * @param {Readonly<{ label: string, keys?: readonly string[] }>} command - The command
+ * @returns {readonly (readonly string[])[]} Its bindings' parts
+ */
+function describe(command) {
+  return bindingParts(command)
 }
 
 const COMMANDS = [
@@ -64,8 +74,10 @@ function mountPalette() {
   const paletteIn = document.createElement('div')
   const menuIn = document.createElement('div')
   document.body.append(start, target, paletteIn, menuIn)
-  const commandPalette = palette({ commands: () => COMMANDS, element: paletteIn, hoverDelay: 10 })
-  const menu = contextMenu({ element: menuIn, hoverDelay: 10 })
+  const commandPalette = palette({ commands: () => COMMANDS, describe, element: paletteIn, hoverDelay: 10 })
+  const menu = contextMenu({ describe, element: menuIn, hoverDelay: 10 })
+  keybinds(commandPalette.keys, { target: commandPalette.field })
+  keybinds(menu.keys, { target: menuIn })
   document.addEventListener('contextmenu', (event) => {
     menuPrevented = event.defaultPrevented
   })

@@ -66,11 +66,7 @@ describe('stylesheets', () => {
   test('are looked for in every package and its modules', async () => {
     const [files, modules] = await Promise.all([packageFiles(), shippedModules()])
     const found = new Set([...files, ...modules])
-    const known = [
-      'packages/keybinds/README.md',
-      'packages/keybinds/src/radial-menu.js',
-      'packages/list/src/popover.js',
-    ]
+    const known = ['packages/keybinds/README.md', 'packages/menus/src/radial-menu.js', 'packages/list/src/popover.js']
     expect(known.filter((path) => !found.has(path))).toEqual([])
     expect(modules.filter((path) => path.endsWith('.test.js') || path.includes('/test-'))).toEqual([])
   })

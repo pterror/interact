@@ -1,11 +1,13 @@
 /**
- * The keybinds package's ready-made UI in a page, for what only a browser shows: the radial menu and the cheatsheet
+ * The menus and the settings panel in a page, for what only a browser shows: the radial menu and the cheatsheet
  * as popovers in the top layer, focus moving into them and back, and the settings panel recording a real key.
  * Unstyled, in the light DOM; what it shows is in its aria and data attributes. A page binding on the window (`x`)
  * counts its presses in the body's `data-pressed`.
  */
 
-import { bindingStore, cheatsheet, keybinds, radialMenu, rebindKeys, settings } from '@pterror/interact-keybinds'
+import { bindingParts, bindingStore, bound, keybinds, modifierOpens, rebindKeys } from '@pterror/interact-keybinds'
+import { settings } from '@pterror/interact-keybinds-settings'
+import { cheatsheet, radialMenu } from '@pterror/interact-menus'
 
 /** The point the radial menu opens on */
 const POINT = { x: 200, y: 150 }
@@ -77,7 +79,9 @@ function mountRadial() {
       document.body.dataset['ran'] = label
     },
   }))
-  radialMenu({ element, items: () => items }).openAt(POINT)
+  const menu = radialMenu({ element, items: () => items })
+  keybinds(menu.keys, { target: element })
+  menu.openAt(POINT)
 }
 
 /**
@@ -122,15 +126,19 @@ function mountCheatsheet() {
   element.dataset['name'] = 'cheatsheet'
   element.setAttribute('aria-label', 'Shortcuts')
   document.body.append(element)
-  cheatsheet({
-    delay: HOLD_MS,
-    element,
-    modifier: 'Shift',
-    schema: {
-      open: { category: 'File', keys: ['ctrl+o'], label: 'Open' },
-      save: { category: 'File', keys: ['ctrl+s'], label: 'Save' },
+  const schema = {
+    open: { category: 'File', keys: ['ctrl+o'], label: 'Open' },
+    save: { category: 'File', keys: ['ctrl+s'], label: 'Save' },
+  }
+  const sheet = cheatsheet({
+    describe: {
+      get: () => (/** @type {Parameters<typeof bindingParts>[0]} */ entry) => bindingParts(entry),
+      watch: () => () => undefined,
     },
+    element,
+    entries: { get: () => bound(schema, {}), watch: () => () => undefined },
   })
+  modifierOpens({ delay: HOLD_MS, modifier: 'Shift', open: sheet.open, setOpen: sheet.open.set })
 }
 
 /**
