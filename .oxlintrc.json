@@ -37,6 +37,7 @@
         "packages/dom/**/*.js",
         "packages/terminal/**/*.js",
         "packages/bindings/**/*.js",
+        "packages/widgets/**/*.js",
         "packages/core/**/*.js",
         "packages/solid/src/interact*.js",
         "packages/codegen/**/*.js",

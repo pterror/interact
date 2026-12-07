@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Widgets run on every target, as behavior does: no platform's globals, not even a host runtime's.
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["src/**/*"]
+}

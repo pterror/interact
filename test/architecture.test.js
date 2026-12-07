@@ -15,8 +15,21 @@ const ROOT = new URL('..', import.meta.url).pathname
 /** The packages of behavior modules, which name no key and no platform event (C6) */
 const BEHAVIOR = ['behavior']
 
+/** The packages of widgets: behavior modules composed by hand, with their default bindings and messages */
+const WIDGETS = ['widgets']
+
+/**
+ * A widget package's files that handle input by design, which C6's grep leaves out: default bindings (data naming the
+ * keys a widget's commands are bound to, kept apart from the widget) and the runner that hands normalized input to the
+ * bindings
+ */
+const INPUT_FILES = /\/(?:[a-z]+-bindings|run-with-bindings)\.js$/u
+
+/** A widget's default bindings: `<widget>-bindings.js` */
+const BINDINGS_FILE = /\/[a-z]+-bindings\.js$/u
+
 /** The packages whose modules are pure: same on every target, no platform, in the code generator's subset */
-const PURE = [...BEHAVIOR, 'bindings']
+const PURE = [...BEHAVIOR, 'bindings', ...WIDGETS]
 
 /** The packages that depend on nothing: they import only their own files (docs/architecture.md, Packages) */
 const STANDALONE = ['behavior', 'bindings']
@@ -203,7 +216,9 @@ describe('C2: pure modules', () => {
       expect(parsed?.options.types).toEqual([])
     })
 
-    test(`${name}'s modules are in the code generator's subset`, () => {
+    // Widgets are left out until the code generator reads a widget that a factory call makes (`listbox({...})`): it
+    // reads such a call as the core's `compose(...)` today.
+    test.skipIf(WIDGETS.includes(name))(`${name}'s modules are in the code generator's subset`, () => {
       const diagnostics = check({
         contract: 'behavior',
         index: `${ROOT}packages/${name}/src/index.js`,
@@ -224,6 +239,18 @@ describe('C3: dependency inversion', () => {
       .filter(({ imports }) => imports.length > 0)
     expect(importing).toEqual([])
   })
+
+  for (const name of WIDGETS) {
+    test(`${name} imports behavior and its own files, and no renderer, input source or platform`, async () => {
+      const files = await texts(name)
+      const outside = files.flatMap(({ file, text }) =>
+        importsOf(text)
+          .filter((from) => !from.startsWith('./') && !from.startsWith('@pterror/interact-behavior/'))
+          .map((from) => `${file}: ${from}`),
+      )
+      expect(outside).toEqual([])
+    })
+  }
 
   for (const name of RENDERERS) {
     test(`${name} imports no module or widget: its own files, and behavior's view and host`, async () => {
@@ -285,14 +312,35 @@ describe('C13: styling hooks are written by one rule, in the renderer', () => {
 })
 
 describe('C6: no keys and no platform events in behavior', () => {
-  for (const name of BEHAVIOR) {
+  for (const name of [...BEHAVIOR, ...WIDGETS]) {
     test(`${name} names no key and no platform event`, async () => {
-      const files = await texts(name)
+      const all = await texts(name)
+      const files = all.filter(({ file }) => !INPUT_FILES.test(file))
       const found = files.flatMap(({ file, text }) =>
         text
           .split('\n')
           .flatMap((line, at) => (KEYS_AND_EVENTS.test(line) ? [`${file}:${at + 1}: ${line.trim()}`] : [])),
       )
+      expect(found).toEqual([])
+    })
+  }
+})
+
+describe('C6: default bindings are data apart from the widget', () => {
+  for (const name of WIDGETS) {
+    test(`${name}: bindings import nothing, and only the index imports them`, async () => {
+      const files = await texts(name)
+      const bindings = files.filter(({ file }) => BINDINGS_FILE.test(file))
+      expect(bindings.length).toBeGreaterThan(0)
+      const found = files.flatMap(({ file, text }) => {
+        const imports = importsOf(text.replaceAll(/@import[^\n]*/gu, ''))
+        if (bindings.some((one) => one.file === file)) {
+          return imports.map((from) => `${file}: ${from}`)
+        }
+        return file.endsWith('/index.js')
+          ? []
+          : imports.filter((from) => BINDINGS_FILE.test(from)).map((from) => `${file}: ${from}`)
+      })
       expect(found).toEqual([])
     })
   }

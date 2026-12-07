@@ -83,3 +83,8 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `schemeTable`           | A binding table with one binding per meaning of each input in a control scheme.                                    |
 | `schemes`               | The module that learns which control scheme a person means from the evidence of what they press.                   |
 | `splitBinding`          | A binding string split into its sequence steps.                                                                    |
+| `arrayListbox`          | The listbox ready to use over options held in an array of their identities, in rows of one height.                 |
+| `listbox`               | The WAI-ARIA listbox, composed by hand from behavior's modules and wired with the implementations it is given.     |
+| `listboxBindings`       | The listbox's default bindings, as data: the APG listbox keyboard table and the pointer, in its scope.             |
+| `listboxMessages`       | The listbox's default messages, in English, by the ids of its announcements.                                       |
+| `listboxSyntax`         | The key syntax the listbox's default bindings are written in.                                                      |

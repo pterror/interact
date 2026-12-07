@@ -5,7 +5,9 @@
  * the time. Seeded, so every failure reproduces.
  *
  * It checks the protocol's rules at every input:
- * - a question superseded by a later one of the same kind is canceled in the same step that asks the later one;
+ * - a question superseded by a later one of the same kind is canceled in the same step that asks the later one (a
+ *   question's kind is its name, unless the subject says otherwise: a widget's questions of one name may come from
+ *   several of its modules, each with its own latest);
  * - an answer, part, failure or end for a question that is canceled, superseded or already settled changes nothing;
  * - each part of the latest question's answer shows at once (the module says how it shows, `shows`);
  * - a failure of the latest question reaches a reader (`failure`), and asking again works (later answers still show).
@@ -34,10 +36,11 @@ import { below, random } from './test-random.js'
  */
 
 /**
- * How the adversary treats one module
+ * How the adversary treats one module. `kind`, if given, is a question's kind, from the state that asked it
  * @template S, I
  * @typedef {Readonly<{
  *   module: Module<S, I>,
+ *   kind?: (question: Question, state: S) => string,
  *   init: () => readonly [S, readonly unknown[]],
  *   move: (draw: () => number, state: S) => I,
  *   answer: (question: Question) => unknown,
@@ -93,6 +96,13 @@ function adversary(subject, size) {
     /** @type {Readonly<{ question: Question, reply: Reply, last: boolean }>[]} */
     const replies = []
 
+    /** @type {Map<number, string>} */
+    const kinds = new Map()
+    /**
+     * @param {Question} question - A question
+     * @returns {string} Its kind
+     */
+    const kindOf = (question) => kinds.get(question.id) ?? question.question
     /** @param {readonly unknown[]} made - Effects a step made */
     const heard = (made) => {
       const cancels = new Set(made.map((effect) => canceled(effect)).filter((id) => id !== null))
@@ -106,11 +116,12 @@ function adversary(subject, size) {
         if (!isQuestion(effect)) {
           continue
         }
-        const before = latest.get(effect.question)
+        kinds.set(effect.id, subject.kind?.(effect, state) ?? effect.question)
+        const before = latest.get(kindOf(effect))
         if (before !== undefined && !dead.has(before)) {
           expect({ cancels: cancels.has(before), superseded: before }).toEqual({ cancels: true, superseded: before })
         }
-        latest.set(effect.question, effect.id)
+        latest.set(kindOf(effect), effect.id)
         asked.set(effect.id, effect)
         const value = subject.answer(effect)
         const sources = draw() < 0.2 ? 2 : 1
@@ -148,7 +159,7 @@ function adversary(subject, size) {
         continue
       }
       const { question, reply } = next
-      const stale = dead.has(question.id) || latest.get(question.question) !== question.id
+      const stale = dead.has(question.id) || latest.get(kindOf(question)) !== question.id
       const before = structuredClone(state)
       ;[state, effects] = subject.module.step(state, subject.reply(reply))
       if (stale) {

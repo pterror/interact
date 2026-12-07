@@ -224,6 +224,13 @@
         "vue": "^3.3.0",
       },
     },
+    "packages/widgets": {
+      "name": "@pterror/interact-widgets",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+      },
+    },
     "test/frameworks/react-18.0.0": {
       "name": "@pterror/interact-test-react-18.0.0",
       "devDependencies": {
@@ -496,6 +503,8 @@
 
     "@pterror/interact-vue": ["@pterror/interact-vue@workspace:packages/vue"],
 
+    "@pterror/interact-widgets": ["@pterror/interact-widgets@workspace:packages/widgets"],
+
     "@solidjs/signals": ["@solidjs/signals@2.0.0-rc.22", "", {}, "sha512-A+yy1+g8V/YAz9TiRwO+zMZ4+SAUTkYUQBobXBUSk1nFQ9SymDcMghl/VcdZWchx+ITh2RkxL8ePpF6dCXgCSg=="],
 
     "@solidjs/web": ["@solidjs/web@2.0.0-rc.22", "", { "dependencies": { "seroval": "1.7.0", "seroval-plugins": "1.7.0" }, "peerDependencies": { "solid-js": "^2.0.0-rc.22" } }, "sha512-m2HvRD0jqes659bGjuCtXVbz4TChP0aO4lRLmbRYgEbmCnh7UUPI564jgbq/b4mbcp0gVwHDmi7uoSGeLaUuZA=="],
@@ -674,8 +683,6 @@
 
     "@pterror/interact-test-solid-1.8.0/solid-js": ["solid-js@1.8.0", "", { "dependencies": { "csstype": "^3.1.0", "seroval": "^0.10.4" } }, "sha512-SYVRIUPwCW8K56/add1Yf7xYMOipDUcxGHIxzieRNu9tieqJpaygqcGdJOGXtrMBHSHyVEC7cSp9jz1cNZTFLA=="],
 
-    "@pterror/interact-test-solid-2.0.0-rc.22/@solidjs/web": ["@solidjs/web@2.0.0-rc.22", "", { "dependencies": { "seroval": "1.7.0", "seroval-plugins": "1.7.0" }, "peerDependencies": { "solid-js": "^2.0.0-rc.22" } }, "sha512-m2HvRD0jqes659bGjuCtXVbz4TChP0aO4lRLmbRYgEbmCnh7UUPI564jgbq/b4mbcp0gVwHDmi7uoSGeLaUuZA=="],
-
     "@pterror/interact-test-solid-2.0.0-rc.22/solid-js": ["solid-js@2.0.0-rc.22", "", { "dependencies": { "@solidjs/signals": "^2.0.0-rc.22", "csstype": "^3.1.0", "seroval": "1.7.0", "seroval-plugins": "1.7.0" } }, "sha512-RGTA07/yyFoM0+ov1PlRPupSaCY6chQ/uFSDmlPwRewqN5TTkVsxIQqz/HJCG+UhtjsyxNoSoAQ9GLjGdlSpcQ=="],
 
     "@pterror/interact-test-svelte-4.0.0/svelte": ["svelte@4.0.0", "", { "dependencies": { "@ampproject/remapping": "^2.2.1", "@jridgewell/sourcemap-codec": "^1.4.15", "@jridgewell/trace-mapping": "^0.3.18", "acorn": "^8.8.2", "aria-query": "^5.2.1", "axobject-query": "^3.2.1", "code-red": "^1.0.3", "css-tree": "^2.3.1", "estree-walker": "^3.0.3", "is-reference": "^3.0.1", "locate-character": "^3.0.0", "magic-string": "^0.30.0", "periscopic": "^3.1.0" } }, "sha512-+yCYu3AEUu9n91dnQNGIbnVp8EmNQtuF/YImW4+FTXRHard7NMo+yTsWzggPAbj3fUEJ1FBJLkql/jkp6YB5pg=="],
@@ -713,10 +720,6 @@
     "@pterror/interact-test-react-19.0.0/react-dom/scheduler": ["scheduler@0.25.0", "", {}, "sha512-xFVuu11jh+xcO7JOAGJNOXld8/TcEHK/4CituBUeUb5hqxJLj9YuemAEuvm9gQ/+pgXYfbQuqAkiYu+u7YEsNA=="],
 
     "@pterror/interact-test-solid-1.8.0/solid-js/seroval": ["seroval@0.10.4", "", {}, "sha512-TdaE9JkoATjKu+vjwllieX8zWyBTUVxbgWDnOsDJFfmKbM7vLSukuCXuD3pO3kkCtX4daywOW8ps2VCdPhS8/w=="],
-
-    "@pterror/interact-test-solid-2.0.0-rc.22/@solidjs/web/seroval": ["seroval@1.7.0", "", {}, "sha512-FU+LUkmDzWNsJ6oubZFN3dGPKny53DRhPJG6nftEaXDL8MIn19+kEE1Gvc+63Go+qPOwVUlKIdKhsu2HN6tksw=="],
-
-    "@pterror/interact-test-solid-2.0.0-rc.22/@solidjs/web/seroval-plugins": ["seroval-plugins@1.7.0", "", { "peerDependencies": { "seroval": "^1.0" } }, "sha512-WM4rArfPtLZriTuxC5DBvNulEwAaRcjNe/dkMOEesOcuvXf5nEwKf5Bw3AT92WHohqcc45+57GdtsCuBTI0mjw=="],
 
     "@pterror/interact-test-solid-2.0.0-rc.22/solid-js/seroval": ["seroval@1.7.0", "", {}, "sha512-FU+LUkmDzWNsJ6oubZFN3dGPKny53DRhPJG6nftEaXDL8MIn19+kEE1Gvc+63Go+qPOwVUlKIdKhsu2HN6tksw=="],
 

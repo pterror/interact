@@ -1,0 +1,30 @@
+{
+  "name": "@pterror/interact-widgets",
+  "version": "0.0.0",
+  "private": true,
+  "description": "interact's ready widgets: behavior modules composed by hand, each with default implementations, default bindings as data and default messages.",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pterror/interact.git",
+    "directory": "packages/widgets"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/test-*.js",
+    "dist",
+    "!dist/**/*.test.d.ts",
+    "!dist/test-*.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*.js"
+  },
+  "dependencies": {
+    "@pterror/interact-behavior": "workspace:*"
+  }
+}
