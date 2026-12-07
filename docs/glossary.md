@@ -57,3 +57,7 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `typedText`             | The text a key press types where the platform types none itself.                                            |
 | `wheelInput`            | A DOM wheel event as normalized wheel input.                                                                |
 | `wording`               | An announcement's message id and values worded by the host's messages.                                      |
+| `reportingOff`          | The terminal control text that turns mouse and bracketed-paste reporting off.                               |
+| `reportingOn`           | The terminal control text that turns mouse and bracketed-paste reporting on.                                |
+| `terminalInput`         | The terminal's input source: raw-mode text decoded into normalized input.                                   |
+| `terminalRenderer`      | The terminal renderer: views drawn in cells by role, with focus and popups of its own.                      |
