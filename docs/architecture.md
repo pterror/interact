@@ -808,6 +808,85 @@ there.
 | D11 smaller than React                       | C4, C9      |
 | all together                                 | C0          |
 
+## Settled during the build
+
+Building the design met choices it doesn't name. Each below is settled by a requirement, a decision, the naming rule or
+engineering sense, and the reason is given. None changes a requirement or decision above.
+
+**Protocol and shapes**
+
+- A question's id comes from a counter in the module that asks it. A widget that lets a question out keeps the ids it
+  lets out unique within the widget, and routes the reply back to the module that asked. A failure carries `error` as a
+  string, worded by the implementation: every target can hold a string exactly, and a reader can show it.
+- Moves are records tagged by `type`. The move that makes an item active is `toItem`, not `toKey` (Names: "key" is a
+  keyboard key).
+- Find asks `{ prefix, from, next }`. A search that may stay on the item it starts at (`next: false`) is what keeps the
+  active item while a longer prefix still matches it, which "after" can't express.
+- rangeSelection asks Compare as one batched question about the items drawn: "only the latest question per module"
+  allows one out at a time. Windowing takes the item count as an input. Locate answers `{ rank }`, ItemsAt answers
+  `{ from, items }`, and each part of an ItemsAt answer fills its own ranks; a later part of any other answer replaces
+  the one before.
+- scrollAnchor's question is `placeStarts`. A layout's `place(layout, rank)` already means "where a rank goes", and a
+  word means one thing.
+- Normalized input: keys `keyDown`/`keyUp` with UI Events `key` and `code`; `pointer` with `phase`, the part and item
+  hit, and modifiers (mouse bindings take them); `wheel` in the renderer's units; `padButton`; `keyboardLost` when the
+  window loses focus; `text`. Every device input carries `now`, from a clock the app gives the input source, because
+  timers and inputs need one clock and a terminal stamps nothing. Typed `text` isn't bound to commands; typeahead binds
+  the printable key, as keybinds did.
+- Facts a renderer reports: `focused`, `scrolled` (with whether a person scrolled), `measured`, `resized`, in the same
+  shapes on every renderer.
+- The effects a gesture asks of a renderer are `setPointerCapture`, `releasePointerCapture` (the Pointer Events methods,
+  in their platform meaning), `suppressActivation` and `preventDefault`.
+- A `Rect`'s `width` may be `null` ("to the end edge of the part that holds it") and its `height` `null` ("the content's
+  height"), so a layout places rows before anything is measured, on the server too.
+
+**Bindings**
+
+- keybinds' `when()` callbacks and "returning false passes the key on" can't exist in a pure engine. Bindings take
+  `when`/`unless` conditions that the scope names in `where`. All binding syntax (`:up`, `:hold`, sequences) is always
+  on. Overrides are stored as `{ id, field, bindings }` records; an app's saved keybinds data is converted when it moves
+  to bindings.
+- Pads go to what has focus, as in keybinds.
+
+**Defaults** (each a parameter the app can change)
+
+- Typeahead pause 500 ms (design.md's proposal), drag threshold 4 px, overscan one screen each way, row height 32 px and
+  8 rows in view until measured, and keybinds' hold delay and sequence timeout.
+- A layout given rows of zero height, or a position that isn't a number, has no rows in view.
+- The listbox follows the APG's recommended selection model: moving the active option doesn't select it. A click selects
+  on release, so a press that becomes a drag selects nothing.
+- Typed text arriving in one input is a prefix like a typed character, so typing it again cycles.
+- A drop whose dragged item or target is no longer shown is refused: no change, no announcement, the drag answered
+  `false`.
+
+**Code generation**
+
+- Recursion is in the subset: JavaScript and Lua express it exactly, and the listbox answers immediate questions
+  depth-first. Functions in a cycle are planned conservatively.
+- A reader's result is valid until the next `step` of that state, the same ownership rule as a step's result.
+- The subset includes `flatMap`.
+
+**Packages**
+
+- The JavaScript host (behavior's `host`) is in interact-behavior: it depends on nothing, takes the clock and the
+  scheduler as parameters, and isn't a behavior module.
+- Custom elements stay in their own package (`elements`), not in interact-dom: a generated element imports its widget,
+  and C3 forbids a renderer to import a widget.
+- An abstraction is "used by a test" when a test exercises it, directly or through what it imports.
+- The core went when the new framework packages and elements replaced it, not first: its host, renderers, framework
+  adapters, elements and code generator all ran through `compose.js`, so removing it first would have broken them.
+
+**Frameworks and elements**
+
+- Generated components take `implementations` (answered in place) and `hostImplementations` (questions let out), plus
+  `id` and `outside`. Bound values are `items` and `selected` (the selection's own value, intervals). Where a framework
+  has no `useId` (Vue before 3.5), `id` is required.
+- Headless props carry attributes and a ref, and the platform listens on the root part's element: the same input source
+  then serves every mode.
+- The listbox element is `interact-listbox`, in a shadow root unless it has a `light` attribute, and dispatches
+  cancelable `itemschange` and `selectedchange` with the value in `detail.value`.
+- In shadow DOM, a state's hook is its name only: a `part` token and `:state()` can't carry a value.
+
 ## Open questions
 
 None. The owner has answered or delegated everything the first draft left open, and the requirements or engineering
