@@ -4,9 +4,9 @@ local M = {}
 
 local EFFECTS = {
   cancel = { fields = { "cancel" }, tuples = {  } },
-  capture = { type = "capture", fields = { "pointer" }, tuples = {  } },
   drop = { question = "drop", fields = { "id", "item", "landing" }, tuples = {  } },
   gap = { question = "gap", fields = { "drag", "from", "id", "item", "point" }, tuples = {  } },
+  setPointerCapture = { type = "setPointerCapture", fields = { "pointer" }, tuples = {  } },
   suppressActivation = { type = "suppressActivation", fields = { "pointer" }, tuples = {  } },
 }
 
@@ -86,7 +86,7 @@ local function down(state, input, host)
   gone.phase = "pressed"
   gone.point = point
   gone.pointer = input.pointer
-  host.capture(input.pointer)
+  host.setPointerCapture(input.pointer)
   return gone
 end
 

@@ -294,4 +294,21 @@ describe('input', () => {
     expect(event.defaultPrevented).toBe(true)
     expect(renderer.effect({ type: 'unknown' })).toBe(false)
   })
+
+  test('a suppressed activation swallows the click of that pointer’s release, once', () => {
+    const target = container()
+    const renderer = render({ input: () => {}, naming: NAMING, target })
+    renderer.draw({ focus: null, reveal: null, root: part('root', 'root', null) })
+    expect(renderer.effect({ pointer: 5, type: 'suppressActivation' })).toBe(true)
+    /**
+     * @param {number} pointerId - The pointer
+     * @returns {boolean} Whether its click was swallowed
+     */
+    const click = (pointerId) => {
+      const event = new PointerEvent('click', { bubbles: true, cancelable: true, pointerId })
+      target.firstElementChild?.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect([click(6), click(5), click(5)]).toEqual([false, true, false])
+  })
 })

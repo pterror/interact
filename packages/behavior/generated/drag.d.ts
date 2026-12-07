@@ -5,10 +5,6 @@ type Effect<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = R
   typeof source.step<L>
 >[1][number]
 type Cancel<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Extract<Effect<L>, { cancel: unknown }>
-type Capture<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Extract<
-  Effect<L>,
-  { type: 'capture'; pointer: unknown }
->
 type Drop<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Extract<
   Effect<L>,
   { question: 'drop'; id: unknown; item: unknown; landing: unknown }
@@ -16,6 +12,10 @@ type Drop<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Ext
 type Gap<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Extract<
   Effect<L>,
   { question: 'gap'; drag: unknown; from: unknown; id: unknown; item: unknown; point: unknown }
+>
+type SetPointerCapture<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Extract<
+  Effect<L>,
+  { type: 'setPointerCapture'; pointer: unknown }
 >
 type SuppressActivation<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = Extract<
   Effect<L>,
@@ -25,9 +25,9 @@ type SuppressActivation<L extends Readonly<{ target: import('../src/drag.js').It
 /** What drag calls for each effect it makes */
 export type DragHost<L extends Readonly<{ target: import('../src/drag.js').ItemId }>> = {
   cancel(cancel: Cancel<L>['cancel']): void
-  capture(pointer: Capture<L>['pointer']): void
   drop(id: Drop<L>['id'], item: Drop<L>['item'], landing: Drop<L>['landing']): void
   gap(drag: Gap<L>['drag'], from: Gap<L>['from'], id: Gap<L>['id'], item: Gap<L>['item'], point: Gap<L>['point']): void
+  setPointerCapture(pointer: SetPointerCapture<L>['pointer']): void
   suppressActivation(pointer: SuppressActivation<L>['pointer']): void
 }
 

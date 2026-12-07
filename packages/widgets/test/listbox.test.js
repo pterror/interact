@@ -227,7 +227,7 @@ describe('reordering', () => {
      */
     const pointer = (phase, y) =>
       it.send({ button: phase === 'move' ? -1 : 0, item: 'cherry', phase, pointer: 3, type: 'pointer', x: 5, y })
-    expect(pointer('down', 45)).toEqual([{ pointer: 3, type: 'capture' }])
+    expect(pointer('down', 45)).toEqual([{ pointer: 3, type: 'setPointerCapture' }])
     pointer('move', 12)
     const dragging = it.view()
     expect(dragging.root.states['dragging']).toBe(true)

@@ -87,7 +87,7 @@ describe('drag', () => {
   test('a press becomes a drag past the threshold, asks where it lands, and drops there', () => {
     /** @type {ReturnType<typeof run<ListLanding>>} */
     const it = run()
-    expect(it.send(at('down', 5))).toEqual([{ pointer: 1, type: 'capture' }])
+    expect(it.send(at('down', 5))).toEqual([{ pointer: 1, type: 'setPointerCapture' }])
     expect(drag.phase(it.state())).toBe('pressed')
     expect(it.send(at('move', 7))).toEqual([])
     expect(drag.dragged(it.state())).toBe(null)
@@ -200,7 +200,7 @@ describe('drag', () => {
     answerByHalves(it)
     it.send(at('up', 50))
     const [first] = drops(it)
-    expect(it.send(at('down', 0))).toEqual([{ cancel: first?.id ?? 0 }, { pointer: 1, type: 'capture' }])
+    expect(it.send(at('down', 0))).toEqual([{ cancel: first?.id ?? 0 }, { pointer: 1, type: 'setPointerCapture' }])
     it.send(at('move', 30))
     answerByHalves(it)
     it.send({ answer: first?.id ?? 0, more: false, value: true })

@@ -101,10 +101,11 @@
 /** @typedef {Readonly<{ cancel: i53 }>} Cancel */
 
 /**
- * `capture`: send the rest of this pointer's input to the gesture until it goes up, is canceled or is lost.
- * `suppressActivation`: the activation this pointer's release makes, or made, is not one
- * @typedef {Readonly<{ type: 'capture', pointer: i32 }> | Readonly<{ type: 'suppressActivation', pointer: i32 }>}
- *   PointerEffect
+ * Requests of the renderer: `setPointerCapture` sends the rest of this pointer's input to the gesture until it goes up,
+ * is canceled or is lost (Pointer Events' pointer capture); `suppressActivation`: the activation this pointer's release
+ * makes, or made, is not one
+ * @typedef {Readonly<{ type: 'setPointerCapture', pointer: i32 }>
+ *   | Readonly<{ type: 'suppressActivation', pointer: i32 }>} PointerEffect
  */
 
 /**
@@ -243,7 +244,7 @@ function down(state, input) {
   const point = { x: input.x, y: input.y }
   return [
     { ...gone, failed: null, from: point, item: input.item, phase: 'pressed', point, pointer: input.pointer },
-    [...effects, { pointer: input.pointer, type: 'capture' }],
+    [...effects, { pointer: input.pointer, type: 'setPointerCapture' }],
   ]
 }
 

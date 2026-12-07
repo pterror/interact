@@ -276,18 +276,7 @@ function domTarget(how) {
     })
     return {
       draw: made.draw,
-      effect: (effect) => {
-        if (typeof effect !== 'object' || effect === null || !('type' in effect)) {
-          return
-        }
-        if (effect.type === 'capture' && 'pointer' in effect && typeof effect.pointer === 'number') {
-          made.effect({ pointer: effect.pointer, type: 'capturePointer' })
-        } else if (effect.type === 'suppressActivation') {
-          made.effect({ type: 'suppressClick' })
-        } else {
-          made.effect(effect)
-        }
-      },
+      effect: made.effect,
       renderer: made,
     }
   })

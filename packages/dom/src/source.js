@@ -1,8 +1,8 @@
 /**
  * The DOM's input source: listens on what a renderer draws into, and reports DOM events as normalized input with the
  * part they hit, and the platform's facts (focus moved, scrolled, measured, resized). It carries out the renderer
- * operations a widget asks for as effects: pointer capture, suppressing the click that ends a drag, and keeping the
- * platform's default for the event being handled.
+ * operations a widget asks for as effects: pointer capture, suppressing the activation (the click) of a pointer's
+ * release that ends a drag, and keeping the platform's default for the event being handled.
  */
 
 import { keyInput, pointerInput, typedText, wheelInput } from './input.js'
@@ -29,10 +29,10 @@ import { isShadowRoot } from './modality.js'
  */
 
 /**
- * A renderer operation a widget asks for: capturing a pointer to the element it pressed, letting it go, swallowing the
- * next click (the one that ends a drag), and keeping the platform's default for the event being handled
- * @typedef {Readonly<{ type: 'capturePointer' | 'releasePointer', pointer: number }>
- *   | Readonly<{ type: 'suppressClick' }>
+ * A renderer operation a widget asks for: capturing a pointer to the element it pressed (Pointer Events' pointer
+ * capture) and letting it go; swallowing the click a pointer's release makes, or made, so that release activates
+ * nothing (a drag that ends with it); and keeping the platform's default for the event being handled
+ * @typedef {Readonly<{ type: 'setPointerCapture' | 'releasePointerCapture' | 'suppressActivation', pointer: number }>
  *   | Readonly<{ type: 'preventDefault' }>} SourceEffect
  */
 
@@ -41,15 +41,22 @@ import { isShadowRoot } from './modality.js'
  * @returns {effect is SourceEffect} Whether a source carries it out
  */
 function isSourceEffect(effect) {
-  return (
-    typeof effect === 'object' &&
-    effect !== null &&
-    'type' in effect &&
-    (effect.type === 'capturePointer' ||
-      effect.type === 'releasePointer' ||
-      effect.type === 'suppressClick' ||
-      effect.type === 'preventDefault')
-  )
+  if (typeof effect !== 'object' || effect === null || !('type' in effect)) {
+    return false
+  }
+  switch (effect.type) {
+    case 'setPointerCapture':
+    case 'releasePointerCapture':
+    case 'suppressActivation': {
+      return 'pointer' in effect && typeof effect.pointer === 'number'
+    }
+    case 'preventDefault': {
+      return true
+    }
+    default: {
+      return false
+    }
+  }
 }
 
 /**
@@ -83,7 +90,11 @@ function inputSource(options) {
   const stops = []
   /** @type {Event | null} */
   let handling = null
-  let suppressing = false
+  /**
+   * The pointers whose release activates nothing
+   * @type {Set<number>}
+   */
+  const suppressed = new Set()
   let outsideListening = false
   let stopped = false
 
@@ -248,13 +259,27 @@ function inputSource(options) {
     },
     { capture: true, passive: true },
   )
+  /**
+   * Whether a click is one whose activation is suppressed, which it then uses up. A click names its pointer where the
+   * platform makes it a PointerEvent; where it doesn't, it is taken as any suppressed pointer's
+   * @param {Event} event - The click
+   * @returns {boolean} Whether it is
+   */
+  const swallows = (event) => {
+    if (event instanceof PointerEvent) {
+      return suppressed.delete(event.pointerId)
+    }
+    const any = suppressed.size > 0
+    suppressed.clear()
+    return any
+  }
+
   if (window !== null) {
     listen(
       window,
       'click',
       (event) => {
-        if (suppressing) {
-          suppressing = false
+        if (swallows(event)) {
           event.preventDefault()
           event.stopPropagation()
         }
@@ -264,8 +289,10 @@ function inputSource(options) {
     listen(
       window,
       'pointerdown',
-      () => {
-        suppressing = false
+      (event) => {
+        if (event instanceof PointerEvent) {
+          suppressed.delete(event.pointerId)
+        }
       },
       { capture: true },
     )
@@ -279,24 +306,25 @@ function inputSource(options) {
   return {
     effect: (effect) => {
       switch (effect.type) {
-        case 'capturePointer': {
+        case 'setPointerCapture': {
           const element = pressed.get(effect.pointer)
           if (element?.isConnected === true) {
             element.setPointerCapture(effect.pointer)
           }
           return
         }
-        case 'releasePointer': {
+        case 'releasePointerCapture': {
           const element = pressed.get(effect.pointer)
           if (element?.hasPointerCapture(effect.pointer) === true) {
             element.releasePointerCapture(effect.pointer)
           }
           return
         }
-        case 'suppressClick': {
-          suppressing = true
+        case 'suppressActivation': {
+          const { pointer: suppressedPointer } = effect
+          suppressed.add(suppressedPointer)
           window?.setTimeout(() => {
-            suppressing = false
+            suppressed.delete(suppressedPointer)
           }, 0)
           return
         }

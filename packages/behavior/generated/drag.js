@@ -2,9 +2,9 @@
 
 const EFFECTS = {
   cancel: { fields: ['cancel'] },
-  capture: { fields: ['pointer'], type: 'capture' },
   drop: { fields: ['id', 'item', 'landing'], question: 'drop' },
   gap: { fields: ['drag', 'from', 'id', 'item', 'point'], question: 'gap' },
+  setPointerCapture: { fields: ['pointer'], type: 'setPointerCapture' },
   suppressActivation: { fields: ['pointer'], type: 'suppressActivation' },
 }
 
@@ -103,7 +103,7 @@ function down(state, input, host) {
   gone.phase = 'pressed'
   gone.point = point
   gone.pointer = input.pointer
-  host.capture(input.pointer)
+  host.setPointerCapture(input.pointer)
   return gone
 }
 
