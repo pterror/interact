@@ -21,8 +21,8 @@
   "types": "dist/index.d.ts",
   "imports": {
     "#test-listbox": {
-      "solid-2": "./src/2/listbox.js",
-      "default": "./src/listbox.js"
+      "solid-2": "./src/2/full-listbox.js",
+      "default": "./src/full-listbox.js"
     },
     "#test-solid": {
       "solid-2": "./src/solid-2/test-solid.js",

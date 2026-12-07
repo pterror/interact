@@ -19,7 +19,7 @@ import { listboxReference } from './listbox-reference.js'
 
 /** @import { OrderOp } from '../../packages/behavior/src/apply-order.js' */
 /** @import { Interval, IntervalOp } from '../../packages/behavior/src/range-selection.js' */
-/** @import { ListboxCommand } from '../../packages/widgets/src/listbox.js' */
+/** @import { FullListboxCommand } from '../../packages/widgets/src/full-listbox.js' */
 /** @import { ItemId } from '../../packages/behavior/src/view.js' */
 /** @import { ReferenceInput, ReferenceParams } from './listbox-reference.js' */
 
@@ -128,7 +128,7 @@ function workload(count, length, options = {}) {
     }
   }
   /**
-   * @param {ListboxCommand} name - A command
+   * @param {FullListboxCommand} name - A command
    * @param {ItemId | null} [item] - The option it hits
    * @param {string} [text] - The text it types
    */

@@ -1,5 +1,5 @@
 /**
- * C10's handwritten JavaScript reference (docs/architecture.md): the array listbox (packages/widgets/src/array-listbox.js)
+ * C10's handwritten JavaScript reference (docs/architecture.md): the array listbox (packages/widgets/src/array-full-listbox.js)
  * written by hand for speed, from the listbox's source and its modules' sources, without reading the generated code.
  *
  * Every question is answered by the arrays in place, so nothing ever leaves the widget but changes, announcements, the
@@ -19,7 +19,7 @@
 /** @import { ItemId, Part, Ref, View } from '../../packages/behavior/src/view.js' */
 /** @import { Rows } from '../../packages/behavior/src/rows.js' */
 /** @import { Placed } from '../../packages/behavior/src/windowing.js' */
-/** @import { ListboxInput, ListboxParams } from '../../packages/widgets/src/listbox.js' */
+/** @import { FullListboxInput, FullListboxParams } from '../../packages/widgets/src/full-listbox.js' */
 
 /**
  * Where an item is relative to each of others, as range selection keeps it
@@ -39,8 +39,8 @@
  * }>} ReferenceHost
  */
 
-/** @typedef {ListboxParams<readonly ItemId[], Rows>} ReferenceParams */
-/** @typedef {ListboxInput<readonly ItemId[]>} ReferenceInput */
+/** @typedef {FullListboxParams<readonly ItemId[], Rows>} ReferenceParams */
+/** @typedef {FullListboxInput<readonly ItemId[]>} ReferenceInput */
 
 /**
  * The listbox's state. `shown` is the order as it shows (`owned`: the reference's own copy, not the app's array), and

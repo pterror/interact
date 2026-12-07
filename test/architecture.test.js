@@ -23,10 +23,13 @@ const WIDGETS = ['widgets']
  * keys a widget's commands are bound to, kept apart from the widget) and the runner that hands normalized input to the
  * bindings
  */
-const INPUT_FILES = /\/(?:[a-z]+-bindings|run-with-bindings)\.js$/u
+const INPUT_FILES = /\/[a-z-]+-bindings\.js$/u
 
-/** A widget's default bindings: `<widget>-bindings.js` */
-const BINDINGS_FILE = /\/[a-z]+-bindings\.js$/u
+/**
+ * Default bindings: a widget's (`<widget>-bindings.js`), or those a feature brings to the widgets it is composed into
+ * (`<widget>-<feature>-bindings.js`)
+ */
+const BINDINGS_FILE = /\/(?!run-with-)[a-z-]+-bindings\.js$/u
 
 /** The packages whose modules are pure: same on every target, no platform, in the code generator's subset */
 const PURE = [...BEHAVIOR, 'bindings', ...WIDGETS]
@@ -549,22 +552,34 @@ describe('C4: no registry', () => {
   }
 })
 
-/** The modules an app that doesn't use them must not carry (C4), as files from the repo root */
+/**
+ * The modules an app that doesn't use them must not carry (C4), as files from the repo root: the behavior modules C4
+ * names, and the files that wire each of the listbox's features into a listbox
+ */
 const OPTIONAL_MODULES = new Set([
   'packages/behavior/src/typeahead.js',
   'packages/behavior/src/windowing.js',
   'packages/behavior/src/drag.js',
   'packages/behavior/src/range-selection.js',
   'packages/behavior/src/placement.js',
+  'packages/widgets/src/listbox-typeahead.js',
+  'packages/widgets/src/listbox-range-selection.js',
+  'packages/widgets/src/listbox-windowing.js',
+  'packages/widgets/src/listbox-order.js',
+  'packages/widgets/src/listbox-reorder.js',
+  'packages/widgets/src/listbox-drag.js',
 ])
 
 /** The terminal renderer's files, which an app for the DOM must not carry (C4) */
 const TERMINAL = 'packages/terminal/src/'
 
 /** The ready widgets, each with an app that uses it alone (test/bundle/), and the file the widget is made in */
-const READY = [{ app: 'test/bundle/listbox.js', name: 'listbox', source: 'packages/widgets/src/listbox.js' }]
+const READY = [
+  { app: 'test/bundle/listbox.js', name: 'listbox', source: 'packages/widgets/src/listbox.js' },
+  { app: 'test/bundle/full-listbox.js', name: 'fullListbox', source: 'packages/widgets/src/full-listbox.js' },
+]
 
-/** An app with a listbox that uses no typeahead, windowing or drag: one with the ready listbox, the only listbox */
+/** An app with a plain listbox, which uses no typeahead, range selection, windowing or reordering */
 const PLAIN_LISTBOX_APP = 'test/bundle/listbox.js'
 
 /** Where C4 puts the entry of the app it bundles, which is in memory only */
@@ -644,18 +659,31 @@ createRoot(document.body).render(createElement('div'))
 }
 
 /**
- * The behavior modules a widget's file composes
+ * What a widget's file composes: the files of its own package it imports, and theirs, down to the behavior modules
+ * they import
  * @param {string} source - The file, from the repo root
- * @returns {Promise<Set<string>>} Each module's file, from the repo root
+ * @returns {Promise<Set<string>>} Each file, from the repo root
  */
 async function composed(source) {
-  const text = await Bun.file(`${ROOT}${source}`).text()
-  return new Set(
-    importsOf(text)
-      .map((from) => /^@pterror\/interact-behavior\/(?<module>[a-z-]+)$/u.exec(from)?.groups?.['module'])
-      .filter((module) => module !== undefined)
-      .map((module) => `packages/behavior/src/${module}.js`),
-  )
+  /** @type {Set<string>} */
+  const found = new Set()
+  const queue = [source]
+  for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
+    // oxlint-disable-next-line no-await-in-loop -- each file read adds the files it imports to the queue
+    const text = await Bun.file(`${ROOT}${file}`).text()
+    const imports = importsOf(text.replaceAll(/@import[^\n]*/gu, ''))
+    for (const from of imports) {
+      const module = /^@pterror\/interact-behavior\/(?<module>[a-z-]+)$/u.exec(from)?.groups?.['module']
+      const target = module === undefined ? resolved(file, from) : `packages/behavior/src/${module}.js`
+      if (target !== undefined && (module !== undefined || from.startsWith('./')) && !found.has(target)) {
+        found.add(target)
+        if (module === undefined) {
+          queue.push(target)
+        }
+      }
+    }
+  }
+  return found
 }
 
 /**
@@ -671,10 +699,7 @@ function unused(files, used) {
 describe('C4: tree shaking', () => {
   const react = reactBaseline()
 
-  // The ready listbox is the only listbox, and listbox.js imports and calls typeahead, windowing, drag and
-  // rangeSelection whatever it is wired with, so no app can show a listbox without them. `failing` until a listbox can
-  // be wired without those features.
-  test.failing('an app using only a plain listbox carries none of the optional modules nor the terminal', async () => {
+  test('an app using only a plain listbox carries none of the optional modules nor the terminal', async () => {
     const { files } = await bundle(together([PLAIN_LISTBOX_APP]))
     expect(unused(files, new Set())).toEqual([])
   })
@@ -687,6 +712,7 @@ describe('C4: tree shaking', () => {
 
     test(`an app using the ready ${name} is smaller than React`, async () => {
       const [{ size }, baseline] = await Promise.all([bundle(together([app])), react])
+      console.info(`C4: ${app}: ${String(size)} B gzipped; React ${baseline.version}: ${String(baseline.size)} B`)
       expect(size).toBeLessThan(baseline.size)
     })
   }
@@ -701,6 +727,9 @@ describe('C4: tree shaking', () => {
 
   test('an app using every ready widget is smaller than React', async () => {
     const [{ size }, baseline] = await Promise.all([bundle(together(READY.map(({ app }) => app))), react])
+    console.info(
+      `C4: every ready widget: ${String(size)} B gzipped; React ${baseline.version}: ${String(baseline.size)} B`,
+    )
     expect(size).toBeLessThan(baseline.size)
   })
 })
@@ -786,14 +815,14 @@ describe('C6: no keys and no platform events in behavior', () => {
 
 describe('C6: default bindings are data apart from the widget', () => {
   for (const name of WIDGETS) {
-    test(`${name}: bindings import nothing, and only the index imports them`, async () => {
+    test(`${name}: bindings import only bindings, and only the index and bindings import them`, async () => {
       const files = await texts(name)
       const bindings = files.filter(({ file }) => BINDINGS_FILE.test(file))
       expect(bindings.length).toBeGreaterThan(0)
       const found = files.flatMap(({ file, text }) => {
         const imports = importsOf(text.replaceAll(/@import[^\n]*/gu, ''))
         if (bindings.some((one) => one.file === file)) {
-          return imports.map((from) => `${file}: ${from}`)
+          return imports.filter((from) => !BINDINGS_FILE.test(`/${from}`)).map((from) => `${file}: ${from}`)
         }
         return file.endsWith('/index.js')
           ? []

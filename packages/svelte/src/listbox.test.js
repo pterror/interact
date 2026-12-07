@@ -18,7 +18,7 @@ import { MAJOR, compiled, load } from './test-ready.js'
 const svelte = await import('svelte')
 const out = await compiled('client')
 const under = MAJOR >= 5 ? '' : 'legacy/'
-const { default: Listbox } = await load(`${out}/${under}listbox.svelte.js`)
+const { default: FullListbox } = await load(`${out}/${under}full-listbox.svelte.js`)
 const { default: AppListbox } = await load(`${out}/${under}test-headless.svelte.js`)
 const { reactive } = MAJOR >= 5 ? await load(`${out}/test-props.svelte.js`) : {}
 
@@ -158,7 +158,7 @@ function mounting(Component, how) {
 
 describe(`C1: the listbox in Svelte ${String(MAJOR)}`, () => {
   test('generic mode shows what the host alone shows after every step', async () => {
-    const run = await runC1(mounting(Listbox, { headless: false, hydrating: false }), SCRIPT, { shadow: false })
+    const run = await runC1(mounting(FullListbox, { headless: false, hydrating: false }), SCRIPT, { shadow: false })
     expect(run.shown).toHaveLength(SCRIPT.length)
     expect(firstDifference(run, SCRIPT)).toBeNull()
   })
@@ -237,7 +237,7 @@ async function hydrated() {
   let kept = false
   let drawn = ''
   let after = ''
-  const hydrate = mounting(Listbox, { headless: false, hydrating: true })
+  const hydrate = mounting(FullListbox, { headless: false, hydrating: true })
   const run = await runC1(
     async (into, props) => {
       if (!(into instanceof HTMLElement)) {

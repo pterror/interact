@@ -29,11 +29,11 @@ const ready = /* @__PURE__ */ readyWidget({
 })
 
 /**
- * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options
- * selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by
- * the host, by default as their identities. `items` is the options' identities in order, which a reorder
- * changes, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to
- * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or
+ * any number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the
+ * platform flows it. `items` is the options' identities in order, and `selected` the options selected; each is the
+ * app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  *
  * Headless: made while a component is initialized, from its first props, it is a store of the view; the app draws
  * each part of `view` with its own markup, spreading `attributesOf(part)` on it, and the live region after the parts,

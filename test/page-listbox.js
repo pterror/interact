@@ -58,7 +58,7 @@ function headerOf(kind) {
 /**
  * What the listbox shows a screen reader, and where focus is
  * @typedef {Readonly<{ focused: boolean, active: string | undefined, selected: readonly string[],
- *   groups: readonly string[], options: number }>} ListboxState
+ *   groups: readonly string[], options: number }>} FullListboxState
  */
 
 /**
@@ -172,7 +172,7 @@ function removeItem(key) {
 
 /**
  * What the listbox shows now
- * @returns {ListboxState} What a screen reader is told, and whether the listbox has focus
+ * @returns {FullListboxState} What a screen reader is told, and whether the listbox has focus
  */
 function listboxState() {
   const box = document.querySelector('[role=listbox]')

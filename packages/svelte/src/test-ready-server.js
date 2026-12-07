@@ -6,7 +6,7 @@
 import { MAJOR, compiled, load } from './test-ready.js'
 
 const out = await compiled('server')
-const { default: Listbox } = await load(`${out}/${MAJOR >= 5 ? '' : 'legacy/'}listbox.svelte.js`)
+const { default: FullListbox } = await load(`${out}/${MAJOR >= 5 ? '' : 'legacy/'}full-listbox.svelte.js`)
 /** @type {unknown} */
 const parsed = JSON.parse(process.argv[2] ?? '{}')
 /** @type {Record<string, unknown>} */
@@ -32,13 +32,14 @@ function isRender(value) {
 
 if (MAJOR >= 5) {
   const { render } = await import('svelte/server')
-  if (!isComponent(Listbox)) {
+  if (!isComponent(FullListbox)) {
     throw new TypeError('No listbox')
   }
-  process.stdout.write(render(Listbox, { props }).body)
+  process.stdout.write(render(FullListbox, { props }).body)
 } else {
   /** @type {unknown} */
-  const legacyRender = typeof Listbox === 'object' && Listbox !== null && 'render' in Listbox ? Listbox.render : null
+  const legacyRender =
+    typeof FullListbox === 'object' && FullListbox !== null && 'render' in FullListbox ? FullListbox.render : null
   const rendered = isRender(legacyRender) ? legacyRender(props) : null
   process.stdout.write(
     typeof rendered === 'object' && rendered !== null && 'html' in rendered ? String(rendered.html) : '',

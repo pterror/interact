@@ -1,56 +1,41 @@
 /**
- * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options
- * selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by
- * the host, by default as their identities. `items` is the options' identities in order, which a reorder
- * changes, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to
- * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or
+ * any number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the
+ * platform flows it. `items` is the options' identities in order, and `selected` the options selected; each is the
+ * app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  */
 
 import { arrayListboxImplementations } from './array-listbox.js'
 import { listboxMessages } from './listbox-messages.js'
 import { listbox } from './listbox.js'
 
-/** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
-/** @import { Interval, IntervalOp } from '@pterror/interact-behavior/range-selection' */
+/** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { Listbox, ListboxImplementations, ListboxInput, ListboxParams } from './listbox.js' */
 
 /** @typedef {number} i53 */
 
 /**
- * The listbox's props as a component. `items` are the options, in order (`defaultItems` where the component keeps the
- * order itself); `selected` the options selected (`defaultSelected` where the component keeps the selection);
- * `active` the option active at first; `label` its accessible name, if it has no visible label; `rowHeight` an
- * option's height and `rows` how many are in view until the renderer measures the listbox, and `width` its width
- * until then (in the renderer's units: CSS pixels in the DOM); `overscan` how many screens of options are drawn beyond
- * the view each way; `pause` how long typed text is kept for typeahead (ms); `threshold` how far a press moves before
- * it drags; `implementations` the implementations to swap for the ready ones (`null` lets a question leave the widget,
- * for `hostImplementations` to answer)
+ * The listbox's props as a component. `items` are the options, in order (`defaultItems` where the component keeps them
+ * itself); `selected` the options selected (`defaultSelected` where the component keeps the selection); `active` the
+ * option active at first; `multiple` whether any number of options can be selected (one at most when it isn't
+ * given); `label` its accessible name, if it has no visible label; `implementations` the implementations to swap for
+ * the ready ones (`null` lets a Neighbor question leave the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
- *   selected?: readonly Interval[] | undefined,
- *   defaultSelected?: readonly Interval[] | undefined,
+ *   selected?: readonly ItemId[] | undefined,
+ *   defaultSelected?: readonly ItemId[] | undefined,
  *   active?: ItemId | null | undefined,
+ *   multiple?: boolean | undefined,
  *   label?: string | null | undefined,
- *   rowHeight?: number | undefined,
- *   rows?: number | undefined,
- *   width?: number | undefined,
- *   overscan?: number | undefined,
- *   pause?: number | undefined,
- *   threshold?: number | undefined,
- *   implementations?: Partial<ListboxImplementations<readonly ItemId[], Readonly<{ height: number }>>> | undefined,
+ *   implementations?: Partial<ListboxImplementations<readonly ItemId[]>> | undefined,
  * }>} ListboxProps
  */
 
-/** An option's height until the props say, in CSS pixels */
-const ROW_HEIGHT = 32
-/** How many options are in view until the renderer measures the listbox */
-const ROWS = 8
-/** How long typed text is kept for typeahead, in ms */
-const PAUSE = 500
-/** How far a press moves before it drags, in CSS pixels */
-const THRESHOLD = 4
+/** @typedef {ListboxImplementations<readonly ItemId[]>} Implementations */
+/** @typedef {ListboxInput<readonly ItemId[]>} Input */
 
 /**
  * @param {ListboxProps} props - The props
@@ -62,40 +47,40 @@ function itemsOf(props) {
 
 /**
  * @param {ListboxProps} props - The props
- * @returns {ListboxParams<readonly ItemId[], Readonly<{ height: number }>>} The listbox's parameters
+ * @returns {readonly ItemId[]} The selection as the component starts with it
+ */
+function selectedOf(props) {
+  return props.selected ?? props.defaultSelected ?? []
+}
+
+/**
+ * @param {ListboxProps} props - The props
+ * @returns {ListboxParams<readonly ItemId[]>} The listbox's parameters
  */
 function paramsOf(props) {
-  const height = props.rowHeight ?? ROW_HEIGHT
   const collection = itemsOf(props)
   return {
     active: props.active ?? null,
     collection,
     count: collection.length,
-    end: (props.rows ?? ROWS) * height,
     label: props.label ?? null,
-    layout: { height },
-    overscan: props.overscan ?? 1,
-    pause: props.pause ?? PAUSE,
-    selected: props.selected ?? props.defaultSelected ?? [],
-    start: 0,
-    threshold: props.threshold ?? THRESHOLD,
-    width: props.width ?? 0,
+    multiple: props.multiple ?? false,
+    selected: selectedOf(props),
   }
 }
 
 /**
  * @param {unknown} effect - An effect the listbox made
- * @param {'order' | 'selection'} value - A value
- * @returns {boolean} Whether it is a change to that value
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the selection
  */
-function isChangeTo(effect, value) {
+function isSelectionChange(effect) {
   return (
     typeof effect === 'object' &&
     effect !== null &&
     'type' in effect &&
     effect.type === 'change' &&
     'value' in effect &&
-    effect.value === value &&
+    effect.value === 'selection' &&
     'id' in effect &&
     typeof effect.id === 'number' &&
     'op' in effect
@@ -103,39 +88,27 @@ function isChangeTo(effect, value) {
 }
 
 /**
- * @param {unknown} effect - An effect the listbox made
- * @returns {effect is Readonly<{ id: i53, op: OrderOp }>} Whether it is a change to the order
+ * @param {unknown} _effect - An effect the listbox made
+ * @returns {_effect is Readonly<{ id: i53, op: never }>} Whether it is a change to the options: the listbox makes none
  */
-function isOrderChange(effect) {
-  return isChangeTo(effect, 'order')
+function isItemsChange(_effect) {
+  return false
 }
 
 /**
- * @param {unknown} effect - An effect the listbox made
- * @returns {effect is Readonly<{ id: i53, op: IntervalOp }>} Whether it is a change to the selection
- */
-function isSelectionChange(effect) {
-  return isChangeTo(effect, 'selection')
-}
-
-/** @typedef {ListboxImplementations<readonly ItemId[], Readonly<{ height: number }>>} Implementations */
-/** @typedef {ListboxInput<readonly ItemId[]>} Input */
-
-/**
- * @param {Implementations} implementations - The implementations the listbox is wired with
+ * @param {Implementations} _implementations - The implementations the listbox is wired with
  * @param {readonly ItemId[]} value - The options, in order
- * @param {OrderOp} op - A reorder
- * @returns {readonly ItemId[]} The options after it
+ * @returns {readonly ItemId[]} The same options: the listbox makes no change to them
  */
-function applyItems(implementations, value, op) {
-  return implementations.applyOrder(value, op)
+function applyItems(_implementations, value) {
+  return value
 }
 
 /**
  * @param {Implementations} implementations - The implementations the listbox is wired with
- * @param {readonly Interval[]} value - The selection
- * @param {IntervalOp} op - A change to it
- * @returns {readonly Interval[]} The selection after it
+ * @param {readonly ItemId[]} value - The selection
+ * @param {SetOp} op - A change to it
+ * @returns {readonly ItemId[]} The selection after it
  */
 function applySelected(implementations, value, op) {
   return implementations.applySelection(value, op)
@@ -150,27 +123,30 @@ function itemsInput(value) {
 }
 
 /**
- * @param {readonly Interval[]} value - The selection, as the app has it
+ * @param {readonly ItemId[]} value - The selection, as the app has it
  * @returns {Input} The listbox told it
  */
 function selectedInput(value) {
-  return { intervals: value, type: 'selected' }
+  return { items: value, type: 'selected' }
 }
 
 /**
- * @param {'order' | 'selection'} value - A value
- * @returns {(id: i53, confirmed: boolean) => Input} The listbox told a change to it was confirmed or refused
+ * @param {i53} id - A change to the selection
+ * @param {boolean} confirmed - Whether the app took it
+ * @returns {Input} The listbox told it was confirmed or refused
  */
-function settledOf(value) {
-  return (id, confirmed) => ({ id, type: confirmed ? 'confirmed' : 'rejected', value })
+function selectionSettled(id, confirmed) {
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'selection' }
 }
 
 /**
- * @param {ListboxProps} props - The props
- * @returns {readonly Interval[]} The selection as the component starts with it
+ * Never called: the component settles only changes the listbox tells, and it tells none to the options
+ * @param {i53} _id - A change to the options
+ * @param {boolean} _confirmed - Whether the app took it
+ * @returns {Input} An input the listbox takes no notice of
  */
-function selectedOf(props) {
-  return props.selected ?? props.defaultSelected ?? []
+function itemsSettled(_id, _confirmed) {
+  return { type: 'time' }
 }
 
 /**
@@ -183,7 +159,7 @@ function itemsRead(props) {
 
 /**
  * @param {ListboxProps} props - The props
- * @returns {readonly Interval[] | undefined} The selection as the app gives it, if it does
+ * @returns {readonly ItemId[] | undefined} The selection as the app gives it, if it does
  */
 function selectedRead(props) {
   return props.selected
@@ -191,7 +167,7 @@ function selectedRead(props) {
 
 /**
  * @param {Implementations} implementations - The implementations
- * @returns {Listbox<readonly ItemId[], Readonly<{ height: number }>>} The listbox wired with them
+ * @returns {Listbox<readonly ItemId[]>} The listbox wired with them
  */
 function wired(implementations) {
   return listbox(implementations)
@@ -206,12 +182,12 @@ const listboxComponent = {
   values: {
     items: {
       apply: applyItems,
-      change: 'order',
+      change: 'items',
       initial: itemsOf,
       input: itemsInput,
-      isChange: isOrderChange,
+      isChange: isItemsChange,
       read: itemsRead,
-      settled: settledOf('order'),
+      settled: itemsSettled,
     },
     selected: {
       apply: applySelected,
@@ -220,7 +196,7 @@ const listboxComponent = {
       input: selectedInput,
       isChange: isSelectionChange,
       read: selectedRead,
-      settled: settledOf('selection'),
+      settled: selectionSettled,
     },
   },
   widget: wired,

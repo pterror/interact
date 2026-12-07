@@ -8,7 +8,7 @@ import { ITEMS } from '@pterror/interact-widgets/test/test-listbox'
 import { PX } from '@pterror/interact-widgets/test/test-targets'
 import { createComponent } from 'solid-js'
 
-import { Listbox } from '#test-listbox'
+import { FullListbox } from '#test-listbox'
 import { renderToString } from '#test-solid'
 
 /** The props C1 mounts the listbox with that are data */
@@ -27,7 +27,7 @@ const SERVER_PROPS = {
 }
 
 if (import.meta.main) {
-  process.stdout.write(renderToString(() => createComponent(Listbox, SERVER_PROPS)))
+  process.stdout.write(renderToString(() => createComponent(FullListbox, SERVER_PROPS)))
 }
 
 export { SERVER_PROPS }

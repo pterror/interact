@@ -1,9 +1,14 @@
 /**
  * interact's ready widgets: behavior modules composed by hand, each with default implementations, default bindings as
- * data, and default messages; and a runner that wires a renderer's input through bindings to a widget.
+ * data, and default messages; and a runner that wires a renderer's input through bindings to a widget. The listbox's
+ * features are composed in by their own wiring files (`listbox-<feature>.js`), which a composed listbox calls.
  */
 
+export { arrayFullListbox } from './array-full-listbox.js'
 export { arrayListbox } from './array-listbox.js'
+export { fullListbox } from './full-listbox.js'
+export { fullListboxBindings, fullListboxSyntax } from './full-listbox-bindings.js'
+export { fullListboxMessages } from './full-listbox-messages.js'
 export { listbox } from './listbox.js'
 export { listboxBindings, listboxSyntax } from './listbox-bindings.js'
 export { listboxMessages } from './listbox-messages.js'

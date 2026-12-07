@@ -12,7 +12,7 @@ import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { idOf } from '@pterror/interact-dom/attributes'
 
-import { listboxMessages } from '../src/listbox-messages.js'
+import { fullListboxMessages } from '../src/full-listbox-messages.js'
 import { ITEMS, fakeClock, fakeSource } from './test-listbox.js'
 import { namesOnly, readBack, refOfId, shownOf, take } from './test-script.js'
 import { PX, domDriver, hostTarget } from './test-targets.js'
@@ -20,8 +20,8 @@ import { PX, domDriver, hostTarget } from './test-targets.js'
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { Interval } from '@pterror/interact-behavior/range-selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
-/** @import { ListboxInput } from '../src/listbox.js' */
-/** @import { ListboxProps } from '../src/listbox-component.js' */
+/** @import { FullListboxInput } from '../src/full-listbox.js' */
+/** @import { FullListboxProps } from '../src/full-listbox-component.js' */
 /** @import { Canonical } from './test-listbox.js' */
 /** @import { Step } from './test-script.js' */
 /** @import { Target } from './test-targets.js' */
@@ -30,11 +30,11 @@ import { PX, domDriver, hostTarget } from './test-targets.js'
  * What the app gives the ready listbox in C1: C0's options and parameters, the implementations it swaps so every
  * question about the collection leaves the widget, the source answering those, the test's clock, messages that note
  * each announcement, and the app's callbacks for the two values
- * @typedef {ListboxProps & Readonly<{
+ * @typedef {FullListboxProps & Readonly<{
  *   id: string,
  *   items: readonly ItemId[],
  *   selected: readonly Interval[],
- *   hostImplementations: Readonly<{ [question: string]: Implementation<ListboxInput<readonly ItemId[]>> }>,
+ *   hostImplementations: Readonly<{ [question: string]: Implementation<FullListboxInput<readonly ItemId[]>> }>,
  *   clock: Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }>,
  *   messages: Readonly<{ [message: string]: (values: Readonly<{ [field: string]: unknown }>) => string }>,
  *   onItemsChange: (value: readonly ItemId[]) => void,
@@ -223,11 +223,11 @@ async function componentTarget(mount, how) {
   const source = fakeSource(() => answering)
   /** @type {ComponentProps['messages']} */
   const messages = Object.fromEntries(
-    Object.keys(listboxMessages).map((message) => [
+    Object.keys(fullListboxMessages).map((message) => [
       message,
       (/** @type {Readonly<{ [field: string]: unknown }>} */ values) => {
         made.push({ message, type: 'announce', values })
-        return listboxMessages[message]?.(values) ?? message
+        return fullListboxMessages[message]?.(values) ?? message
       },
     ]),
   )

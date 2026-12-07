@@ -11,13 +11,13 @@ import { below, pick } from '../../behavior/test/test-random.js'
 import { ITEMS, lateListbox, paramsFor } from './test-listbox.js'
 
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
-/** @import { ListboxCommand, ListboxInput, ListboxState } from '../src/listbox.js' */
+/** @import { FullListboxCommand, FullListboxInput, FullListboxState } from '../src/full-listbox.js' */
 
-/** @typedef {ListboxState<readonly ItemId[], Readonly<{ height: number }>>} State */
+/** @typedef {FullListboxState<readonly ItemId[], Readonly<{ height: number }>>} State */
 
 const PARAMS = paramsFor(10, 100)
 
-const COMMANDS = /** @type {readonly ListboxCommand[]} */ ([
+const COMMANDS = /** @type {readonly FullListboxCommand[]} */ ([
   'next',
   'previous',
   'first',
@@ -58,7 +58,7 @@ function unasked(draw, state) {
  * A reply that fits the question it answers, if it is one the listbox let out
  * @param {() => number} draw - Random numbers
  * @param {State} state - The state
- * @returns {ListboxInput<readonly ItemId[]>} The reply
+ * @returns {FullListboxInput<readonly ItemId[]>} The reply
  */
 function randomReply(draw, state) {
   const route = state.routes.length === 0 || draw() < 0.2 ? null : pick(draw, state.routes)
@@ -85,7 +85,7 @@ function randomReply(draw, state) {
 /**
  * @param {() => number} draw - Random numbers
  * @param {State} state - The state
- * @returns {ListboxInput<readonly ItemId[]>} A random input
+ * @returns {FullListboxInput<readonly ItemId[]>} A random input
  */
 function randomInput(draw, state) {
   const roll = draw()
@@ -115,7 +115,7 @@ function randomInput(draw, state) {
     }
   }
   const settle = /** @type {const} */ (['confirmed', 'rejected'])
-  const inputs = /** @type {readonly ListboxInput<readonly ItemId[]>[]} */ ([
+  const inputs = /** @type {readonly FullListboxInput<readonly ItemId[]>[]} */ ([
     { now, type: 'time' },
     { byPerson: true, item: null, part: 'listbox', type: 'scrolled', x: 0, y: below(draw, 300) },
     { height: 20 + below(draw, 60), item: null, part: 'listbox', type: 'measured', width: 100 },

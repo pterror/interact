@@ -1,13 +1,13 @@
 /**
  * The ready listbox as a custom element, mounted for C1's harness (in happy-dom or a browser): the element made from
- * `listboxElement()`, given the app's props as properties, its change events told to the app as its callbacks, and
+ * `fullListboxElement()`, given the app's props as properties, its change events told to the app as its callbacks, and
  * where it draws given to the harness, with every styling hook and event it makes noted.
  */
 
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { Interval } from '@pterror/interact-behavior/range-selection' */
 /** @import { ComponentProps, Mounted } from '@pterror/interact-widgets/test/test-components' */
-/** @import { ListboxElement } from '../src/listbox.js' */
+/** @import { FullListboxElement } from '../src/full-listbox.js' */
 
 /**
  * What an element made, all through a run: the names in its parts' `part` attributes (shadow DOM), its parts' names and
@@ -121,7 +121,7 @@ function valueOf(event) {
  * The element's properties for the app's props
  * @param {ComponentProps} props - The props
  * @returns {Pick<
- *   ListboxElement,
+ *   FullListboxElement,
  *   | 'items'
  *   | 'selected'
  *   | 'label'
@@ -194,7 +194,7 @@ async function started() {
 /**
  * Mounts an element already made (and given its props): tells the app its changes, gives it the app's new props, and
  * notes what it makes
- * @param {ListboxElement} element - The element, connected
+ * @param {FullListboxElement} element - The element, connected
  * @param {ComponentProps} props - The app's props
  * @param {Seen} seen - Where what it makes is noted
  * @returns {Mounted} It, mounted
@@ -245,14 +245,14 @@ function mounted(element, props, seen) {
 
 /**
  * How C1's harness mounts the element, drawing in light DOM or its own shadow root
- * @param {new () => ListboxElement} Listbox - The element's class, defined
+ * @param {new () => FullListboxElement} FullListbox - The element's class, defined
  * @param {Readonly<{ light: boolean }>} how - Whether it draws in light DOM
  * @param {Seen} seen - Where what it makes is noted
  * @returns {(into: HTMLElement | ShadowRoot, props: ComponentProps) => Promise<Mounted>} Mounting it
  */
-function mounting(Listbox, how, seen) {
+function mounting(FullListbox, how, seen) {
   return async (into, props) => {
-    const element = new Listbox()
+    const element = new FullListbox()
     element.id = props.id
     if (how.light) {
       element.setAttribute('light', '')

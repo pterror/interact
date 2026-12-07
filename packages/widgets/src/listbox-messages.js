@@ -1,6 +1,7 @@
 /**
- * The listbox's default messages, in English, by the message ids of its announcements. An option is named by its
- * identity; an app whose options have other names words them with its own messages.
+ * The listbox's default messages, in English, by the message ids of its announcements. A feature composed into a
+ * listbox that announces brings its own messages (`listbox-<feature>-messages.js`), and a composed listbox's messages
+ * list them with these (full-listbox-messages.js).
  */
 
 /**
@@ -9,8 +10,6 @@
 
 /** @type {Messages} */
 const listboxMessages = {
-  moved: (values) =>
-    `${String(values['item'])} moved ${values['after'] === true ? 'after' : 'before'} ${String(values['target'])}`,
   selectedAll: (values) => `All ${String(values['count'])} options selected`,
 }
 

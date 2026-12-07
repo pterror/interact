@@ -44,7 +44,7 @@ import {
 } from '../packages/codegen/src/test-behavior.js'
 import { canon, toLua } from '../packages/codegen/src/test-data.js'
 import { renderToString } from '../packages/dom/src/ssr.js'
-import { arrayListbox } from '../packages/widgets/src/array-listbox.js'
+import { arrayFullListbox } from '../packages/widgets/src/array-full-listbox.js'
 import { listboxReference } from './perf/listbox-reference.js'
 import {
   call,
@@ -221,17 +221,17 @@ const generation = generate({
   source: (module) => `${ROOT}${module}`,
   tsconfig: `${ROOT}packages/widgets/tsconfig.json`,
 })
-const generated = generation.widgets.find((one) => one.name === 'arrayListbox')
+const generated = generation.widgets.find((one) => one.name === 'arrayFullListbox')
 if (typeof generated?.lua !== 'string') {
   throw new TypeError(`The array listbox isn't generated: ${generation.diagnostics.join('; ')}`)
 }
-await Bun.write(`${dir}/arrayListbox.js`, generated.js)
-await Bun.write(`${dir}/arrayListbox.lua`, generated.lua)
+await Bun.write(`${dir}/arrayFullListbox.js`, generated.js)
+await Bun.write(`${dir}/arrayFullListbox.lua`, generated.lua)
 await Bun.write(`${dir}/driver.lua`, BEHAVIOR_DRIVER.replaceAll('canon(state)', '"-"'))
 /** @type {unknown} */
-const loaded = await import(`${dir}/arrayListbox.js`)
+const loaded = await import(`${dir}/arrayFullListbox.js`)
 const generatedListbox = driven(
-  typeof loaded === 'object' && loaded !== null && 'arrayListbox' in loaded ? loaded.arrayListbox : undefined,
+  typeof loaded === 'object' && loaded !== null && 'arrayFullListbox' in loaded ? loaded.arrayFullListbox : undefined,
 )
 const reference = driven(listboxReference)
 
@@ -362,7 +362,7 @@ async function sameBehavior(count, script) {
   const theirs = whole ? behaviorOf(generatedLines(reference, run)) : trace(reference, script)
   let js = difference(ours, theirs, inputs)
   if (js === null && whole) {
-    js = difference(behaviorOf(sourceLines(arrayListbox, run)), ours, inputs)
+    js = difference(behaviorOf(sourceLines(arrayFullListbox, run)), ours, inputs)
   }
   report(
     js === null,
@@ -375,7 +375,7 @@ async function sameBehavior(count, script) {
   const data = `${dir}/runs.lua`
   await Bun.write(data, runsLua([run]))
   const lua =
-    difference([...ours, '--'], await luaLines(dir, 'arrayListbox', 'arrayListbox', data), inputs) ??
+    difference([...ours, '--'], await luaLines(dir, 'arrayFullListbox', 'arrayFullListbox', data), inputs) ??
     difference([...ours, '--'], await luaLines(PERF, 'listbox-reference', 'listboxReference', data), inputs)
   report(lua === null, `C10 behavior, Lua, ${String(count)} options${lua === null ? '' : `: ${lua}`}`)
 }
@@ -474,8 +474,8 @@ async function luaMeasure(script, plan) {
     String(plan.runs),
     String(plan.warmup),
     dir,
-    'arrayListbox',
-    'arrayListbox',
+    'arrayFullListbox',
+    'arrayFullListbox',
     PERF,
     'listbox-reference',
     'listboxReference',
@@ -511,7 +511,7 @@ async function nodeMeasure(plan) {
   const entry = `${dir}/node-entry.mjs`
   await Bun.write(
     entry,
-    `import { arrayListbox } from ${JSON.stringify(`${dir}/arrayListbox.js`)}\nimport { measure } from ${JSON.stringify(`${PERF}/run.js`)}\nconsole.log(JSON.stringify(measure(arrayListbox, ${String(plan.count)}, ${String(plan.length)}, ${String(plan.runs)}, ${String(plan.warmup)})))\n`,
+    `import { arrayFullListbox } from ${JSON.stringify(`${dir}/arrayFullListbox.js`)}\nimport { measure } from ${JSON.stringify(`${PERF}/run.js`)}\nconsole.log(JSON.stringify(measure(arrayFullListbox, ${String(plan.count)}, ${String(plan.length)}, ${String(plan.runs)}, ${String(plan.warmup)})))\n`,
   )
   const { stdout: output } = await exec(['node', entry])
   return parseMeasured(output)
@@ -550,7 +550,7 @@ async function browserBundle() {
   const entry = `${dir}/browser-entry.js`
   await Bun.write(
     entry,
-    `import { arrayListbox } from './arrayListbox.js'\nimport { measure } from ${JSON.stringify(`${PERF}/run.js`)}\nglobalThis.measure = (count, length, runs, warmup) => measure(arrayListbox, count, length, runs, warmup)\n`,
+    `import { arrayFullListbox } from './arrayFullListbox.js'\nimport { measure } from ${JSON.stringify(`${PERF}/run.js`)}\nglobalThis.measure = (count, length, runs, warmup) => measure(arrayFullListbox, count, length, runs, warmup)\n`,
   )
   const built = await Bun.build({ entrypoints: [entry], format: 'iife', target: 'browser' })
   const [output] = built.outputs
@@ -682,7 +682,7 @@ async function checkSize(count, bundle) {
 
   const [ours = [], theirs = []] = timeRuns([generatedListbox, reference], script, plan.runs, plan.warmup)
   compareTimes('Bun', count, ours, theirs)
-  const ourAllocation = await allocation(`${dir}/arrayListbox.js`, 'arrayListbox', plan)
+  const ourAllocation = await allocation(`${dir}/arrayFullListbox.js`, 'arrayFullListbox', plan)
   const theirAllocation = await allocation(`${PERF}/listbox-reference.js`, 'listboxReference', plan)
   report(
     ourAllocation <= theirAllocation,
@@ -803,7 +803,7 @@ if (CHILD) {
   }
 } else {
   const sizes = {
-    js: await jsSize(`${dir}/arrayListbox.js`),
+    js: await jsSize(`${dir}/arrayFullListbox.js`),
     jsReference: await jsSize(`${PERF}/listbox-reference.js`),
     lua: await luaSize(generated.lua),
     luaReference: await luaSize(await Bun.file(`${PERF}/listbox-reference.lua`).text()),

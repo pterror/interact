@@ -26,11 +26,11 @@ const ready = /* @__PURE__ */ readyWidget({
 })
 
 /**
- * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options
- * selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by
- * the host, by default as their identities. `items` is the options' identities in order, which a reorder
- * changes, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to
- * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or
+ * any number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the
+ * platform flows it. `items` is the options' identities in order, and `selected` the options selected; each is the
+ * app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
@@ -42,22 +42,17 @@ const Listbox = /* @__PURE__ */ readyComponent(ready, 'Listbox', {
   selected: null,
   defaultSelected: null,
   active: null,
+  multiple: { default: undefined, type: Boolean },
   label: null,
-  rowHeight: null,
-  rows: null,
-  width: null,
-  overscan: null,
-  pause: null,
-  threshold: null,
   implementations: null,
 })
 
 /**
- * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options
- * selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by
- * the host, by default as their identities. `items` is the options' identities in order, which a reorder
- * changes, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to
- * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or
+ * any number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the
+ * platform flows it. `items` is the options' identities in order, and `selected` the options selected; each is the
+ * app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

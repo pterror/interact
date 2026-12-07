@@ -5,6 +5,7 @@
  * widget. For Solid 1.8+ (`solid-js` and `solid-js/web`).
  */
 export { componentItems } from './component-items.js';
+export { FullListbox, createFullListbox } from './full-listbox.js';
 export { Listbox, createListbox } from './listbox.js';
 export { toSet } from './to-set.js';
 export { toValue } from './to-value.js';

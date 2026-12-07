@@ -32,39 +32,20 @@ const ready = /* @__PURE__ */ readyWidget({
 
 const listbox = /* @__PURE__ */ readyElement(ready, {
   attributes: {
+    multiple: 'boolean',
     label: 'string',
-    rowHeight: 'number',
-    rows: 'number',
-    width: 'number',
-    overscan: 'number',
-    pause: 'number',
-    threshold: 'number',
   },
   empty: {},
-  props: [
-    'items',
-    'defaultItems',
-    'selected',
-    'defaultSelected',
-    'active',
-    'label',
-    'rowHeight',
-    'rows',
-    'width',
-    'overscan',
-    'pause',
-    'threshold',
-    'implementations',
-  ],
+  props: ['items', 'defaultItems', 'selected', 'defaultSelected', 'active', 'multiple', 'label', 'implementations'],
   tag: 'interact-listbox',
 })
 
 /**
- * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options
- * selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by
- * the host, by default as their identities. `items` is the options' identities in order, which a reorder
- * changes, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to
- * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or
+ * any number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the
+ * platform flows it. `items` is the options' identities in order, and `selected` the options selected; each is the
+ * app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
+ * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  *
  * As a custom element (`<interact-listbox>`): each prop is a property, and those an attribute can give an attribute
  * too, in kebab case. `items` and `selected` hold the value now, and a change to one is a cancelable `itemschange` or
@@ -125,6 +106,16 @@ function listboxElement() {
       this[WRITE]('active', value)
     }
 
+    /** @returns {ListboxProps['multiple']} Its `multiple` */
+    get multiple() {
+      return this[READ]('multiple')
+    }
+
+    /** @param {ListboxProps['multiple']} value - Its `multiple` */
+    set multiple(value) {
+      this[WRITE]('multiple', value)
+    }
+
     /** @returns {ListboxProps['label']} Its `label` */
     get label() {
       return this[READ]('label')
@@ -133,66 +124,6 @@ function listboxElement() {
     /** @param {ListboxProps['label']} value - Its `label` */
     set label(value) {
       this[WRITE]('label', value)
-    }
-
-    /** @returns {ListboxProps['rowHeight']} Its `rowHeight` */
-    get rowHeight() {
-      return this[READ]('rowHeight')
-    }
-
-    /** @param {ListboxProps['rowHeight']} value - Its `rowHeight` */
-    set rowHeight(value) {
-      this[WRITE]('rowHeight', value)
-    }
-
-    /** @returns {ListboxProps['rows']} Its `rows` */
-    get rows() {
-      return this[READ]('rows')
-    }
-
-    /** @param {ListboxProps['rows']} value - Its `rows` */
-    set rows(value) {
-      this[WRITE]('rows', value)
-    }
-
-    /** @returns {ListboxProps['width']} Its `width` */
-    get width() {
-      return this[READ]('width')
-    }
-
-    /** @param {ListboxProps['width']} value - Its `width` */
-    set width(value) {
-      this[WRITE]('width', value)
-    }
-
-    /** @returns {ListboxProps['overscan']} Its `overscan` */
-    get overscan() {
-      return this[READ]('overscan')
-    }
-
-    /** @param {ListboxProps['overscan']} value - Its `overscan` */
-    set overscan(value) {
-      this[WRITE]('overscan', value)
-    }
-
-    /** @returns {ListboxProps['pause']} Its `pause` */
-    get pause() {
-      return this[READ]('pause')
-    }
-
-    /** @param {ListboxProps['pause']} value - Its `pause` */
-    set pause(value) {
-      this[WRITE]('pause', value)
-    }
-
-    /** @returns {ListboxProps['threshold']} Its `threshold` */
-    get threshold() {
-      return this[READ]('threshold')
-    }
-
-    /** @param {ListboxProps['threshold']} value - Its `threshold` */
-    set threshold(value) {
-      this[WRITE]('threshold', value)
     }
 
     /** @returns {ListboxProps['implementations']} Its `implementations` */

@@ -1,13 +1,13 @@
 /**
  * The ready listbox element in a browser page, for C8 and the manifest's custom states: C1's script run on the element
- * drawn on the client, or on the element the page loaded as server HTML (`<interact-listbox id="fruit">`), hydrated
+ * drawn on the client, or on the element the page loaded as server HTML (`<interact-full-listbox id="fruit">`), hydrated
  * when it is defined. Hydrating waits, once the element is defined and has drawn, until the test has read the page's
  * accessibility tree (`resume`), saying so by `data-hydrated` on the document's element.
  */
 
 import { runC1 } from '../../widgets/test/test-components.js'
 import { SCRIPT } from '../../widgets/test/test-script.js'
-import { listboxElement } from '../src/listbox.js'
+import { fullListboxElement } from '../src/full-listbox.js'
 import { give, mounted, mounting, nothingSeen, started } from './test-mount.js'
 
 /** @import { Seen } from './test-mount.js' */
@@ -50,8 +50,8 @@ const waiting = { resume: () => {} }
  * its window moves only as the host alone moves it
  */
 const STYLE = `
-interact-listbox::part(listbox),
-interact-listbox > [data-part='listbox'] {
+interact-full-listbox::part(listbox),
+interact-full-listbox > [data-part='listbox'] {
   display: block;
   position: relative;
   box-sizing: content-box;
@@ -90,10 +90,10 @@ function listed(seen) {
  * @returns {Promise<Run>} The run
  */
 async function client(light) {
-  const Listbox = listboxElement()
-  customElements.define('interact-listbox', Listbox)
+  const FullListbox = fullListboxElement()
+  customElements.define('interact-full-listbox', FullListbox)
   const seen = nothingSeen()
-  const mount = mounting(Listbox, { light }, seen)
+  const mount = mounting(FullListbox, { light }, seen)
   const run = await runC1(
     async (into, props) => {
       styled(into)
@@ -112,7 +112,7 @@ async function client(light) {
  * @returns {Promise<Run>} The run, with each change hydrating made
  */
 async function hydrated(light) {
-  const element = document.querySelector('interact-listbox')
+  const element = document.querySelector('interact-full-listbox')
   if (!(element instanceof HTMLElement)) {
     throw new TypeError('no server HTML')
   }
@@ -130,15 +130,15 @@ async function hydrated(light) {
       if (element.shadowRoot !== null) {
         observer.observe(element.shadowRoot, watching)
       }
-      const Listbox = listboxElement()
-      customElements.define('interact-listbox', Listbox)
+      const FullListbox = fullListboxElement()
+      customElements.define('interact-full-listbox', FullListbox)
       await started()
       for (const record of observer.takeRecords()) {
         const where = record.target instanceof Element ? record.target.id : record.target.nodeName
         changes.push(`${record.type} ${where} ${record.attributeName ?? ''}`)
       }
       observer.disconnect()
-      if (!(element instanceof Listbox)) {
+      if (!(element instanceof FullListbox)) {
         throw new TypeError('the element was not upgraded')
       }
       const { promise, resolve } = Promise.withResolvers()

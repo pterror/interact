@@ -3,5 +3,6 @@
  * (the app draws the parts with its own markup), generated from the ready widget, and what they run on.
  */
 
+export { FullListbox, useFullListbox } from './full-listbox.js'
 export { Listbox, useListbox } from './listbox.js'
 export { readyComponent, readyHook } from './ready.js'

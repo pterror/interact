@@ -12,23 +12,23 @@ import { applyOrder } from '@pterror/interact-behavior/apply-order'
 
 import { adversary } from '../../behavior/test/test-adversary.js'
 import { below, pick, random } from '../../behavior/test/test-random.js'
-import { arrayListbox } from '../src/array-listbox.js'
+import { arrayFullListbox } from '../src/array-full-listbox.js'
 import { ITEMS, answerOf, canonical, lateListbox, paramsFor } from './test-listbox.js'
 
 /** @import { Interval, Placement } from '@pterror/interact-behavior/range-selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /**
- * @import { AnswerValue, ListboxChange, ListboxCommand, ListboxEffect, ListboxInput, ListboxState }
- *   from '../src/listbox.js'
+ * @import { AnswerValue, FullListboxChange, FullListboxCommand, FullListboxEffect, FullListboxInput, FullListboxState }
+ *   from '../src/full-listbox.js'
  */
 
 /** @typedef {readonly ItemId[]} Items */
-/** @typedef {ListboxState<Items, Readonly<{ height: number }>>} State */
+/** @typedef {FullListboxState<Items, Readonly<{ height: number }>>} State */
 
 const PARAMS = paramsFor(10, 100)
 
 /** The commands a random run gives, and whether each names an option */
-const COMMANDS = /** @type {readonly ListboxCommand[]} */ ([
+const COMMANDS = /** @type {readonly FullListboxCommand[]} */ ([
   'next',
   'previous',
   'first',
@@ -48,8 +48,8 @@ const COMMANDS = /** @type {readonly ListboxCommand[]} */ ([
  * A random command
  * @param {() => number} draw - Random numbers
  * @param {number} now - When it is given
- * @param {readonly ListboxCommand[]} commands - The commands to choose from
- * @returns {ListboxInput<Items>} The command
+ * @param {readonly FullListboxCommand[]} commands - The commands to choose from
+ * @returns {FullListboxInput<Items>} The command
  */
 function randomCommand(draw, now, commands) {
   const command = pick(draw, commands)
@@ -153,7 +153,7 @@ describe('C7: the adversary', () => {
           return `${module}:${question.question}${item}`
         },
         module: {
-          step: (/** @type {State} */ state, /** @type {ListboxInput<Items>} */ input) => {
+          step: (/** @type {State} */ state, /** @type {FullListboxInput<Items>} */ input) => {
             waited = state.waiting.length
             return lateListbox.step(state, input)
           },
@@ -192,7 +192,7 @@ describe('C7: the adversary', () => {
  * Runs a script of commands with every question answered at once, or by a source that holds answers back, gives them
  * in any order and in parts, answers some twice, and answers some it was told to give up; once the script is done,
  * every question out is answered
- * @param {readonly ListboxInput<Items>[]} script - The commands
+ * @param {readonly FullListboxInput<Items>[]} script - The commands
  * @param {(() => number) | null} late - Random numbers for the late source; `null` answers at once
  * @returns {unknown} What shows at the end: the view, the order and the selection
  */
@@ -200,7 +200,7 @@ function settled(script, late) {
   let [state, effects] = lateListbox.init(PARAMS)
   /** @type {Readonly<{ question: Readonly<{ question: string, id: number }>, value: AnswerValue }>[]} */
   const out = []
-  /** @param {readonly ListboxEffect[]} made - Effects */
+  /** @param {readonly FullListboxEffect[]} made - Effects */
   const heard = (made) => {
     for (const effect of made) {
       if ('question' in effect) {
@@ -213,7 +213,7 @@ function settled(script, late) {
       }
     }
   }
-  /** @param {ListboxInput<Items>} input - An input */
+  /** @param {FullListboxInput<Items>} input - An input */
   const send = (input) => {
     ;[state, effects] = lateListbox.step(state, input)
     heard(effects)
@@ -265,7 +265,7 @@ describe('C7: late answers', () => {
   test('a run whose answers come late, in parts, in any order and twice ends where answering at once does', () => {
     for (let seed = 1; seed <= 150; seed += 1) {
       const draw = random(seed)
-      /** @type {ListboxInput<Items>[]} */
+      /** @type {FullListboxInput<Items>[]} */
       const script = []
       let now = 0
       for (let made = 0; made < 25; made += 1) {
@@ -281,8 +281,8 @@ describe('C7: late answers', () => {
 })
 
 /**
- * @param {readonly ListboxEffect[]} made - Effects
- * @returns {readonly ListboxChange[]} The changes among them
+ * @param {readonly FullListboxEffect[]} made - Effects
+ * @returns {readonly FullListboxChange[]} The changes among them
  */
 function changesIn(made) {
   return made.flatMap((one) => ('type' in one && one.type === 'change' ? [one] : []))
@@ -292,10 +292,10 @@ describe('C7: optimistic values', () => {
   test('what shows is the app’s value with the changes not yet settled applied, settled in any order', () => {
     for (let seed = 1; seed <= 100; seed += 1) {
       const draw = random(seed)
-      let [state] = arrayListbox.init(PARAMS)
-      /** @type {ListboxEffect[]} */
+      let [state] = arrayFullListbox.init(PARAMS)
+      /** @type {FullListboxEffect[]} */
       const made = []
-      const commands = /** @type {readonly ListboxCommand[]} */ ([
+      const commands = /** @type {readonly FullListboxCommand[]} */ ([
         'next',
         'pageNext',
         'toggle',
@@ -305,7 +305,7 @@ describe('C7: optimistic values', () => {
         'moveLast',
       ])
       for (let count = 0; count < 12; count += 1) {
-        const [next, effects] = arrayListbox.step(state, {
+        const [next, effects] = arrayFullListbox.step(state, {
           command: pick(draw, commands),
           item: null,
           now: 0,
@@ -326,7 +326,7 @@ describe('C7: optimistic values', () => {
           break
         }
         const confirm = draw() < 0.5
-        /** @type {ListboxInput<Items>[]} */
+        /** @type {FullListboxInput<Items>[]} */
         const inputs = []
         if (confirm && change.value === 'order') {
           order = applyOrder(order, change.op)
@@ -337,7 +337,7 @@ describe('C7: optimistic values', () => {
         }
         inputs.push({ id: change.id, type: confirm ? 'confirmed' : 'rejected', value: change.value })
         for (const input of inputs) {
-          ;[state] = arrayListbox.step(state, input)
+          ;[state] = arrayFullListbox.step(state, input)
         }
         const orderShows = unsettled
           .flatMap((one) => (one.value === 'order' ? [one.op] : []))
@@ -345,11 +345,13 @@ describe('C7: optimistic values', () => {
         const selectionShows = unsettled
           .flatMap((one) => (one.value === 'selection' ? [one.op] : []))
           .reduce((value, op) => applyIntervals(value, op), selected)
-        expect({ order: arrayListbox.order(state), seed }).toEqual({ order: orderShows, seed })
-        expect({ seed, selection: arrayListbox.selection(state) }).toEqual({ seed, selection: selectionShows })
+        expect({ order: arrayFullListbox.order(state), seed }).toEqual({ order: orderShows, seed })
+        expect({ seed, selection: arrayFullListbox.selection(state) }).toEqual({ seed, selection: selectionShows })
       }
-      expect(arrayListbox.order(state)).toEqual(order)
-      expect(arrayListbox.selection(state)).toEqual(applyIntervals(selected, { intervals: selected, type: 'replace' }))
+      expect(arrayFullListbox.order(state)).toEqual(order)
+      expect(arrayFullListbox.selection(state)).toEqual(
+        applyIntervals(selected, { intervals: selected, type: 'replace' }),
+      )
     }
   })
 })

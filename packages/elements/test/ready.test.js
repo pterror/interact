@@ -11,18 +11,18 @@ import { firstDifference, runC1 } from '@pterror/interact-widgets/test/test-comp
 import { SCRIPT } from '@pterror/interact-widgets/test/test-script'
 import Ajv from 'ajv'
 
-import { defineListbox, listboxElement } from '../src/listbox.js'
+import { defineFullListbox, fullListboxElement } from '../src/full-listbox.js'
 import { declared, manifest } from './test-manifest.js'
 import { mounting, nothingSeen, settled } from './test-mount.js'
 
-/** @import { ListboxElement } from '../src/listbox.js' */
+/** @import { FullListboxElement } from '../src/full-listbox.js' */
 
 const SCHEMA = new URL(import.meta.resolve('custom-elements-manifest/schema.json')).pathname
 
-const Listbox = listboxElement()
+const FullListbox = fullListboxElement()
 
 beforeAll(() => {
-  customElements.define('test-listbox', Listbox)
+  customElements.define('test-listbox', FullListbox)
 })
 
 afterEach(() => {
@@ -42,10 +42,10 @@ describe('C1: the listbox as a custom element', () => {
   for (const light of [false, true]) {
     test(`in ${light ? 'light DOM' : 'its own shadow root'}, it shows what the host alone shows after every step`, async () => {
       const seen = nothingSeen()
-      const run = await runC1(mounting(Listbox, { light }, seen), SCRIPT, { shadow: !light })
+      const run = await runC1(mounting(FullListbox, { light }, seen), SCRIPT, { shadow: !light })
       expect(run.shown).toHaveLength(SCRIPT.length)
       expect(firstDifference(run, SCRIPT)).toBeNull()
-      const listed = await declared('interact-listbox')
+      const listed = await declared('interact-full-listbox')
       expect(unlisted(seen.parts, listed.cssParts)).toEqual([])
       expect(unlisted(seen.partNames, listed.cssParts)).toEqual([])
       expect(unlisted(seen.dataStates, listed.cssParts)).toEqual([])
@@ -68,12 +68,12 @@ describe('the Custom Elements Manifest', () => {
   })
 
   test('lists every attribute the element observes, and every property it has', async () => {
-    const listed = await declared('interact-listbox')
+    const listed = await declared('interact-full-listbox')
     /** @type {unknown} */
-    const observed = Reflect.get(Listbox, 'observedAttributes')
+    const observed = Reflect.get(FullListbox, 'observedAttributes')
     const attributes = Array.isArray(observed) ? observed.filter((name) => typeof name === 'string') : []
     expect(new Set(attributes)).toEqual(new Set(['id', ...listed.attributes.filter((name) => name !== 'light')]))
-    const element = new Listbox()
+    const element = new FullListbox()
     expect(listed.members.filter((name) => !(name in element))).toEqual([])
     expect(listed.slots).toEqual([])
   })
@@ -81,10 +81,10 @@ describe('the Custom Elements Manifest', () => {
 
 /**
  * An element with three options, its selection the app's, connected
- * @returns {Promise<ListboxElement>} It
+ * @returns {Promise<FullListboxElement>} It
  */
 async function connected() {
-  const element = new Listbox()
+  const element = new FullListbox()
   element.id = 'fruit'
   element.items = ['apple', 'banana', 'cherry']
   element.selected = []
@@ -95,7 +95,7 @@ async function connected() {
 
 /**
  * Presses keys on the listbox, focusing it first
- * @param {ListboxElement} element - The element
+ * @param {FullListboxElement} element - The element
  * @param {readonly (readonly [string, string])[]} keys - Each key, and its code
  * @returns {Promise<void>} When they are taken
  */
@@ -129,7 +129,7 @@ const PICK_FIRST = [
 const PICK = [[' ', 'Space']]
 
 /**
- * @param {ListboxElement} element - The element
+ * @param {FullListboxElement} element - The element
  * @returns {readonly string[]} The options drawn selected
  */
 function drawnSelected(element) {
@@ -171,7 +171,7 @@ describe('the element', () => {
   })
 
   test('takes attribute props from its attributes, and draws in light DOM with `light`', async () => {
-    const element = new Listbox()
+    const element = new FullListbox()
     element.id = 'fruit'
     element.setAttribute('light', '')
     element.setAttribute('label', 'Fruit')
@@ -191,7 +191,7 @@ describe('the element', () => {
     element.id = 'fruit'
     Reflect.set(element, 'items', ['apple', 'banana'])
     document.body.append(element)
-    customElements.define('upgraded-listbox', listboxElement())
+    customElements.define('upgraded-listbox', fullListboxElement())
     await settled()
     expect(element.shadowRoot?.querySelectorAll('[role="option"]')).toHaveLength(2)
   })
@@ -202,12 +202,12 @@ describe('the element', () => {
     expect(element.shadowRoot?.querySelector('[role="option"]')?.textContent).toBe('fruit apple')
   })
 
-  test('is defined by `defineListbox`, once', () => {
-    expect(customElements.get('interact-listbox')).toBeUndefined()
-    defineListbox()
-    const defined = customElements.get('interact-listbox')
+  test('is defined by `defineFullListbox`, once', () => {
+    expect(customElements.get('interact-full-listbox')).toBeUndefined()
+    defineFullListbox()
+    const defined = customElements.get('interact-full-listbox')
     expect(defined).toBeDefined()
-    defineListbox()
-    expect(customElements.get('interact-listbox')).toBe(defined)
+    defineFullListbox()
+    expect(customElements.get('interact-full-listbox')).toBe(defined)
   })
 })

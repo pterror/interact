@@ -2,7 +2,7 @@
  * A plain listbox built from `@pterror/interact-list` in every browser: moved through by keys, picked by Enter, Space and
  * clicks, and told to a screen reader by its attributes.
  * @import { Page } from 'playwright-core'
- * @import { ListboxState } from './page-listbox.js'
+ * @import { FullListboxState } from './page-listbox.js'
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -15,7 +15,7 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
 /**
  * What the listbox shows now
  * @param {Page} page - The page
- * @returns {Promise<ListboxState>} What shows
+ * @returns {Promise<FullListboxState>} What shows
  */
 async function snapshot(page) {
   return page.evaluate(async () => {

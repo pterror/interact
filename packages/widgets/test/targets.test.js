@@ -12,7 +12,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { rebinding } from '@pterror/interact-bindings/rebinding'
 
-import { listboxBindings, listboxSyntax } from '../src/listbox-bindings.js'
+import { fullListboxBindings, fullListboxSyntax } from '../src/full-listbox-bindings.js'
 import { ALL, SCRIPT, key, runOn as runScript } from './test-script.js'
 import { domTarget, hostTarget, terminalTarget } from './test-targets.js'
 
@@ -164,13 +164,13 @@ describe('modifiers held with the pointer', () => {
 
 /**
  * The listbox's table with `next` rebound to `j` in place of ArrowDown
- * @returns {typeof listboxBindings} The table
+ * @returns {typeof fullListboxBindings} The table
  */
 function nextOnJ() {
-  const syntax = { ...listboxSyntax, mac: false }
-  const [state] = rebinding.init({ defaults: listboxBindings.bindings, overrides: [], syntax })
+  const syntax = { ...fullListboxSyntax, mac: false }
+  const [state] = rebinding.init({ defaults: fullListboxBindings.bindings, overrides: [], syntax })
   const [rebound] = rebinding.step(state, { binding: 'j', field: 'keys', id: 'next', index: 0, type: 'put' })
-  return { bindings: rebinding.bindings(rebound), scope: listboxBindings.scope }
+  return { bindings: rebinding.bindings(rebound), scope: fullListboxBindings.scope }
 }
 
 describe('C6: rebinding one move', () => {

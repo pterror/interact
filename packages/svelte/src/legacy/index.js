@@ -3,5 +3,7 @@
  * widget, with a headless store for the app's own markup.
  */
 
+export { createFullListbox } from '../full-listbox.js'
+export { default as FullListbox } from './full-listbox.svelte'
 export { createListbox } from '../listbox.js'
 export { default as Listbox } from './listbox.svelte'

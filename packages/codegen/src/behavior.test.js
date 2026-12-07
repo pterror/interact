@@ -13,7 +13,7 @@ import {
   windowing,
 } from '@pterror/interact-behavior'
 import { bindings, rebinding, schemeTable, schemes } from '@pterror/interact-bindings'
-import { arrayListbox } from '@pterror/interact-widgets'
+import { arrayFullListbox, arrayListbox } from '@pterror/interact-widgets'
 import ts from 'typescript'
 
 import { lowerHelper, upperHelper } from './case.js'
@@ -100,6 +100,7 @@ const MODULES = [
   { name: 'optimistic', runs: () => optimisticRuns(optimistic, 12, RUNS, LENGTH), source: optimistic },
   { name: 'lateListbox', runs: () => lateListboxRuns(lateListbox, 31, RUNS, LENGTH), source: lateListbox },
   ...Object.entries({
+    arrayFullListbox,
     arrayListbox,
     bindings,
     bits,

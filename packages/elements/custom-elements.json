@@ -121,7 +121,345 @@
             }
           ],
           "customElement": true,
-          "description": "The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options\nselected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by\nthe host, by default as their identities. `items` is the options' identities in order, which a reorder\nchanges, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.",
+          "description": "The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) with every feature: any number of\noptions selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by\nthe host, by default as their identities. `items` is the options' identities in order, which a reorder\nchanges, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: FullListboxProps['items'] }>"
+              }
+            },
+            {
+              "description": "`selected` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "selectedchange",
+              "type": {
+                "text": "CustomEvent<{ value: FullListboxProps['selected'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "FullListboxProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "FullListboxProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The bound value `selected` now; a change to it is a `selectedchange` event",
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "FullListboxProps['selected']"
+              }
+            },
+            {
+              "description": "The widget's `defaultSelected`",
+              "kind": "field",
+              "name": "defaultSelected",
+              "type": {
+                "text": "FullListboxProps['defaultSelected']"
+              }
+            },
+            {
+              "description": "The widget's `active`",
+              "kind": "field",
+              "name": "active",
+              "type": {
+                "text": "FullListboxProps['active']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "FullListboxProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "kind": "field",
+              "name": "rowHeight",
+              "type": {
+                "text": "FullListboxProps['rowHeight']"
+              },
+              "attribute": "row-height"
+            },
+            {
+              "description": "The widget's `rows`",
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "FullListboxProps['rows']"
+              },
+              "attribute": "rows"
+            },
+            {
+              "description": "The widget's `width`",
+              "kind": "field",
+              "name": "width",
+              "type": {
+                "text": "FullListboxProps['width']"
+              },
+              "attribute": "width"
+            },
+            {
+              "description": "The widget's `overscan`",
+              "kind": "field",
+              "name": "overscan",
+              "type": {
+                "text": "FullListboxProps['overscan']"
+              },
+              "attribute": "overscan"
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "FullListboxProps['pause']"
+              },
+              "attribute": "pause"
+            },
+            {
+              "description": "The widget's `threshold`",
+              "kind": "field",
+              "name": "threshold",
+              "type": {
+                "text": "FullListboxProps['threshold']"
+              },
+              "attribute": "threshold"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "FullListboxProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "FullListboxElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-full-listbox"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "fullListboxElement",
+          "return": {
+            "type": {
+              "text": "new () => FullListboxElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-full-listbox`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineFullListbox",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "fullListboxHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "FullListboxProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/full-listbox.js",
+            "name": "fullListboxElement"
+          },
+          "kind": "js",
+          "name": "fullListboxElement"
+        },
+        {
+          "declaration": {
+            "module": "src/full-listbox.js",
+            "name": "defineFullListbox"
+          },
+          "kind": "js",
+          "name": "defineFullListbox"
+        },
+        {
+          "declaration": {
+            "module": "src/full-listbox.js",
+            "name": "fullListboxHTML"
+          },
+          "kind": "js",
+          "name": "fullListboxHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/full-listbox.js",
+            "name": "FullListboxElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-full-listbox"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/full-listbox.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `multiple`",
+              "fieldName": "multiple",
+              "name": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The option `option`, one per item",
+              "name": "option"
+            },
+            {
+              "description": "The listbox `listbox`",
+              "name": "listbox"
+            },
+            {
+              "description": "A part in state `active` (`option`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `selected` (`option`), beside its own name",
+              "name": "selected"
+            },
+            {
+              "description": "A part in state `failed` (`listbox`), beside its own name",
+              "name": "failed"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`listbox` is `failed`",
+              "name": "failed"
+            }
+          ],
+          "customElement": true,
+          "description": "The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or\nany number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the\nplatform flows it. `items` is the options' identities in order, and `selected` the options selected; each is the\napp's when its prop is given, and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.\nA change to the selection is told to the app, which settles it; the listbox never changes the options.",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -181,6 +519,15 @@
               }
             },
             {
+              "description": "The widget's `multiple`",
+              "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "ListboxProps['multiple']"
+              },
+              "attribute": "multiple"
+            },
+            {
               "description": "The widget's `label`",
               "kind": "field",
               "name": "label",
@@ -188,60 +535,6 @@
                 "text": "ListboxProps['label']"
               },
               "attribute": "label"
-            },
-            {
-              "description": "The widget's `rowHeight`",
-              "kind": "field",
-              "name": "rowHeight",
-              "type": {
-                "text": "ListboxProps['rowHeight']"
-              },
-              "attribute": "row-height"
-            },
-            {
-              "description": "The widget's `rows`",
-              "kind": "field",
-              "name": "rows",
-              "type": {
-                "text": "ListboxProps['rows']"
-              },
-              "attribute": "rows"
-            },
-            {
-              "description": "The widget's `width`",
-              "kind": "field",
-              "name": "width",
-              "type": {
-                "text": "ListboxProps['width']"
-              },
-              "attribute": "width"
-            },
-            {
-              "description": "The widget's `overscan`",
-              "kind": "field",
-              "name": "overscan",
-              "type": {
-                "text": "ListboxProps['overscan']"
-              },
-              "attribute": "overscan"
-            },
-            {
-              "description": "The widget's `pause`",
-              "kind": "field",
-              "name": "pause",
-              "type": {
-                "text": "ListboxProps['pause']"
-              },
-              "attribute": "pause"
-            },
-            {
-              "description": "The widget's `threshold`",
-              "kind": "field",
-              "name": "threshold",
-              "type": {
-                "text": "ListboxProps['threshold']"
-              },
-              "attribute": "threshold"
             },
             {
               "description": "The widget's `implementations`",

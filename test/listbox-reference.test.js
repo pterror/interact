@@ -9,7 +9,7 @@ import {
   sourceLines,
   stateRuns,
 } from '../packages/codegen/src/test-behavior.js'
-import { arrayListbox } from '../packages/widgets/src/array-listbox.js'
+import { arrayFullListbox } from '../packages/widgets/src/array-full-listbox.js'
 import { listboxReference } from '../scripts/perf/listbox-reference.js'
 import { workload } from '../scripts/perf/workload.js'
 
@@ -54,11 +54,11 @@ function workloadRun(count, length, reorders) {
  * @returns {ModuleRun[]} The runs
  */
 function randomRuns() {
-  const inputs = INPUTS['arrayListbox']
+  const inputs = INPUTS['arrayFullListbox']
   if (inputs === undefined) {
-    throw new Error('No inputs for arrayListbox')
+    throw new Error('No inputs for arrayFullListbox')
   }
-  return stateRuns(arrayListbox, inputs, 13, 200, 80)
+  return stateRuns(arrayFullListbox, inputs, 13, 200, 80)
 }
 
 /**
@@ -93,7 +93,7 @@ describe("C10's handwritten listbox", () => {
       /** @type {string[]} */
       const expected = []
       for (const run of runs) {
-        const lines = behaviorOf(sourceLines(arrayListbox, run))
+        const lines = behaviorOf(sourceLines(arrayFullListbox, run))
         const inputs = run.steps.map((one) => one.input)
         expect(difference(lines, behaviorOf(generatedLines(listboxReference, run)), inputs)).toBeNull()
         expected.push(...lines, '--')

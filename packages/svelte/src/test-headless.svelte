@@ -5,12 +5,12 @@
 <script>
   import { untrack } from 'svelte'
 
-  import { createListbox } from './listbox.js'
+  import { createFullListbox } from './full-listbox.js'
 
-  /** @type {{ props: () => import('./ready.js').PropsOf<typeof import('./listbox.js').ready> }} */
+  /** @type {{ props: () => import('./ready.js').PropsOf<typeof import('./full-listbox.js').ready> }} */
   let { props } = $props()
 
-  const listbox = createListbox(props())
+  const listbox = createFullListbox(props())
 
   $effect(() => {
     const now = props()

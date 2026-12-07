@@ -23,7 +23,7 @@ import { prefixFind } from '@pterror/interact-behavior/prefix-find'
 import { rows } from '@pterror/interact-behavior/rows'
 import { wrapNeighbor } from '@pterror/interact-behavior/wrap-neighbor'
 
-import { listbox } from '../src/listbox.js'
+import { fullListbox } from '../src/full-listbox.js'
 
 const ARRAYS = {
   applyOrder,
@@ -39,9 +39,9 @@ const ARRAYS = {
 }
 
 test('swapping an implementation is one parameter, inferred; the wrong shape is a type error', () => {
-  const wrapping = listbox({ ...ARRAYS, neighbor: wrapNeighbor(arrayNeighbor) })
-  const measured = listbox({ ...ARRAYS, layout: measuredRows })
-  const late = listbox({ ...ARRAYS, compare: null, find: null, itemsAt: null, locate: null, neighbor: null })
+  const wrapping = fullListbox({ ...ARRAYS, neighbor: wrapNeighbor(arrayNeighbor) })
+  const measured = fullListbox({ ...ARRAYS, layout: measuredRows })
+  const late = fullListbox({ ...ARRAYS, compare: null, find: null, itemsAt: null, locate: null, neighbor: null })
   const [state] = measured.init({
     active: null,
     collection: ['a', 'b'],
@@ -59,57 +59,57 @@ test('swapping an implementation is one parameter, inferred; the wrong shape is 
   expect(measured.order(state)).toEqual(['a', 'b'])
   expect([wrapping, late].every((one) => typeof one.step === 'function')).toBe(true)
 
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Find is no Neighbor
     neighbor: idPrefixFind,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Neighbor is no Find
     find: arrayNeighbor,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: an ItemsAt is no Compare
     compare: arrayItemsAt,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Compare is no ItemsAt
     itemsAt: arrayCompare,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: an ItemsAt is no Locate
     locate: arrayItemsAt,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Gap at a point in a container lands no item in a list
     gap: pointGap,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Gap is no layout
     layout: halfGap,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a selection's `apply` doesn't reorder a collection
     applyOrder: applyIntervals,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a scalar's `apply` doesn't change a selection
     applySelection: applyScalar,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Find over items with texts doesn't read a collection of identities
     find: prefixFind,
   })
-  listbox({
+  fullListbox({
     ...ARRAYS,
     // @ts-expect-error: a Drop over groups doesn't read a collection of identities
     drop: groupsDrop,

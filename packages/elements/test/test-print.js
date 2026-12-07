@@ -5,7 +5,7 @@
 
 import { ITEMS } from '../../widgets/test/test-listbox.js'
 import { PX } from '../../widgets/test/test-targets.js'
-import { listboxHTML } from '../src/listbox.js'
+import { fullListboxHTML } from '../src/full-listbox.js'
 
 if ('document' in globalThis || 'window' in globalThis || 'Element' in globalThis) {
   throw new Error('The server renderer is run with a DOM there')
@@ -13,7 +13,7 @@ if ('document' in globalThis || 'window' in globalThis || 'Element' in globalThi
 
 const [mode = 'shadow'] = Bun.argv.slice(2)
 process.stdout.write(
-  listboxHTML(
+  fullListboxHTML(
     {
       implementations: { compare: null, find: null, itemsAt: null, locate: null, neighbor: null },
       items: ITEMS,

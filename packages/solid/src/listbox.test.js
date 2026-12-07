@@ -13,7 +13,7 @@ import { firstDifference, runC1 } from '@pterror/interact-widgets/test/test-comp
 import { SCRIPT } from '@pterror/interact-widgets/test/test-script'
 import { createComponent, createRoot, untrack } from 'solid-js'
 
-import { Listbox, createListbox } from '#test-listbox'
+import { FullListbox, createFullListbox } from '#test-listbox'
 import { CONDITIONS, adapter, flush, hydrate, insert } from '#test-solid'
 
 import { SERVER_PROPS } from './test-listbox-server.js'
@@ -67,7 +67,7 @@ function partsOf(root) {
  * @returns {SolidElement} It
  */
 function AppListbox(props) {
-  const listbox = createListbox(props)
+  const listbox = createFullListbox(props)
   const parts = adapter.memo(
     () => partsOf(listbox.view().root),
     () => false,
@@ -157,7 +157,7 @@ function mounting(component) {
 
 describe('C1: the listbox in Solid', () => {
   test('generic mode shows what the host alone shows after every step', async () => {
-    const run = await runC1(mounting(Listbox), SCRIPT, { shadow: false })
+    const run = await runC1(mounting(FullListbox), SCRIPT, { shadow: false })
     expect(run.shown).toHaveLength(SCRIPT.length)
     expect(firstDifference(run, SCRIPT)).toBeNull()
   })
@@ -209,7 +209,7 @@ describe('C8: the listbox rendered by Solid on a server', () => {
         observer.observe(into, { attributes: true, characterData: true, childList: true, subtree: true })
         Object.assign(globalThis, { _$HY: { completed: new WeakSet(), events: [], fe: () => undefined, r: {} } })
         const [current, setCurrent] = adapter.signal(props)
-        const stop = hydrate(() => createComponent(Listbox, following(current)), into)
+        const stop = hydrate(() => createComponent(FullListbox, following(current)), into)
         await settled()
         changes.push(...observer.takeRecords().map((record) => `${record.type} ${record.target.nodeName}`))
         observer.disconnect()

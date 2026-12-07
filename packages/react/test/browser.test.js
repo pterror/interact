@@ -17,7 +17,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 
 import { BROWSERS, BROWSER_SETUP_MS, startBrowsers, stopBrowsers, withPage } from '../../../test/browser.js'
-import { Listbox } from '../src/listbox.js'
+import { FullListbox } from '../src/full-listbox.js'
 
 const ROOT = new URL('../../..', import.meta.url).pathname
 const PAGES = `${ROOT}node_modules/.cache/interact-react-pages`
@@ -100,7 +100,7 @@ describe.each(BROWSERS)('C8: React’s server HTML in a browser (%s)', (engine) 
   test(
     'hydrates with no change, and the script then runs as on the client',
     async () => {
-      const html = renderToString(createElement(Listbox, C1_PROPS))
+      const html = renderToString(createElement(FullListbox, C1_PROPS))
       const moduleUrl = import.meta.url
       const hydrated = await withPage({ engine, moduleUrl }, async (page) => run(page, html))
       const client = await withPage({ engine, moduleUrl }, async (page) => run(page))

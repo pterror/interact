@@ -15,12 +15,12 @@ import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
 import { rows } from '@pterror/interact-behavior/rows'
 
-import { listbox } from '../src/listbox.js'
+import { fullListbox } from '../src/full-listbox.js'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { Interval } from '@pterror/interact-behavior/range-selection' */
 /** @import { AriaValue, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
-/** @import { AnswerValue, ListboxChange, ListboxInput, ListboxParams } from '../src/listbox.js' */
+/** @import { AnswerValue, FullListboxChange, FullListboxInput, FullListboxParams } from '../src/full-listbox.js' */
 
 /** The options: 40, so the window (five in view, a screen more each way) leaves most of them undrawn */
 const ITEMS = [
@@ -70,7 +70,7 @@ const ITEMS = [
  * C0's listbox: the collection's questions (Neighbor, Find, Compare, ItemsAt, Locate) leave the widget; the layout, the
  * Gap and the Drop are local
  */
-const lateListbox = listbox({
+const lateListbox = fullListbox({
   applyOrder,
   applySelection: applyIntervals,
   compare: null,
@@ -87,7 +87,7 @@ const lateListbox = listbox({
  * The listbox's parameters on a platform: its rows' height and the view, five rows, in that platform's units
  * @param {number} height - A row's height
  * @param {number} width - The listbox's width
- * @returns {ListboxParams<readonly ItemId[], Readonly<{ height: number }>>} The parameters
+ * @returns {FullListboxParams<readonly ItemId[], Readonly<{ height: number }>>} The parameters
  */
 function paramsFor(height, width) {
   return {
@@ -176,7 +176,7 @@ function answerOf(question, items) {
  * then; a canceled question is never answered
  * @param {() => readonly ItemId[]} collection - The app's collection now
  * @returns {Readonly<{
- *   implementations: Readonly<{ [question: string]: Implementation<ListboxInput<readonly ItemId[]>> }>,
+ *   implementations: Readonly<{ [question: string]: Implementation<FullListboxInput<readonly ItemId[]>> }>,
  *   deliver: (kind: string | null) => void,
  *   asked: readonly string[],
  * }>} The implementations by question; answering the questions out of one kind, in the order asked, or (`null`)
@@ -186,13 +186,13 @@ function fakeSource(collection) {
   /**
    * @type {Readonly<{
    *   question: Readonly<{ question: string, id: number, [field: string]: unknown }>,
-   *   reply: (input: ListboxInput<readonly ItemId[]>) => void,
+   *   reply: (input: FullListboxInput<readonly ItemId[]>) => void,
    * }>[]}
    */
   const out = []
   /** @type {string[]} */
   const asked = []
-  /** @type {Implementation<ListboxInput<readonly ItemId[]>>} */
+  /** @type {Implementation<FullListboxInput<readonly ItemId[]>>} */
   const later = (question, reply) => {
     const entry = { question, reply }
     out.push(entry)
@@ -227,7 +227,7 @@ function fakeSource(collection) {
 
 /**
  * @param {unknown} effect - An effect
- * @returns {effect is ListboxChange} Whether it is a change for the app (the listbox's changes are its only effects
+ * @returns {effect is FullListboxChange} Whether it is a change for the app (the listbox's changes are its only effects
  *   of that type)
  */
 function isChange(effect) {
@@ -240,14 +240,14 @@ function isChange(effect) {
  * @returns {Readonly<{
  *   order: () => readonly ItemId[],
  *   take: (effect: unknown) => void,
- *   settle: (send: (input: ListboxInput<readonly ItemId[]>) => void) => void,
+ *   settle: (send: (input: FullListboxInput<readonly ItemId[]>) => void) => void,
  * }>} The app
  */
 function fakeApp() {
   let order = /** @type {readonly ItemId[]} */ (ITEMS)
   /** @type {readonly Interval[]} */
   let selected = []
-  /** @type {ListboxChange[]} */
+  /** @type {FullListboxChange[]} */
   const changes = []
   return {
     order: () => order,

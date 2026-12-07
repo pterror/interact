@@ -47,7 +47,7 @@ describe.each(BROWSERS)('the listbox element (%s)', (engine) => {
       async () => {
         const html = await printed(light)
         const { after, before, run } = await withPage({ body: html, engine, moduleUrl }, async (page) => {
-          const element = page.locator('interact-listbox')
+          const element = page.locator('interact-full-listbox')
           const snapshot = await element.ariaSnapshot()
           const running = page.evaluate(async (inLight) => {
             const elements = await import('./page-elements.js')
@@ -86,7 +86,7 @@ describe.each(BROWSERS)('the listbox element (%s)', (engine) => {
           return elements.client(false)
         }),
       )
-      const { cssStates: listed } = await declared('interact-listbox')
+      const { cssStates: listed } = await declared('interact-full-listbox')
       expect(run.shown).toEqual(run.expected)
       expect((run.seen['states'] ?? []).filter((state) => !listed.includes(state))).toEqual([])
       expect(run.seen['states']?.length ?? 0).toBeGreaterThan(0)

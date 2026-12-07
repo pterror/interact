@@ -11,7 +11,7 @@ import { SCRIPT } from '@pterror/interact-widgets/test/test-script'
 import { createApp, createSSRApp, defineComponent, h, nextTick, shallowRef } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import { Listbox, useListbox } from './listbox.js'
+import { FullListbox, useFullListbox } from './full-listbox.js'
 
 /** @import { ComponentProps, Mounted } from '@pterror/interact-widgets/test/test-components' */
 /** @import { Interval } from '@pterror/interact-behavior/range-selection' */
@@ -45,7 +45,7 @@ function vueProps(props) {
 /** The listbox drawn with the app's own markup, from the headless composable: a list of list items */
 const AppListbox = defineComponent(
   (/** @type {Readonly<{ listbox: Readonly<{ [prop: string]: unknown }> }>} */ props) => {
-    const { liveRegion, propsOf, view } = useListbox(() => props.listbox)
+    const { liveRegion, propsOf, view } = useFullListbox(() => props.listbox)
     /**
      * @param {Part} part - A part
      * @returns {VNode} It, as the app draws it
@@ -116,7 +116,7 @@ function mounting(component, propsFor) {
 
 describe('C1: the listbox in Vue', () => {
   test('generic mode shows what the host alone shows after every step', async () => {
-    const run = await runC1(mounting(Listbox, generic), SCRIPT, { shadow: false })
+    const run = await runC1(mounting(FullListbox, generic), SCRIPT, { shadow: false })
     expect(run.shown).toHaveLength(SCRIPT.length)
     expect(firstDifference(run, SCRIPT)).toBeNull()
   })
@@ -140,7 +140,7 @@ describe('v-model:selected', () => {
       const selected = shallowRef(none)
       const app = createApp({
         render: () =>
-          h(Listbox, {
+          h(FullListbox, {
             id: 'fruit',
             items: ['apple', 'banana'],
             label: 'Fruit',
@@ -184,14 +184,14 @@ describe('C8: the listbox rendered by Vue on a server', () => {
         if (!(into instanceof HTMLElement)) {
           throw new TypeError('Vue hydrates into an element')
         }
-        into.innerHTML = await renderToString(createSSRApp(appOf(Listbox, generic, props).root))
+        into.innerHTML = await renderToString(createSSRApp(appOf(FullListbox, generic, props).root))
         const observer = new MutationObserver((/** @type {readonly MutationRecord[]} */ records) => {
           changes.push(
             ...records.map((record) => `${record.type} ${record.target.nodeName} ${record.attributeName ?? ''}`),
           )
         })
         observer.observe(into, { attributes: true, characterData: true, childList: true, subtree: true })
-        const { root, update } = appOf(Listbox, generic, props)
+        const { root, update } = appOf(FullListbox, generic, props)
         const app = createSSRApp(root)
         app.mount(into)
         await settled()

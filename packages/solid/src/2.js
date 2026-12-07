@@ -13,6 +13,7 @@ import { toObservableWith } from './to-observable.js'
 import { toRenderedKeysWith } from './to-rendered-keys.js'
 
 export { componentItems } from './component-items.js'
+export { FullListbox, createFullListbox } from './2/full-listbox.js'
 export { Listbox, createListbox } from './2/listbox.js'
 export { toSet } from './to-set.js'
 export { toValue } from './to-value.js'

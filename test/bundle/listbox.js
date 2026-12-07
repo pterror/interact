@@ -1,6 +1,7 @@
 /**
- * C4's app with a listbox (docs/architecture.md): the ready listbox over an array, with its default bindings and
- * messages, drawn by the DOM renderer in light DOM. What C4 bundles to see what an app that shows a listbox pays.
+ * C4's app with a plain listbox (docs/architecture.md): the ready listbox over an array, with its default bindings and
+ * messages, drawn by the DOM renderer in light DOM. What C4 bundles to see what an app that shows a listbox without
+ * typeahead, range selection, windowing or reordering pays.
  */
 
 import { bindings, defaultTiming } from '../../packages/bindings/src/bindings.js'
@@ -13,10 +14,6 @@ import { runWithBindings } from '../../packages/widgets/src/run-with-bindings.js
 /** @import { RendererInput } from '../../packages/widgets/src/run-with-bindings.js' */
 
 const OPTIONS = ['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry']
-
-/** A row's height and the listbox's width, in CSS pixels */
-const HEIGHT = 24
-const WIDTH = 200
 
 const host = document.createElement('div')
 document.body.append(host)
@@ -56,15 +53,9 @@ started = runWithBindings({
     active: null,
     collection: OPTIONS,
     count: OPTIONS.length,
-    end: 5 * HEIGHT,
     label: 'Fruit',
-    layout: { height: HEIGHT },
-    overscan: 1,
-    pause: 500,
+    multiple: true,
     selected: [],
-    start: 0,
-    threshold: HEIGHT / 4,
-    width: WIDTH,
   },
   schedule: (at, run) => {
     const timer = setTimeout(run, Math.max(0, at - performance.now()))

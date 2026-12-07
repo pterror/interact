@@ -8,7 +8,7 @@ import { componentTarget } from '@pterror/interact-widgets/test/test-components'
 import { createElement } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 
-import { Listbox } from '../src/listbox.js'
+import { FullListbox } from '../src/full-listbox.js'
 
 /** @import { ComponentProps, ComponentTarget, Shown } from '@pterror/interact-widgets/test/test-components' */
 /** @import { Step } from '@pterror/interact-widgets/test/test-script' */
@@ -43,7 +43,7 @@ async function settled() {
  * @returns {import('react').ReactElement} It
  */
 function element(props) {
-  return createElement(Listbox, props)
+  return createElement(FullListbox, props)
 }
 
 /**

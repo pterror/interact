@@ -12,7 +12,7 @@ import { createElement, Fragment } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 
-import { Listbox, useListbox } from './listbox.js'
+import { FullListbox, useFullListbox } from './full-listbox.js'
 
 /** @import { ComponentProps, Mounted } from '@pterror/interact-widgets/test/test-components' */
 /** @import { Part } from '@pterror/interact-behavior/view' */
@@ -38,7 +38,7 @@ async function settled() {
  * @returns {ReactElement} It
  */
 function AppListbox(props) {
-  const listbox = useListbox(props)
+  const listbox = useFullListbox(props)
   /**
    * @param {Part} part - A part
    * @returns {ReactElement} It, as the app draws it
@@ -62,7 +62,7 @@ function AppListbox(props) {
  * @returns {ReactElement} The generic listbox
  */
 function element(props) {
-  return createElement(Listbox, props)
+  return createElement(FullListbox, props)
 }
 
 /**
@@ -89,7 +89,7 @@ function mounting(component) {
 describe('C1: the listbox in React', () => {
   test('generic mode shows what the host alone shows after every step', async () => {
     const run = await runC1(
-      mounting((props) => createElement(Listbox, props)),
+      mounting((props) => createElement(FullListbox, props)),
       SCRIPT,
       { shadow: false },
     )

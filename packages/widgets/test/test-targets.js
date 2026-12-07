@@ -13,14 +13,14 @@ import { render } from '@pterror/interact-dom/render'
 import { terminalInput } from '@pterror/interact-terminal/input'
 import { terminalRenderer } from '@pterror/interact-terminal/renderer'
 
-import { listboxBindings, listboxSyntax } from '../src/listbox-bindings.js'
-import { listboxMessages } from '../src/listbox-messages.js'
+import { fullListboxBindings, fullListboxSyntax } from '../src/full-listbox-bindings.js'
+import { fullListboxMessages } from '../src/full-listbox-messages.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
 import { ITEMS, fakeApp, fakeClock, fakeSource, lateListbox, paramsFor } from './test-listbox.js'
 
 /** @import { ItemId, View } from '@pterror/interact-behavior/view' */
 /** @import { RendererInput, Runner, Table } from '../src/run-with-bindings.js' */
-/** @import { ListboxCommand, ListboxInput } from '../src/listbox.js' */
+/** @import { FullListboxCommand, FullListboxInput } from '../src/full-listbox.js' */
 
 /**
  * A key as a script presses it
@@ -44,7 +44,7 @@ import { ITEMS, fakeApp, fakeClock, fakeSource, lateListbox, paramsFor } from '.
  *   deliver: (kind: string | null) => void,
  *   settle: () => void,
  *   advance: (by: number) => void,
- *   rebind: (tables: readonly Table<ListboxCommand>[]) => void,
+ *   rebind: (tables: readonly Table<FullListboxCommand>[]) => void,
  *   view: () => View,
  *   made: readonly unknown[],
  *   asked: readonly string[],
@@ -79,7 +79,7 @@ function isMade(effect) {
  * @param {(now: () => number) => P} platform - The platform, made once the runner is, given the clock
  * @returns {Readonly<{
  *   platform: P,
- *   runner: Runner<ListboxInput<readonly ItemId[]>, ListboxCommand>,
+ *   runner: Runner<FullListboxInput<readonly ItemId[]>, FullListboxCommand>,
  *   views: readonly View[],
  *   made: readonly unknown[],
  *   asked: readonly string[],
@@ -101,8 +101,8 @@ function session(height, width, platform) {
   let on = null
   const [bound] = bindings.init({
     ...defaultTiming,
-    syntax: { ...listboxSyntax, mac: false },
-    tables: [listboxBindings],
+    syntax: { ...fullListboxSyntax, mac: false },
+    tables: [fullListboxBindings],
   })
   const runner = runWithBindings({
     bindings,
@@ -387,7 +387,7 @@ function domTarget(how) {
   host.style.position = 'relative'
   document.body.append(host)
   const target = how.shadow ? host.attachShadow({ mode: 'open' }) : host
-  /** @type {Runner<ListboxInput<readonly ItemId[]>, ListboxCommand> | null} */
+  /** @type {Runner<FullListboxInput<readonly ItemId[]>, FullListboxCommand> | null} */
   let runner = null
   const run = session(PX.height, PX.width, (now) => {
     const made = render({
@@ -402,7 +402,7 @@ function domTarget(how) {
           holder.textContent = String(item)
         }
       },
-      messages: listboxMessages,
+      messages: fullListboxMessages,
       naming: { outside: {}, prefix: 'fruit' },
       target,
     })
@@ -504,13 +504,13 @@ const CELLS = { height: 1, width: 20 }
  * @returns {Target} The target
  */
 function terminalTarget(rows = ITEMS.length + 1) {
-  /** @type {Runner<ListboxInput<readonly ItemId[]>, ListboxCommand> | null} */
+  /** @type {Runner<FullListboxInput<readonly ItemId[]>, FullListboxCommand> | null} */
   let runner = null
   const run = session(CELLS.height, CELLS.width, () => {
     const made = terminalRenderer({
       columns: CELLS.width,
       item: String,
-      messages: listboxMessages,
+      messages: fullListboxMessages,
       report: (input) => {
         runner?.input(input)
       },
