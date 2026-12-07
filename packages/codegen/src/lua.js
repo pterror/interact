@@ -1196,6 +1196,14 @@ function luaModule(planned, checker, imports, others) {
         if (arg !== undefined && isNumber(arg.type)) {
           return numberString(arg, texts.join(', '))
         }
+        if (arg !== undefined && membersOf(arg.type).every((one) => isString(one) || isNumber(one))) {
+          helpers.add('numberString')
+          const held = isPure(arg) ? texts.join(', ') : temp('value')
+          if (held !== texts.join(', ')) {
+            pre.push(`${indent}local ${held} = ${texts.join(', ')}`)
+          }
+          return `(type(${held}) == "number" and number_string(${held}) or ${held})`
+        }
         if (arg === undefined || !isString(arg.type)) {
           refuse(value, 'String() of a value that is neither a string nor a number')
         }

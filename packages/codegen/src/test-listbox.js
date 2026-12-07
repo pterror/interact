@@ -2,10 +2,12 @@
  * A hand-composed widget for the generator's tests, not a library widget: a list whose active item navigation moves,
  * each `neighbor` question answered inside the widget's own step by the Neighbor implementation the widget is given.
  * `fixture` is it given a constant one, wrapping the array's (`wrapNeighbor(arrayNeighbor)`), which the generator
- * specializes the widget for.
+ * specializes the widget for. Its view is a listbox of options, the active one marked and in view.
  */
 
-import { arrayNeighbor, navigation, wrapNeighbor } from '@pterror/interact-behavior'
+import { arrayNeighbor, navigation, part, wrapNeighbor } from '@pterror/interact-behavior'
+
+/** @import { View } from '@pterror/interact-behavior/view' */
 
 /** @typedef {number} i32 */
 
@@ -53,6 +55,36 @@ function moving(state) {
 }
 
 /**
+ * @param {ListState} state - The state
+ * @param {Readonly<{ label: string }>} params - The list's label
+ * @returns {View} The listbox: an option per item, the active one marked and in view, the listbox focused
+ */
+function view(state, params) {
+  const current = navigation.active(state.nav)
+  const activeRef = current === null ? null : { item: current, part: 'option' }
+  return {
+    focus: { item: null, part: 'listbox' },
+    reveal: activeRef,
+    root: {
+      ...part('listbox', 'listbox', null),
+      aria: { activedescendant: activeRef, label: params.label },
+      content: state.items.map((item) => ({
+        part: {
+          ...part('option', 'option', item),
+          aria: { selected: item === current },
+          content: [{ text: String(item) }],
+          role: 'option',
+          states: { active: item === current },
+        },
+      })),
+      role: 'listbox',
+      states: { moving: navigation.moving(state.nav) },
+      tabindex: 0,
+    },
+  }
+}
+
+/**
  * The list, wired to its Neighbor
  * @param {Readonly<{ neighbor: ListNeighbor }>} implementations - Where navigation's questions are answered
  * @returns {Readonly<{
@@ -60,6 +92,7 @@ function moving(state) {
  *   step: (state: ListState, input: ListInput) => ListResult,
  *   active: (state: ListState) => ItemId | null,
  *   moving: (state: ListState) => boolean,
+ *   view: (state: ListState, params: Readonly<{ label: string }>) => View,
  * }>} The widget
  */
 function listbox(implementations) {
@@ -102,7 +135,7 @@ function listbox(implementations) {
     return [state, []]
   }
 
-  return { active, init, moving, step }
+  return { active, init, moving, step, view }
 }
 
 const fixture = listbox({ neighbor: wrapNeighbor(arrayNeighbor) })

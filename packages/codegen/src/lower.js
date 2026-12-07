@@ -67,6 +67,9 @@ const STRING_METHODS = new Set([
 /** What a widget or module object holds besides its readers */
 const ENTRIES = new Set(['init', 'step', 'view', 'children', 'props', 'on', 'capture', 'bubble'])
 
+/** The same in the behavior modules' contract, where a widget's `view` is a reader of its state, generated with it */
+const BEHAVIOR_ENTRIES = new Set(['init', 'step'])
+
 /** @type {readonly ('on' | 'capture' | 'bubble')[]} */
 const PHASES = ['on', 'capture', 'bubble']
 
@@ -1333,7 +1336,7 @@ function lower(source, index, root, contract = 'core') {
     }
     const readers = spec.properties.flatMap((property) => {
       const key = property.name?.getText() ?? ''
-      const value = ENTRIES.has(key) ? null : propertyOf(spec, key)
+      const value = (contract === 'core' ? ENTRIES : BEHAVIOR_ENTRIES).has(key) ? null : propertyOf(spec, key)
       const fn = value === null ? null : functionAt(value, key)
       return fn === null ? [] : [{ fn, name: key }]
     })

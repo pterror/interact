@@ -719,8 +719,11 @@ const INPUTS = {
       { type: 'stop' },
       { items: LETTERS.filter(() => pick.chance(70)), type: 'items' },
     ],
-    params: (pick) => ({ active: pick.chance(50) ? null : 'a', items: LETTERS.filter(() => pick.chance(80)) }),
-    reads: () => plainReads(['active', 'moving']),
+    params: (pick) => ({
+      active: pick.chance(50) ? null : 'a',
+      items: [...LETTERS.filter(() => pick.chance(80)), ...(pick.chance(30) ? [7, 0.5] : [])],
+    }),
+    reads: () => [...plainReads(['active', 'moving']), { args: [{ label: 'Letters' }], reader: 'view' }],
   },
   rebinding: {
     inputs: (pick) => {

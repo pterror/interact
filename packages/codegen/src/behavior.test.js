@@ -274,6 +274,32 @@ io.write(table.concat(lines, "\\n"))
     expect(made?.lua ?? '').toContain('local function wrap_neighbor_neighbor(collection, from, by)')
   })
 
+  test("gives the fixture's view the same in JavaScript and Lua over a script", async () => {
+    const reads = [{ args: [{ label: 'Letters' }], reader: 'view' }]
+    /** @type {ModuleRun} */
+    const run = {
+      first: reads,
+      params: { active: null, items: ['a', 'b', 'c', 7, 0.5] },
+      steps: [
+        { by: 1, type: 'by' },
+        { by: 1, type: 'by' },
+        { edge: -1, type: 'edge' },
+        { by: 1, type: 'by' },
+        { items: ['c', 'a'], type: 'items' },
+        { item: 'a', type: 'toItem' },
+        { by: -1, type: 'by' },
+        { type: 'stop' },
+        { items: [], type: 'items' },
+        { by: 1, type: 'by' },
+      ].map((input) => ({ input, reads })),
+    }
+    const expected = sourceLines(fixture, run)
+    const views = expected.map((line) => line.split('\t')[2])
+    expect(views[1]).toContain('"active":true')
+    expect(generatedLines(await generatedExport('fixture'), run)).toEqual(expected)
+    expect(await luaLines('fixture', [run])).toEqual([...expected, '--'])
+  })
+
   test('refuses Lua only with a reason', () => {
     expect(modules.filter((module) => module.lua === null && module.luaErrors.length === 0)).toEqual([])
   })
