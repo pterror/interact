@@ -48,6 +48,7 @@
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "typescript": "5.9.3",
       },
     },

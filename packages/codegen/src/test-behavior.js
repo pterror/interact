@@ -546,6 +546,105 @@ function stateRuns(module, inputs, seed, runs, length) {
 }
 
 /**
+ * What an implementation over a collection answers a question of the listbox's (a `gap`'s landing at random)
+ * @param {Random} pick - Choices
+ * @param {Readonly<Record<string, unknown>>} question - The question
+ * @param {readonly (string | number)[]} items - The collection
+ * @returns {unknown} The answer's value
+ */
+function answerTo(pick, question, items) {
+  const indexOf = (/** @type {unknown} */ item) => items.indexOf(itemOrNull(item) ?? '')
+  switch (question['question']) {
+    case 'neighbor': {
+      return neighborIn(items, itemOrNull(question['from']), count(question, 'by'))
+    }
+    case 'find': {
+      return items.find((item) => String(item).startsWith(String(question['prefix']))) ?? null
+    }
+    case 'compare': {
+      const others = list(question, 'others')
+      return list(question, 'items')
+        .filter((item) => indexOf(item) !== -1 && others.every((other) => indexOf(other) !== -1))
+        .map((item) => ({ item, orders: others.map((other) => Math.sign(indexOf(item) - indexOf(other))), others }))
+    }
+    case 'itemsAt': {
+      return { from: count(question, 'from'), items: items.slice(count(question, 'from'), count(question, 'to')) }
+    }
+    case 'locate': {
+      const rank = indexOf(question['item'])
+      return { rank: rank === -1 ? null : rank }
+    }
+    default: {
+      return items.length === 0 || pick.chance(20) ? null : { after: pick.chance(50), target: pick.pick(items) }
+    }
+  }
+}
+
+/**
+ * Random runs of a listbox letting every question out: the array listbox's inputs but its replies, and replies to
+ * the questions out, as an implementation over the collection answers them, now or late, in parts, failing, ending,
+ * and to questions never asked
+ * @param {unknown} module - The source module
+ * @param {number} seed - The seed
+ * @param {number} runs - How many runs
+ * @param {number} length - Inputs per run
+ * @returns {ModuleRun[]} The runs
+ */
+function lateListboxRuns(module, seed, runs, length) {
+  const pick = random(seed)
+  const made = INPUTS['arrayListbox']
+  if (made === undefined) {
+    throw new Error('No inputs for arrayListbox')
+  }
+  const { inputs, params, reads } = made
+  return Array.from({ length: runs }, () => {
+    const given = params(pick)
+    let items = list(given, 'collection').flatMap((item) => itemOrNull(item) ?? [])
+    /** @type {Readonly<Record<string, unknown>>[]} */
+    let out = []
+    let last = 0
+    /** @type {Environment} */
+    const environment = {
+      choose: (state) => {
+        const question = pick.chance(70) ? out.at(-1) : out[pick.int(out.length + 1)]
+        if (question !== undefined && pick.chance(45)) {
+          const id = count(question, 'id')
+          const kind = pick.int(10)
+          if (kind !== 2) {
+            out = out.filter((one) => one !== question)
+          }
+          if (kind === 0) {
+            return { error: 'offline', failed: id }
+          }
+          return kind === 1 ? { ended: id } : { answer: id, more: kind === 2, value: answerTo(pick, question, items) }
+        }
+        if (pick.chance(3)) {
+          return { answer: last + 1 + pick.int(3), more: false, value: null }
+        }
+        const input = pick.pick(inputs(pick, state).filter((one) => isRecord(one) && 'type' in one))
+        if (isRecord(input) && input['type'] === 'collection') {
+          items = list(input, 'collection').flatMap((item) => itemOrNull(item) ?? [])
+        }
+        return input
+      },
+      hear: (effects) => {
+        for (const effect of effects) {
+          if (isRecord(effect) && typeof effect['question'] === 'string') {
+            out.push(effect)
+            last = Math.max(last, count(effect, 'id'))
+          } else if (isRecord(effect) && typeof effect['cancel'] === 'number') {
+            out = out.filter((one) => one['id'] !== effect['cancel'])
+          }
+        }
+      },
+      params: given,
+      reads,
+    }
+    return moduleRun(module, environment, length)
+  })
+}
+
+/**
  * The question a reply goes to: the one out, mostly, or one before it
  * @param {Random} pick - Choices
  * @param {unknown} state - The state, with `asked` and `last`
@@ -574,6 +673,48 @@ function plainReads(names) {
 }
 
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f']
+
+/** Every command of the listbox */
+const LISTBOX_COMMANDS = [
+  'next',
+  'previous',
+  'first',
+  'last',
+  'pageNext',
+  'pagePrevious',
+  'toggle',
+  'extendNext',
+  'extendPrevious',
+  'extendFirst',
+  'extendLast',
+  'extendToActive',
+  'selectAll',
+  'moveNext',
+  'movePrevious',
+  'moveFirst',
+  'moveLast',
+  'type',
+  'pick',
+  'extendPick',
+  'cancel',
+  'retry',
+]
+
+/** A listbox's parameters, those its runs don't choose: rows two units high, the view as wide as ten */
+const LISTBOX_PARAMS = {
+  active: null,
+  collection: [],
+  count: 0,
+  end: 6,
+  label: 'Letters',
+  layout: { height: 2 },
+  overscan: 1,
+  pause: 500,
+  selected: [],
+  start: 0,
+  threshold: 1,
+  width: 10,
+}
 
 /**
  * A binding of the bindings package's tables, its command its id
@@ -642,6 +783,74 @@ const DEFAULTS = [
 /** How each module's runs are made, after its own purity test's inputs */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
+  arrayListbox: {
+    inputs: (pick, state) => {
+      const now = count(state, 'now') + pick.int(800)
+      const order = isRecord(state) ? count(state['order'], 'last') : 0
+      const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+      const id = 1 + pick.int(Math.max(order, chosen) + 1)
+      const collection = LETTERS.filter(() => pick.chance(80))
+      const asked = 1 + pick.int(count(state, 'last') + 2)
+      return [
+        ...LISTBOX_COMMANDS.map((command) => ({
+          command,
+          item: pick.pick([null, 'gone', ...LETTERS]),
+          now,
+          text: pick.pick(['a', 'b', 'c', 'x', '']),
+          type: 'command',
+        })),
+        ...['next', 'previous', 'toggle', 'extendNext', 'type', 'moveNext'].map((command) => ({
+          command,
+          item: null,
+          now,
+          text: pick.pick(['a', 'b', 'd']),
+          type: 'command',
+        })),
+        ...['down', 'move', 'move', 'move', 'move', 'up', 'cancel', 'lost'].map((phase) => ({
+          button: pick.chance(10) ? 1 : 0,
+          item: pick.pick([null, ...LETTERS]),
+          phase,
+          pointer: 1 + (pick.chance(10) ? 1 : 0),
+          type: 'pointer',
+          x: pick.int(10),
+          y: pick.int(16) / 2,
+        })),
+        { part: pick.chance(30) ? null : { item: null, part: 'listbox' }, type: 'focused' },
+        { byPerson: pick.chance(50), item: null, part: 'listbox', type: 'scrolled', x: 0, y: pick.int(7) / 2 },
+        { byPerson: true, item: 'a', part: 'option', type: 'scrolled', x: 0, y: 1 },
+        { height: 1 + pick.int(8), item: null, part: 'listbox', type: 'measured', width: 4 + pick.int(8) },
+        { now, type: 'time' },
+        { collection, count: collection.length, type: 'collection' },
+        {
+          intervals: [{ from: pick.pick(LETTERS), selected: pick.chance(80), to: pick.pick(LETTERS) }],
+          type: 'selected',
+        },
+        { id, type: 'confirmed', value: pick.chance(50) ? 'order' : 'selection' },
+        { id, type: 'rejected', value: pick.chance(50) ? 'order' : 'selection' },
+        { type: 'stop' },
+        { answer: asked, more: pick.chance(30), value: pick.pick([null, ...LETTERS]) },
+        ...otherReplies(asked),
+      ]
+    },
+    params: (pick) => {
+      const collection = LETTERS.filter(() => pick.chance(80))
+      return {
+        ...LISTBOX_PARAMS,
+        active: pick.chance(50) ? null : pick.pick(LETTERS),
+        collection,
+        count: collection.length,
+        end: 2 + pick.int(5),
+        overscan: pick.int(2),
+        selected: pick.chance(50) ? [] : [{ from: pick.pick(LETTERS), selected: true, to: pick.pick(LETTERS) }],
+        threshold: pick.int(3),
+      }
+    },
+    reads: () => [
+      ...plainReads(['active', 'drawn', 'failed', 'order', 'selection', 'typing']),
+      ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' })),
+      { args: [LISTBOX_PARAMS], reader: 'view' },
+    ],
+  },
   bindings: {
     inputs: (pick, state) => {
       const now = count(state, 'timer') + pick.int(700)
@@ -951,6 +1160,7 @@ export {
   stateRuns,
   difference,
   generatedLines,
+  lateListboxRuns,
   moduleRun,
   navigationRuns,
   neighborEnvironment,

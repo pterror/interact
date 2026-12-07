@@ -13,6 +13,7 @@ import {
   windowing,
 } from '@pterror/interact-behavior'
 import { bindings, rebinding, schemeTable, schemes } from '@pterror/interact-bindings'
+import { arrayListbox } from '@pterror/interact-widgets'
 import ts from 'typescript'
 
 import { upperHelper } from './case.js'
@@ -24,6 +25,7 @@ import {
   stateRuns,
   difference,
   generatedLines,
+  lateListboxRuns,
   navigationRuns,
   optimisticRuns,
   runsLua,
@@ -31,6 +33,7 @@ import {
   sourceLines,
 } from './test-behavior.js'
 import { random, toLua } from './test-data.js'
+import { lateListbox } from './test-late-listbox.js'
 import { fixture } from './test-listbox.js'
 
 /** @import { Generated } from './generate.js' */
@@ -40,11 +43,16 @@ const ROOT = new URL('../../../', import.meta.url).pathname
 const RUNS = 200
 const LENGTH = 80
 
-/** What is generated in the behavior contract: the packages of pure modules, and the hand-composed widget fixture */
+/** How long one module's runs may take, in milliseconds: the listbox's, with every module it composes, take longest */
+const RUN_TIMEOUT = 60_000
+
+/** What is generated in the behavior contract: the packages of pure modules, the widgets, and the hand-composed fixture */
 const INDEXES = [
   { index: 'packages/behavior/src/index.js', tsconfig: 'packages/behavior/tsconfig.json' },
   { index: 'packages/bindings/src/index.js', tsconfig: 'packages/bindings/tsconfig.json' },
+  { index: 'packages/widgets/src/index.js', tsconfig: 'packages/widgets/tsconfig.json' },
   { index: 'packages/codegen/src/test-listbox.js', tsconfig: 'packages/codegen/tsconfig.json' },
+  { index: 'packages/codegen/src/test-late-listbox.js', tsconfig: 'packages/codegen/tsconfig.json' },
 ]
 
 /** A scheme table for the schemes module's runs: two schemes binding the same keys to different commands, and one more */
@@ -83,7 +91,9 @@ const SCHEME_TABLE = schemeTable({
 const MODULES = [
   { name: 'navigation', runs: () => navigationRuns(navigation, 11, RUNS, LENGTH), source: navigation },
   { name: 'optimistic', runs: () => optimisticRuns(optimistic, 12, RUNS, LENGTH), source: optimistic },
+  { name: 'lateListbox', runs: () => lateListboxRuns(lateListbox, 31, RUNS, LENGTH), source: lateListbox },
   ...Object.entries({
+    arrayListbox,
     bindings,
     drag,
     fixture,
@@ -360,5 +370,6 @@ io.write(table.concat(lines, "\\n"))
       const inputs = runs.flatMap((run) => [...run.steps.map((one) => one.input), 'the next run'])
       expect(difference(expected, await luaLines(name, runs), inputs)).toBeNull()
     },
+    RUN_TIMEOUT,
   )
 })

@@ -216,9 +216,7 @@ describe('C2: pure modules', () => {
       expect(parsed?.options.types).toEqual([])
     })
 
-    // Widgets are left out until the code generator reads a widget that a factory call makes (`listbox({...})`): it
-    // reads such a call as the core's `compose(...)` today.
-    test.skipIf(WIDGETS.includes(name))(`${name}'s modules are in the code generator's subset`, () => {
+    test(`${name}'s modules are in the code generator's subset`, () => {
       const diagnostics = check({
         contract: 'behavior',
         index: `${ROOT}packages/${name}/src/index.js`,
