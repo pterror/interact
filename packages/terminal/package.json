@@ -1,0 +1,30 @@
+{
+  "name": "@pterror/interact-terminal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "interact's terminal renderer and its raw-mode input source: a widget's view drawn in cells by role, styled from the app's style table, and the terminal's bytes as normalized input.",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pterror/interact.git",
+    "directory": "packages/terminal"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/test-*.js",
+    "dist",
+    "!dist/**/*.test.d.ts",
+    "!dist/test-*.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*.js"
+  },
+  "dependencies": {
+    "@pterror/interact-behavior": "workspace:*"
+  }
+}

@@ -16,7 +16,7 @@ const ROOT = new URL('..', import.meta.url).pathname
 const PURE = ['behavior']
 
 /** The renderers, each with its input sources */
-const RENDERERS = ['dom']
+const RENDERERS = ['dom', 'terminal']
 
 /** Every package of the new stack */
 const STACK = [...PURE, ...RENDERERS]

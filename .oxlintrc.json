@@ -33,6 +33,7 @@
       "files": [
         "packages/behavior/**/*.js",
         "packages/dom/**/*.js",
+        "packages/terminal/**/*.js",
         "packages/core/**/*.js",
         "packages/solid/src/interact*.js",
         "packages/codegen/**/*.js",

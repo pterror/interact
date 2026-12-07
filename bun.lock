@@ -171,6 +171,13 @@
         "svelte": "^4.0.0 || ^5.26.0",
       },
     },
+    "packages/terminal": {
+      "name": "@pterror/interact-terminal",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+      },
+    },
     "packages/text": {
       "name": "@pterror/interact-text",
       "version": "0.1.0",
@@ -454,6 +461,8 @@
     "@pterror/interact-solid": ["@pterror/interact-solid@workspace:packages/solid"],
 
     "@pterror/interact-svelte": ["@pterror/interact-svelte@workspace:packages/svelte"],
+
+    "@pterror/interact-terminal": ["@pterror/interact-terminal@workspace:packages/terminal"],
 
     "@pterror/interact-test-react-18.0.0": ["@pterror/interact-test-react-18.0.0@workspace:test/frameworks/react-18.0.0"],
 

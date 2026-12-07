@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The terminal takes its input as text and writes text: no platform's globals, so any JavaScript runtime hosts it.
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["src/**/*"]
+}
