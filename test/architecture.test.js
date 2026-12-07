@@ -1,0 +1,210 @@
+/**
+ * The architecture's checks (docs/architecture.md) that read the source rather than run it: C2's subset and platform
+ * rules, C3's import rules, C4's registry lint and C6's key and event grep, over the packages of the new stack.
+ */
+
+import { describe, expect, test } from 'bun:test'
+
+import ts from 'typescript'
+
+import { check } from '../packages/codegen/src/generate.js'
+
+const ROOT = new URL('..', import.meta.url).pathname
+
+/** The packages whose modules are pure: same on every target, no platform, in the code generator's subset */
+const PURE = ['behavior']
+
+/** Every package of the new stack */
+const STACK = [...PURE]
+
+/**
+ * A package's source files, tests and test helpers left out
+ * @param {string} name - The package's directory under packages/
+ * @returns {Promise<string[]>} Their paths, from the repo root
+ */
+async function sources(name) {
+  const found = await Array.fromAsync(new Bun.Glob(`packages/${name}/src/**/*.js`).scan({ cwd: ROOT }))
+  return found.filter((file) => !/(?:\.test|\/test-[^/]*)\.js$/u.test(file)).toSorted()
+}
+
+/**
+ * A package's source files and their text
+ * @param {string} name - The package's directory under packages/
+ * @returns {Promise<readonly Readonly<{ file: string, text: string }>[]>} Each file, from the repo root, and its text
+ */
+async function texts(name) {
+  const files = await sources(name)
+  return Promise.all(files.map(async (file) => ({ file, text: await Bun.file(`${ROOT}${file}`).text() })))
+}
+
+/**
+ * What a file imports: the specifiers of its import and export-from statements, and of its JSDoc `@import`s and
+ * `import()` types
+ * @param {string} text - The file's text
+ * @returns {string[]} The specifiers
+ */
+function importsOf(text) {
+  return [
+    ...text.matchAll(/^\s*(?:import|export)\b[^'"]*?from\s+'(?<from>[^']+)'/gmu),
+    ...text.matchAll(/^\s*import\s+'(?<from>[^']+)'/gmu),
+    ...text.matchAll(/@import\s+[^'"]*?from\s+'(?<from>[^']+)'/gu),
+    ...text.matchAll(/import\('(?<from>[^']+)'\)/gu),
+  ].map((match) => match.groups?.['from'] ?? '')
+}
+
+/**
+ * Where a file writes to a module-level container after load: a `let` at the top level, a container made with `new`
+ * at the top level, or a top-level name assigned into or changed by a mutating method anywhere in the file
+ * @param {ts.SourceFile} file - The file
+ * @returns {string[]} Each place, as `file:line: what`
+ */
+function registries(file) {
+  /** @type {string[]} */
+  const found = []
+  /** @type {Set<string>} */
+  const topLevel = new Set()
+  /**
+   * @param {ts.Node} node - Where
+   * @param {string} what - What
+   */
+  const report = (node, what) => {
+    const { line } = file.getLineAndCharacterOfPosition(node.getStart())
+    found.push(`${file.fileName}:${line + 1}: ${what}`)
+  }
+  for (const statement of file.statements) {
+    if (!ts.isVariableStatement(statement)) {
+      continue
+    }
+    if ((statement.declarationList.flags & ts.NodeFlags.Const) === 0) {
+      report(statement, 'a module-level `let` or `var`')
+    }
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name)) {
+        topLevel.add(declaration.name.text)
+      }
+      if (declaration.initializer !== undefined && ts.isNewExpression(declaration.initializer)) {
+        report(declaration, `\`${declaration.name.getText()}\` is made with \`new\` at load`)
+      }
+    }
+  }
+  const MUTATING = new Set([
+    'add',
+    'clear',
+    'delete',
+    'fill',
+    'pop',
+    'push',
+    'set',
+    'shift',
+    'sort',
+    'splice',
+    'unshift',
+  ])
+  /**
+   * @param {ts.Expression} target - What is written
+   * @returns {string | undefined} The top-level name it writes into, if any
+   */
+  const rootName = (target) => {
+    let at = target
+    while (ts.isPropertyAccessExpression(at) || ts.isElementAccessExpression(at)) {
+      at = at.expression
+    }
+    return ts.isIdentifier(at) && at !== target && topLevel.has(at.text) ? at.text : undefined
+  }
+  /** @param {ts.Node} node - A node */
+  const visit = (node) => {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+    ) {
+      const name = rootName(node.left)
+      if (name !== undefined) {
+        report(node, `\`${name}\` is written into`)
+      }
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      MUTATING.has(node.expression.name.text)
+    ) {
+      const { expression } = node.expression
+      const name = ts.isIdentifier(expression) && topLevel.has(expression.text) ? expression.text : rootName(expression)
+      if (name !== undefined) {
+        report(node, `\`${name}\` is changed by \`${node.expression.name.text}\``)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
+}
+
+/** Key names and platform event types (C6) */
+const KEYS_AND_EVENTS =
+  /'(?:Arrow(?:Up|Down|Left|Right)|Escape|Enter|Home|End|PageUp|PageDown|Tab|Backspace|Delete| )'|\b(?:altKey|ctrlKey|metaKey|shiftKey)\b|\b(?:key|code):|\b(?:keydown|keyup|pointerdown|pointerup|pointermove|mousedown|click)\b/u
+
+describe('C2: pure modules', () => {
+  for (const name of PURE) {
+    test(`${name}'s tsconfig has no platform's library or globals`, () => {
+      const parsed = ts.getParsedCommandLineOfConfigFile(
+        `${ROOT}packages/${name}/tsconfig.json`,
+        {},
+        {
+          ...ts.sys,
+          onUnRecoverableConfigFileDiagnostic: () => {},
+        },
+      )
+      const lib = parsed?.options.lib ?? []
+      expect(lib.length).toBeGreaterThan(0)
+      expect(lib.filter((one) => /dom/iu.test(one))).toEqual([])
+      expect(parsed?.options.types).toEqual([])
+    })
+
+    test(`${name}'s modules are in the code generator's subset`, () => {
+      const diagnostics = check({
+        index: `${ROOT}packages/${name}/src/index.js`,
+        root: ROOT,
+        tsconfig: `${ROOT}packages/${name}/tsconfig.json`,
+      })
+      expect(diagnostics).toEqual([])
+    })
+  }
+})
+
+describe('C3: dependency inversion', () => {
+  test('a behavior module or implementation imports nothing, not even types', async () => {
+    const files = await texts('behavior')
+    const importing = files
+      .filter(({ file }) => !file.endsWith('/index.js'))
+      .map(({ file, text }) => ({ file, imports: importsOf(text) }))
+      .filter(({ imports }) => imports.length > 0)
+    expect(importing).toEqual([])
+  })
+})
+
+describe('C4: no registry', () => {
+  for (const name of STACK) {
+    test(`${name} writes to no module-level container after load`, async () => {
+      const files = await texts(name)
+      const found = files.flatMap(({ file, text }) =>
+        registries(ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true)),
+      )
+      expect(found).toEqual([])
+    })
+  }
+})
+
+describe('C6: no keys and no platform events in behavior', () => {
+  for (const name of PURE) {
+    test(`${name} names no key and no platform event`, async () => {
+      const files = await texts(name)
+      const found = files.flatMap(({ file, text }) =>
+        text
+          .split('\n')
+          .flatMap((line, at) => (KEYS_AND_EVENTS.test(line) ? [`${file}:${at + 1}: ${line.trim()}`] : [])),
+      )
+      expect(found).toEqual([])
+    })
+  }
+})

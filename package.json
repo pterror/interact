@@ -10,7 +10,7 @@
     "build:types": "bun scripts/build-types.js",
     "release": "bun scripts/release.js",
     "test": "bun test --conditions browser --conditions development",
-    "check": "oxfmt --check && oxlint && for p in tsconfig.json packages/*/tsconfig.json packages/*/src/*/tsconfig.json; do tsgo --noEmit -p \"$p\" || exit 1; done && bun scripts/build-types.js --check && bun scripts/codegen.js --check && bun scripts/components.js --check",
+    "check": "oxfmt --check && oxlint && for p in tsconfig.json packages/*/tsconfig.json packages/*/test/tsconfig.json packages/*/src/*/tsconfig.json; do tsgo --noEmit -p \"$p\" || exit 1; done && bun scripts/build-types.js --check && bun scripts/codegen.js --check && bun scripts/components.js --check",
     "components": "bun scripts/components.js"
   },
   "devDependencies": {
@@ -34,6 +34,7 @@
     "oxfmt": "^0.76.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
-    "playwright-core": "^1.64.1"
+    "playwright-core": "^1.64.1",
+    "typescript": "5.9.3"
   }
 }

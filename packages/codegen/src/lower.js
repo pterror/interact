@@ -62,6 +62,9 @@ const STRING_METHODS = new Set([
   'trim',
 ])
 
+/** What a widget or module object holds besides its readers */
+const ENTRIES = new Set(['init', 'step', 'view', 'children', 'props', 'on', 'capture', 'bubble'])
+
 /** @type {readonly ('on' | 'capture' | 'bubble')[]} */
 const PHASES = ['on', 'capture', 'bubble']
 
@@ -1154,6 +1157,12 @@ function lower(source, index, root) {
       report(spec, `\`${name}\` has no \`init\` or \`step\` the generator can read`)
       return null
     }
+    const readers = spec.properties.flatMap((property) => {
+      const key = property.name?.getText() ?? ''
+      const value = ENTRIES.has(key) ? null : propertyOf(spec, key)
+      const fn = value === null ? null : functionAt(value, key)
+      return fn === null ? [] : [fn]
+    })
     const viewName = `${name}View`
     const moduleSymbol = checker.getSymbolAtLocation(node.getSourceFile())
     const viewExported =
@@ -1164,6 +1173,7 @@ function lower(source, index, root) {
       init,
       module: moduleOf(node),
       name,
+      readers,
       step,
       view: viewExported ? viewName : null,
     }

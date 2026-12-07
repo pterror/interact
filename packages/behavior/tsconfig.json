@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Behavior runs on every target: no platform's globals, not even a host runtime's.
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["src/**/*"]
+}
