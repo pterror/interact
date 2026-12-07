@@ -2,6 +2,7 @@
  * interact's behavior modules, and the local implementations of the abstractions they own.
  */
 
+export { applyGroupOrder } from './apply-group-order.js'
 export { applyOrder } from './apply-order.js'
 export { applyScalar } from './apply-scalar.js'
 export { applySet } from './apply-set.js'
@@ -20,4 +21,5 @@ export { halfGap } from './half-gap.js'
 export { innermostGap } from './innermost-gap.js'
 export { leadingGap } from './leading-gap.js'
 export { pointGap } from './point-gap.js'
+export { reorder } from './reorder.js'
 export { wrapNeighbor } from './wrap-neighbor.js'
