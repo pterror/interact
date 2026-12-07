@@ -1,6 +1,6 @@
 /**
  * Generates every framework's ready components, and the ready custom elements with their Custom Elements Manifest
- * (`custom-elements.ready.json`), from interact-widgets' ready widgets (each `<name>-component.js`), into each package,
+ * (`custom-elements.json`), from interact-widgets' ready widgets (each `<name>-component.js`), into each package,
  * formatted by oxfmt. With `--check`, generates them aside and fails if any package's generated files differ from them.
  */
 
@@ -45,7 +45,7 @@ const outputs = [
     const [name, printed] = one
     return Array.from(printed.keys(), (path) => ({ path: `${name}/src/${path}`, text: printed.get(path) ?? '' }))
   }),
-  { path: 'elements/custom-elements.ready.json', text: elementsManifest(widgets) },
+  { path: 'elements/custom-elements.json', text: elementsManifest(widgets) },
 ]
 await Promise.all(outputs.map(async (output) => Bun.write(`${staging}/${output.path}`, output.text)))
 await Bun.$`${ROOT}node_modules/.bin/oxfmt --config=${ROOT}.oxfmtrc.json .`.cwd(staging).quiet()

@@ -1,10 +1,6 @@
-export { optionsOf, run, typesOf } from './interact.js';
-export type Change = import('./interact.js').Change;
-export type PartSlot = import('./interact.js').PartSlot;
-/** @typedef {import('./interact.js').Change} Change */
-/** @typedef {import('./interact.js').PartSlot} PartSlot */
-export { dialog } from './widgets/dialog.js';
-export { List } from './widgets/list.js';
-export { Menu } from './widgets/menu.js';
-export { ReorderList } from './widgets/reorder-list.js';
-export { Select } from './widgets/select.js';
+/**
+ * interact's ready widgets as Vue components: each a generic component (Vue draws its view) and a headless composable
+ * (the app draws the parts with its own markup), generated from the ready widget, and what they run on.
+ */
+export { Listbox, useListbox } from './listbox.js';
+export { hostProps, readyComponent, readyComposable } from './ready.js';

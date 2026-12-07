@@ -8,7 +8,7 @@ Work in the dev shell (`nix develop`, or direnv), which has bun, node and the br
 bun run check   # format, lint, types, and that every generated file is what its source makes
 bun run test    # unit and browser tests
 bun run build:types   # rebuilds dist/*.d.ts after a change to a typed package's JSDoc
-bun scripts/codegen.js   # regenerates the core's in-place widgets (src/generated) after a change to a widget
+bun scripts/codegen-behavior.js   # regenerates the pure packages' generated/ modules after a change to one or the generator
 bun run components   # regenerates every framework's components after a change to a widget or the generator
 ```
 

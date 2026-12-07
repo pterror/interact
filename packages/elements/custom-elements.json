@@ -5,227 +5,19 @@
         {
           "attributes": [
             {
-              "description": "The widget's `closeLabel`",
-              "fieldName": "closeLabel",
-              "name": "close-label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `ignoreOutside`",
-              "fieldName": "ignoreOutside",
-              "name": "ignore-outside",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `title`",
-              "fieldName": "title",
-              "name": "title",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The bound value: where it starts, and (for a flag) where it is",
-              "fieldName": "open",
-              "name": "open",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The part focused when it opens, from the dialog (`['content', ...]` is inside the content), as a space-separated list",
-              "name": "initial-focus",
-              "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "cssParts": [
-            {
-              "description": "The button; its `part` also names each state it shows",
-              "name": "close"
-            },
-            {
-              "description": "The dialog; its `part` also names each state it shows",
-              "name": "dialog"
-            },
-            {
-              "description": "A part; its `part` also names each state it shows",
-              "name": "root"
-            },
-            {
-              "description": "The heading; its `part` also names each state it shows",
-              "name": "title"
-            },
-            {
-              "description": "The root of the element inside (content)",
-              "name": "content"
-            }
-          ],
-          "cssStates": [],
-          "customElement": true,
-          "description": "A modal dialog around a content widget: the WAI-ARIA modal dialog (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), shown over everything else in an overlay. `open` is always the app's, by the contract's rule: Escape (one the content didn't take, heard as it bubbles from the content), the close button, and a press outside the dialog (on the overlay, unless `ignoreOutside`) close it at once, pending, and emit `change` with `false`; the props confirm it, or `rejected` opens it again. A press outside closes it once it is released there, so what is under the overlay never takes the click. Opening focuses the part the app names. Keeping focus inside while open, and giving it back on close, is what `aria-modal` asks of the host.",
-          "events": [
-            {
-              "description": "The bound value changed (on the element inside, for a change of its own): cancelling it refuses the change, as `detail.reject()` does later",
-              "name": "change",
-              "type": {
-                "text": "CustomEvent<{ value: unknown, reject: () => void }>"
-              }
-            }
-          ],
-          "kind": "class",
-          "members": [
-            {
-              "description": "The widget's `closeLabel`",
-              "kind": "field",
-              "name": "closeLabel",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `ignoreOutside`",
-              "kind": "field",
-              "name": "ignoreOutside",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `title`",
-              "kind": "field",
-              "name": "title",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The bound value, which a change sets",
-              "kind": "field",
-              "name": "open",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "How an item is drawn: by default, its text in its source",
-              "kind": "field",
-              "name": "item",
-              "type": {
-                "text": "(key: Key) => string | Node"
-              }
-            },
-            {
-              "description": "An item's name in announcements: by default, its text in the items given, or its key",
-              "kind": "field",
-              "name": "itemName",
-              "type": {
-                "text": "(key: Key) => string"
-              }
-            },
-            {
-              "description": "How ids are made: by default, a prefix of its own and each key as text",
-              "kind": "field",
-              "name": "naming",
-              "type": {
-                "text": "Naming"
-              }
-            },
-            {
-              "description": "The elements outside it its widget refers to, by the names it gives them, each by id or as the element (its `label` is by default its first `<label>`)",
-              "kind": "field",
-              "name": "outside",
-              "type": {
-                "text": "{ [name: string]: string | Element }"
-              }
-            },
-            {
-              "description": "The collections the widget asks about, by the names its props give them",
-              "kind": "field",
-              "name": "sources",
-              "type": {
-                "text": "{ [name: string]: Source }"
-              }
-            },
-            {
-              "description": "Rebinds a key: the standard key the widget hears for one pressed",
-              "kind": "field",
-              "name": "translate",
-              "type": {
-                "text": "(input) => input | null"
-              }
-            },
-            {
-              "description": "The messages announcements use, over the English ones",
-              "kind": "field",
-              "name": "messages",
-              "type": {
-                "text": "Messages"
-              }
-            }
-          ],
-          "name": "DialogElement",
-          "slots": [
-            {
-              "description": "What the `close` part says, over the widget's text",
-              "name": "close"
-            },
-            {
-              "description": "What the `title` part says, over the widget's text",
-              "name": "title"
-            }
-          ],
-          "superclass": {
-            "module": "src/element.js",
-            "name": "InteractElement"
-          },
-          "tagName": "interact-dialog"
-        }
-      ],
-      "exports": [
-        {
-          "declaration": {
-            "module": "src/widgets/dialog.js",
-            "name": "DialogElement"
-          },
-          "kind": "js",
-          "name": "DialogElement"
-        }
-      ],
-      "kind": "javascript-module",
-      "path": "src/widgets/dialog.js"
-    },
-    {
-      "declarations": [
-        {
-          "attributes": [
-            {
-              "description": "The widget's `focusable`",
-              "fieldName": "focusable",
-              "name": "focusable",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `hover`",
-              "fieldName": "hover",
-              "name": "hover",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",
               "type": {
                 "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "fieldName": "rowHeight",
+              "name": "row-height",
+              "type": {
+                "text": "number"
               }
             },
             {
@@ -237,543 +29,155 @@
               }
             },
             {
-              "description": "The widget's `source`",
-              "fieldName": "source",
-              "name": "source",
+              "description": "The widget's `width`",
+              "fieldName": "width",
+              "name": "width",
               "type": {
-                "text": "string"
+                "text": "number"
               }
             },
             {
-              "description": "The widget's `visible`",
-              "fieldName": "visible",
-              "name": "visible",
+              "description": "The widget's `overscan`",
+              "fieldName": "overscan",
+              "name": "overscan",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `threshold`",
+              "fieldName": "threshold",
+              "name": "threshold",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
               "type": {
                 "text": "boolean"
-              }
-            },
-            {
-              "description": "The bound value: where it starts, and (for a flag) where it is",
-              "fieldName": "selected",
-              "name": "selected",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The name of its field in its form, whose value is the bound value",
-              "name": "name",
-              "type": {
-                "text": "string"
               }
             }
           ],
           "cssParts": [
             {
-              "description": "The option, one per item; its `part` also names each state it shows",
+              "description": "The option `option`, one per item",
               "name": "option"
             },
             {
-              "description": "The listbox; its `part` also names each state it shows",
-              "name": "root"
-            }
-          ],
-          "cssStates": [
+              "description": "The none `sizer`",
+              "name": "sizer"
+            },
             {
-              "description": "A part drawn once shows `active`",
+              "description": "The listbox `listbox`",
+              "name": "listbox"
+            },
+            {
+              "description": "A part in state `active` (`option`), beside its own name",
               "name": "active"
             },
             {
-              "description": "A part drawn once shows `selected`",
+              "description": "A part in state `displaced` (`option`), beside its own name",
+              "name": "displaced"
+            },
+            {
+              "description": "A part in state `dragging` (`option`, `listbox`), beside its own name",
+              "name": "dragging"
+            },
+            {
+              "description": "A part in state `selected` (`option`), beside its own name",
               "name": "selected"
-            }
-          ],
-          "customElement": true,
-          "description": "A listbox over a collection the host holds (on a server, say): the WAI-ARIA listbox (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), single selection, selection not following focus. It draws a window of `rows` options and holds one more key each side of it, so every drawn option's neighbours are known. Keys come from the host by `request` about its `source`; only the answer to the latest ask is used, and `changed` asks again. The window follows the active option, and, once an option's size is `measured`, the list's `scroll` offset. Characters typed are typeahead: the host finds the option they start (`request` with `find`), and only the answer to the latest find is used. Shown with nothing selected and nothing active, or focused so, the first option is active. Given a visible label outside it (`label`), it is named by it. With `hover`, the option under the pointer becomes active. Selection is the value, by the contract's rule: with `selected` in its props (not `null`), a choice shows at once and is pending until the props confirm it or the app refuses it. The list emits `active` whenever the active option it draws changes, so a parent can name it (`aria-activedescendant`) without reading the list's state.",
-          "events": [
-            {
-              "description": "The bound value changed (on the element inside, for a change of its own): cancelling it refuses the change, as `detail.reject()` does later",
-              "name": "change",
-              "type": {
-                "text": "CustomEvent<{ value: unknown, reject: () => void }>"
-              }
             },
             {
-              "description": "The widget's `active` effect, as its detail",
-              "name": "active",
-              "type": {
-                "text": "CustomEvent"
-              }
-            }
-          ],
-          "kind": "class",
-          "members": [
-            {
-              "description": "The widget's `focusable`",
-              "kind": "field",
-              "name": "focusable",
-              "type": {
-                "text": "boolean"
-              }
+              "description": "A part in state `failed` (`listbox`), beside its own name",
+              "name": "failed"
             },
             {
-              "description": "The widget's `hover`",
-              "kind": "field",
-              "name": "hover",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `label`",
-              "kind": "field",
-              "name": "label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `rows`",
-              "kind": "field",
-              "name": "rows",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "description": "The widget's `source`",
-              "kind": "field",
-              "name": "source",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `visible`",
-              "kind": "field",
-              "name": "visible",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The bound value, which a change sets",
-              "kind": "field",
-              "name": "selected",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The items of the collection `source` names, in its place: keys, or keys with their text",
-              "kind": "field",
-              "name": "items",
-              "type": {
-                "text": "readonly (Key | { key: Key, text: string })[]"
-              }
-            },
-            {
-              "description": "How an item is drawn: by default, its text in its source",
-              "kind": "field",
-              "name": "item",
-              "type": {
-                "text": "(key: Key) => string | Node"
-              }
-            },
-            {
-              "description": "An item's name in announcements: by default, its text in the items given, or its key",
-              "kind": "field",
-              "name": "itemName",
-              "type": {
-                "text": "(key: Key) => string"
-              }
-            },
-            {
-              "description": "How ids are made: by default, a prefix of its own and each key as text",
-              "kind": "field",
-              "name": "naming",
-              "type": {
-                "text": "Naming"
-              }
-            },
-            {
-              "description": "The elements outside it its widget refers to, by the names it gives them, each by id or as the element (its `label` is by default its first `<label>`)",
-              "kind": "field",
-              "name": "outside",
-              "type": {
-                "text": "{ [name: string]: string | Element }"
-              }
-            },
-            {
-              "description": "The collections the widget asks about, by the names its props give them",
-              "kind": "field",
-              "name": "sources",
-              "type": {
-                "text": "{ [name: string]: Source }"
-              }
-            },
-            {
-              "description": "Rebinds a key: the standard key the widget hears for one pressed",
-              "kind": "field",
-              "name": "translate",
-              "type": {
-                "text": "(input) => input | null"
-              }
-            },
-            {
-              "description": "The messages announcements use, over the English ones",
-              "kind": "field",
-              "name": "messages",
-              "type": {
-                "text": "Messages"
-              }
-            }
-          ],
-          "name": "ListElement",
-          "slots": [],
-          "superclass": {
-            "module": "src/element.js",
-            "name": "InteractElement"
-          },
-          "tagName": "interact-list"
-        }
-      ],
-      "exports": [
-        {
-          "declaration": {
-            "module": "src/widgets/list.js",
-            "name": "ListElement"
-          },
-          "kind": "js",
-          "name": "ListElement"
-        }
-      ],
-      "kind": "javascript-module",
-      "path": "src/widgets/list.js"
-    },
-    {
-      "declarations": [
-        {
-          "attributes": [
-            {
-              "description": "The widget's `label`",
-              "fieldName": "label",
-              "name": "label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `source`",
-              "fieldName": "source",
-              "name": "source",
-              "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "cssParts": [
-            {
-              "description": "The button; its `part` also names each state it shows",
-              "name": "button"
-            },
-            {
-              "description": "The menuitem, one per item; its `part` also names each state it shows",
-              "name": "item"
-            },
-            {
-              "description": "The menu; its `part` also names each state it shows",
-              "name": "menu"
-            },
-            {
-              "description": "A part; its `part` also names each state it shows",
-              "name": "root"
+              "description": "A part in state `typing` (`listbox`), beside its own name",
+              "name": "typing"
             }
           ],
           "cssStates": [
             {
-              "description": "A part drawn once shows `disabled`",
-              "name": "disabled"
+              "description": "`listbox` is `dragging`",
+              "name": "dragging"
             },
             {
-              "description": "A part drawn once shows `expanded`",
-              "name": "expanded"
+              "description": "`listbox` is `failed`",
+              "name": "failed"
+            },
+            {
+              "description": "`listbox` is `typing`",
+              "name": "typing"
             }
           ],
           "customElement": true,
-          "description": "A menu button: the WAI-ARIA menu button with a menu (https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/), the menu a popup against the button, focus moved to each item in turn. Items are the keys of a collection the host holds (`source`), asked for whole, since a menu draws every item: a first page, then the rest once the count is known; only the answer to the latest ask is used, and `changed` asks again. The host draws each item. Characters typed are typeahead, which the host finds (`request` with `find`). Choosing an item emits `activate`; disabled items are moved to but not chosen.",
+          "description": "The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options\nselected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by\nthe host, by default as their identities. `items` is the options' identities in order, which a reorder\nchanges, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.",
           "events": [
             {
-              "description": "The widget's `activate` effect, as its detail",
-              "name": "activate",
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
               "type": {
-                "text": "CustomEvent"
+                "text": "CustomEvent<{ value: ListboxProps['items'] }>"
+              }
+            },
+            {
+              "description": "`selected` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "selectedchange",
+              "type": {
+                "text": "CustomEvent<{ value: ListboxProps['selected'] }>"
               }
             }
           ],
           "kind": "class",
           "members": [
             {
-              "description": "The widget's `disabled`",
-              "kind": "field",
-              "name": "disabled",
-              "type": {
-                "text": "unknown"
-              }
-            },
-            {
-              "description": "The widget's `label`",
-              "kind": "field",
-              "name": "label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `source`",
-              "kind": "field",
-              "name": "source",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The items of the collection `source` names, in its place: keys, or keys with their text",
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
               "kind": "field",
               "name": "items",
               "type": {
-                "text": "readonly (Key | { key: Key, text: string })[]"
+                "text": "ListboxProps['items']"
               }
             },
             {
-              "description": "How an item is drawn: by default, its text in its source",
+              "description": "The widget's `defaultItems`",
               "kind": "field",
-              "name": "item",
+              "name": "defaultItems",
               "type": {
-                "text": "(key: Key) => string | Node"
+                "text": "ListboxProps['defaultItems']"
               }
             },
             {
-              "description": "An item's name in announcements: by default, its text in the items given, or its key",
+              "description": "The bound value `selected` now; a change to it is a `selectedchange` event",
               "kind": "field",
-              "name": "itemName",
-              "type": {
-                "text": "(key: Key) => string"
-              }
-            },
-            {
-              "description": "How ids are made: by default, a prefix of its own and each key as text",
-              "kind": "field",
-              "name": "naming",
-              "type": {
-                "text": "Naming"
-              }
-            },
-            {
-              "description": "The elements outside it its widget refers to, by the names it gives them, each by id or as the element (its `label` is by default its first `<label>`)",
-              "kind": "field",
-              "name": "outside",
-              "type": {
-                "text": "{ [name: string]: string | Element }"
-              }
-            },
-            {
-              "description": "The collections the widget asks about, by the names its props give them",
-              "kind": "field",
-              "name": "sources",
-              "type": {
-                "text": "{ [name: string]: Source }"
-              }
-            },
-            {
-              "description": "Rebinds a key: the standard key the widget hears for one pressed",
-              "kind": "field",
-              "name": "translate",
-              "type": {
-                "text": "(input) => input | null"
-              }
-            },
-            {
-              "description": "The messages announcements use, over the English ones",
-              "kind": "field",
-              "name": "messages",
-              "type": {
-                "text": "Messages"
-              }
-            }
-          ],
-          "name": "MenuElement",
-          "slots": [
-            {
-              "description": "What the `button` part says, over the widget's text",
-              "name": "button"
-            }
-          ],
-          "superclass": {
-            "module": "src/element.js",
-            "name": "InteractElement"
-          },
-          "tagName": "interact-menu"
-        }
-      ],
-      "exports": [
-        {
-          "declaration": {
-            "module": "src/widgets/menu.js",
-            "name": "MenuElement"
-          },
-          "kind": "js",
-          "name": "MenuElement"
-        }
-      ],
-      "kind": "javascript-module",
-      "path": "src/widgets/menu.js"
-    },
-    {
-      "declarations": [
-        {
-          "attributes": [
-            {
-              "description": "The widget's `dragDistance`",
-              "fieldName": "dragDistance",
-              "name": "drag-distance",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "description": "The widget's `focusable`",
-              "fieldName": "focusable",
-              "name": "focusable",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `hover`",
-              "fieldName": "hover",
-              "name": "hover",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `keyshortcuts`",
-              "fieldName": "keyshortcuts",
-              "name": "keyshortcuts",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `label`",
-              "fieldName": "label",
-              "name": "label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `rows`",
-              "fieldName": "rows",
-              "name": "rows",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "description": "The widget's `source`",
-              "fieldName": "source",
-              "name": "source",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `visible`",
-              "fieldName": "visible",
-              "name": "visible",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The bound value: where it starts, and (for a flag) where it is",
-              "fieldName": "selected",
               "name": "selected",
               "type": {
-                "text": "string"
+                "text": "ListboxProps['selected']"
               }
             },
             {
-              "description": "The name of its field in its form, whose value is the bound value",
-              "name": "name",
+              "description": "The widget's `defaultSelected`",
+              "kind": "field",
+              "name": "defaultSelected",
               "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "cssParts": [
-            {
-              "description": "A part, one per item; its `part` also names each state it shows",
-              "name": "option"
-            },
-            {
-              "description": "A part; its `part` also names each state it shows",
-              "name": "root"
-            }
-          ],
-          "cssStates": [],
-          "customElement": true,
-          "description": "A listbox whose options can be reordered, by dragging with a pointer or by Alt+ArrowUp and Alt+ArrowDown on the active option, as in the WAI-ARIA listbox with rearrangeable options (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-rearrangeable/). It is the list with its step and view wrapped: what it handles first is the drag and the move keys, and everything else is the list's. The order is the collection's, by the contract's rule: a move shows at once, is emitted as `move` with an id, and stays pending, applied over the keys the host answers with, until the host has it (`confirmed`, then the next answer holds it) or refuses it (`rejected`, which undoes it). Every move is made against the order shown, pending moves included. ARIA has no word for a dragged item or a drop place (`aria-grabbed` and `aria-dropeffect` are deprecated), so they are `data` states, and a move is announced. A drag starts once the pointer has moved `dragDistance` (in the target's units) from where it was pressed, and lands by which option the pointer is over: after it when that option is later than the dragged one, before it when earlier.",
-          "events": [
-            {
-              "description": "The bound value changed (on the element inside, for a change of its own): cancelling it refuses the change, as `detail.reject()` does later",
-              "name": "change",
-              "type": {
-                "text": "CustomEvent<{ value: unknown, reject: () => void }>"
+                "text": "ListboxProps['defaultSelected']"
               }
             },
             {
-              "description": "The widget's `active` effect, as its detail",
+              "description": "The widget's `active`",
+              "kind": "field",
               "name": "active",
               "type": {
-                "text": "CustomEvent"
-              }
-            }
-          ],
-          "kind": "class",
-          "members": [
-            {
-              "description": "The widget's `dragDistance`",
-              "kind": "field",
-              "name": "dragDistance",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "description": "The widget's `focusable`",
-              "kind": "field",
-              "name": "focusable",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `hover`",
-              "kind": "field",
-              "name": "hover",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `keyshortcuts`",
-              "kind": "field",
-              "name": "keyshortcuts",
-              "type": {
-                "text": "string"
+                "text": "ListboxProps['active']"
               }
             },
             {
@@ -781,387 +185,143 @@
               "kind": "field",
               "name": "label",
               "type": {
-                "text": "string"
-              }
+                "text": "ListboxProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "kind": "field",
+              "name": "rowHeight",
+              "type": {
+                "text": "ListboxProps['rowHeight']"
+              },
+              "attribute": "row-height"
             },
             {
               "description": "The widget's `rows`",
               "kind": "field",
               "name": "rows",
               "type": {
-                "text": "number"
-              }
+                "text": "ListboxProps['rows']"
+              },
+              "attribute": "rows"
             },
             {
-              "description": "The widget's `source`",
+              "description": "The widget's `width`",
               "kind": "field",
-              "name": "source",
+              "name": "width",
               "type": {
-                "text": "string"
-              }
+                "text": "ListboxProps['width']"
+              },
+              "attribute": "width"
             },
             {
-              "description": "The widget's `visible`",
+              "description": "The widget's `overscan`",
               "kind": "field",
-              "name": "visible",
+              "name": "overscan",
               "type": {
-                "text": "boolean"
-              }
+                "text": "ListboxProps['overscan']"
+              },
+              "attribute": "overscan"
             },
             {
-              "description": "The bound value, which a change sets",
+              "description": "The widget's `pause`",
               "kind": "field",
-              "name": "selected",
+              "name": "pause",
               "type": {
-                "text": "string"
-              }
+                "text": "ListboxProps['pause']"
+              },
+              "attribute": "pause"
             },
             {
-              "description": "The items of the collection `source` names, in its place: keys, or keys with their text",
+              "description": "The widget's `threshold`",
               "kind": "field",
-              "name": "items",
+              "name": "threshold",
               "type": {
-                "text": "readonly (Key | { key: Key, text: string })[]"
-              }
+                "text": "ListboxProps['threshold']"
+              },
+              "attribute": "threshold"
             },
             {
-              "description": "How an item is drawn: by default, its text in its source",
+              "description": "The widget's `implementations`",
               "kind": "field",
-              "name": "item",
+              "name": "implementations",
               "type": {
-                "text": "(key: Key) => string | Node"
+                "text": "ListboxProps['implementations']"
               }
             },
             {
-              "description": "An item's name in announcements: by default, its text in the items given, or its key",
-              "kind": "field",
-              "name": "itemName",
-              "type": {
-                "text": "(key: Key) => string"
-              }
-            },
-            {
-              "description": "How ids are made: by default, a prefix of its own and each key as text",
-              "kind": "field",
-              "name": "naming",
-              "type": {
-                "text": "Naming"
-              }
-            },
-            {
-              "description": "The elements outside it its widget refers to, by the names it gives them, each by id or as the element (its `label` is by default its first `<label>`)",
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
               "type": {
-                "text": "{ [name: string]: string | Element }"
+                "text": "Readonly<{ [name: string]: string }> | undefined"
               }
             },
             {
-              "description": "The collections the widget asks about, by the names its props give them",
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
               "kind": "field",
-              "name": "sources",
+              "name": "hostImplementations",
               "type": {
-                "text": "{ [name: string]: Source }"
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
               }
             },
             {
-              "description": "Rebinds a key: the standard key the widget hears for one pressed",
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
               "kind": "field",
-              "name": "translate",
+              "name": "bindings",
               "type": {
-                "text": "(input) => input | null"
+                "text": "readonly BindingTable[] | undefined"
               }
             },
             {
-              "description": "The messages announcements use, over the English ones",
+              "description": "Its messages, over the ready ones; read when it starts",
               "kind": "field",
               "name": "messages",
               "type": {
-                "text": "Messages"
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
               }
             }
           ],
-          "name": "ReorderListElement",
+          "name": "ListboxElement",
           "slots": [],
           "superclass": {
-            "module": "src/element.js",
-            "name": "InteractElement"
+            "name": "HTMLElement",
+            "package": "global:"
           },
-          "tagName": "interact-reorder-list"
-        }
-      ],
-      "exports": [
+          "tagName": "interact-listbox"
+        },
         {
-          "declaration": {
-            "module": "src/widgets/reorder-list.js",
-            "name": "ReorderListElement"
-          },
-          "kind": "js",
-          "name": "ReorderListElement"
-        }
-      ],
-      "kind": "javascript-module",
-      "path": "src/widgets/reorder-list.js"
-    },
-    {
-      "declarations": [
-        {
-          "attributes": [
-            {
-              "description": "The widget's `disabled`",
-              "fieldName": "disabled",
-              "name": "disabled",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `label`",
-              "fieldName": "label",
-              "name": "label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `placeholder`",
-              "fieldName": "placeholder",
-              "name": "placeholder",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `rows`",
-              "fieldName": "rows",
-              "name": "rows",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "description": "The widget's `source`",
-              "fieldName": "source",
-              "name": "source",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The bound value: where it starts, and (for a flag) where it is",
-              "fieldName": "value",
-              "name": "value",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The name of its field in its form, whose value is the bound value",
-              "name": "name",
-              "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "cssParts": [
-            {
-              "description": "A part; its `part` also names each state it shows",
-              "name": "popover"
-            },
-            {
-              "description": "A part; its `part` also names each state it shows",
-              "name": "root"
-            },
-            {
-              "description": "The combobox; its `part` also names each state it shows",
-              "name": "trigger"
-            },
-            {
-              "description": "The option, one per item; its `part` also names each state it shows",
-              "name": "option"
-            },
-            {
-              "description": "The listbox; its `part` also names each state it shows",
-              "name": "list"
-            }
-          ],
-          "cssStates": [
-            {
-              "description": "A part drawn once shows `active`",
-              "name": "active"
-            },
-            {
-              "description": "A part drawn once shows `disabled`",
-              "name": "disabled"
-            },
-            {
-              "description": "A part drawn once shows `expanded`",
-              "name": "expanded"
-            },
-            {
-              "description": "A part drawn once shows `selected`",
-              "name": "selected"
-            }
-          ],
-          "customElement": true,
-          "description": "A select: the WAI-ARIA select-only combobox (https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/), a trigger and a list, the list in a popup against the trigger. Focus stays on the trigger, which names the active option by `aria-activedescendant`, known from the list's `active` effects; the list is the windowed `list`, given the select's value as its own, so it only reports what was chosen. The value follows the contract's rule: with `value` in its props, a choice shows at once and is pending until the props confirm it or the app refuses it. A character typed opens it and is the list's typeahead; Space is typed too while a prefix is being typed (`until`). Given a visible label outside it (`label`), the trigger and the list are named by it, and a click on it focuses the trigger. A mouse press on the trigger opens (or closes) it at once, and its release over an option chooses that option, as a native select does; the click the press ends in is then not a toggle (`pressed`). The option under the pointer is active.",
-          "events": [
-            {
-              "description": "The bound value changed (on the element inside, for a change of its own): cancelling it refuses the change, as `detail.reject()` does later",
-              "name": "change",
-              "type": {
-                "text": "CustomEvent<{ value: unknown, reject: () => void }>"
-              }
-            }
-          ],
-          "kind": "class",
-          "members": [
-            {
-              "description": "The widget's `disabled`",
-              "kind": "field",
-              "name": "disabled",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "description": "The widget's `label`",
-              "kind": "field",
-              "name": "label",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `placeholder`",
-              "kind": "field",
-              "name": "placeholder",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The widget's `rows`",
-              "kind": "field",
-              "name": "rows",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "description": "The widget's `source`",
-              "kind": "field",
-              "name": "source",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The bound value, which a change sets",
-              "kind": "field",
-              "name": "value",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "description": "The items of the collection `source` names, in its place: keys, or keys with their text",
-              "kind": "field",
-              "name": "items",
-              "type": {
-                "text": "readonly (Key | { key: Key, text: string })[]"
-              }
-            },
-            {
-              "description": "How an item is drawn: by default, its text in its source",
-              "kind": "field",
-              "name": "item",
-              "type": {
-                "text": "(key: Key) => string | Node"
-              }
-            },
-            {
-              "description": "An item's name in announcements: by default, its text in the items given, or its key",
-              "kind": "field",
-              "name": "itemName",
-              "type": {
-                "text": "(key: Key) => string"
-              }
-            },
-            {
-              "description": "How ids are made: by default, a prefix of its own and each key as text",
-              "kind": "field",
-              "name": "naming",
-              "type": {
-                "text": "Naming"
-              }
-            },
-            {
-              "description": "The elements outside it its widget refers to, by the names it gives them, each by id or as the element (its `label` is by default its first `<label>`)",
-              "kind": "field",
-              "name": "outside",
-              "type": {
-                "text": "{ [name: string]: string | Element }"
-              }
-            },
-            {
-              "description": "The collections the widget asks about, by the names its props give them",
-              "kind": "field",
-              "name": "sources",
-              "type": {
-                "text": "{ [name: string]: Source }"
-              }
-            },
-            {
-              "description": "Rebinds a key: the standard key the widget hears for one pressed",
-              "kind": "field",
-              "name": "translate",
-              "type": {
-                "text": "(input) => input | null"
-              }
-            },
-            {
-              "description": "The messages announcements use, over the English ones",
-              "kind": "field",
-              "name": "messages",
-              "type": {
-                "text": "Messages"
-              }
-            }
-          ],
-          "name": "SelectElement",
-          "slots": [
-            {
-              "description": "What the `trigger` part says, over the widget's text",
-              "name": "trigger"
-            }
-          ],
-          "superclass": {
-            "module": "src/element.js",
-            "name": "InteractElement"
-          },
-          "tagName": "interact-select"
-        }
-      ],
-      "exports": [
-        {
-          "declaration": {
-            "module": "src/widgets/select.js",
-            "name": "SelectElement"
-          },
-          "kind": "js",
-          "name": "SelectElement"
-        }
-      ],
-      "kind": "javascript-module",
-      "path": "src/widgets/select.js"
-    },
-    {
-      "declarations": [
-        {
-          "description": "Registers every element's tag in a registry (by default the page's), but those it has already",
+          "description": "The element's class, made anew each call, for the app to define",
           "kind": "function",
-          "name": "register",
+          "name": "listboxElement",
+          "return": {
+            "type": {
+              "text": "new () => ListboxElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-listbox`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineListbox",
           "parameters": [
             {
               "name": "registry",
@@ -1169,62 +329,78 @@
               "type": {
                 "text": "CustomElementRegistry"
               }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
             }
           ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "listboxHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "ListboxProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
         }
       ],
       "exports": [
         {
           "declaration": {
-            "module": "src/register.js",
-            "name": "register"
+            "module": "src/listbox.js",
+            "name": "listboxElement"
           },
           "kind": "js",
-          "name": "register"
+          "name": "listboxElement"
         },
         {
           "declaration": {
-            "module": "src/widgets/dialog.js",
-            "name": "DialogElement"
+            "module": "src/listbox.js",
+            "name": "defineListbox"
           },
-          "kind": "custom-element-definition",
-          "name": "interact-dialog"
+          "kind": "js",
+          "name": "defineListbox"
         },
         {
           "declaration": {
-            "module": "src/widgets/list.js",
-            "name": "ListElement"
+            "module": "src/listbox.js",
+            "name": "listboxHTML"
           },
-          "kind": "custom-element-definition",
-          "name": "interact-list"
+          "kind": "js",
+          "name": "listboxHTML"
         },
         {
           "declaration": {
-            "module": "src/widgets/menu.js",
-            "name": "MenuElement"
+            "module": "src/listbox.js",
+            "name": "ListboxElement"
           },
           "kind": "custom-element-definition",
-          "name": "interact-menu"
-        },
-        {
-          "declaration": {
-            "module": "src/widgets/reorder-list.js",
-            "name": "ReorderListElement"
-          },
-          "kind": "custom-element-definition",
-          "name": "interact-reorder-list"
-        },
-        {
-          "declaration": {
-            "module": "src/widgets/select.js",
-            "name": "SelectElement"
-          },
-          "kind": "custom-element-definition",
-          "name": "interact-select"
+          "name": "interact-listbox"
         }
       ],
       "kind": "javascript-module",
-      "path": "src/register.js"
+      "path": "src/listbox.js"
     }
   ],
   "schemaVersion": "2.1.0"

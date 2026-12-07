@@ -16,21 +16,13 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/docs/.vitepress/**",
-    "packages/codegen/out/**",
-    "packages/core/src/generated/**",
     // What scripts/codegen-behavior.js writes
-    "packages/*/generated/**",
-    // What the code generator writes (scripts/components.js), which tsgo checks
-    "packages/*/src/widgets/**",
-    "packages/*/src/legacy/widgets/**",
-    "packages/elements/src/tags.d.ts",
-    "packages/elements/src/jsx/**"
+    "packages/*/generated/**"
   ],
   "overrides": [
     {
-      // The core's source rules (packages/core/src/contract.js) are plain data with `null`, never `undefined`; the
-      // code generator's intermediate form holds the same values, and the components the generator makes take them
-      // (React's refs start at `null` too). The view (packages/behavior/src/view.js) is the same kind of data, and the
+      // The code generator's intermediate form holds plain data with `null`, never `undefined`, and the components
+      // the generator makes take such data (React's refs start at `null` too). The view (packages/behavior/src/view.js) is the same kind of data, and the
       // DOM renderer reads and writes it.
       "files": [
         "packages/behavior/**/*.js",
@@ -40,25 +32,20 @@
         "packages/widgets/**/*.js",
         "test/features/**/*.js",
         "test/bundle/**/*.js",
-        "packages/core/**/*.js",
-        "packages/solid/src/interact*.js",
         "packages/codegen/**/*.js",
         "packages/react/src/**/*.js",
         "packages/vue/src/**/*.js",
         "packages/svelte/src/**/*.js",
         "packages/elements/src/**/*.js",
         "packages/elements/test/**/*.js",
-        "packages/solid/src/component*.js",
         "packages/solid/src/ready.js",
-        "packages/solid/src/*listbox*.js",
-        "test/page-components.js",
-        "test/components.test.js"
+        "packages/solid/src/*listbox*.js"
       ],
       "rules": { "unicorn/no-null": "off" }
     },
     {
       // A Svelte 4 component declares its props as `export let` and its reactive statements as `$:` labels; a Svelte 5
-      // component drawing a tree imports itself; the core's data is `null`-based.
+      // component drawing a tree imports itself; the view's data is `null`-based.
       "files": ["packages/svelte/src/**/*.svelte"],
       "rules": {
         "import/no-mutable-exports": "off",
@@ -76,9 +63,9 @@
       "rules": { "import/named": "off" }
     },
     {
-      // The core writes `(x) | 0` where an integer may leave i32 (packages/core/src/contract.js): a wrap the code
-      // generator checks and keeps, which Math.trunc is not.
-      "files": ["packages/behavior/**/*.js", "packages/core/**/*.js", "packages/codegen/src/test-beyond.js"],
+      // Behavior writes `(x) | 0` where an integer may leave i32: a wrap the code generator checks and keeps, which
+      // Math.trunc is not.
+      "files": ["packages/behavior/**/*.js", "packages/codegen/src/test-beyond.js"],
       "rules": { "unicorn/prefer-math-trunc": "off" }
     },
     {

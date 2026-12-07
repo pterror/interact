@@ -2,7 +2,7 @@
   "name": "@pterror/interact-codegen",
   "version": "0.0.0",
   "private": true,
-  "description": "Generates in-place JavaScript and LuaJIT from interact behavior modules, widgets and core widgets written in the source subset",
+  "description": "Generates in-place JavaScript and LuaJIT from interact behavior modules and widgets written in the source subset",
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
@@ -10,7 +10,6 @@
   "devDependencies": {
     "@pterror/interact-behavior": "workspace:*",
     "@pterror/interact-bindings": "workspace:*",
-    "@pterror/interact-core": "workspace:*",
     "@pterror/interact-widgets": "workspace:*",
     "typescript": "5.9.3"
   }

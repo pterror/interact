@@ -10,8 +10,8 @@
     "build:types": "bun scripts/build-types.js",
     "release": "bun scripts/release.js",
     "test": "bun test --conditions browser --conditions development",
-    "check": "oxfmt --check && oxlint && for p in tsconfig.json packages/*/tsconfig.json packages/*/test/tsconfig.json packages/*/src/*/tsconfig.json; do tsgo --noEmit -p \"$p\" || exit 1; done && bun scripts/build-types.js --check && bun scripts/codegen.js --check && bun scripts/codegen-behavior.js --check && bun scripts/components.js --check && bun scripts/ready-components.js --check",
-    "components": "bun scripts/components.js"
+    "check": "oxfmt --check && oxlint && for p in tsconfig.json packages/*/tsconfig.json packages/*/test/tsconfig.json packages/*/src/*/tsconfig.json; do tsgo --noEmit -p \"$p\" || exit 1; done && bun scripts/build-types.js --check && bun scripts/codegen-behavior.js --check && bun scripts/ready-components.js --check",
+    "components": "bun scripts/ready-components.js"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -20,7 +20,6 @@
     "@pterror/interact-actions": "workspace:*",
     "@pterror/interact-behavior": "workspace:*",
     "@pterror/interact-bindings": "workspace:*",
-    "@pterror/interact-core": "workspace:*",
     "@pterror/interact-dom": "workspace:*",
     "@pterror/interact-elements": "workspace:*",
     "@pterror/interact-keybinds": "workspace:*",

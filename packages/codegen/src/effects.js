@@ -1,10 +1,10 @@
 /**
  * A widget's effects as calls on a host: one method per kind of effect, named by its tag (where a tag has records of
- * more than one shape, with the first field only its shape has: `requestRanks`, `requestLocate`), taking where the
- * effect came from (in the core's contract) and then the effect's other fields in the order of their names. The source's
- * effects are data; each place the planned code appends one becomes a call, so no effect record is made. Where the
- * effects appended are a value the generator can't see one by one (an array a loop made, a parameter), each is handed to
- * the host method of its kind as the code runs: the methods of every kind its type has are made for that.
+ * more than one shape, with the first field only its shape has: `requestRanks`, `requestLocate`), taking the effect's
+ * fields but its tag in the order of their names. The source's effects are data; each place the planned code appends
+ * one becomes a call, so no effect record is made. Where the effects appended are a value the generator can't see one
+ * by one (an array a loop made, a parameter), each is handed to the host method of its kind as the code runs: the
+ * methods of every kind its type has are made for that.
  *
  * An effect's tag is the field that says what kind it is, written out where it is made: `type` for an effect, and
  * `question` for a question, which the module names. An effect with neither (`{ cancel: id }`) is told apart by its
@@ -62,12 +62,10 @@ const TAGS = ['type', 'question']
 /**
  * The host methods a plan's appends call, and how each append is called
  * @param {Plan} planned - The plan
- * @param {ReadonlyMap<Binding, Expr>} known - Locals whose values are known where the plan's functions run (a
- *   factory's constants)
  * @param {ts.TypeChecker} checker - The checker, for the kinds of effects made whole
  * @returns {Effects} The methods
  */
-function effectsOf(planned, known, checker) {
+function effectsOf(planned, checker) {
   /**
    * @typedef {Readonly<{ tag: Tag, fields: readonly string[], tuples: Readonly<Record<string, number>> }>} Shape
    */
@@ -92,12 +90,6 @@ function effectsOf(planned, known, checker) {
   const spread = (value) => {
     if (value.kind === 'constant') {
       return spread(value.constant.value)
-    }
-    if (value.kind === 'local') {
-      const given = known.get(value.binding)
-      if (given !== undefined) {
-        return spread(given)
-      }
     }
     if (value.kind === 'array') {
       return flatten(value.items)
@@ -330,20 +322,4 @@ function placeOf(value) {
   return `${file.fileName.split('/').slice(-2).join('/')}:${String(line + 1)}`
 }
 
-/**
- * The values of a factory's constants, which effects may name (`focus` in the dialog)
- * @param {Plan} planned - The plan
- * @returns {Map<Binding, Expr>} Each constant's value
- */
-function factoryKnown(planned) {
-  /** @type {Map<Binding, Expr>} */
-  const known = new Map()
-  for (const stmt of planned.widget.factory?.locals ?? []) {
-    if (stmt.kind === 'const' && stmt.pattern.kind === 'bind') {
-      known.set(stmt.pattern.binding, stmt.value)
-    }
-  }
-  return known
-}
-
-export { effectsOf, factoryKnown, fieldsFromParams, TAGS, typeOf }
+export { effectsOf, fieldsFromParams, TAGS, typeOf }

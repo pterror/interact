@@ -11,7 +11,6 @@
         "@pterror/interact-actions": "workspace:*",
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-elements": "workspace:*",
         "@pterror/interact-keybinds": "workspace:*",
@@ -56,14 +55,9 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "typescript": "5.9.3",
       },
-    },
-    "packages/core": {
-      "name": "@pterror/interact-core",
-      "version": "0.0.0",
     },
     "packages/dom": {
       "name": "@pterror/interact-dom",
@@ -82,14 +76,10 @@
         "@pterror/interact-widgets": "workspace:*",
       },
       "devDependencies": {
-        "@pterror/interact-core": "workspace:*",
         "@types/react": "19.3.0",
         "solid-js": "1.9.17",
         "svelte": "5.57.3",
         "vue": "3.5.45",
-      },
-      "peerDependencies": {
-        "@pterror/interact-core": "workspace:^",
       },
     },
     "packages/keybinds": {
@@ -160,14 +150,12 @@
         "@pterror/interact-widgets": "workspace:*",
       },
       "devDependencies": {
-        "@pterror/interact-core": "workspace:*",
         "@types/react": "19.3.0",
         "@types/react-dom": "19.3.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
       "peerDependencies": {
-        "@pterror/interact-core": "workspace:^",
         "react": "^18.0.0 || ^19.0.0",
       },
     },
@@ -181,11 +169,9 @@
         "@pterror/interact-widgets": "workspace:*",
       },
       "devDependencies": {
-        "@pterror/interact-core": "workspace:*",
         "solid-js": "1.9.17",
       },
       "peerDependencies": {
-        "@pterror/interact-core": "workspace:^",
         "@solidjs/web": "^2.0.0-rc.22",
         "solid-js": "^1.8.0 || ^2.0.0-rc.22",
       },
@@ -203,11 +189,9 @@
         "@pterror/interact-widgets": "workspace:*",
       },
       "devDependencies": {
-        "@pterror/interact-core": "workspace:*",
         "svelte": "5.57.3",
       },
       "peerDependencies": {
-        "@pterror/interact-core": "workspace:^",
         "svelte": "^4.0.0 || ^5.26.0",
       },
     },
@@ -256,11 +240,9 @@
         "@pterror/interact-widgets": "workspace:*",
       },
       "devDependencies": {
-        "@pterror/interact-core": "workspace:*",
         "vue": "3.5.45",
       },
       "peerDependencies": {
-        "@pterror/interact-core": "workspace:^",
         "vue": "^3.3.0",
       },
     },
@@ -281,7 +263,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -294,7 +275,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -307,7 +287,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -320,7 +299,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -332,7 +310,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "@solidjs/web": "2.0.0-rc.22",
@@ -345,7 +322,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -357,7 +333,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -369,7 +344,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -381,7 +355,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -393,7 +366,6 @@
       "devDependencies": {
         "@pterror/interact-behavior": "workspace:*",
         "@pterror/interact-bindings": "workspace:*",
-        "@pterror/interact-core": "workspace:*",
         "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
@@ -539,8 +511,6 @@
     "@pterror/interact-bindings": ["@pterror/interact-bindings@workspace:packages/bindings"],
 
     "@pterror/interact-codegen": ["@pterror/interact-codegen@workspace:packages/codegen"],
-
-    "@pterror/interact-core": ["@pterror/interact-core@workspace:packages/core"],
 
     "@pterror/interact-dom": ["@pterror/interact-dom@workspace:packages/dom"],
 

@@ -12,14 +12,13 @@
  * values; a tuple held as a value is a table, made from a call's values where one is passed on whole, and a `let`
  * holding one is a local per element.
  *
- * Effects are calls on the host, as in the JavaScript. A behavior module (the `behavior` contract) is a table of `init`,
- * `step` and its readers, and its host calls take no path.
+ * Effects are calls on the host, as in the JavaScript. The module is a table of `init`, `step` and its readers.
  */
 
 import ts from 'typescript'
 
 import { lowerHelper, upperHelper } from './case.js'
-import { effectsOf, factoryKnown, fieldsFromParams, typeOf } from './effects.js'
+import { effectsOf, typeOf } from './effects.js'
 import { capital } from './normalize.js'
 import { elementOf, fieldsOf, hasNull, hasUndefined, isNumber, isString, membersOf, tupleOf } from './types.js'
 import { eachInStmt, isLengthOf } from './walk.js'
@@ -28,7 +27,6 @@ import { within } from './widths.js'
 /** @import { Binding, Constant, Expr, Fn, Pattern, Stmt } from './ir.js' */
 /** @import { Call, Effects } from './effects.js' */
 /** @import { Plan } from './plan.js' */
-/** @import { Contract } from './generate.js' */
 /** @import { Range } from './widths.js' */
 
 const KEYWORDS = new Set([
@@ -446,14 +444,13 @@ function isZero(value) {
  * Prints a planned widget as Lua, or gives why it can't
  * @param {Plan} planned - The plan
  * @param {ts.TypeChecker} checker - The checker
- * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range>, contract: Contract }>} imports - The module's
- *   header, the ranges the width check found, and the contract (a child widget is the module generated beside it)
- * @param {ReadonlyMap<string, Effects>} others - The effects of every widget generated, by name
+ * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range> }>} imports - The module's header, and the
+ *   ranges the width check found
  * @returns {Readonly<{ lua: string }> | Readonly<{ refused: readonly string[] }>} The module, or the reasons
  */
-function printLua(planned, checker, imports, others) {
+function printLua(planned, checker, imports) {
   try {
-    return { lua: luaModule(planned, checker, imports, others) }
+    return { lua: luaModule(planned, checker, imports) }
   } catch (error) {
     if (error instanceof RefusedError) {
       return { refused: [error.message] }
@@ -466,18 +463,13 @@ function printLua(planned, checker, imports, others) {
  * The module's source
  * @param {Plan} planned - The plan
  * @param {ts.TypeChecker} checker - The checker
- * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range>, contract: Contract }>} imports - The module's
- *   header, the ranges and the contract
- * @param {ReadonlyMap<string, Effects>} others - The effects of every widget generated, by name
+ * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range> }>} imports - The module's header, and the
+ *   ranges
  * @returns {string} The source
  */
-function luaModule(planned, checker, imports, others) {
+function luaModule(planned, checker, imports) {
   const { widget } = planned
-  const behavior = imports.contract === 'behavior'
-  if (behavior && (widget.composite !== null || widget.factory !== null)) {
-    throw new Error(`${widget.name}: a composite or factory is the core's; a behavior widget is a record of functions`)
-  }
-  const effects = effectsOf(planned, factoryKnown(planned), checker)
+  const effects = effectsOf(planned, checker)
   /** @type {Map<number, string>} */
   const names = new Map()
   /** @type {Set<string>} */
@@ -494,8 +486,6 @@ function luaModule(planned, checker, imports, others) {
     ...Object.keys(HELPERS),
     'index_of',
     'slice_index',
-    'same',
-    'HERE',
     'EFFECTS',
     'each_effect',
     'one_effect',
@@ -507,21 +497,9 @@ function luaModule(planned, checker, imports, others) {
     'recorder',
     'counted',
     'current',
-    'upward',
-    'stopped',
-    'prevented',
-    'own_host',
-    'deferred',
-    'defer_host',
-    'to_child',
-    'sync_props',
-    'deliver_in',
-    'deliver',
+    'same',
     'start',
     widget.name,
-    ...(widget.composite?.children ?? []).flatMap((child) =>
-      ['_host', '_from', '_paths', '_synced'].map((end) => `${snake(child.name)}${end}`),
-    ),
   ])
   /** @type {Set<keyof typeof HELPERS>} */
   const helpers = new Set()
@@ -2038,16 +2016,13 @@ function luaModule(planned, checker, imports, others) {
       /** @type {string[]} */
       const lines = []
       if (call.kind === 'each') {
-        if (!behavior) {
-          throw new Error('effects made whole, which the core contract has no host call for')
-        }
         helpers.add('eachEffect')
         const value = expr(call.value, lines, indent)
         return [...lines, `${indent}${call.many ? 'each_effect' : 'one_effect'}(${host}, ${value})`]
       }
       if (call.kind === 'call') {
         const texts = ordered(call.args, lines, indent)
-        const given = [...(behavior ? [] : ['HERE']), ...texts].join(', ')
+        const given = texts.join(', ')
         const count = effects.counted.has(typeOf(call.method) ?? '') ? [`${indent}counted = counted + 1`] : []
         return [...lines, ...count, `${indent}${host}${member(call.method.method)}(${given})`]
       }
@@ -2078,8 +2053,8 @@ function luaModule(planned, checker, imports, others) {
    * @returns {string[]} Its lines
    */
   const fn = (one, indent) => {
-    locals = new Map(factoryLocals)
-    used = new Set(factoryLocals.values())
+    locals = new Map()
+    used = new Set()
     temps = 0
     const params = one.params.map((param) => {
       if (param.kind !== 'bind') {
@@ -2114,21 +2089,9 @@ function luaModule(planned, checker, imports, others) {
     ]
   }
 
-  /** @type {Map<Binding, string>} */
-  const factoryLocals = new Map()
-  for (const binding of widget.factory?.params ?? []) {
-    factoryLocals.set(binding, snake(binding.name))
-    taken.add(snake(binding.name))
-  }
-
-  const factoryAt = widget.factory?.at ?? null
-  const inFactory = new Set(planned.fns.filter((one) => isInside(one.at, factoryAt)))
   /** @type {string[]} */
   const body = []
   for (const constant of planned.constants) {
-    if (isInside(constant.at, factoryAt)) {
-      continue
-    }
     locals = new Map()
     used = new Set()
     /** @type {string[]} */
@@ -2148,82 +2111,16 @@ function luaModule(planned, checker, imports, others) {
     body.push(`local ${[...declaredFirst].map((id) => names.get(id) ?? '').join(', ')}`, '')
   }
   for (const one of planned.fns) {
-    if (!inFactory.has(one)) {
-      body.push(...fn(one, ''), '')
-    }
+    body.push(...fn(one, ''), '')
   }
-
-  /**
-   * The widget table's fields, and the lines it needs before it
-   * @returns {Readonly<{ lines: readonly string[], fields: readonly string[] }>} Them
-   */
-  const widgetTable = () => {
-    const name = (/** @type {Fn} */ one) => fnRef(planned.planned.get(one) ?? one)
-    if (behavior) {
-      return {
-        fields: [
-          'effects = EFFECTS',
-          `init = ${name(widget.init)}`,
-          `step = ${name(widget.step)}`,
-          ...widget.readers.map((reader) => `${key(reader.name)} = ${name(reader.fn)}`),
-        ],
-        lines: [],
-      }
-    }
-    if (widget.composite === null) {
-      return {
-        fields: [
-          'effects = EFFECTS',
-          `init = ${name(widget.init)}`,
-          `step = ${name(widget.step)}`,
-          `deliver = function(state, path, at, input, host) return ${name(widget.step)}(state, input, host) end`,
-        ],
-        lines: [],
-      }
-    }
-    return compositeLua(planned, name, others, factoryLocals)
-  }
-
-  /** @type {string[]} */
-  const tail = []
-  if (widget.factory === null) {
-    const table = widgetTable()
-    tail.push(...table.lines, `M.${widget.name} = {`, ...table.fields.map((one) => `  ${one},`), '}', '', 'return M')
-  } else {
-    const { factory } = widget
-    tail.push(
-      `function M.${widget.name}(${factory.params.map((param) => factoryLocals.get(param) ?? param.name).join(', ')})`,
-    )
-    locals = new Map(factoryLocals)
-    used = new Set(factoryLocals.values())
-    for (const one of factory.locals) {
-      tail.push(...stmt(one, '  '))
-    }
-    for (const constant of planned.constants) {
-      if (isInside(constant.at, factoryAt)) {
-        /** @type {string[]} */
-        const pre = []
-        tail.push(...pre, `  local ${nameOf(constant)} = ${expr(constant.value, pre, '  ')}`)
-      }
-    }
-    const factoryNames = new Map(locals)
-    for (const one of inFactory) {
-      tail.push(...fn(one, '  '))
-      for (const [binding, name] of factoryNames) {
-        factoryLocals.set(binding, name)
-      }
-    }
-    const table = widgetTable()
-    tail.push(
-      ...table.lines.map((line) => (line === '' ? '' : `  ${line}`)),
-      '  return {',
-      ...table.fields.map((one) => `    ${one.replaceAll('\n', '\n  ')},`),
-      '  }',
-      'end',
-      '',
-      'return M',
-    )
-  }
+  const entry = (/** @type {Fn} */ one) => fnRef(planned.planned.get(one) ?? one)
+  const fields = [
+    'effects = EFFECTS',
+    `init = ${entry(widget.init)}`,
+    `step = ${entry(widget.step)}`,
+    ...widget.readers.map((reader) => `${key(reader.name)} = ${entry(reader.fn)}`),
+  ]
+  const tail = [`M.${widget.name} = {`, ...fields.map((one) => `  ${one},`), '}', '', 'return M']
   // In HELPERS' order: a helper comes before one that calls it
   const helperLines = Object.entries(HELPERS).flatMap(([name, lines]) =>
     [...helpers].some((one) => one === name) ? [...lines, ''] : [],
@@ -2237,44 +2134,22 @@ function luaModule(planned, checker, imports, others) {
   ].join('\n')
   const requires = all.includes('bit.') ? ['local bit = require("bit")', ''] : []
   const head = [
-    ...(behavior ? [] : ['-- Where an effect the widget makes comes from: the widget itself', 'local HERE = {}', '']),
-    `local EFFECTS = ${luaEffects(effects, widget.composite !== null)}`,
+    `local EFFECTS = ${luaEffects(effects)}`,
     '',
     ...(effects.counted.size > 0
-      ? ['-- How many of the effects a test reads the widget has made', 'local counted = 0', '']
+      ? ['-- How many of the effects a test reads the module has made', 'local counted = 0', '']
       : []),
-    ...(widget.composite === null ? [] : [...SAME, '']),
   ]
   return `${[imports.header, '', ...requires, 'local M = {}', '', ...head, all].join('\n')}\n`
 }
 
-/** Deep equality of plain data, for a composite's props: two values of one type have the same fields */
-const SAME = [
-  '-- Whether two plain values are the same data: tables compared field by field',
-  'local function same(a, b)',
-  '  if a == b then return true end',
-  '  if type(a) ~= "table" or type(b) ~= "table" then return false end',
-  '  for k, v in pairs(a) do',
-  '    if not same(v, b[k]) then return false end',
-  '  end',
-  '  for k in pairs(b) do',
-  '    if a[k] == nil then return false end',
-  '  end',
-  '  return true',
-  'end',
-]
-
 /**
  * The host methods a module gives, as a Lua table
  * @param {Effects} effects - The effects
- * @param {boolean} isComposite - Whether it is a composite, whose `send` and `stopPropagation` stay inside it
  * @returns {string} The table's source
  */
-function luaEffects(effects, isComposite) {
-  const methods = effects.methods.filter(
-    (one) => !isComposite || (typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation'),
-  )
-  const entries = methods.map(
+function luaEffects(effects) {
+  const entries = effects.methods.map(
     (one) =>
       `  ${key(one.method)} = { ${one.tag === null ? '' : `${key(one.tag.field)} = ${quote(one.tag.value)}, `}fields = { ${one.fields.map((field) => quote(field)).join(', ')} }, tuples = { ${Object.entries(
         one.tuples,
@@ -2283,247 +2158,6 @@ function luaEffects(effects, isComposite) {
         .join(', ')} } },`,
   )
   return entries.length === 0 ? '{}' : `{\n${entries.join('\n')}\n}`
-}
-
-/**
- * A composite, compiled, as the JavaScript one is: its own step and handlers called directly, a host per child whose
- * methods call the composite's `on` handler for that effect or go straight up; the composite's state and host are the
- * module's while a delivery is under way
- * @param {Plan} planned - The plan
- * @param {(fn: Fn) => string} name - A function's name
- * @param {ReadonlyMap<string, Effects>} others - Every widget's effects, by name
- * @param {ReadonlyMap<Binding, string>} factoryLocals - Names of a factory's parameters
- * @returns {Readonly<{ lines: readonly string[], fields: readonly string[] }>} Lines before the table, and its fields
- */
-function compositeLua(planned, name, others, factoryLocals) {
-  const { widget } = planned
-  const { composite } = widget
-  if (composite === null) {
-    throw new Error('Not a composite')
-  }
-  const own = (others.get(widget.name)?.methods ?? []).filter(
-    (one) => typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation',
-  )
-  const children = composite.children.map((child) => ({
-    host: `${snake(child.name)}_host`,
-    key: child.name,
-    paths: `${snake(child.name)}_paths`,
-    props: composite.props.find((one) => one.child === child.name)?.fn ?? null,
-    ref:
-      child.widget.kind === 'export'
-        ? `require(${quote(child.widget.name)}).${child.widget.name}`
-        : (factoryLocals.get(child.widget.binding) ?? child.widget.binding.name),
-    refName: child.widget.kind === 'export' ? child.widget.name : null,
-    synced: `${snake(child.name)}_synced`,
-    via: `${snake(child.name)}_from`,
-    widget: `${snake(child.name)}_widget`,
-  }))
-  const propsOf = (/** @type {Fn | null} */ fn, /** @type {string} */ ownText) =>
-    fn === null ? 'nil' : `${name(fn)}(${ownText})`
-  /** @type {string[]} */
-  const lines = [
-    ...children.map((child) => `local ${child.widget} = ${child.ref}`),
-    'local current, upward, stopped, prevented = nil, nil, false, false',
-    ...children.map((child) => `local ${child.synced} = nil`),
-    'local to_child, sync_props',
-    '',
-    "-- What the composite's own functions call: a send goes to the child, the rest up, from the composite",
-    'local own_host = {}',
-    'own_host.send = function(from, input, to)',
-    '  sync_props()',
-    '  to_child(to, HERE, 0, input)',
-    'end',
-    'own_host.stopPropagation = function() stopped = true end',
-    ...own.flatMap((one) => [
-      `own_host${member(one.method)} = function(${['from', ...one.params].join(', ')})`,
-      ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
-      `  upward${member(one.method)}(${['from', ...one.params].join(', ')})`,
-      'end',
-    ]),
-    '',
-    '-- The own effects init makes, kept until the children have started, as the runtime orders them',
-    'local deferred = {}',
-    'local defer_host = {}',
-    `for _, method in ipairs({ ${[...own.map((one) => quote(one.method)), '"send"', '"stopPropagation"'].join(', ')} }) do`,
-    '  defer_host[method] = function(from, ...)',
-    '    local args, n = { ... }, select("#", ...)',
-    '    deferred[#deferred + 1] = { method, args, n }',
-    '  end',
-    'end',
-    '',
-  ]
-  for (const child of children) {
-    const handled = composite.handlers.filter((one) => one.phase === 'on' && one.child === child.key)
-    lines.push(
-      `local ${child.paths} = {}`,
-      `-- Where an effect from ${child.key} came from, from the composite: made once per path`,
-      `local function ${child.via}(from)`,
-      `  local path = ${child.paths}[from]`,
-      '  if path == nil then',
-      `    path = { ${quote(child.key)} }`,
-      '    for i = 1, #from do path[i + 1] = from[i] end',
-      `    ${child.paths}[from] = path`,
-      '  end',
-      '  return path',
-      'end',
-      `local ${child.host} = {}`,
-    )
-    const known = child.refName === null ? undefined : others.get(child.refName)
-    for (const handler of handled) {
-      const fn = planned.planned.get(handler.fn) ?? handler.fn
-      const fields = planned.handlerFields.get(handler.fn) ?? null
-      if (known === undefined) {
-        throw new Error(`${widget.name}: an \`on\` handler of a child the generator doesn't know the effects of`)
-      }
-      for (const one of known.methods.filter((method) => typeOf(method) === handler.type)) {
-        const record = `{ ${[`type = ${quote(typeOf(one) ?? '')}`, ...fieldsFromParams(one, ' =', (items) => `{ ${items.join(', ')} }`)].join(', ')} }`
-        const args = ['current.own', ...(fields ?? [record]), ...(fn.params.length > 2 ? ['from'] : []), 'own_host']
-        lines.push(
-          `${child.host}${member(one.method)} = function(${['from', ...one.params].join(', ')})`,
-          ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
-          '  local was = stopped',
-          '  stopped = false',
-          `  current.own = ${name(handler.fn)}(${args.join(', ')})`,
-          '  local stop = stopped',
-          '  stopped = was',
-          `  if not stop then upward${member(one.method)}(${[`${child.via}(from)`, ...one.params].join(', ')}) end`,
-          'end',
-        )
-      }
-    }
-    const handledTypes = new Set(handled.map((one) => one.type))
-    if (known === undefined) {
-      lines.push(
-        `for method in pairs(${child.widget}.effects) do`,
-        `  ${child.host}[method] = ${child.host}[method] or function(from, ...) upward[method](${child.via}(from), ...) end`,
-        'end',
-        `${child.host}.preventDefault = function(from)`,
-        '  prevented = true',
-        `  upward.preventDefault(${child.via}(from))`,
-        'end',
-      )
-    } else {
-      for (const one of known.methods.filter((method) => !handledTypes.has(typeOf(method) ?? ''))) {
-        lines.push(
-          `${child.host}${member(one.method)} = function(${['from', ...one.params].join(', ')})`,
-          ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
-          `  upward${member(one.method)}(${[`${child.via}(from)`, ...one.params].join(', ')})`,
-          'end',
-        )
-      }
-    }
-    lines.push('')
-  }
-  const handlerCall = (/** @type {Readonly<{ fn: Fn }>} */ handler, /** @type {string} */ was) => {
-    const fn = planned.planned.get(handler.fn) ?? handler.fn
-    return `${name(handler.fn)}(${[...['current.own', 'input', was].slice(0, fn.params.length), 'own_host'].join(', ')})`
-  }
-  lines.push(
-    '-- Delivers an input to a child, or below it',
-    'to_child = function(child, path, at, input)',
-    ...children.flatMap((child, at) => [
-      `  ${at === 0 ? 'if' : 'elseif'} child == ${quote(child.key)} then`,
-      `    current.children${member(child.key)} = ${child.widget}.deliver(current.children${member(child.key)}, path, at, input, ${child.host})`,
-    ]),
-    '  end',
-    'end',
-    '',
-    '-- Gives each child whose props changed its new props, until none do',
-    'sync_props = function()',
-    '  for _ = 1, 16 do',
-    ...children.map((child) => `    local ${snake(child.key)}_now = ${propsOf(child.props, 'current.own')}`),
-    ...children.map(
-      (child) => `    local ${snake(child.key)}_changed = not same(${child.synced}, ${snake(child.key)}_now)`,
-    ),
-    `    if ${children.map((child) => `not ${snake(child.key)}_changed`).join(' and ')} then return end`,
-    ...children.map((child) => `    ${child.synced} = ${snake(child.key)}_now`),
-    ...children.map(
-      (child) =>
-        `    if ${snake(child.key)}_changed then to_child(${quote(child.key)}, HERE, 0, { props = ${snake(child.key)}_now, type = "props" }) end`,
-    ),
-    '  end',
-    '  error("Props between a composite and its children never settle")',
-    'end',
-    '',
-    '-- Delivers an input inside the composite: to its own step, or through capture, the child and bubble',
-    'local function deliver_in(path, at, input)',
-    '  if at == #path then',
-    `    current.own = ${name(widget.step)}(current.own, input, own_host)`,
-    '    return',
-    '  end',
-    '  local child = path[at + 1]',
-    ...children.flatMap((child) => {
-      const captures = composite.handlers.filter((one) => one.phase === 'capture' && one.child === child.key)
-      const bubbles = composite.handlers.filter((one) => one.phase === 'bubble' && one.child === child.key)
-      return [
-        `  if child == ${quote(child.key)} then`,
-        ...captures.flatMap((handler) => [
-          `    if input.type == ${quote(handler.type)} then`,
-          '      local was = stopped',
-          '      stopped = false',
-          `      current.own = ${handlerCall(handler, 'false')}`,
-          '      local stop = stopped',
-          '      stopped = was',
-          '      if stop then return end',
-          '    end',
-        ]),
-        '    sync_props()',
-        '    prevented = false',
-        '    to_child(child, path, at + 1, input)',
-        ...bubbles.flatMap((handler) => [
-          `    if input.type == ${quote(handler.type)} then`,
-          `      current.own = ${handlerCall(handler, 'prevented')}`,
-          '    end',
-        ]),
-        '  end',
-      ]
-    }),
-    'end',
-    '',
-    "-- Delivers an input to the widget at `path` from `at`, the composite's own effects and its children's to `host`",
-    'local function deliver(state, path, at, input, host)',
-    `  local was, was_host, was_prevented${children.map((child) => `, was_${child.synced}`).join('')} = current, upward, prevented${children.map((child) => `, ${child.synced}`).join('')}`,
-    '  current, upward = state, host',
-    ...children.map((child) => `  ${child.synced} = ${propsOf(child.props, 'state.own')}`),
-    '  deliver_in(path, at, input)',
-    '  sync_props()',
-    `  current, upward, prevented${children.map((child) => `, ${child.synced}`).join('')} = was, was_host, was_prevented${children.map((child) => `, was_${child.synced}`).join('')}`,
-    '  return state',
-    'end',
-    '',
-    '-- Starts the composite: its own state, then its children, then its own first effects, as the runtime orders them',
-    'local function start(props, host)',
-    '  deferred = {}',
-    `  local own = ${name(widget.init)}(props, defer_host)`,
-    '  local kept = deferred',
-    '  local state = { children = {}, own = own }',
-    `  local was, was_host${children.map((child) => `, was_${child.synced}`).join('')} = current, upward${children.map((child) => `, ${child.synced}`).join('')}`,
-    '  current, upward = state, host',
-    ...children.flatMap((child) => [
-      `  ${child.synced} = ${propsOf(child.props, 'own')}`,
-      `  state.children${member(child.key)} = ${child.widget}.init(${child.synced}, ${child.host})`,
-    ]),
-    '  for i = 1, #kept do',
-    '    local call = kept[i]',
-    '    own_host[call[1]](HERE, unpack(call[2], 1, call[3]))',
-    '  end',
-    '  sync_props()',
-    `  current, upward${children.map((child) => `, ${child.synced}`).join('')} = was, was_host${children.map((child) => `, was_${child.synced}`).join('')}`,
-    '  return state',
-    'end',
-    '',
-  )
-  const childEffects = children.map((child) => `${child.widget}.effects`)
-  return {
-    fields: [
-      `children = { ${children.map((child) => `${key(child.key)} = ${child.widget}`).join(', ')} }`,
-      `props = { ${composite.props.map((one) => `${key(one.child)} = ${name(one.fn)}`).join(', ')} }`,
-      `effects = (function()\n  local all = {}\n  for _, t in ipairs({ EFFECTS, ${childEffects.join(', ')} }) do\n    for k, v in pairs(t) do all[k] = v end\n  end\n  return all\nend)()`,
-      'init = start',
-      'deliver = deliver',
-    ],
-    lines,
-  }
 }
 
 /**
@@ -2546,18 +2180,6 @@ function docLines(fn, params, indent) {
     }
   })
   return lines
-}
-
-/**
- * Whether a node is inside another
- * @param {ts.Node} node - The node
- * @param {ts.Node | null} outer - The other
- * @returns {boolean} Whether it is
- */
-function isInside(node, outer) {
-  return (
-    outer !== null && node.getSourceFile() === outer.getSourceFile() && node.pos >= outer.pos && node.end <= outer.end
-  )
 }
 
 /**

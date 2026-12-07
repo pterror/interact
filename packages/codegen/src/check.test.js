@@ -1,11 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { check } from './generate.js'
 import { lower } from './lower.js'
 import { loadFiles } from './program.js'
 import { checkWidths } from './widths.js'
-
-const ROOT = new URL('../../../', import.meta.url).pathname
 
 /**
  * What the subset checker says about a widget whose step has a body, and a module with more before it
@@ -32,7 +29,6 @@ ${body}
 export const widget = {
   init: (/** @type {number} */ n) => [{ list: [], n, name: '' }, []],
   step,
-  view: () => ({}),
 }
 `
   const source = loadFiles({ '/v/index.js': "export { widget } from './widget.js'\n", '/v/widget.js': widget })
@@ -64,7 +60,6 @@ function step(state, input) {
 export const widget = {
   init: (/** @type {i32} */ n) => [{ id: 0, list: [], n }, []],
   step,
-  view: () => ({}),
 }
 `
   const source = loadFiles({ '/v/index.js': "export { widget } from './widget.js'\n", '/v/widget.js': widget })
@@ -98,12 +93,6 @@ describe('checkWidths', () => {
 })
 
 describe('check', () => {
-  test("finds nothing in the core's widgets", () => {
-    expect(
-      check({ index: `${ROOT}packages/core/src/index.js`, root: ROOT, tsconfig: `${ROOT}packages/core/tsconfig.json` }),
-    ).toEqual([])
-  })
-
   test('accepts plain data conditions and local calls', () => {
     expect(
       diagnose(
@@ -224,7 +213,7 @@ describe('check', () => {
  */
 const checked = (text) => {
   const source = loadFiles({ '/i/index.js': text })
-  const lowered = lower(source, '/i/index.js', '/i/', 'behavior')
+  const lowered = lower(source, '/i/index.js', '/i/')
   return [
     ...lowered.diagnostics,
     ...checkWidths(lowered.widgets, source.checker, '/i/', lowered.implementations).diagnostics,

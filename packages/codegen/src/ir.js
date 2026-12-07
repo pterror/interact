@@ -7,7 +7,7 @@
 /** @import ts from 'typescript' */
 
 /**
- * A local name: a parameter, a `const` or `let`, or a factory's parameter or constant
+ * A local name: a parameter, a `const` or `let`
  * @typedef {{ name: string, id: number, type: ts.Type, mutable: boolean }} Binding
  */
 
@@ -108,12 +108,9 @@
  */
 
 /**
- * How a widget is built: a leaf (`init`, `step`), or a composite (its own `init` and `step`, its children, the props
- * it gives each child, and its handlers). A factory's parameters and constants are in scope in all of them. `readers`
- * are the other functions the widget's object holds (a behavior module's meaning), by the names it holds them under.
- * `view` is the export of its module that is its view on its own (`selectView`), which generated code draws by
- * without the source widget, or `null`. `module` is the module it is written in, and `source` the one exporting it as
- * `name` (where a factory making it is called)
+ * A behavior module or widget: its `init` and `step`, and `readers`, the other functions its record holds (its
+ * meaning: a widget's `view` is one), by the names it holds them under. `module` is the module it is written in, and
+ * `source` the one exporting it as `name` (where a factory making it is called)
  * @typedef {Readonly<{
  *   name: string,
  *   module: string,
@@ -121,27 +118,7 @@
  *   init: Fn,
  *   step: Fn,
  *   readers: readonly Readonly<{ name: string, fn: Fn }>[],
- *   composite: Composite | null,
- *   factory: Factory | null,
- *   view: string | null,
  * }>} Widget
- */
-
-/**
- * @typedef {Readonly<{
- *   children: readonly Readonly<{ name: string, widget: ChildWidget }>[],
- *   props: readonly Readonly<{ child: string, fn: Fn }>[],
- *   handlers: readonly Readonly<{ phase: 'on' | 'capture' | 'bubble', child: string, type: string, fn: Fn }>[],
- * }>} Composite
- */
-
-/**
- * A composite's child: a widget a module exports, or a factory's parameter
- * @typedef {Readonly<{ kind: 'export', module: string, name: string }> | Readonly<{ kind: 'param', binding: Binding }>} ChildWidget
- */
-
-/**
- * @typedef {Readonly<{ name: string, params: readonly Binding[], paramDocs: readonly string[], locals: readonly Stmt[], doc: string, at: ts.Node }>} Factory
  */
 
 /**

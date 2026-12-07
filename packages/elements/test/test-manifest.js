@@ -3,7 +3,7 @@
  * of each kind.
  */
 
-const MANIFEST = new URL('../custom-elements.ready.json', import.meta.url).pathname
+const MANIFEST = new URL('../custom-elements.json', import.meta.url).pathname
 
 /**
  * @param {unknown} value - A value

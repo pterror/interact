@@ -25,14 +25,12 @@
     "@pterror/interact-widgets": "workspace:*"
   },
   "devDependencies": {
-    "@pterror/interact-core": "workspace:*",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "peerDependencies": {
-    "@pterror/interact-core": "workspace:^",
     "react": "^18.0.0 || ^19.0.0"
   }
 }

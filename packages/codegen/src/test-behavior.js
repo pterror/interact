@@ -1123,6 +1123,77 @@ const INPUTS = {
     params: (pick) => ({ overscan: pick.int(3) }),
     reads: () => [...plainReads(['asking', 'drawn', 'failed']), { args: ['a'], reader: 'rankOf' }],
   },
+  bits: {
+    inputs: (pick) => [{ a: anyNumber(pick), b: anyNumber(pick), type: 'mix' }],
+    params: (pick) => ({ total: pick.int(1000) }),
+    reads: () => [],
+  },
+  nest: {
+    inputs: (pick) => [
+      { keep: pick.chance(25), reset: pick.chance(17), type: 'move', x: pick.int(21) - 10, y: pick.int(21) - 10 },
+    ],
+    params: (pick) => ({ moves: pick.int(5) }),
+    reads: () => [],
+  },
+  tally: {
+    inputs: (pick) => [{ by: pick.int(7) - 3, type: 'add' }],
+    params: (pick) => ({ n: pick.int(10) }),
+    reads: () => [],
+  },
+  route: {
+    inputs: (pick) => [
+      { type: 'see', value: pick.int(8) },
+      { by: pick.int(5) - 2, type: 'skip' },
+    ],
+    params: (pick) => ({ seen: Array.from({ length: pick.int(4) }, () => pick.int(8)) }),
+    reads: () => [],
+  },
+  search: {
+    inputs: (pick, state) => {
+      const end = list(state, 'tops').at(-1)
+      const bottom = typeof end === 'number' ? end : 0
+      return [{ type: 'move', y: pick.int(bottom + 60) - 30 + pick.int(4) / 4 }]
+    },
+    params: (pick) => {
+      /** @type {number[]} */
+      const tops = [0]
+      const rows = pick.int(40)
+      for (let row = 0; row < rows; row += 1) {
+        tops.push((tops.at(-1) ?? 0) + 10 + pick.int(50))
+      }
+      return { dragged: pick.int(rows + 1), tops }
+    },
+    reads: () => [],
+  },
+}
+
+/**
+ * A number for the bitwise operators: an integer, a negative, a fraction, or one past 2^31 or 2^53
+ * @param {Random} pick - Choices
+ * @returns {number} The number
+ */
+function anyNumber(pick) {
+  const sign = pick.chance(50) ? 1 : -1
+  switch (pick.int(6)) {
+    case 0: {
+      return sign * pick.int(40)
+    }
+    case 1: {
+      return (sign * pick.int(1000)) / 7
+    }
+    case 2: {
+      return sign * (2 ** 31 + pick.int(1000))
+    }
+    case 3: {
+      return sign * (2 ** 53 - pick.int(1000) * 2)
+    }
+    case 4: {
+      return sign * (2 ** 32 + 0.5)
+    }
+    default: {
+      return sign * pick.int(2_147_483_647)
+    }
+  }
 }
 
 /**

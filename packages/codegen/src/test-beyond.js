@@ -1,18 +1,15 @@
 /**
- * For the equivalence tests: widgets that use what the core's widgets don't (a `let` changed in a loop, bitwise
- * operators), in the source subset, as text for an in-memory program, with random runs of each
+ * Modules for the generator's tests, not library modules: what the packages' modules don't use (a `let` changed in a
+ * loop, bitwise operators over any number, records a state owns nested in it and changed by spreads, a test over the
+ * effects a call made, `??` over a result or `null`, `includes` over a slice)
  */
 
-/** @import { LeafRun } from './test-equivalence.js' */
+/** @typedef {number} i32 */
 
 /**
- * The widgets' module
- * @param {string} contract - The path of the core's contract module, absolute
- * @returns {string} The module's text
+ * @template S, E
+ * @typedef {readonly [S, readonly E[]]} Result
  */
-function beyondSource(contract) {
-  return `
-/** @import { i32, Result } from '${contract}' */
 
 /** @typedef {Readonly<{ tops: readonly i32[], count: i32, dragged: i32, target: i32, after: boolean }>} SearchState */
 /** @typedef {Readonly<{ type: 'move', y: number }>} SearchInput */
@@ -55,13 +52,19 @@ function searchStep(state, input) {
   return [{ ...state, after, target }, changed ? [{ after, target, type: 'show' }] : NO_SHOW]
 }
 
-export const search = {
-  init: (/** @type {Readonly<{ tops: readonly i32[], dragged: i32 }>} */ props) => [
-    { after: false, count: (props.tops.length - 1) | 0, dragged: props.dragged, target: -1, tops: props.tops },
+/**
+ * The rows' first state
+ * @param {Readonly<{ tops: readonly i32[], dragged: i32 }>} params - The rows' tops, and the row dragged
+ * @returns {Result<SearchState, Show>} The state
+ */
+function searchInit(params) {
+  return [
+    { after: false, count: (params.tops.length - 1) | 0, dragged: params.dragged, target: -1, tops: params.tops },
     NO_SHOW,
-  ],
-  step: searchStep,
+  ]
 }
+
+const search = { init: searchInit, step: searchStep }
 
 /** @typedef {Readonly<{ total: number }>} BitsState */
 /** @typedef {Readonly<{ type: 'mix', a: number, b: number }>} BitsInput */
@@ -79,16 +82,22 @@ function bitsStep(state, input) {
   let total = state.total
   let at = 0
   while (at < values.length) {
-    total = (total + (values[at] ?? 0)) % 1000003
+    total = (total + (values[at] ?? 0)) % 1_000_003
     at += 1
   }
   return [{ total }, [{ type: 'mixed', values }]]
 }
 
-export const bits = {
-  init: () => [{ total: 0 }, []],
-  step: bitsStep,
+/**
+ * The total's first state
+ * @param {Readonly<{ total: number }>} params - The total to start from
+ * @returns {Result<BitsState, Mixed>} The state
+ */
+function bitsInit(params) {
+  return [{ total: params.total }, []]
 }
+
+const bits = { init: bitsInit, step: bitsStep }
 
 /** @typedef {Readonly<{ x: number, y: number }>} Point */
 /** @typedef {Readonly<{ at: Point, last: Point, kept: Point, moves: number }>} NestState */
@@ -117,101 +126,122 @@ function nestStep(state, input) {
   return [{ ...next, kept: { ...next.kept, x: next.kept.x + 1 } }, []]
 }
 
-export const nest = {
-  init: () => [{ at: ORIGIN, kept: { x: 0, y: 0 }, last: ORIGIN, moves: 0 }, []],
-  step: nestStep,
+/**
+ * The points' first state
+ * @param {Readonly<{ moves: number }>} params - The moves to count from
+ * @returns {Result<NestState, Kept>} The state
+ */
+function nestInit(params) {
+  return [{ at: ORIGIN, kept: { x: 0, y: 0 }, last: ORIGIN, moves: params.moves }, []]
 }
-`
+
+const nest = { init: nestInit, step: nestStep }
+
+/** @typedef {Readonly<{ n: number, evens: number }>} TallyState */
+/** @typedef {Readonly<{ type: 'add', by: number }>} TallyInput */
+/** @typedef {Readonly<{ type: 'even', n: number }> | Readonly<{ type: 'odd', n: number }>} Parity */
+
+/**
+ * Adds to the count, saying whether it is even or odd
+ * @param {TallyState} state - The count
+ * @param {number} by - What is added
+ * @returns {Result<TallyState, Parity>} The count; its parity
+ */
+function add(state, by) {
+  const n = state.n + by
+  return [{ ...state, n }, n % 2 === 0 ? [{ n, type: 'even' }] : [{ n, type: 'odd' }]]
 }
 
 /**
- * Random runs of the search: rows of random heights, the pointer anywhere over them and past either end
- * @param {number} seed - The seed
- * @param {number} runs - How many
- * @param {number} length - Inputs in each
- * @returns {LeafRun[]} The runs
+ * A test over the effects a call made: the evens counted from them
+ * @param {TallyState} state - The count
+ * @param {TallyInput} input - What is added
+ * @returns {Result<TallyState, Parity>} The count; its parity
  */
-function searchRuns(seed, runs, length) {
-  let at = seed
-  const draw = () => {
-    at = (at * 16_807) % 2_147_483_647
-    return at
+function tallyStep(state, input) {
+  const [next, made] = add(state, input.by)
+  if (made.some((effect) => effect.type === 'even')) {
+    return [{ ...next, evens: next.evens + 1 }, made]
   }
-  return Array.from({ length: runs }, () => {
-    /** @type {number[]} */
-    const tops = [0]
-    const count = draw() % 40
-    for (let row = 0; row < count; row += 1) {
-      tops.push((tops.at(-1) ?? 0) + 10 + (draw() % 50))
-    }
-    const end = tops.at(-1) ?? 0
-    const inputs = Array.from({ length }, () => ({ type: 'move', y: (draw() % (end + 60)) - 30 + (draw() % 4) / 4 }))
-    return { inputs, props: { dragged: draw() % (count + 1), tops } }
-  })
+  return [next, made]
 }
 
 /**
- * Random runs of the bitwise widget: integers, negatives, fractions, and numbers past 2^31 and 2^53
- * @param {number} seed - The seed
- * @param {number} runs - How many
- * @param {number} length - Inputs in each
- * @returns {LeafRun[]} The runs
+ * The count's first state
+ * @param {Readonly<{ n: number }>} params - The count to start from
+ * @returns {Result<TallyState, Parity>} The state
  */
-function bitsRuns(seed, runs, length) {
-  let at = seed
-  const draw = () => {
-    at = (at * 16_807) % 2_147_483_647
-    return at
+function tallyInit(params) {
+  return [{ evens: 0, n: params.n }, []]
+}
+
+const tally = { init: tallyInit, step: tallyStep }
+
+/** @typedef {Readonly<{ seen: readonly i32[], from: i32, hits: number, said: number }>} RouteState */
+/** @typedef {Readonly<{ type: 'see', value: i32 }> | Readonly<{ type: 'skip', by: i32 }>} RouteInput */
+/**
+ * @typedef {Readonly<{ type: 'hit', value: i32 }>
+ *   | Readonly<{ type: 'miss', value: i32 }>
+ *   | Readonly<{ type: 'moved', from: i32 }>} Heard
+ */
+
+/**
+ * A value seen: a hit if it is among the values seen since `from`, a miss otherwise; nothing for a skip
+ * @param {RouteState} state - What was seen
+ * @param {RouteInput} input - The input
+ * @returns {Result<RouteState, Heard> | null} The state and what was heard, or `null` for a skip
+ */
+function see(state, input) {
+  if (input.type !== 'see') {
+    return null
   }
-  const number = () => {
-    const kind = draw() % 6
-    const sign = draw() % 2 === 0 ? 1 : -1
-    if (kind === 0) {
-      return sign * (draw() % 40)
-    }
-    if (kind === 1) {
-      return (sign * (draw() % 1000)) / 7
-    }
-    if (kind === 2) {
-      return sign * (2 ** 31 + (draw() % 1000))
-    }
-    if (kind === 3) {
-      return sign * (2 ** 53 - (draw() % 1000) * 2)
-    }
-    if (kind === 4) {
-      return sign * (2 ** 32 + 0.5)
-    }
-    return sign * draw()
+  if (state.seen.slice(state.from).includes(input.value)) {
+    return [{ ...state, hits: state.hits + 1 }, [{ type: 'hit', value: input.value }]]
   }
-  return Array.from({ length: runs }, () => ({
-    inputs: Array.from({ length }, () => ({ a: number(), b: number(), type: 'mix' })),
-    props: null,
-  }))
+  return [{ ...state, seen: [...state.seen, input.value] }, [{ type: 'miss', value: input.value }]]
 }
 
 /**
- * Random runs of the nested records' widget
- * @param {number} seed - The seed
- * @param {number} runs - How many
- * @param {number} length - Inputs in each
- * @returns {LeafRun[]} The runs
+ * Moves where hits are looked for from
+ * @param {RouteState} state - What was seen
+ * @param {i32} by - How far
+ * @returns {Result<RouteState, Heard>} The state; where from, if it moved
  */
-function nestRuns(seed, runs, length) {
-  let at = seed
-  const draw = () => {
-    at = (at * 16_807) % 2_147_483_647
-    return at
-  }
-  return Array.from({ length: runs }, () => ({
-    inputs: Array.from({ length }, () => ({
-      keep: draw() % 4 === 0,
-      reset: draw() % 6 === 0,
-      type: 'move',
-      x: (draw() % 21) - 10,
-      y: (draw() % 21) - 10,
-    })),
-    props: null,
-  }))
+function skip(state, by) {
+  const from = Math.max(0, Math.min(state.from + by, state.seen.length)) | 0
+  return [{ ...state, from }, from === state.from ? [] : [{ from, type: 'moved' }]]
 }
 
-export { beyondSource, bitsRuns, nestRuns, searchRuns }
+/**
+ * A skip, counted
+ * @param {RouteState} state - What was seen
+ * @param {i32} by - How far
+ * @returns {Result<RouteState, Heard>} The state
+ */
+function tallied(state, by) {
+  const [next, heard] = skip(state, by)
+  return [{ ...next, said: next.said + 1 }, heard]
+}
+
+/**
+ * Routes an input to `see`, and when it gives nothing, to the skip
+ * @param {RouteState} state - What was seen
+ * @param {RouteInput} input - The input
+ * @returns {Result<RouteState, Heard>} The state; what was heard
+ */
+function routeStep(state, input) {
+  return see(state, input) ?? tallied(state, input.type === 'skip' ? input.by : 0)
+}
+
+/**
+ * Nothing seen yet
+ * @param {Readonly<{ seen: readonly i32[] }>} params - What was seen before
+ * @returns {Result<RouteState, Heard>} The state
+ */
+function routeInit(params) {
+  return [{ from: 0, hits: 0, said: 0, seen: params.seen }, []]
+}
+
+const route = { init: routeInit, step: routeStep }
+
+export { bits, nest, route, search, tally }

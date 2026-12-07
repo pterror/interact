@@ -1,13 +1,10 @@
 /**
- * The generator: reads a package's widgets, checks them against the source subset, and gives each widget's in-place
- * JavaScript (with declarations typing it as its source is typed) and LuaJIT, or why the Lua can't be made exactly.
- *
- * Two contracts are generated for. The core's (`core`): widgets and `compose` composites, whose effects reach the host
- * with the path they came from. The behavior modules' (`behavior`): modules and hand-written widgets, records of
- * `init`, `step`, readers and a view, whose effects reach the host as they are made.
+ * The generator: reads a package's behavior modules and hand-written widgets (records of `init`, `step`, readers and
+ * a view), checks them against the source subset, and gives each one's in-place JavaScript (with declarations typing
+ * it as its source is typed) and LuaJIT, or why the Lua can't be made exactly. Their effects reach the host as they
+ * are made.
  */
 
-import { effectsOf, factoryKnown } from './effects.js'
 import { printJs } from './js.js'
 import { lower } from './lower.js'
 import { printLua } from './lua.js'
@@ -25,11 +22,8 @@ import { checkWidths } from './widths.js'
  *   root: string,
  *   header: string,
  *   source: (module: string) => string,
- *   contract?: Contract,
  * }>} Options
  */
-
-/** @typedef {'core' | 'behavior'} Contract */
 
 /**
  * One widget, generated
@@ -46,12 +40,12 @@ import { checkWidths } from './widths.js'
 
 /**
  * Checks a package's widgets against the source subset
- * @param {Pick<Options, 'tsconfig' | 'index' | 'root' | 'contract'>} options - Where they are, and their contract
+ * @param {Pick<Options, 'tsconfig' | 'index' | 'root'>} options - Where they are
  * @returns {readonly string[]} Every rule broken, as `file:line:column: message`
  */
 function check(options) {
   const source = load(options.tsconfig)
-  const lowered = lower(source, options.index, options.root, options.contract)
+  const lowered = lower(source, options.index, options.root)
   return [
     ...lowered.diagnostics,
     ...checkWidths(lowered.widgets, source.checker, options.root, lowered.implementations).diagnostics,
@@ -75,7 +69,7 @@ function generate(options) {
  * @returns {Generation} As `generate` gives
  */
 function generateFrom(source, options) {
-  const lowered = lower(source, options.index, options.root, options.contract)
+  const lowered = lower(source, options.index, options.root)
   const widths = checkWidths(lowered.widgets, source.checker, options.root, lowered.implementations)
   if (lowered.diagnostics.length > 0 || widths.diagnostics.length > 0) {
     return { diagnostics: [...lowered.diagnostics, ...widths.diagnostics], unplanned: [], widgets: [] }
@@ -102,18 +96,14 @@ function generateFrom(source, options) {
   if (changing.length > 0) {
     return { diagnostics: changing, unplanned, widgets: [] }
   }
-  const effects = new Map(
-    plans.map((planned) => [planned.widget.name, effectsOf(planned, factoryKnown(planned), source.checker)]),
-  )
   const widgets = plans.map((planned) => {
     const { widget } = planned
-    const contract = options.contract ?? 'core'
-    const { dts, js } = printJs(planned, { ...options, checker: source.checker, contract }, effects)
+    const { dts, js } = printJs(planned, { ...options, checker: source.checker })
     const header = options.header
       .split('\n')
       .map((line) => line.replace(/^\/\/ ?/u, '-- '))
       .join('\n')
-    const lua = printLua(planned, source.checker, { contract, header, ranges: widths.ranges }, effects)
+    const lua = printLua(planned, source.checker, { header, ranges: widths.ranges })
     return {
       dts,
       js,

@@ -8,7 +8,6 @@
  * next flush in Solid 2 (a microtask later, or `flush()`). Every timing below is relative to that.
  */
 
-import type { Key } from '@pterror/interact-core'
 import type { Accessor, Component } from 'solid-js'
 
 /** What a Solid component draws, in whichever version is installed */
@@ -16,15 +15,6 @@ export type SolidElement = ReturnType<Component>
 
 /** Props, as a record */
 export type Props = Readonly<Record<string, unknown>>
-
-/** Which part a replaced part is */
-export type PartOf = Readonly<{ name: string; item: Key | null }>
-
-/**
- * The props a replaced part is given: its attributes (its id among them), which its element takes, its contents, and
- * which part it is
- */
-export type PartProps = Readonly<Record<string, unknown>> & Readonly<{ children?: SolidElement; part: PartOf }>
 
 /** The Solid APIs that differ between the major versions */
 export type Adapter = Readonly<{
@@ -72,6 +62,4 @@ export type Adapter = Readonly<{
   attributes: (attributes: readonly (readonly [string, string])[]) => Props
   /** Props: those of each source in turn, one given as an accessor followed as it changes */
   merge: (...sources: readonly (Props | Accessor<Props>)[]) => Props
-  /** A part drawn by the app's component, given its attributes, the rest of its props and which part it is */
-  part: (component: Component<PartProps>, attributes: Accessor<Props>, rest: Props, part: PartOf) => SolidElement
 }>

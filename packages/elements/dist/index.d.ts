@@ -1,14 +1,6 @@
-export { define, InteractElement } from './element.js';
-export { register } from './register.js';
-export { DialogElement } from './widgets/dialog.js';
-export { ListElement } from './widgets/list.js';
-export { MenuElement } from './widgets/menu.js';
-export { ReorderListElement } from './widgets/reorder-list.js';
-export { SelectElement } from './widgets/select.js';
-import type * as Tags from './tags.js';
-export type Tag = Tags.Tag;
-/** @import * as Tags from './tags.js' */
 /**
- * Each element's tag (with them, `HTMLElementTagNameMap` and `document.createElement` type every element)
- * @typedef {Tags.Tag} Tag
+ * interact's ready widgets as custom elements, generated from each ready widget: a class per widget for the app to
+ * define (importing defines nothing), a function defining it, and its server HTML.
  */
+export { defineListbox, listboxElement, listboxHTML } from './listbox.js';
+export { readyElement } from './ready.js';

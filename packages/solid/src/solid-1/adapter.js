@@ -50,7 +50,6 @@ const adapter = {
   isServer,
   memo: (compute, equals) => createMemo(compute, undefined, { equals }),
   merge: (...sources) => mergeProps(...sources),
-  part: (component, attributes, rest, part) => createComponent(component, mergeProps(attributes, rest, { part })),
   renderEffect: (compute, apply, defer) => {
     createRenderEffect(on(compute, apply, { defer }))
   },

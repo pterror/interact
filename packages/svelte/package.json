@@ -33,11 +33,9 @@
     "@pterror/interact-widgets": "workspace:*"
   },
   "devDependencies": {
-    "@pterror/interact-core": "workspace:*",
     "svelte": "5.57.3"
   },
   "peerDependencies": {
-    "@pterror/interact-core": "workspace:^",
     "svelte": "^4.0.0 || ^5.26.0"
   }
 }

@@ -82,13 +82,7 @@ function checkWidths(widgets, checker, root, implementations = []) {
     collect(fn)
   }
   for (const widget of widgets) {
-    for (const fn of [
-      widget.init,
-      widget.step,
-      ...widget.readers.map((one) => one.fn),
-      ...(widget.composite?.handlers.map((one) => one.fn) ?? []),
-      ...(widget.composite?.props.map((one) => one.fn) ?? []),
-    ]) {
+    for (const fn of [widget.init, widget.step, ...widget.readers.map((one) => one.fn)]) {
       collect(fn)
     }
   }

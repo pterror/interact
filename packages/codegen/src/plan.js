@@ -69,7 +69,6 @@ import {
  *   constants: readonly Constant[],
  *   planned: ReadonlyMap<Fn, Fn>,
  *   infos: ReadonlyMap<Fn, Info>,
- *   handlerFields: ReadonlyMap<Fn, readonly string[]>,
  * }>} Plan
  */
 
@@ -125,11 +124,7 @@ function plan(widget, checker) {
 
   /** @type {ReadonlySet<Fn>} */
   let dataForms = new Set()
-  const resultEntries = new Set([
-    widget.init,
-    widget.step,
-    ...(widget.composite?.handlers.map((handler) => handler.fn) ?? []),
-  ])
+  const resultEntries = new Set([widget.init, widget.step])
   /**
    * Whether a function returns a step's result (an entry always does), one or `null`, or neither
    * @param {Fn} fn - The function
@@ -145,13 +140,7 @@ function plan(widget, checker) {
     }
     return resultEntries.has(fn) || isResult(returns) ? 'result' : null
   }
-  const entries = [
-    widget.init,
-    widget.step,
-    ...widget.readers.map((reader) => reader.fn),
-    ...(widget.composite?.handlers.map((handler) => handler.fn) ?? []),
-    ...(widget.composite?.props.map((props) => props.fn) ?? []),
-  ]
+  const entries = [widget.init, widget.step, ...widget.readers.map((reader) => reader.fn)]
   threadEffects(
     entries,
     postOrder(entries, (one) => one),
@@ -313,30 +302,9 @@ function plan(widget, checker) {
       })
     }
   }
-  for (const stmt of widget.factory?.locals ?? []) {
-    eachInStmt(stmt, (expr) => {
-      if (expr.kind === 'constant') {
-        constants.add(expr.constant)
-      }
-    })
-  }
-  /** @type {Map<Fn, readonly string[]>} */
-  const handlerFields = new Map()
-  for (const handler of widget.composite?.handlers ?? []) {
-    const done = planned.get(handler.fn)
-    if (handler.phase !== 'on' || done === undefined) {
-      continue
-    }
-    const taken = takeFields(done, 1, fresh)
-    if (taken !== null) {
-      planned.set(handler.fn, taken.fn)
-      handlerFields.set(handler.fn, taken.fields)
-    }
-  }
   return {
     constants: [...constants],
     fns: order.map((fn) => planned.get(fn) ?? fn),
-    handlerFields,
     infos,
     planned,
     widget,
@@ -2432,64 +2400,6 @@ function prefixParam(fn) {
     }
   }
   return null
-}
-
-/**
- * A handler taking the fields of its effect it reads, in its effect's place, when it reads only fields of it: the
- * host's method then calls it with them, and no effect record is made
- * @param {Fn} fn - The handler, planned
- * @param {number} index - Its effect parameter
- * @param {(name: string, type: ts.Type) => Binding} fresh - Makes a local
- * @returns {Readonly<{ fn: Fn, fields: readonly string[] }> | null} The handler and the fields, or `null`
- */
-function takeFields(fn, index, fresh) {
-  const param = fn.params[index]
-  if (param?.kind !== 'bind') {
-    return null
-  }
-  /** @type {Map<string, Binding>} */
-  const fields = new Map()
-
-  /**
-   * An expression with the effect's field reads made reads of the new locals
-   * @param {Expr} expr - The expression
-   * @returns {Expr} It
-   */
-  const map = (expr) => {
-    if (
-      expr.kind === 'field' &&
-      !expr.optional &&
-      expr.object.kind === 'local' &&
-      expr.object.binding === param.binding
-    ) {
-      const binding = fields.get(expr.name) ?? fresh(expr.name, expr.type)
-      fields.set(expr.name, binding)
-      return { at: expr.at, binding, kind: 'local', type: expr.type }
-    }
-    if (expr.kind === 'lambda') {
-      return { ...expr, body: mapBlock(expr.body) }
-    }
-    return mapChildren(expr, map)
-  }
-  /**
-   * @param {readonly Stmt[]} stmts - A block
-   * @returns {Stmt[]} It, mapped
-   */
-  const mapBlock = (stmts) =>
-    stmts.map((stmt) => {
-      const mapped = mapExprs(stmt, map)
-      return mapNested(mapped, mapBlock)
-    })
-  const body = mapBlock(fn.body)
-  if (countReads(body, param.binding) > 0) {
-    return null
-  }
-  const params = [
-    ...fn.params.slice(0, index),
-    ...[...fields.values()].map((binding) => bindPattern(binding)),
-    ...fn.params.slice(index + 1),
-  ]
-  return { fields: [...fields.keys()], fn: { ...fn, body, params } }
 }
 
 /**

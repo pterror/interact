@@ -6,7 +6,6 @@
   "devDependencies": {
     "@pterror/interact-behavior": "workspace:*",
     "@pterror/interact-bindings": "workspace:*",
-    "@pterror/interact-core": "workspace:*",
     "@pterror/interact-dom": "workspace:*",
     "@pterror/interact-widgets": "workspace:*",
     "axe-core": "^4.14.0",

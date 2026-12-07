@@ -1,7 +1,7 @@
 /**
- * Reads a package's widgets into the intermediate form, checking every function their `init` and `step` reach (and a
- * composite's handlers and child props) against the core's source subset. A rule broken is a diagnostic naming the
- * place; lowering goes on past it, so one run reports them all.
+ * Reads a package's modules and widgets into the intermediate form, checking every function their `init`, `step` and
+ * readers reach against the source subset. A rule broken is a diagnostic naming the place; lowering goes on past it,
+ * so one run reports them all.
  *
  * The subset: plain data only (`null`, booleans, numbers, strings, arrays, records, no optional fields); `null`,
  * never `undefined` (a value that may be `undefined`, as `find` gives, is only tested, defaulted with `??` or held in a
@@ -27,9 +27,8 @@ import {
 } from './types.js'
 import { completes } from './walk.js'
 
-/** @import { Binding, BinaryOp, Composite, Constant, Entry, Expr, Factory, Fn, Item, Pattern, Stmt, Widget } from './ir.js' */
+/** @import { Binding, BinaryOp, Constant, Entry, Expr, Fn, Item, Pattern, Stmt, Widget } from './ir.js' */
 /** @import { Source } from './program.js' */
-/** @import { Contract } from './generate.js' */
 
 /** Math functions whose results the language defines exactly */
 const EXACT_MATH = new Set(['abs', 'ceil', 'floor', 'max', 'min', 'round', 'sign', 'sqrt', 'trunc'])
@@ -65,14 +64,8 @@ const STRING_METHODS = new Set([
   'trim',
 ])
 
-/** What a widget or module object holds besides its readers */
-const ENTRIES = new Set(['init', 'step', 'view', 'children', 'props', 'on', 'capture', 'bubble'])
-
-/** The same in the behavior modules' contract, where a widget's `view` is a reader of its state, generated with it */
-const BEHAVIOR_ENTRIES = new Set(['init', 'step'])
-
-/** @type {readonly ('on' | 'capture' | 'bubble')[]} */
-const PHASES = ['on', 'capture', 'bubble']
+/** What a module or widget object holds besides its readers (a widget's `view` is a reader of its state) */
+const ENTRIES = new Set(['init', 'step'])
 
 /** @type {Readonly<Record<string, BinaryOp>>} */
 const BINARY = {
@@ -111,9 +104,8 @@ const LOGICAL = {
 }
 
 /**
- * What lowering found: the widgets, and every rule broken, as `file:line:column: message`
- * What lowering found: the widgets, the implementations (in the behavior contract, every exported function of data,
- * or record of them, that is no widget), and every rule broken, as `file:line:column: message`
+ * What lowering found: the modules and widgets, the implementations (every exported function of data, or record of
+ * them, that is no widget), and every rule broken, as `file:line:column: message`
  * @typedef {Readonly<{ widgets: readonly Widget[], implementations: readonly Fn[], diagnostics: readonly string[] }>} Lowered
  */
 
@@ -154,15 +146,14 @@ const MAX_FORMS_UNDER_WAY = 16
  */
 
 /**
- * Lowers every widget a package's index module exports
+ * Lowers every module and widget a package's index module exports. A call of a function returning a record written
+ * out is that function, a widget's factory, called with constants
  * @param {Source} source - The package's program
  * @param {string} index - The index module, absolute
  * @param {string} root - The directory messages give paths from, with a trailing slash
- * @param {Contract} contract - Which contract the widgets are written to: a call of a function returning a record is
- *   a `compose` composite in the core's, and a factory called with constants in the behavior modules'
  * @returns {Lowered} The widgets and the diagnostics
  */
-function lower(source, index, root, contract = 'core') {
+function lower(source, index, root) {
   const { checker, program } = source
   /** @type {string[]} */
   const diagnostics = []
@@ -471,7 +462,7 @@ function lower(source, index, root, contract = 'core') {
       }
       env.set(symbol, evaluate(argument))
     })
-    return withKnown(env, () => widgetAt(name, made, null, call))
+    return withKnown(env, () => widgetAt(name, made, call))
   }
 
   /**
@@ -1345,105 +1336,15 @@ function lower(source, index, root, contract = 'core') {
   }
 
   /**
-   * A widget's `children`, `props` and handlers, from a `compose` spec
-   * @param {ts.ObjectLiteralExpression} spec - The spec
-   * @returns {Composite} The composite's parts
-   */
-  const composite = (spec) => {
-    /**
-     * An object literal property of the spec
-     * @param {string} name - The property
-     * @returns {ts.ObjectLiteralExpression | null} Its value
-     */
-    const objectAt = (name) => {
-      const value = propertyOf(spec, name)
-      return value !== null && ts.isObjectLiteralExpression(value) ? value : null
-    }
-    const childrenNode = objectAt('children')
-    /** @type {Composite['children'][number][]} */
-    const children = []
-    for (const property of childrenNode?.properties ?? []) {
-      const childName = property.name?.getText() ?? ''
-      const value = propertyOf(childrenNode ?? spec, childName)
-      if (value === null || !ts.isIdentifier(value)) {
-        report(property, 'a child is a widget named here')
-        continue
-      }
-      const target = resolve(value)
-      if (target.kind === 'local') {
-        children.push({ name: childName, widget: { binding: target.binding, kind: 'param' } })
-      } else if (
-        target.kind === 'widget' &&
-        ts.isVariableDeclaration(target.decl.parent) &&
-        ts.isIdentifier(target.decl.parent.name)
-      ) {
-        children.push({
-          name: childName,
-          widget: { kind: 'export', module: moduleOf(target.decl), name: target.decl.parent.name.text },
-        })
-      } else {
-        report(value, 'a child is a widget a module exports, or a factory parameter')
-      }
-    }
-    const propsNode = objectAt('props')
-    const props = (propsNode?.properties ?? []).flatMap((property) => {
-      const child = property.name?.getText() ?? ''
-      const value = propsNode === null ? null : propertyOf(propsNode, child)
-      const fn = value === null ? null : functionAt(value, `${child}Props`)
-      return fn === null ? [] : [{ child, fn }]
-    })
-    /** @type {Composite['handlers'][number][]} */
-    const handlers = []
-    for (const phase of PHASES) {
-      const phaseNode = objectAt(phase)
-      for (const childProperty of phaseNode?.properties ?? []) {
-        const child = childProperty.name?.getText() ?? ''
-        const byType = phaseNode === null ? null : propertyOf(phaseNode, child)
-        if (byType === null || !ts.isObjectLiteralExpression(byType)) {
-          continue
-        }
-        for (const typeProperty of byType.properties) {
-          const type = typeProperty.name?.getText() ?? ''
-          const value = propertyOf(byType, type)
-          const name = `${phase}${capital(child)}${capital(type)}`
-          const fn = value === null ? null : functionAt(value, name)
-          if (fn !== null) {
-            if (ts.isArrowFunction(value ?? spec) || ts.isFunctionExpression(value ?? spec)) {
-              fn.name = name
-            }
-            handlers.push({ child, fn, phase, type })
-          }
-        }
-      }
-    }
-    return { children, handlers, props }
-  }
-
-  /**
-   * A widget from the object literal or `compose` spec that makes it
-   * @param {string} name - The widget's name
-   * @param {ts.Expression} node - The literal, or the call of `compose`
-   * @param {Factory | null} factory - The factory it is made in
+   * A module or widget from the object literal that makes it
+   * @param {string} name - Its name
+   * @param {ts.Expression} spec - The literal
    * @param {ts.Node} exported - Where it is exported from: the literal itself, or the call of the factory making it
    * @returns {Widget | null} The widget
    */
-  const widgetAt = (name, node, factory, exported = node) => {
-    let spec = node
-    let isComposite = false
-    if (ts.isCallExpression(node) && node.arguments.length === 1) {
-      const [argument] = node.arguments
-      isComposite = true
-      spec = argument ?? node
-      if (ts.isIdentifier(spec)) {
-        const target = symbolOf(checker, spec)
-        const declaration = target === null ? null : declarationOf(target)
-        if (declaration !== null && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
-          spec = declaration.initializer
-        }
-      }
-    }
+  const widgetAt = (name, spec, exported = spec) => {
     if (!ts.isObjectLiteralExpression(spec)) {
-      report(node, `\`${name}\` is made in a way the generator can't read`)
+      report(spec, `\`${name}\` is made in a way the generator can't read`)
       return null
     }
     const initNode = propertyOf(spec, 'init')
@@ -1456,82 +1357,11 @@ function lower(source, index, root, contract = 'core') {
     }
     const readers = spec.properties.flatMap((property) => {
       const key = property.name?.getText() ?? ''
-      const value = (contract === 'core' ? ENTRIES : BEHAVIOR_ENTRIES).has(key) ? null : propertyOf(spec, key)
+      const value = ENTRIES.has(key) ? null : propertyOf(spec, key)
       const fn = value === null ? null : functionAt(value, key)
       return fn === null ? [] : [{ fn, name: key }]
     })
-    const viewName = `${name}View`
-    const moduleSymbol = checker.getSymbolAtLocation(node.getSourceFile())
-    const viewExported =
-      moduleSymbol !== undefined && checker.getExportsOfModule(moduleSymbol).some((one) => one.name === viewName)
-    return {
-      composite: isComposite ? composite(spec) : null,
-      factory,
-      init,
-      module: moduleOf(node),
-      source: moduleOf(exported),
-      name,
-      readers,
-      step,
-      view: viewExported ? viewName : null,
-    }
-  }
-
-  /**
-   * A widget a factory function makes: its parameters and constants, and the widget it returns
-   * @param {string} name - The factory's name
-   * @param {ts.FunctionDeclaration} decl - The factory
-   * @returns {Widget | null} The widget
-   */
-  const factoryAt = (name, decl) => {
-    if (decl.body === undefined) {
-      return null
-    }
-    const params = decl.parameters.map((param) => {
-      if (!ts.isIdentifier(param.name)) {
-        report(param, "a factory's parameter is a name")
-      }
-      const binding = bind(param.name.getText(), typeOf(param), false)
-      const symbol = checker.getSymbolAtLocation(param.name)
-      if (symbol !== undefined) {
-        scope.set(symbol, binding)
-      }
-      return binding
-    })
-    /** @type {Stmt[]} */
-    const locals = []
-    /** @type {ts.Expression | null} */
-    let made = null
-    for (const node of decl.body.statements) {
-      if (ts.isReturnStatement(node) && node.expression !== undefined) {
-        made = node.expression
-      } else if (ts.isVariableStatement(node)) {
-        for (const declaration of node.declarationList.declarations) {
-          const { initializer } = declaration
-          const isFunction =
-            initializer !== undefined && (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer))
-          const isSpec = initializer !== undefined && ts.isObjectLiteralExpression(initializer)
-          if (!isFunction && !isSpec) {
-            locals.push(...statement(node))
-          }
-        }
-      } else {
-        report(node, 'a factory holds constants and returns its widget')
-      }
-    }
-    if (made === null || !ts.isCallExpression(made)) {
-      return null
-    }
-    /** @type {Factory} */
-    const factory = {
-      at: decl,
-      doc: docOf(decl),
-      locals,
-      name,
-      paramDocs: decl.parameters.map((param) => paramDocOf(param)),
-      params,
-    }
-    return widgetAt(name, made, factory)
+    return { init, module: moduleOf(spec), name, readers, source: moduleOf(exported), step }
   }
 
   /**
@@ -1606,29 +1436,18 @@ function lower(source, index, root, contract = 'core') {
     }
     const type = checker.getTypeOfSymbol(symbol)
     const { initializer } = ts.isVariableDeclaration(declaration) ? declaration : { initializer: undefined }
-    const factory =
-      contract === 'behavior' && initializer !== undefined && ts.isCallExpression(initializer)
-        ? factoryOf(initializer)
-        : null
+    const factory = initializer !== undefined && ts.isCallExpression(initializer) ? factoryOf(initializer) : null
     if (initializer !== undefined && ts.isCallExpression(initializer) && factory !== null && isWidget(type)) {
       const widget = instanceAt(exported.name, initializer, factory.decl, factory.made)
       if (widget !== null) {
         widgets.push(widget)
       }
     } else if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined && isWidget(type)) {
-      const widget = widgetAt(exported.name, declaration.initializer, null)
+      const widget = widgetAt(exported.name, declaration.initializer)
       if (widget !== null) {
         widgets.push(widget)
       }
-    } else if (
-      ts.isFunctionDeclaration(declaration) &&
-      type.getCallSignatures().some((signature) => isWidget(signature.getReturnType()))
-    ) {
-      const widget = factoryAt(exported.name, declaration)
-      if (widget !== null) {
-        widgets.push(widget)
-      }
-    } else if (contract === 'behavior') {
+    } else {
       implementations.push(...implementationsAt(exported.name, declaration))
     }
   }
@@ -1764,15 +1583,6 @@ function isNull(node) {
  */
 function isWidget(type) {
   return type.getProperty('init') !== undefined && type.getProperty('step') !== undefined
-}
-
-/**
- * A name with its first letter capital
- * @param {string} name - The name
- * @returns {string} It, capitalized
- */
-function capital(name) {
-  return `${name.slice(0, 1).toUpperCase()}${name.slice(1)}`
 }
 
 /**

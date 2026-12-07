@@ -25,11 +25,9 @@
     "@pterror/interact-widgets": "workspace:*"
   },
   "devDependencies": {
-    "@pterror/interact-core": "workspace:*",
     "vue": "3.5.45"
   },
   "peerDependencies": {
-    "@pterror/interact-core": "workspace:^",
     "vue": "^3.3.0"
   }
 }

@@ -72,7 +72,6 @@ const adapter = {
   isServer,
   memo: (compute, equals) => createMemo(compute, { equals }),
   merge: (...sources) => merge(...sources),
-  part: (component, attributes, rest, part) => createComponent(component, merge(attributes, rest, { part })),
   renderEffect: (compute, apply, defer) => {
     createRenderEffect(compute, applying(apply), { defer })
   },
