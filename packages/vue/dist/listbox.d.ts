@@ -34,6 +34,10 @@ declare const Listbox: import("vue").DefineSetupFnComponent<import("./ready.js")
         x: number;
         y: number;
     }>) => import("@pterror/interact-behavior/half-gap").ListLanding | null) | null;
+    drop: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], item: import("@pterror/interact-behavior/view").ItemId, landing: Readonly<{
+        target: import("@pterror/interact-behavior/half-gap").ItemId;
+        after: boolean;
+    }>) => import("@pterror/interact-behavior/apply-order").OrderOp | null) | null;
     layout: Readonly<{
         ranksIn: (layout: Readonly<{
             height: number;
@@ -103,6 +107,10 @@ declare const useListbox: (props: () => import("./ready.js").ReadyProps<Readonly
         x: number;
         y: number;
     }>) => import("@pterror/interact-behavior/half-gap").ListLanding | null) | null;
+    drop: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], item: import("@pterror/interact-behavior/view").ItemId, landing: Readonly<{
+        target: import("@pterror/interact-behavior/half-gap").ItemId;
+        after: boolean;
+    }>) => import("@pterror/interact-behavior/apply-order").OrderOp | null) | null;
     layout: Readonly<{
         ranksIn: (layout: Readonly<{
             height: number;
