@@ -26,5 +26,10 @@
   },
   "dependencies": {
     "@pterror/interact-behavior": "workspace:*"
+  },
+  "devDependencies": {
+    "@pterror/interact-bindings": "workspace:*",
+    "@pterror/interact-dom": "workspace:*",
+    "@pterror/interact-terminal": "workspace:*"
   }
 }

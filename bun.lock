@@ -230,6 +230,11 @@
       "dependencies": {
         "@pterror/interact-behavior": "workspace:*",
       },
+      "devDependencies": {
+        "@pterror/interact-bindings": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-terminal": "workspace:*",
+      },
     },
     "test/frameworks/react-18.0.0": {
       "name": "@pterror/interact-test-react-18.0.0",

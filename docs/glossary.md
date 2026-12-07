@@ -88,3 +88,4 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `listboxBindings`       | The listbox's default bindings, as data: the APG listbox keyboard table and the pointer, in its scope.             |
 | `listboxMessages`       | The listbox's default messages, in English, by the ids of its announcements.                                       |
 | `listboxSyntax`         | The key syntax the listbox's default bindings are written in.                                                      |
+| `runWithBindings`       | Runs a widget on any renderer: its input through bindings to the widget's commands, its views to the renderer.     |
