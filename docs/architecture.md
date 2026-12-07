@@ -864,7 +864,11 @@ engineering sense, and the reason is given. None changes a requirement or decisi
 - Recursion is in the subset: JavaScript and Lua express it exactly, and the listbox answers immediate questions
   depth-first. Functions in a cycle are planned conservatively.
 - A reader's result is valid until the next `step` of that state, the same ownership rule as a step's result.
-- The subset includes `flatMap`.
+- The subset includes `flatMap`, and records keyed by data (`Readonly<Record<string, V>>`, made by `Object.fromEntries`,
+  read only where `Object.hasOwn` holds, a number key standing for its text as in JavaScript). An index from item to
+  rank needs one, and both JavaScript and Lua hold it exactly; these are still plain records.
+- Item ids are unique in a collection: an id is an item's identity. Implementations that index a collection stay
+  correct, though slower, when a collection breaks that.
 
 **Packages**
 
