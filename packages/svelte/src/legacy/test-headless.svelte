@@ -1,7 +1,7 @@
-<!--
-  The listbox drawn with the app's own markup by Svelte 4, from the headless store: a list of list items
--->
 <script>
+  /**
+   * The listbox drawn with the app's own markup by Svelte 4, from the headless store: a list of list items
+   */
   import { createListbox } from '../listbox.js'
   import Part from './test-headless-part.svelte'
 

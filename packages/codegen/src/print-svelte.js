@@ -2,7 +2,8 @@
  * Svelte's ready components: for each ready widget, a module with its ready record and its headless store (the app
  * draws the parts with its own markup), its generic component in runes for Svelte 5, and the same component in the
  * legacy syntax for Svelte 3 and 4 (under `legacy/`), all running on interact-svelte's ready.js. Each bound value is
- * a bindable prop.
+ * a bindable prop. A legacy component's comments are in its script: Svelte 4's server render keeps the whitespace
+ * beside a comment outside it as text its hydration then removes.
  */
 
 import { capital, docComment, kebab, readyRecord } from './print-ready.js'
@@ -94,9 +95,9 @@ ${writer(widget.values)}
         ],
         [
           `legacy/${file}.svelte`,
-          `${markupHeader}
-${htmlComment(`${componentDoc(widget, 'The `item` slot draws an item the host draws (given `item` and `collection`)')}\n\nFor Svelte 3 and 4.`)}
-<script>
+          `<script>
+  ${header}
+${docComment(`${componentDoc(widget, 'The `item` slot draws an item the host draws (given `item` and `collection`)')}\n\nFor Svelte 3 and 4.`, '  ')}
   import { ready } from '../${file}.js'
   import Ready from './ready.svelte'
 

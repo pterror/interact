@@ -1,7 +1,8 @@
-<!--
-  One part of the listbox drawn with the app's own markup by Svelte 4
--->
 <script>
+  /**
+   * One part of the listbox drawn with the app's own markup by Svelte 4
+   */
+
   /** @type {import('../ready.js').Drawn} */
   export let drawn
   /** @type {import('@pterror/interact-behavior/view').Part} */

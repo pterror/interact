@@ -1,8 +1,8 @@
-<!--
-  One part of a ready widget drawn by Svelte 3 and 4, and what is in it: the element the DOM renderer would draw it as,
-  with its attributes, holding its child parts, its text, and each item the host draws in the `item` slot
--->
 <script>
+  /**
+   * One part of a ready widget drawn by Svelte 3 and 4, and what is in it: the element the DOM renderer would draw it
+   * as, with its attributes, holding its child parts, its text, and each item the host draws in the `item` slot
+   */
   import { childrenOf } from '@pterror/interact-dom/attributes'
 
   import { ITEM_ATTRIBUTES, childKey, tagOf } from '../ready.js'

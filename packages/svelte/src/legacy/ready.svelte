@@ -1,10 +1,11 @@
-<!--
-  A ready widget drawn by Svelte 3 and 4 (generic mode): each part as the element the DOM renderer would draw, with its
-  attributes, then the live region. `props` is the component's props, `write` writes a bound value's bindable prop, and
-  the `item` slot draws an item the host draws (given `item` and `collection`). Ids start with the `id` prop, or with
-  the least prefix no running component holds, the same on a server and in the hydration of what it drew.
--->
 <script>
+  /**
+   * A ready widget drawn by Svelte 3 and 4 (generic mode): each part as the element the DOM renderer would draw, with
+   * its attributes, then the live region. `props` is the component's props, `write` writes a bound value's bindable
+   * prop, and the `item` slot draws an item the host draws (given `item` and `collection`). Ids start with the `id`
+   * prop, or with the least prefix no running component holds, the same on a server and in the hydration of what it
+   * drew.
+   */
   import { onDestroy } from 'svelte'
 
   import { LIVE_ATTRIBUTES, readyRun } from '../ready.js'
