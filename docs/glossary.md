@@ -27,3 +27,12 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `leadingGap`      | A Gap by the dragged item's leading edge, remembering the drag across questions.                            |
 | `pointGap`        | A Gap at a point in a container's own coordinates, through an affine map.                                   |
 | `reorder`         | The module that moves an item within a collection by moves, making `reorder` changes.                       |
+| `arrayItemsAt`    | An ItemsAt over items held in an array: the items at ranks `[from, to)`.                                    |
+| `arrayLocate`     | A Locate over items held in an array: an item's rank.                                                       |
+| `computedItemsAt` | An ItemsAt that works items out from their ranks, for a collection too large to hold.                       |
+| `computedLocate`  | A Locate that works an item's rank out from the item, for a collection too large to hold.                   |
+| `measuredRows`    | RanksIn, Place and Extent for rows of measured sizes, held by the widget.                                   |
+| `rows`            | RanksIn, Place and Extent for rows of one size.                                                             |
+| `scrollAnchor`    | The module that holds an item in place in the view as the items around it change size.                      |
+| `visibleRanks`    | The module that keeps which ranks are in view, from the view's extent, asking `ranksIn`.                    |
+| `windowing`       | The module that keeps which items are drawn: the ranks in view with overscan, and tracked items.            |
