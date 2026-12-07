@@ -12,8 +12,14 @@ import { check } from '../packages/codegen/src/generate.js'
 
 const ROOT = new URL('..', import.meta.url).pathname
 
+/** The packages of behavior modules, which name no key and no platform event (C6) */
+const BEHAVIOR = ['behavior']
+
 /** The packages whose modules are pure: same on every target, no platform, in the code generator's subset */
-const PURE = ['behavior']
+const PURE = [...BEHAVIOR, 'bindings']
+
+/** The packages that depend on nothing: they import only their own files (docs/architecture.md, Packages) */
+const STANDALONE = ['behavior', 'bindings']
 
 /** The renderers, each with its input sources */
 const RENDERERS = ['dom', 'terminal']
@@ -231,6 +237,20 @@ describe('C3: dependency inversion', () => {
   }
 })
 
+describe('Packages: depending on nothing', () => {
+  for (const name of STANDALONE) {
+    test(`${name} imports only its own files`, async () => {
+      const files = await texts(name)
+      const outside = files.flatMap(({ file, text }) =>
+        importsOf(text)
+          .filter((from) => !from.startsWith('./'))
+          .map((from) => `${file}: ${from}`),
+      )
+      expect(outside).toEqual([])
+    })
+  }
+})
+
 describe('C4: no registry', () => {
   for (const name of STACK) {
     test(`${name} writes to no module-level container after load`, async () => {
@@ -264,7 +284,7 @@ describe('C13: styling hooks are written by one rule, in the renderer', () => {
 })
 
 describe('C6: no keys and no platform events in behavior', () => {
-  for (const name of PURE) {
+  for (const name of BEHAVIOR) {
     test(`${name} names no key and no platform event`, async () => {
       const files = await texts(name)
       const found = files.flatMap(({ file, text }) =>

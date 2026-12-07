@@ -37,6 +37,10 @@
       "name": "@pterror/interact-behavior",
       "version": "0.0.0",
     },
+    "packages/bindings": {
+      "name": "@pterror/interact-bindings",
+      "version": "0.0.0",
+    },
     "packages/codegen": {
       "name": "@pterror/interact-codegen",
       "version": "0.0.0",
@@ -437,6 +441,8 @@
     "@pterror/interact-actions": ["@pterror/interact-actions@workspace:packages/actions"],
 
     "@pterror/interact-behavior": ["@pterror/interact-behavior@workspace:packages/behavior"],
+
+    "@pterror/interact-bindings": ["@pterror/interact-bindings@workspace:packages/bindings"],
 
     "@pterror/interact-codegen": ["@pterror/interact-codegen@workspace:packages/codegen"],
 
