@@ -2,9 +2,11 @@ import { describe, expect, test } from 'bun:test'
 
 import { applyGroupOrder } from '../src/apply-group-order.js'
 import { applyOrder } from '../src/apply-order.js'
+import { arrayDrop } from '../src/array-drop.js'
 import { arrayNeighbor } from '../src/array-neighbor.js'
 import { displacement } from '../src/displacement.js'
 import { drag } from '../src/drag.js'
+import { groupsDrop } from '../src/groups-drop.js'
 import { leadingGap } from '../src/leading-gap.js'
 import { optimistic } from '../src/optimistic.js'
 import { reorder } from '../src/reorder.js'
@@ -122,6 +124,21 @@ describe('reorder', () => {
   })
 })
 
+describe('arrayDrop', () => {
+  test('gives the change putting the item by the target, and refuses an item or target not held, or the same', () => {
+    const items = ['a', 'b', 'c']
+    expect(arrayDrop(items, 'a', { after: true, target: 'c' })).toEqual({
+      after: true,
+      item: 'a',
+      target: 'c',
+      type: 'reorder',
+    })
+    expect(arrayDrop(items, 'z', { after: true, target: 'a' })).toBe(null)
+    expect(arrayDrop(items, 'a', { after: true, target: 'z' })).toBe(null)
+    expect(arrayDrop(items, 'b', { after: false, target: 'b' })).toBe(null)
+  })
+})
+
 describe('applyGroupOrder', () => {
   /** @type {readonly Group[]} */
   const groups = [
@@ -143,6 +160,25 @@ describe('applyGroupOrder', () => {
     expect(applyGroupOrder(two, { after: true, item: 'zz', target: 'a2', type: 'reorder' })).toBe(two)
   })
 
+  test('groupsDrop gives the change landing an item by an item or on a header, and refuses a header or a stranger', () => {
+    expect(groupsDrop(groups, 'a1', { after: true, target: 'c1' })).toEqual({
+      after: true,
+      item: 'a1',
+      target: 'c1',
+      type: 'reorder',
+    })
+    expect(groupsDrop(groups, 'a2', { after: false, target: '#b' })).toEqual({
+      after: false,
+      item: 'a2',
+      target: '#b',
+      type: 'reorder',
+    })
+    expect(groupsDrop(groups, '#c', { after: true, target: 'a1' })).toBe(null)
+    expect(groupsDrop(groups, 'zz', { after: true, target: 'a1' })).toBe(null)
+    expect(groupsDrop(groups, 'a1', { after: true, target: 'zz' })).toBe(null)
+    expect(groupsDrop(groups, 'a1', { after: true, target: 'a1' })).toBe(null)
+  })
+
   test('answers a drop over groups', () => {
     /** @type {ReturnType<typeof drive<DragState<ListLanding>, DragInput<ListLanding>, DragEffect<ListLanding>>>} */
     const it = drive(listDrag, listDrag.init({ threshold: 4 }))
@@ -157,9 +193,9 @@ describe('applyGroupOrder', () => {
     it.send({ button: 0, item: null, phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 40 })
     for (const question of it.questions()) {
       if ('question' in question && question.question === 'drop') {
-        const { after, target } = question.landing
-        shown = applyGroupOrder(shown, { after, item: question.item, target, type: 'reorder' })
-        it.send({ answer: question.id, more: false, value: true })
+        const op = groupsDrop(shown, question.item, question.landing)
+        shown = op === null ? shown : applyGroupOrder(shown, op)
+        it.send({ answer: question.id, more: false, value: op !== null })
       }
     }
     expect(shown.map((group) => group.items)).toEqual([['a2'], ['a1'], ['c1']])
@@ -215,8 +251,11 @@ function list(app) {
         dragState = next
         fromDrag(more)
       } else if ('question' in effect) {
-        change({ after: effect.landing.after, item: effect.item, target: effect.landing.target, type: 'reorder' })
-        const [next, more] = drag.step(dragState, { answer: effect.id, more: false, value: true })
+        const op = arrayDrop(shown(), effect.item, effect.landing)
+        if (op !== null) {
+          change(op)
+        }
+        const [next, more] = drag.step(dragState, { answer: effect.id, more: false, value: op !== null })
         dragState = next
         fromDrag(more)
       }

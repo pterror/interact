@@ -10,9 +10,11 @@ import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { applyScalar } from '@pterror/interact-behavior/apply-scalar'
 import { arrayCompare } from '@pterror/interact-behavior/array-compare'
+import { arrayDrop } from '@pterror/interact-behavior/array-drop'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
 import { arrayLocate } from '@pterror/interact-behavior/array-locate'
 import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
+import { groupsDrop } from '@pterror/interact-behavior/groups-drop'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
 import { measuredRows } from '@pterror/interact-behavior/measured-rows'
@@ -27,6 +29,7 @@ const ARRAYS = {
   applyOrder,
   applySelection: applyIntervals,
   compare: arrayCompare,
+  drop: arrayDrop,
   find: idPrefixFind,
   gap: halfGap,
   itemsAt: arrayItemsAt,
@@ -105,5 +108,10 @@ test('swapping an implementation is one parameter, inferred; the wrong shape is 
     ...ARRAYS,
     // @ts-expect-error: a Find over items with texts doesn't read a collection of identities
     find: prefixFind,
+  })
+  listbox({
+    ...ARRAYS,
+    // @ts-expect-error: a Drop over groups doesn't read a collection of identities
+    drop: groupsDrop,
   })
 })

@@ -7,6 +7,7 @@
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { arrayCompare } from '@pterror/interact-behavior/array-compare'
+import { arrayDrop } from '@pterror/interact-behavior/array-drop'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
 import { arrayLocate } from '@pterror/interact-behavior/array-locate'
 import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
@@ -66,13 +67,14 @@ const ITEMS = [
 ]
 
 /**
- * C0's listbox: the collection's questions (Neighbor, Find, Compare, ItemsAt, Locate) leave the widget, the layout and
- * the Gap are local
+ * C0's listbox: the collection's questions (Neighbor, Find, Compare, ItemsAt, Locate) leave the widget; the layout, the
+ * Gap and the Drop are local
  */
 const lateListbox = listbox({
   applyOrder,
   applySelection: applyIntervals,
   compare: null,
+  drop: arrayDrop,
   find: null,
   gap: halfGap,
   itemsAt: null,

@@ -546,7 +546,8 @@ function stateRuns(module, inputs, seed, runs, length) {
 }
 
 /**
- * What an implementation over a collection answers a question of the listbox's (a `gap`'s landing at random)
+ * What an implementation over a collection answers a question of the listbox's (a `gap`'s landing, and whether a
+ * `drop` moved the item, at random)
  * @param {Random} pick - Choices
  * @param {Readonly<Record<string, unknown>>} question - The question
  * @param {readonly (string | number)[]} items - The collection
@@ -573,6 +574,9 @@ function answerTo(pick, question, items) {
     case 'locate': {
       const rank = indexOf(question['item'])
       return { rank: rank === -1 ? null : rank }
+    }
+    case 'drop': {
+      return pick.chance(50)
     }
     default: {
       return items.length === 0 || pick.chance(20) ? null : { after: pick.chance(50), target: pick.pick(items) }

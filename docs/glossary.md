@@ -23,6 +23,8 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `applyGroupOrder`       | `apply` for items in groups: puts one item before or after another, across groups.                                 |
 | `displacement`          | How many places an item is shifted while another is dragged over the list: -1, 0 or 1.                             |
 | `drag`                  | The press-and-drag gesture over normalized pointer input, asking `gap` and `drop` questions.                       |
+| `arrayDrop`             | A Drop over items held in an array: the `reorder` change putting the dragged item by its landing.                  |
+| `groupsDrop`            | A Drop over items in groups: the `reorder` change putting the dragged item by an item, or first under a header.    |
 | `halfGap`               | A Gap: before or after the item under the point, by which half of it the point is in.                              |
 | `innermostGap`          | A Gap made from containers' Gaps: the deepest container under the point answers.                                   |
 | `leadingGap`            | A Gap by the dragged item's leading edge, remembering the drag across questions.                                   |

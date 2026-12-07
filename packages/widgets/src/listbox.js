@@ -75,8 +75,10 @@ import { windowing } from '@pterror/interact-behavior/windowing'
  * The implementations a listbox over a collection `C`, laid out by data `L`, is wired with. Each question an
  * implementation answers is answered in place, over the collection as it shows (the app's, with the order changes not
  * yet settled applied); `null` lets that question leave the widget, for the host to answer. `gap` is given the options
- * drawn where the layout puts them, and lands a drag along `axis`. `applyOrder` and `applySelection` are the `apply` of
- * the two optimistic values
+ * drawn where the layout puts them, and lands a drag along `axis`. `drop` gives the order change a drag's drop makes,
+ * which the listbox makes as the order's (`null` from it refuses the drop); let out, the drop is the host's, and the
+ * order shown changes when the app's collection does. `applyOrder` and `applySelection` are the `apply` of the two
+ * optimistic values
  * @template C, L
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
@@ -86,6 +88,7 @@ import { windowing } from '@pterror/interact-behavior/windowing'
  *   locate: ((collection: C, item: ItemId) => i53 | null) | null,
  *   gap: ((rects: readonly ItemRect[], axis: 'x' | 'y', point: Readonly<{ x: number, y: number }>) =>
  *     ListLanding | null) | null,
+ *   drop: ((collection: C, item: ItemId, landing: ListLanding) => OrderOp | null) | null,
  *   layout: Layout<L>,
  *   applyOrder: (collection: C, op: OrderOp) => C,
  *   applySelection: (intervals: readonly Interval[], op: IntervalOp) => readonly Interval[],
@@ -168,8 +171,10 @@ import { windowing } from '@pterror/interact-behavior/windowing'
 
 /**
  * What an answer to a question the listbox let out holds, by the question: a `neighbor`'s or `find`'s item, a
- * `compare`'s placements, an `itemsAt`'s items, a `locate`'s rank, a `ranksIn`'s ranks, a `gap`'s landing
- * @typedef {ItemId | null | readonly Placement[] | ItemsAtValue | LocateValue | Ranks | ListLanding} AnswerValue
+ * `compare`'s placements, an `itemsAt`'s items, a `locate`'s rank, a `ranksIn`'s ranks, a `gap`'s landing, whether a
+ * `drop` moved the option
+ * @typedef {ItemId | null | readonly Placement[] | ItemsAtValue | LocateValue | Ranks | ListLanding | boolean}
+ *   AnswerValue
  */
 
 /**
@@ -739,7 +744,7 @@ function drawnRects(impl, state) {
 }
 
 /**
- * A drag's Gap is answered from where the options are drawn, and its Drop by reordering the option
+ * A drag's Gap is answered from where the options are drawn, and a local Drop's change is made as the order's
  * @template C, L
  * @param {ListboxImplementations<C, L>} impl - The implementations
  * @param {ListboxState<C, L>} state - The state
@@ -753,14 +758,17 @@ function dragEffect(impl, state, effect, out) {
   }
   if ('question' in effect) {
     if (effect.question === 'drop') {
-      const { landing } = effect
-      const [moved, made] = reordered(
-        impl,
-        state,
-        { after: landing.after, item: effect.item, target: landing.target, type: 'reorder' },
-        out,
-      )
-      return toDrag(impl, moved, { answer: effect.id, more: false, value: true }, made)
+      const local = impl.drop
+      if (local !== null) {
+        const op = local(state.shown, effect.item, effect.landing)
+        if (op === null) {
+          return toDrag(impl, state, { answer: effect.id, more: false, value: false }, out)
+        }
+        const [moved, made] = reordered(impl, state, op, out)
+        return toDrag(impl, moved, { answer: effect.id, more: false, value: true }, made)
+      }
+      const [routed, id] = route(state, 'drag', effect.id)
+      return [routed, [...out, { ...effect, id }]]
     }
     const local = impl.gap
     if (local !== null) {

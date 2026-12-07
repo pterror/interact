@@ -6,6 +6,7 @@
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { arrayCompare } from '@pterror/interact-behavior/array-compare'
+import { arrayDrop } from '@pterror/interact-behavior/array-drop'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
 import { arrayLocate } from '@pterror/interact-behavior/array-locate'
 import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
@@ -19,6 +20,7 @@ const arrayListbox = listbox({
   applyOrder,
   applySelection: applyIntervals,
   compare: arrayCompare,
+  drop: arrayDrop,
   find: idPrefixFind,
   gap: halfGap,
   itemsAt: arrayItemsAt,

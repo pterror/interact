@@ -13,6 +13,7 @@ const lateListbox = listbox({
   applyOrder,
   applySelection: applyIntervals,
   compare: null,
+  drop: null,
   find: null,
   gap: null,
   itemsAt: null,

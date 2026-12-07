@@ -273,7 +273,7 @@ const IMPLEMENTING = [...BEHAVIOR, ...RENDERERS]
  * Abstractions that have no implementation, which the owner has been told of. Their checks are `failing` until each
  * has two
  */
-const UNIMPLEMENTED = new Set(['Drop', 'Place'])
+const UNIMPLEMENTED = new Set(['Place'])
 
 /** Where C3 puts the types it checks implementations against, which is in memory only */
 const C3_TYPES = `${ROOT}c3-types.js`
