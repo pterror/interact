@@ -28,6 +28,7 @@ import {
 
 /** @import { Binding, BinaryOp, Composite, Constant, Entry, Expr, Factory, Fn, Item, Pattern, Stmt, Widget } from './ir.js' */
 /** @import { Source } from './program.js' */
+/** @import { Contract } from './generate.js' */
 
 /** Math functions whose results the language defines exactly */
 const EXACT_MATH = new Set(['abs', 'ceil', 'floor', 'max', 'min', 'round', 'sign', 'sqrt', 'trunc'])
@@ -111,6 +112,24 @@ const LOGICAL = {
  */
 
 /**
+ * A value known while lowering, which a factory's parameter stands for when the factory is called with constants
+ * (`listbox({ neighbor: wrapNeighbor(arrayNeighbor) })`): a function, with the values its closure holds; a record of
+ * such values; or data, written where it was given. A call of a known function is a call of that function lowered
+ * for those values, so the generated widget is specialized for them
+ * @typedef {Readonly<{ kind: 'fn', decl: ts.SignatureDeclaration, env: Env }>
+ *   | Readonly<{ kind: 'record', fields: ReadonlyMap<string, Known> }>
+ *   | Readonly<{ kind: 'data', node: ts.Expression, env: Env }>} Known
+ */
+
+/**
+ * The known values names stand for, by their symbols
+ * @typedef {ReadonlyMap<ts.Symbol, Known>} Env
+ */
+
+/** @type {Env} */
+const NOTHING_KNOWN = new Map()
+
+/**
  * How lowering reads one name: a local, or something declared at a module's top level
  * @typedef {Readonly<{ kind: 'local', binding: Binding }>
  *   | Readonly<{ kind: 'function', decl: ts.SignatureDeclaration }>
@@ -118,6 +137,7 @@ const LOGICAL = {
  *   | Readonly<{ kind: 'constant', decl: ts.VariableDeclaration }>
  *   | Readonly<{ kind: 'undefined' }>
  *   | Readonly<{ kind: 'global', name: string }>
+ *   | Readonly<{ kind: 'known', value: Known }>
  *   | Readonly<{ kind: 'unknown' }>} Resolved
  */
 
@@ -126,14 +146,18 @@ const LOGICAL = {
  * @param {Source} source - The package's program
  * @param {string} index - The index module, absolute
  * @param {string} root - The directory messages give paths from, with a trailing slash
+ * @param {Contract} contract - Which contract the widgets are written to: a call of a function returning a record is
+ *   a `compose` composite in the core's, and a factory called with constants in the behavior modules'
  * @returns {Lowered} The widgets and the diagnostics
  */
-function lower(source, index, root) {
+function lower(source, index, root, contract = 'core') {
   const { checker, program } = source
   /** @type {string[]} */
   const diagnostics = []
-  /** @type {Map<ts.Node, Fn>} */
+  /** @type {Map<ts.Node, Map<string, Fn>>} */
   const fns = new Map()
+  /** The known values in scope */
+  let inScope = NOTHING_KNOWN
   /** @type {Set<ts.Node>} */
   const lowering = new Set()
   /** @type {Map<ts.Node, Constant>} */
@@ -237,6 +261,10 @@ function lower(source, index, root) {
     if (local !== undefined) {
       return { binding: local, kind: 'local' }
     }
+    const value = inScope.get(symbol)
+    if (value !== undefined) {
+      return { kind: 'known', value }
+    }
     if (
       symbol.flags & ts.SymbolFlags.Transient ||
       (symbol.getDeclarations() ?? []).some((one) => one.getSourceFile().isDeclarationFile)
@@ -261,6 +289,113 @@ function lower(source, index, root) {
       return { decl: declaration, kind: 'constant' }
     }
     return { kind: 'unknown' }
+  }
+
+  /**
+   * Runs with other known values in scope
+   * @template T
+   * @param {Env} values - The known values
+   * @param {() => T} run - What runs
+   * @returns {T} What it gives
+   */
+  const withKnown = (values, run) => {
+    const outer = inScope
+    inScope = values
+    try {
+      return run()
+    } finally {
+      inScope = outer
+    }
+  }
+
+  /**
+   * The known value an expression is: a name standing for one, or a field of a known record
+   * @param {ts.Expression} node - The expression
+   * @returns {Known | null} The value
+   */
+  const knownAt = (node) => {
+    if (ts.isIdentifier(node)) {
+      const target = resolve(node)
+      return target.kind === 'known' ? target.value : null
+    }
+    if (ts.isPropertyAccessExpression(node)) {
+      const holder = knownAt(node.expression)
+      return holder?.kind === 'record' ? (holder.fields.get(node.name.text) ?? null) : null
+    }
+    return null
+  }
+
+  /**
+   * What a factory's argument is, given where it is written: a function, a function a function returns (a closure,
+   * with the values it holds), a record of such values, or data
+   * @param {ts.Expression} node - The argument
+   * @returns {Known} Its value
+   */
+  const evaluate = (node) => {
+    const already = knownAt(node)
+    if (already !== null) {
+      return already
+    }
+    if (ts.isIdentifier(node)) {
+      const target = resolve(node)
+      if (target.kind === 'function') {
+        return { decl: target.decl, env: NOTHING_KNOWN, kind: 'fn' }
+      }
+    }
+    if (ts.isObjectLiteralExpression(node)) {
+      /** @type {Map<string, Known>} */
+      const fields = new Map()
+      for (const property of node.properties) {
+        const value = property.name === undefined ? null : propertyOf(node, property.name.getText())
+        if (value === null) {
+          report(property, "a field of a factory's argument is a name and a value")
+          continue
+        }
+        fields.set(property.name?.getText() ?? '', evaluate(value))
+      }
+      return { fields, kind: 'record' }
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const target = resolve(node.expression)
+      const made = target.kind === 'function' ? returnedFunction(target.decl) : null
+      if (target.kind === 'function' && made !== null) {
+        /** @type {Map<ts.Symbol, Known>} */
+        const env = new Map(inScope)
+        target.decl.parameters.forEach((param, at) => {
+          const symbol = checker.getSymbolAtLocation(param.name)
+          const argument = node.arguments[at]
+          if (symbol !== undefined && argument !== undefined) {
+            env.set(symbol, evaluate(argument))
+          }
+        })
+        return { decl: made, env, kind: 'fn' }
+      }
+    }
+    return { env: inScope, kind: 'data', node }
+  }
+
+  /**
+   * A widget a factory makes when it is called with constants: the record the factory returns, lowered with its
+   * parameters standing for the arguments' values
+   * @param {string} name - The widget's name
+   * @param {ts.CallExpression} call - The call of the factory
+   * @param {ts.FunctionDeclaration} decl - The factory
+   * @param {ts.ObjectLiteralExpression} made - The record it returns
+   * @returns {Widget | null} The widget
+   */
+  const instanceAt = (name, call, decl, made) => {
+    /** @type {Map<ts.Symbol, Known>} */
+    const env = new Map()
+    decl.parameters.forEach((param, at) => {
+      const symbol = checker.getSymbolAtLocation(param.name)
+      const argument = call.arguments[at]
+      if (symbol === undefined || argument === undefined) {
+        report(param, "a factory's parameter is a name given an argument")
+        return
+      }
+      env.set(symbol, evaluate(argument))
+    })
+    return withKnown(env, () => widgetAt(name, made, null))
   }
 
   /**
@@ -326,13 +461,37 @@ function lower(source, index, root) {
    * @returns {Fn} The function
    */
   const lowerFn = (decl, name, from) => {
-    const known = fns.get(decl)
-    if (known !== undefined) {
+    const outer = inScope
+    inScope = within(inScope, decl)
+    const key = envKey(inScope)
+    /** @type {Map<string, Fn>} */
+    const none = new Map()
+    const byEnv = fns.get(decl) ?? none
+    fns.set(decl, byEnv)
+    const done = byEnv.get(key)
+    if (done !== undefined) {
+      inScope = outer
       if (lowering.has(decl)) {
-        report(from, `\`${known.name}\` is reached from itself: the generator takes no recursion`)
+        report(from, `\`${done.name}\` is reached from itself: the generator takes no recursion`)
       }
-      return known
+      return done
     }
+    try {
+      return lowerNewFn(decl, name, byEnv, key)
+    } finally {
+      inScope = outer
+    }
+  }
+
+  /**
+   * Lowers a function for the known values in scope
+   * @param {ts.SignatureDeclaration} decl - Its declaration
+   * @param {string} name - Its name, if it has none of its own
+   * @param {Map<string, Fn>} byEnv - Its forms so far, by the known values they are for
+   * @param {string} key - The known values this one is for
+   * @returns {Fn} The function
+   */
+  const lowerNewFn = (decl, name, byEnv, key) => {
     const signature = checker.getSignatureFromDeclaration(decl)
     if (signature === undefined) {
       throw new Error(`No signature at ${placeOf(decl, root)}`)
@@ -356,7 +515,7 @@ function lower(source, index, root) {
       fn.name = decl.parent.name.text
       fn.doc = docOf(decl.parent.parent.parent)
     }
-    fns.set(decl, fn)
+    byEnv.set(key, fn)
     lowering.add(decl)
     const returns = checker.getReturnTypeOfSignature(signature)
     if ((returns.flags & ts.TypeFlags.Any) !== 0) {
@@ -796,6 +955,14 @@ function lower(source, index, root) {
         report(node, `the global \`${target.name}\` is outside the widget: not in the subset`)
         return { at, kind: 'literal', type, value: null }
       }
+      case 'known': {
+        const { value } = target
+        if (value.kind === 'data') {
+          return withKnown(value.env, () => expr(value.node))
+        }
+        report(node, `\`${node.text}\` is a function or a record of them: only called, never a value`)
+        return { at, kind: 'literal', type, value: null }
+      }
       case 'unknown': {
         report(node, `\`${node.text}\` isn't declared where the generator can read it`)
         return { at, kind: 'literal', type, value: null }
@@ -876,6 +1043,12 @@ function lower(source, index, root) {
     }
     if (node.arguments.some((argument) => ts.isSpreadElement(argument))) {
       report(node, 'spreading arguments is not in the subset')
+    }
+    const callee = knownAt(expression)
+    if (callee?.kind === 'fn') {
+      const name = ts.isPropertyAccessExpression(expression) ? expression.name.text : expression.getText()
+      const fn = withKnown(callee.env, () => lowerFn(callee.decl, name, node))
+      return { args: node.arguments.map((argument) => expr(argument)), at, fn, kind: 'call', type }
     }
     if (ts.isIdentifier(expression)) {
       const target = resolve(expression)
@@ -1237,6 +1410,25 @@ function lower(source, index, root) {
     return widgetAt(name, made, factory)
   }
 
+  /**
+   * The factory a call calls, if it is one returning a record written out (a hand-written widget's factory)
+   * @param {ts.CallExpression} invocation - The call
+   * @returns {Readonly<{ decl: ts.FunctionDeclaration, made: ts.ObjectLiteralExpression }> | null} The factory, and
+   *   the record it returns
+   */
+  const factoryOf = (invocation) => {
+    if (!ts.isIdentifier(invocation.expression)) {
+      return null
+    }
+    const target = resolve(invocation.expression)
+    if (target.kind !== 'function' || !ts.isFunctionDeclaration(target.decl) || target.decl.body === undefined) {
+      return null
+    }
+    const last = target.decl.body.statements.at(-1)
+    const made = last !== undefined && ts.isReturnStatement(last) ? last.expression : undefined
+    return made !== undefined && ts.isObjectLiteralExpression(made) ? { decl: target.decl, made } : null
+  }
+
   const moduleSymbol = checker.getSymbolAtLocation(indexFile)
   /** @type {Widget[]} */
   const widgets = []
@@ -1247,7 +1439,17 @@ function lower(source, index, root) {
       continue
     }
     const type = checker.getTypeOfSymbol(symbol)
-    if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined && isWidget(type)) {
+    const { initializer } = ts.isVariableDeclaration(declaration) ? declaration : { initializer: undefined }
+    const factory =
+      contract === 'behavior' && initializer !== undefined && ts.isCallExpression(initializer)
+        ? factoryOf(initializer)
+        : null
+    if (initializer !== undefined && ts.isCallExpression(initializer) && factory !== null && isWidget(type)) {
+      const widget = instanceAt(exported.name, initializer, factory.decl, factory.made)
+      if (widget !== null) {
+        widgets.push(widget)
+      }
+    } else if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined && isWidget(type)) {
       const widget = widgetAt(exported.name, declaration.initializer, null)
       if (widget !== null) {
         widgets.push(widget)
@@ -1263,6 +1465,83 @@ function lower(source, index, root) {
     }
   }
   return { diagnostics: [...new Set(diagnostics)], widgets }
+}
+
+/**
+ * The function a function returns, when its body is only that (`(neighbor) => (collection, from, by) => ...`)
+ * @param {ts.SignatureDeclaration} decl - The function
+ * @returns {ts.SignatureDeclaration | null} The function it returns
+ */
+function returnedFunction(decl) {
+  const body = 'body' in decl ? decl.body : undefined
+  if (body === undefined) {
+    return null
+  }
+  const [only] = ts.isBlock(body) ? body.statements : []
+  const value = ts.isBlock(body)
+    ? only !== undefined && ts.isReturnStatement(only)
+      ? only.expression
+      : undefined
+    : body
+  return value !== undefined && (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) ? value : null
+}
+
+/**
+ * The known values a function sees: those of names declared in the functions around it
+ * @param {Env} values - The known values in scope
+ * @param {ts.Node} decl - The function
+ * @returns {Env} Those it sees
+ */
+function within(values, decl) {
+  /** @type {Map<ts.Symbol, Known>} */
+  const seen = new Map()
+  for (const [symbol, value] of values) {
+    const declaration = symbol.getDeclarations()?.[0]
+    const holder = declaration === undefined ? undefined : ts.findAncestor(declaration, ts.isFunctionLike)
+    if (
+      holder !== undefined &&
+      holder.getSourceFile() === decl.getSourceFile() &&
+      decl.pos >= holder.pos &&
+      decl.end <= holder.end
+    ) {
+      seen.set(symbol, value)
+    }
+  }
+  return seen.size === values.size ? values : seen
+}
+
+/**
+ * Known values written as a key: two scopes with the same values have the same key
+ * @param {Env} values - The values
+ * @returns {string} The key
+ */
+function envKey(values) {
+  return [...values]
+    .map(([symbol, value]) => `${placeKey(symbol.getDeclarations()?.[0])}=${knownKey(value)}`)
+    .toSorted()
+    .join(';')
+}
+
+/**
+ * @param {Known} value - A known value
+ * @returns {string} It, as a key
+ */
+function knownKey(value) {
+  if (value.kind === 'fn') {
+    return `fn(${placeKey(value.decl)},${envKey(value.env)})`
+  }
+  if (value.kind === 'record') {
+    return `{${[...value.fields].map(([name, field]) => `${name}:${knownKey(field)}`).join(',')}}`
+  }
+  return `data(${placeKey(value.node)},${envKey(value.env)})`
+}
+
+/**
+ * @param {ts.Node | undefined} node - A node
+ * @returns {string} Where it is, as a key
+ */
+function placeKey(node) {
+  return node === undefined ? '?' : `${node.getSourceFile().fileName}:${String(node.pos)}`
 }
 
 /**

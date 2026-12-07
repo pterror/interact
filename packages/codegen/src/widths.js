@@ -109,7 +109,18 @@ function checkWidths(widgets, checker, root) {
       return fromTypeNode(declaration.type)
     }
     if (ts.isParameter(declaration) || ts.isVariableDeclaration(declaration)) {
-      return fromTypeNode(ts.getJSDocType(declaration) ?? declaration.type)
+      const written = ts.getJSDocType(declaration) ?? declaration.type
+      const holder = declaration.parent
+      if (
+        written === undefined &&
+        ts.isParameter(declaration) &&
+        (ts.isArrowFunction(holder) || ts.isFunctionExpression(holder))
+      ) {
+        const contextual = checker.getContextualType(holder)?.getCallSignatures()[0]?.getDeclaration()
+        const at = holder.parameters.indexOf(declaration)
+        return contextual === undefined ? null : declaredAt(contextual.parameters[at])
+      }
+      return fromTypeNode(written)
     }
     if (ts.isBindingElement(declaration) && ts.isArrayBindingPattern(declaration.parent)) {
       const at = declaration.parent.elements.indexOf(declaration)

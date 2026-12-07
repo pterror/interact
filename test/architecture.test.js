@@ -205,6 +205,7 @@ describe('C2: pure modules', () => {
 
     test(`${name}'s modules are in the code generator's subset`, () => {
       const diagnostics = check({
+        contract: 'behavior',
         index: `${ROOT}packages/${name}/src/index.js`,
         root: ROOT,
         tsconfig: `${ROOT}packages/${name}/tsconfig.json`,

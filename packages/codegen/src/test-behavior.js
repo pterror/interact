@@ -710,6 +710,18 @@ const INPUTS = {
       { args: [count(state, 'timer')], reader: 'pendingSequence' },
     ],
   },
+  fixture: {
+    inputs: (pick) => [
+      { by: pick.int(5) - 2, type: 'by' },
+      { by: 1, type: 'by' },
+      { edge: pick.chance(50) ? 1 : -1, type: 'edge' },
+      { item: pick.pick([null, 'gone', ...LETTERS]), type: 'toItem' },
+      { type: 'stop' },
+      { items: LETTERS.filter(() => pick.chance(70)), type: 'items' },
+    ],
+    params: (pick) => ({ active: pick.chance(50) ? null : 'a', items: LETTERS.filter(() => pick.chance(80)) }),
+    reads: () => plainReads(['active', 'moving']),
+  },
   rebinding: {
     inputs: (pick) => {
       const id = pick.pick(['open', 'save', 'close', 'other'])

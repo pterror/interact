@@ -46,12 +46,12 @@ import { checkWidths } from './widths.js'
 
 /**
  * Checks a package's widgets against the source subset
- * @param {Pick<Options, 'tsconfig' | 'index' | 'root'>} options - Where they are
+ * @param {Pick<Options, 'tsconfig' | 'index' | 'root' | 'contract'>} options - Where they are, and their contract
  * @returns {readonly string[]} Every rule broken, as `file:line:column: message`
  */
 function check(options) {
   const source = load(options.tsconfig)
-  const lowered = lower(source, options.index, options.root)
+  const lowered = lower(source, options.index, options.root, options.contract)
   return [...lowered.diagnostics, ...checkWidths(lowered.widgets, source.checker, options.root).diagnostics]
 }
 
@@ -72,7 +72,7 @@ function generate(options) {
  * @returns {Generation} As `generate` gives
  */
 function generateFrom(source, options) {
-  const lowered = lower(source, options.index, options.root)
+  const lowered = lower(source, options.index, options.root, options.contract)
   const widths = checkWidths(lowered.widgets, source.checker, options.root)
   if (lowered.diagnostics.length > 0 || widths.diagnostics.length > 0) {
     return { diagnostics: [...lowered.diagnostics, ...widths.diagnostics], unplanned: [], widgets: [] }
