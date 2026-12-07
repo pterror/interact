@@ -292,7 +292,7 @@ const OPTIONS = 'options'
  * @returns {boolean} Whether they are the same items in the same order
  */
 function sameItems(one, other) {
-  return one.length === other.length && one.every((item, at) => other[at] === item)
+  return one.length === other.length && one.every((item, at) => (other[at] ?? null) === item)
 }
 
 /**
@@ -403,7 +403,7 @@ function toNavigation(impl, state, input, extending, out) {
     (handled, effect) => navigationEffect(impl, handled[0], effect, handled[1]),
     initial,
   )
-  return lands && state.follows[0] === true ? extendToActive(impl, asked, made) : [asked, made]
+  return lands && (state.follows[0] ?? false) ? extendToActive(impl, asked, made) : [asked, made]
 }
 
 /**
@@ -885,11 +885,13 @@ function follow(impl, state, out) {
 /**
  * @template C, L
  * @param {ListboxState<C, L>} state - The state
- * @returns {i32} How far a page moves: the options in view, at least one
+ * @param {boolean} forward - Whether it moves forward
+ * @returns {i32} How far a page moves: the options in view (at least one, at most the largest i32), back if not forward
  */
-function pageOf(state) {
+function pageOf(state, forward) {
   const ranks = visibleRanks.ranks(state.ranks)
-  return Math.max(ranks.to - ranks.from, 1)
+  const page = Math.min(Math.max(ranks.to - ranks.from, 1), 2_147_483_647)
+  return forward ? page : -page
 }
 
 /**
@@ -927,11 +929,15 @@ function ready(state, command) {
  * @returns {ListboxResult<C, L>} The state after
  */
 function drain(impl, state, out, ran) {
-  const [first, ...rest] = state.waiting
+  const [first] = state.waiting
   if (first === undefined || !ready({ ...state, waiting: [] }, first.command)) {
     return ran && first === undefined ? toTypeahead(impl, state, { now: state.now, type: 'time' }, out) : [state, out]
   }
-  const [next, made] = commanded(impl, { ...state, now: Math.max(state.now, first.now), waiting: rest }, first)
+  const [next, made] = commanded(
+    impl,
+    { ...state, now: Math.max(state.now, first.now), waiting: state.waiting.slice(1) },
+    first,
+  )
   return drain(impl, next, [...out, ...made], true)
 }
 
@@ -989,8 +995,7 @@ function commanded(impl, state, input) {
     }
     case 'pageNext':
     case 'pagePrevious': {
-      const by = input.command === 'pageNext' ? pageOf(state) : -pageOf(state)
-      return toNavigation(impl, state, { by, type: 'by' }, false, [])
+      return toNavigation(impl, state, { by: pageOf(state, input.command === 'pageNext'), type: 'by' }, false, [])
     }
     case 'toggle': {
       return toggled(impl, state, active, [])
@@ -1315,7 +1320,7 @@ function shiftOf(impl, state, item, rank) {
   if (by === 0) {
     return null
   }
-  const there = impl.layout.place(state.layout, rank + by)
+  const there = impl.layout.place(state.layout, by > 0 ? rank + 1 : rank - 1)
   const here = impl.layout.place(state.layout, rank)
   return { x: there.x - here.x, y: there.y - here.y }
 }
