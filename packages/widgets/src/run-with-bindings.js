@@ -245,29 +245,36 @@ function whereOf(view, ref) {
   }
 }
 
-/** The types of the inputs the runner gives a widget */
-const RUNNER_INPUTS = /** @type {readonly string[]} */ ([
-  'command',
-  'time',
-  'pointer',
-  'focused',
-  'scrolled',
-  'measured',
-])
-
 /**
  * @template I, C
  * @param {I | RunnerInput<C>} input - An input for the widget
  * @returns {input is RunnerInput<C>} Whether it is of a type the runner gives
  */
 function isRunnerInput(input) {
-  return (
-    typeof input === 'object' &&
-    input !== null &&
-    'type' in input &&
-    typeof input.type === 'string' &&
-    RUNNER_INPUTS.includes(input.type)
-  )
+  if (typeof input !== 'object' || input === null || !('type' in input)) {
+    return false
+  }
+  switch (input.type) {
+    case 'command':
+    case 'time':
+    case 'pointer':
+    case 'focused':
+    case 'scrolled':
+    case 'measured': {
+      return true
+    }
+    default: {
+      return false
+    }
+  }
+}
+
+/**
+ * @param {number} now - The time
+ * @returns {Readonly<{ type: 'time', now: number }>} The widget told it
+ */
+function timeInput(now) {
+  return { now, type: 'time' }
 }
 
 /**
@@ -320,7 +327,7 @@ function runWithBindings(options) {
     implementations: options.implementations,
     now: options.now,
     schedule: options.schedule,
-    time: (now) => /** @type {const} */ ({ now, type: 'time' }),
+    time: timeInput,
     view: (next) => {
       view = next
       options.view(next)

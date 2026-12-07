@@ -218,10 +218,13 @@ function terminalRenderer(options) {
    * @returns {boolean} Whether the part is the other or inside it
    */
   const inside = (key, outer) => {
-    for (let at = /** @type {string | null} */ (key); at !== null; at = entries.get(at)?.parent ?? null) {
+    /** @type {string | null} */
+    let at = key
+    while (at !== null) {
       if (at === outer) {
         return true
       }
+      at = entries.get(at)?.parent ?? null
     }
     return false
   }
@@ -500,15 +503,14 @@ function terminalRenderer(options) {
       moveFocus(null)
       return true
     }
-    for (
-      let at = /** @type {string | null} */ (keyOf({ item: pressedItem, part }));
-      at !== null;
-      at = entries.get(at)?.parent ?? null
-    ) {
+    /** @type {string | null} */
+    let at = keyOf({ item: pressedItem, part })
+    while (at !== null) {
       if (entries.get(at)?.part.tabindex !== null) {
         moveFocus(at)
         return true
       }
+      at = entries.get(at)?.parent ?? null
     }
     if (modal === null) {
       moveFocus(null)

@@ -26,6 +26,15 @@ function holding(states) {
 }
 
 /**
+ * @param {string} attribute - An attribute
+ * @param {string} value - Its value
+ * @returns {readonly [string, string]} The two
+ */
+function hook(attribute, value) {
+  return [attribute, value]
+}
+
+/**
  * A part's hooks in light DOM: `data-part="<name>"`, and `data-<state>` for each state that holds, valued as the state
  * is (empty for `true`)
  * @param {string} name - The part's name
@@ -33,10 +42,7 @@ function holding(states) {
  * @returns {readonly (readonly [string, string])[]} Each attribute and its value
  */
 function lightHooks(name, states) {
-  return [
-    ['data-part', name],
-    ...holding(states).map(([state, value]) => /** @type {const} */ ([`data-${state}`, value])),
-  ]
+  return [['data-part', name], ...holding(states).map(([state, value]) => hook(`data-${state}`, value))]
 }
 
 /**

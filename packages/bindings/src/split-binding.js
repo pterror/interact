@@ -43,11 +43,13 @@ function joinToken(steps, token) {
 function splitBinding(binding) {
   const trimmed = binding.trim()
   const suffix = suffixOf(trimmed.toLowerCase())
+  /** @type {readonly string[]} */
+  const none = []
   const steps = trimmed
     .slice(0, trimmed.length - suffix.length)
     .split(' ')
     .filter((token) => token !== '')
-    .reduce((made, token) => joinToken(made, token), /** @type {readonly string[]} */ ([]))
+    .reduce((made, token) => joinToken(made, token), none)
   return { steps, suffix }
 }
 

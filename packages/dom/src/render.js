@@ -150,8 +150,11 @@ function holderKey(item, collection) {
 function offsetsAround(element) {
   /** @type {Map<Element, Readonly<{ x: number, y: number }>>} */
   const offsets = new Map()
-  for (let at = /** @type {Element | null} */ (element); at !== null;) {
+  /** @type {Element | null} */
+  let at = element
+  while (at !== null) {
     offsets.set(at, { x: at.scrollLeft, y: at.scrollTop })
+    /** @type {ParentNode | null} */
     const parent = at.parentNode
     at = isShadowRoot(parent) ? parent.host : at.parentElement
   }
@@ -674,9 +677,12 @@ function render(options) {
       }
       drawing = true
       try {
-        for (let now = /** @type {View | null} */ (view); now !== null; now = next) {
+        /** @type {View | null} */
+        let now = view
+        while (now !== null) {
           next = null
           drawOnce(now)
+          now = next
         }
       } finally {
         drawing = false

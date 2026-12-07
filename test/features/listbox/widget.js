@@ -118,9 +118,11 @@ function init(params) {
     typeahead: typeahead.init({ pause: 500 })[0],
     windowing: windowing.init({ overscan: OVERSCAN })[0],
   }
+  /** @type {FixtureResult} */
+  const initial = [state, []]
   const [first, made] = asked.reduce(
     (/** @type {FixtureResult} */ done, effect) => ranksEffect(done[0], effect, done[1]),
-    /** @type {FixtureResult} */ ([state, []]),
+    initial,
   )
   return follow(first, made)
 }
@@ -147,10 +149,9 @@ function ranksEffect(state, effect, out) {
  */
 function toRanks(state, input) {
   const [next, effects] = visibleRanks.step(state.ranks, input)
-  return effects.reduce(
-    (/** @type {FixtureResult} */ done, effect) => ranksEffect(done[0], effect, done[1]),
-    /** @type {FixtureResult} */ ([{ ...state, ranks: next }, []]),
-  )
+  /** @type {FixtureResult} */
+  const initial = [{ ...state, ranks: next }, []]
+  return effects.reduce((/** @type {FixtureResult} */ done, effect) => ranksEffect(done[0], effect, done[1]), initial)
 }
 
 /**
@@ -161,27 +162,26 @@ function toRanks(state, input) {
  */
 function toWindowing(state, input) {
   const [next, effects] = windowing.step(state.windowing, input)
-  return effects.reduce(
-    (/** @type {FixtureResult} */ done, effect) => {
-      if ('cancel' in effect) {
-        return done
-      }
-      const [answered, made] =
-        effect.question === 'itemsAt'
-          ? toWindowing(done[0], {
-              answer: effect.id,
-              more: false,
-              value: { from: effect.from, items: arrayItemsAt(done[0].items, effect.from, effect.to) },
-            })
-          : toWindowing(done[0], {
-              answer: effect.id,
-              more: false,
-              value: { rank: arrayLocate(done[0].items, effect.item) },
-            })
-      return [answered, [...done[1], ...made]]
-    },
-    /** @type {FixtureResult} */ ([{ ...state, windowing: next }, []]),
-  )
+  /** @type {FixtureResult} */
+  const initial = [{ ...state, windowing: next }, []]
+  return effects.reduce((/** @type {FixtureResult} */ done, effect) => {
+    if ('cancel' in effect) {
+      return done
+    }
+    const [answered, made] =
+      effect.question === 'itemsAt'
+        ? toWindowing(done[0], {
+            answer: effect.id,
+            more: false,
+            value: { from: effect.from, items: arrayItemsAt(done[0].items, effect.from, effect.to) },
+          })
+        : toWindowing(done[0], {
+            answer: effect.id,
+            more: false,
+            value: { rank: arrayLocate(done[0].items, effect.item) },
+          })
+    return [answered, [...done[1], ...made]]
+  }, initial)
 }
 
 /**
@@ -221,21 +221,20 @@ function follow(state, out) {
  */
 function toSelection(state, input) {
   const [next, effects] = rangeSelection.step(state.selection, input)
-  return effects.reduce(
-    (/** @type {FixtureResult} */ done, effect) => {
-      if ('question' in effect) {
-        const value = effect.items.map((item) => ({
-          item,
-          orders: effect.others.map((other) => arrayCompare(done[0].items, item, other) ?? 0),
-          others: effect.others,
-        }))
-        const [compared, made] = toSelection(done[0], { answer: effect.id, more: false, value })
-        return [compared, [...done[1], ...made]]
-      }
-      return 'cancel' in effect ? done : [done[0], [...done[1], effect]]
-    },
-    /** @type {FixtureResult} */ ([{ ...state, selection: next }, []]),
-  )
+  /** @type {FixtureResult} */
+  const initial = [{ ...state, selection: next }, []]
+  return effects.reduce((/** @type {FixtureResult} */ done, effect) => {
+    if ('question' in effect) {
+      const value = effect.items.map((item) => ({
+        item,
+        orders: effect.others.map((other) => arrayCompare(done[0].items, item, other) ?? 0),
+        others: effect.others,
+      }))
+      const [compared, made] = toSelection(done[0], { answer: effect.id, more: false, value })
+      return [compared, [...done[1], ...made]]
+    }
+    return 'cancel' in effect ? done : [done[0], [...done[1], effect]]
+  }, initial)
 }
 
 /**
@@ -246,6 +245,8 @@ function toSelection(state, input) {
  */
 function toNavigation(state, input) {
   const [next, effects] = navigation.step(state.navigation, input)
+  /** @type {FixtureResult} */
+  const initial = [{ ...state, navigation: next }, []]
   return effects.reduce(
     (/** @type {FixtureResult} */ done, effect) =>
       'question' in effect
@@ -255,7 +256,7 @@ function toNavigation(state, input) {
             value: arrayNeighbor(done[0].items, effect.from, effect.by),
           })
         : done,
-    /** @type {FixtureResult} */ ([{ ...state, navigation: next }, []]),
+    initial,
   )
 }
 
@@ -267,21 +268,20 @@ function toNavigation(state, input) {
  */
 function toTypeahead(state, input) {
   const [next, effects] = typeahead.step(state.typeahead, input)
-  return effects.reduce(
-    (/** @type {FixtureResult} */ done, effect) => {
-      if ('question' in effect) {
-        const value = idPrefixFind(done[0].items, effect.prefix, effect.from, effect.next)
-        const [found, made] = toTypeahead(done[0], { answer: effect.id, more: false, value })
-        return [found, [...done[1], ...made]]
-      }
-      if ('type' in effect && effect.type === 'found') {
-        const [moved, made] = toNavigation(done[0], { item: effect.item, type: 'toItem' })
-        return [moved, [...done[1], ...made]]
-      }
-      return 'cancel' in effect ? done : [done[0], [...done[1], effect]]
-    },
-    /** @type {FixtureResult} */ ([{ ...state, typeahead: next }, []]),
-  )
+  /** @type {FixtureResult} */
+  const initial = [{ ...state, typeahead: next }, []]
+  return effects.reduce((/** @type {FixtureResult} */ done, effect) => {
+    if ('question' in effect) {
+      const value = idPrefixFind(done[0].items, effect.prefix, effect.from, effect.next)
+      const [found, made] = toTypeahead(done[0], { answer: effect.id, more: false, value })
+      return [found, [...done[1], ...made]]
+    }
+    if ('type' in effect && effect.type === 'found') {
+      const [moved, made] = toNavigation(done[0], { item: effect.item, type: 'toItem' })
+      return [moved, [...done[1], ...made]]
+    }
+    return 'cancel' in effect ? done : [done[0], [...done[1], effect]]
+  }, initial)
 }
 
 /**
@@ -304,35 +304,34 @@ function reordered(state) {
  */
 function toDrag(state, input) {
   const [next, effects] = drag.step(state.drag, input)
-  return effects.reduce(
-    (/** @type {FixtureResult} */ done, effect) => {
-      if ('cancel' in effect) {
-        return done
-      }
-      if (!('question' in effect)) {
-        return [done[0], [...done[1], effect]]
-      }
-      if (effect.question === 'gap') {
-        const rects = windowing.drawn(done[0].windowing).map(({ item, rank }) => ({
-          height: LAYOUT.height,
-          item,
-          width: WIDTH,
-          x: 0,
-          y: rows.place(LAYOUT, rank).y - done[0].start,
-        }))
-        const value = halfGap(rects, 'y', effect.point)
-        const [aimed, made] = toDrag(done[0], { answer: effect.id, more: false, value })
-        return [aimed, [...done[1], ...made]]
-      }
-      /** @type {OrderOp} */
-      const op = { after: effect.landing.after, item: effect.item, target: effect.landing.target, type: 'reorder' }
-      const [order, changes] = optimistic.step(done[0].order, { op, type: 'change' })
-      const [moved, made] = reordered({ ...done[0], order })
-      const [dropped, more] = toDrag(moved, { answer: effect.id, more: false, value: true })
-      return [dropped, [...done[1], ...changes, ...made, ...more]]
-    },
-    /** @type {FixtureResult} */ ([{ ...state, drag: next }, []]),
-  )
+  /** @type {FixtureResult} */
+  const initial = [{ ...state, drag: next }, []]
+  return effects.reduce((/** @type {FixtureResult} */ done, effect) => {
+    if ('cancel' in effect) {
+      return done
+    }
+    if (!('question' in effect)) {
+      return [done[0], [...done[1], effect]]
+    }
+    if (effect.question === 'gap') {
+      const rects = windowing.drawn(done[0].windowing).map(({ item, rank }) => ({
+        height: LAYOUT.height,
+        item,
+        width: WIDTH,
+        x: 0,
+        y: rows.place(LAYOUT, rank).y - done[0].start,
+      }))
+      const value = halfGap(rects, 'y', effect.point)
+      const [aimed, made] = toDrag(done[0], { answer: effect.id, more: false, value })
+      return [aimed, [...done[1], ...made]]
+    }
+    /** @type {OrderOp} */
+    const op = { after: effect.landing.after, item: effect.item, target: effect.landing.target, type: 'reorder' }
+    const [order, changes] = optimistic.step(done[0].order, { op, type: 'change' })
+    const [moved, made] = reordered({ ...done[0], order })
+    const [dropped, more] = toDrag(moved, { answer: effect.id, more: false, value: true })
+    return [dropped, [...done[1], ...changes, ...made, ...more]]
+  }, initial)
 }
 
 /**

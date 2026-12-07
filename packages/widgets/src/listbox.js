@@ -403,9 +403,11 @@ function toNavigation(impl, state, input, extending, out) {
           ? state.follows.slice(1)
           : state.follows
   const moved = { ...state, follows, navigation: next, waiting: 'failed' in input ? [] : state.waiting }
+  /** @type {ListboxResult<C, L>} */
+  const initial = [moved, out]
   const [asked, made] = effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => navigationEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([moved, out]),
+    (handled, effect) => navigationEffect(impl, handled[0], effect, handled[1]),
+    initial,
   )
   return lands && state.follows[0] === true ? extendToActive(impl, asked, made) : [asked, made]
 }
@@ -460,10 +462,9 @@ function extendToActive(impl, state, out) {
 function toTypeahead(impl, state, input, out) {
   const [next, effects] = typeahead.step(state.typeahead, input)
   const waiting = 'failed' in input ? [] : state.waiting
-  return effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => typeaheadEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([{ ...state, typeahead: next, waiting }, out]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [{ ...state, typeahead: next, waiting }, out]
+  return effects.reduce((handled, effect) => typeaheadEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
@@ -504,10 +505,9 @@ function typeaheadEffect(impl, state, effect, out) {
  */
 function toSelection(impl, state, input, out) {
   const [next, effects] = rangeSelection.step(state.selection, input)
-  return effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => selectionEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([{ ...state, selection: next }, out]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [{ ...state, selection: next }, out]
+  return effects.reduce((handled, effect) => selectionEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
@@ -524,6 +524,22 @@ function placements(compare, collection, items, others) {
   return items
     .filter((item) => others.every((other) => compare(collection, item, other) !== null))
     .map((item) => ({ item, orders: others.map((other) => compare(collection, item, other) ?? 0), others }))
+}
+
+/**
+ * @param {ChangeEffect<IntervalOp>} change - A change to the selection, as the optimistic value makes it
+ * @returns {ListboxChange} It, for the app
+ */
+function selectionChange(change) {
+  return { id: change.id, op: change.op, type: 'change', value: 'selection' }
+}
+
+/**
+ * @param {ChangeEffect<OrderOp>} change - A change to the order, as the optimistic value makes it
+ * @returns {ListboxChange} It, for the app
+ */
+function orderChange(change) {
+  return { id: change.id, op: change.op, type: 'change', value: 'order' }
 }
 
 /**
@@ -549,10 +565,7 @@ function selectionEffect(impl, state, effect, out) {
     return [routed, [...out, { ...effect, id }]]
   }
   const [chosen, changes] = optimistic.step(state.chosen, { op: effect.op, type: 'change' })
-  return [
-    { ...state, chosen },
-    [...out, ...changes.map((change) => /** @type {const} */ ({ ...change, value: 'selection' }))],
-  ]
+  return [{ ...state, chosen }, [...out, ...changes.map((change) => selectionChange(change))]]
 }
 
 /**
@@ -565,10 +578,9 @@ function selectionEffect(impl, state, effect, out) {
  */
 function toRanks(impl, state, input, out) {
   const [next, effects] = visibleRanks.step(state.ranks, input)
-  return effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([{ ...state, ranks: next }, out]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [{ ...state, ranks: next }, out]
+  return effects.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
@@ -597,10 +609,9 @@ function ranksEffect(impl, state, effect, out) {
  */
 function toWindowing(impl, state, input, out) {
   const [next, effects] = windowing.step(state.windowing, input)
-  return effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => windowingEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([{ ...state, windowing: next }, out]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [{ ...state, windowing: next }, out]
+  return effects.reduce((handled, effect) => windowingEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
@@ -637,10 +648,9 @@ function windowingEffect(impl, state, effect, out) {
  */
 function toReorder(impl, state, input, out) {
   const [next, effects] = reorder.step(state.reorder, input)
-  return effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => reorderEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([{ ...state, reorder: next }, out]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [{ ...state, reorder: next }, out]
+  return effects.reduce((handled, effect) => reorderEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
@@ -682,7 +692,7 @@ function reordered(impl, state, op, out) {
   /** @type {readonly ListboxEffect[]} */
   const made = [
     ...out,
-    ...changes.map((change) => /** @type {const} */ ({ ...change, value: 'order' })),
+    ...changes.map((change) => orderChange(change)),
     { message: 'moved', type: 'announce', values: { after: op.after, item: op.item, target: op.target } },
   ]
   return orderChanged(impl, { ...state, order }, made)
@@ -714,10 +724,9 @@ function orderChanged(impl, state, out) {
  */
 function toDrag(impl, state, input, out) {
   const [next, effects] = drag.step(state.drag, input)
-  return effects.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => dragEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([{ ...state, drag: next }, out]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [{ ...state, drag: next }, out]
+  return effects.reduce((handled, effect) => dragEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
@@ -1202,10 +1211,9 @@ function init(impl, params) {
     width: params.width,
     windowing: windowing.init({ overscan: params.overscan })[0],
   }
-  const [first, out] = asked.reduce(
-    (/** @type {ListboxResult<C, L>} */ handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]),
-    /** @type {ListboxResult<C, L>} */ ([state, []]),
-  )
+  /** @type {ListboxResult<C, L>} */
+  const initial = [state, []]
+  const [first, out] = asked.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
   return follow(impl, first, out)
 }
 

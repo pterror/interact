@@ -6,7 +6,8 @@ import { fixtureListbox } from './widget.js'
 
 describe('range selection, added to the fixture listbox', () => {
   test('Shift with Down selects from the anchor to the active option', () => {
-    const commands = /** @type {readonly FixtureCommand[]} */ (['next', 'toggle', 'extendNext', 'extendNext'])
+    /** @type {readonly FixtureCommand[]} */
+    const commands = ['next', 'toggle', 'extendNext', 'extendNext']
     const state = commands.reduce(
       (now, command) => fixtureListbox.step(now, { command, item: null, now: 0, text: '', type: 'command' })[0],
       fixtureListbox.init({ items: ['apple', 'banana', 'cherry', 'date'] })[0],

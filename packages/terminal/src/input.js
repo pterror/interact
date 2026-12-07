@@ -249,14 +249,8 @@ function terminalInput(options) {
       const dx = low === 2 ? -WHEEL_STEP : low === 3 ? WHEEL_STEP : 0
       return { ...hitAt(x, y), dx, dy, type: 'wheel' }
     }
-    const pointer = {
-      ...hitAt(x, y),
-      kind: /** @type {const} */ ('mouse'),
-      pointer: 1,
-      type: /** @type {const} */ ('pointer'),
-      x,
-      y,
-    }
+    /** @type {Omit<PointerInput, 'phase' | 'button'>} */
+    const pointer = { ...hitAt(x, y), kind: 'mouse', pointer: 1, type: 'pointer', x, y }
     if ((flags & 32) !== 0) {
       return { ...pointer, button: -1, phase: 'move' }
     }
