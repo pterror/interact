@@ -3,28 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import { part } from '@pterror/interact-behavior/view'
 
 import { declarativeShadowRoot, renderToString } from '../src/ssr.js'
+import { printed } from './test-printed.js'
 import { FRUIT, NAMING, fruitPicker } from './test-widget.js'
-
-const PRINT = new URL('test-ssr-print.js', import.meta.url).pathname
-
-/**
- * The test widget's server HTML, rendered in a process with no DOM
- * @param {'light' | 'shadow'} mode - Where it goes
- * @param {readonly string[]} params - The widget's parameters over the defaults, as test-ssr-print.js takes them
- * @returns {Promise<string>} The HTML
- */
-async function printed(mode, params) {
-  const run = Bun.spawn([process.execPath, PRINT, mode, ...params], { stderr: 'pipe', stdout: 'pipe' })
-  const [html, errors, code] = await Promise.all([
-    new Response(run.stdout).text(),
-    new Response(run.stderr).text(),
-    run.exited,
-  ])
-  if (code !== 0) {
-    throw new Error(errors)
-  }
-  return html
-}
 
 describe('renderToString', () => {
   test('runs with no DOM, and gives what it gives with one', async () => {
