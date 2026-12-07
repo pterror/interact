@@ -44,6 +44,15 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `arrayCompare`          | A Compare over items held in an array: where each item is relative to others.                                      |
 | `groupsCompare`         | A Compare over items in groups: by group, then by place within the group.                                          |
 | `rangeSelection`        | The module that keeps a selection as intervals between items, asking `compare` questions.                          |
+| `indexItems`            | Items whose identity is their text, indexed: a record of each item's rank and their texts lowercased, made once.   |
+| `indexTextItems`        | Items with texts of their own, indexed: a record of each item's rank and their texts lowercased, made once.        |
+| `applyIndexedOrder`     | `apply` for indexed items' order: keeps a move beside the index, indexing again only after many.                   |
+| `indexedCompare`        | A Compare over indexed items: both items' ranks looked up.                                                         |
+| `indexedDrop`           | A Drop over indexed items: the `reorder` change, both items looked up.                                             |
+| `indexedItemsAt`        | An ItemsAt over indexed items: the items at ranks `[from, to)` in their order now.                                 |
+| `indexedLocate`         | A Locate over indexed items: an item's rank, looked up.                                                            |
+| `indexedNeighbor`       | A Neighbor over indexed items, stopping at the ends: the item counted from looked up.                              |
+| `indexedPrefixFind`     | A Find over indexed items: the first, from an item on, whose indexed text starts with a prefix, ignoring case.     |
 | `attributesOf`          | A part's HTML attributes as data: id, role, ARIA with references as ids, tabindex, hidden, hooks, geometry.        |
 | `declarativeShadowRoot` | Server HTML wrapped in a declarative shadow root's template.                                                       |
 | `elementFor`            | The element a part is drawn as, from its role, when the app gives none.                                            |

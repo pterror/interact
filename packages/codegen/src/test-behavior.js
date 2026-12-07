@@ -1123,6 +1123,41 @@ const INPUTS = {
     params: (pick) => ({ overscan: pick.int(3) }),
     reads: () => [...plainReads(['asking', 'drawn', 'failed']), { args: ['a'], reader: 'rankOf' }],
   },
+  indexed: {
+    inputs: (pick, state) => {
+      const held = list(isRecord(state) ? state['indexed'] : null, 'items')
+      const item = () => (held.length > 0 && pick.chance(80) ? pick.pick(held) : pick.pick(INDEXED_POOL))
+      if (pick.chance(1)) {
+        return [
+          { items: indexedItems(pick), type: 'index' },
+          {
+            items: [...new Set(indexedItems(pick))].map((id) => ({ id, text: String(item()) })),
+            type: 'indexTexts',
+          },
+        ]
+      }
+      return [
+        ...Array.from({ length: 6 }, () => ({
+          op: { after: pick.chance(50), item: item(), target: item(), type: 'reorder' },
+          type: 'move',
+        })),
+        ...Array.from({ length: 4 }, () => ({
+          a: item(),
+          after: pick.chance(50),
+          at: pick.int(14) - 2,
+          b: item(),
+          by: pick.int(9) - 4,
+          from: pick.chance(15) ? null : item(),
+          next: pick.chance(50),
+          prefix: pick.pick(['', 'a', 'B', '3', '1', 't', '_', 'é', 'z']),
+          to: pick.int(14) - 2,
+          type: 'ask',
+        })),
+      ]
+    },
+    params: (pick) => ({ items: indexedItems(pick) }),
+    reads: () => [],
+  },
   bits: {
     inputs: (pick) => [{ a: anyNumber(pick), b: anyNumber(pick), type: 'mix' }],
     params: (pick) => ({ total: pick.int(1000) }),
@@ -1165,6 +1200,22 @@ const INPUTS = {
     },
     reads: () => [],
   },
+}
+
+/**
+ * Identities a dictionary keyed by them could confuse: a number and its text, `0` and `-0`, a number JavaScript writes
+ * with an exponent, and the names a JavaScript record inherits
+ */
+const INDEXED_POOL = ['a', 'ab', 'B', 'b', 3, '3', 0, -0, 1.5, '1.5', 1e21, 'toString', '__proto__', 'constructor', 'é']
+
+/**
+ * Items for the indexed module: from its pool, now and then one twice
+ * @param {Random} pick - Choices
+ * @returns {(string | number)[]} The items
+ */
+function indexedItems(pick) {
+  const items = Array.from({ length: pick.int(10) }, () => pick.pick(INDEXED_POOL))
+  return pick.chance(30) ? items : items.filter((one, at) => items.indexOf(one) === at)
 }
 
 /**

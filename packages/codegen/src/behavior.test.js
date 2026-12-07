@@ -34,6 +34,7 @@ import {
 } from './test-behavior.js'
 import { bits, nest, route, search, tally } from './test-beyond.js'
 import { random, toLua } from './test-data.js'
+import { indexed } from './test-indexed.js'
 import { lateListbox } from './test-late-listbox.js'
 import { fixture } from './test-listbox.js'
 
@@ -58,6 +59,7 @@ const INDEXES = [
   { index: 'packages/codegen/src/test-listbox.js', tsconfig: 'packages/codegen/tsconfig.json' },
   { index: 'packages/codegen/src/test-late-listbox.js', tsconfig: 'packages/codegen/tsconfig.json' },
   { index: 'packages/codegen/src/test-beyond.js', tsconfig: 'packages/codegen/tsconfig.json' },
+  { index: 'packages/codegen/src/test-indexed.js', tsconfig: 'packages/codegen/tsconfig.json' },
 ]
 
 /** A scheme table for the schemes module's runs: two schemes binding the same keys to different commands, and one more */
@@ -103,6 +105,7 @@ const MODULES = [
     bits,
     drag,
     fixture,
+    indexed,
     nest,
     rangeSelection,
     rebinding,
