@@ -1,0 +1,122 @@
+/**
+ * The view: what a widget means now, as a tree of parts every renderer draws from. A part says what it is in ARIA's
+ * words, which states hold for it (read from the modules' readers), where it is when geometry is behavior, and what it
+ * holds. The view also says which part has focus and which part should be in view: these are state, so a renderer
+ * brings the platform into line whenever the view changes and when it hydrates, and a server can render them.
+ *
+ * A part has an `id`, unique among the parts drawn once and among those drawn for one item, which references use, and
+ * a `name`, which is what a renderer's styling hooks read (`data-part`, `part`, a terminal's style table), together
+ * with the names of the states that hold. Both are kebab-case. Nothing else becomes a hook.
+ *
+ * Widgets build views in the code generator's subset, so the view is plain data: no functions, no `undefined`.
+ */
+
+/** @typedef {number} i32 */
+
+/**
+ * An item's identity. Opaque: compared with `===`, never read into
+ * @typedef {string | number} ItemId
+ */
+
+/**
+ * A part, by its id, and the item it is drawn for (`null` for a part drawn once)
+ * @typedef {Readonly<{ part: string, item: ItemId | null }>} Ref
+ */
+
+/**
+ * An element outside the widget, by the name the widget gives it (`label`: a field's visible label). The host says
+ * which element has that name, or none
+ * @typedef {Readonly<{ outside: string }>} Outside
+ */
+
+/**
+ * An ARIA attribute's value: a token, number or text, `true`/`false`, a reference to one part or to several, or to an
+ * element outside the widget. `null` leaves it out
+ * @typedef {string | number | boolean | Ref | readonly Ref[] | Outside | null} AriaValue
+ */
+
+/**
+ * A state's value: `true` or a value when it holds (`orientation: 'vertical'`), `false` or `null` when it doesn't
+ * @typedef {string | number | boolean | null} StateValue
+ */
+
+/**
+ * The side of its anchor a popup is placed on, in logical terms
+ * @typedef {'block-end' | 'block-start' | 'inline-end' | 'inline-start'} Side
+ */
+
+/**
+ * A part shown over the others while it is shown. With an `anchor`, it is placed on `side` of the anchor, or on the
+ * first of `fallbacks` where it fits; with none, in the middle of the view. `modal`: everything else is inert while it
+ * is shown, and bindings outside it don't fire
+ * @typedef {Readonly<{ anchor: Ref | null, side: Side, fallbacks: readonly Side[], modal: boolean }>} Popup
+ */
+
+/**
+ * A rectangle in the renderer's units, measured from the start edges of the part that holds it
+ * @typedef {Readonly<{ x: number, y: number, width: number, height: number }>} Rect
+ */
+
+/**
+ * Geometry that is behavior: where a layout places the part (`rect`), and how far it is shifted from there (`translate`,
+ * a drag's offset or a displacement). A renderer applies them as it can; `null` leaves the part where the platform
+ * flows it
+ * @typedef {Readonly<{ rect: Rect | null, translate: Readonly<{ x: number, y: number }> | null }>} Geometry
+ */
+
+/**
+ * What a part holds, in order: another part, text the widget has, or the host's drawing of an item of a collection
+ * (`collection` names it; the widget never holds what an item is)
+ * @typedef {Readonly<{ part: Part }>
+ *   | Readonly<{ text: string }>
+ *   | Readonly<{ item: ItemId, collection: string }>} Content
+ */
+
+/**
+ * A part and what it means. `role` and `aria` are WAI-ARIA's, word for word. `tabindex` and `hidden` are HTML's
+ * (focusability, and whether it is shown)
+ * @typedef {Readonly<{
+ *   id: string,
+ *   name: string,
+ *   item: ItemId | null,
+ *   role: string | null,
+ *   aria: Readonly<{ [name: string]: AriaValue }>,
+ *   states: Readonly<{ [name: string]: StateValue }>,
+ *   tabindex: i32 | null,
+ *   hidden: boolean,
+ *   popup: Popup | null,
+ *   geometry: Geometry | null,
+ *   content: readonly Content[],
+ * }>} Part
+ */
+
+/**
+ * A widget's view: its root part, the part that has focus, and the part that should be in view (`null`: none)
+ * @typedef {Readonly<{ root: Part, focus: Ref | null, reveal: Ref | null }>} View
+ */
+
+/**
+ * A part with nothing but its id, name and item: no role, ARIA or states, not focusable, shown in its place, empty.
+ * Widgets spread what a part has over it
+ * @param {string} id - Its id
+ * @param {string} name - Its name, for styling hooks
+ * @param {ItemId | null} item - The item it is drawn for, or `null`
+ * @returns {Part} The part
+ */
+function part(id, name, item) {
+  return {
+    aria: {},
+    content: [],
+    geometry: null,
+    hidden: false,
+    id,
+    item,
+    name,
+    popup: null,
+    role: null,
+    states: {},
+    tabindex: null,
+  }
+}
+
+export { part }
