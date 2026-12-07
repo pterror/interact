@@ -1,0 +1,30 @@
+{
+  "name": "@pterror/interact-dom",
+  "version": "0.0.0",
+  "private": true,
+  "description": "interact's DOM renderer and input sources: draws a widget's view as HTML in light or shadow DOM, on the server or the client, and turns DOM events into normalized input.",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pterror/interact.git",
+    "directory": "packages/dom"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/test-*.js",
+    "dist",
+    "!dist/**/*.test.d.ts",
+    "!dist/test-*.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*.js"
+  },
+  "dependencies": {
+    "@pterror/interact-behavior": "workspace:*"
+  }
+}

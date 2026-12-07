@@ -1,6 +1,7 @@
 /**
  * The architecture's checks (docs/architecture.md) that read the source rather than run it: C2's subset and platform
- * rules, C3's import rules, C4's registry lint and C6's key and event grep, over the packages of the new stack.
+ * rules, C3's import rules, C4's registry lint, C6's key and event grep and C13's hook lint, over the packages of the
+ * new stack.
  */
 
 import { describe, expect, test } from 'bun:test'
@@ -14,8 +15,14 @@ const ROOT = new URL('..', import.meta.url).pathname
 /** The packages whose modules are pure: same on every target, no platform, in the code generator's subset */
 const PURE = ['behavior']
 
+/** The renderers, each with its input sources */
+const RENDERERS = ['dom']
+
 /** Every package of the new stack */
-const STACK = [...PURE]
+const STACK = [...PURE, ...RENDERERS]
+
+/** What a renderer may import from behavior: the view it draws, and the host that runs a widget */
+const RENDERER_IMPORTS = new Set(['@pterror/interact-behavior/view', '@pterror/interact-behavior/host'])
 
 /**
  * A package's source files, tests and test helpers left out
@@ -140,6 +147,35 @@ function registries(file) {
   return found
 }
 
+/**
+ * The string literals in a file that are styling hooks: an attribute starting `data-`, or `part` (other than as the
+ * field an `in` tests for)
+ * @param {ts.SourceFile} file - The file
+ * @returns {string[]} Each, as `file:line: text`
+ */
+function hookLiterals(file) {
+  /** @type {string[]} */
+  const found = []
+  /** @param {ts.Node} node - A node */
+  const visit = (node) => {
+    if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node)) &&
+      /^(?:data-|part$)/u.test(node.text) &&
+      !(
+        ts.isBinaryExpression(node.parent) &&
+        node.parent.left === node &&
+        node.parent.operatorToken.kind === ts.SyntaxKind.InKeyword
+      )
+    ) {
+      const { line } = file.getLineAndCharacterOfPosition(node.getStart())
+      found.push(`${file.fileName}:${line + 1}: ${node.text}`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
+}
+
 /** Key names and platform event types (C6) */
 const KEYS_AND_EVENTS =
   /'(?:Arrow(?:Up|Down|Left|Right)|Escape|Enter|Home|End|PageUp|PageDown|Tab|Backspace|Delete| )'|\b(?:altKey|ctrlKey|metaKey|shiftKey)\b|\b(?:key|code):|\b(?:keydown|keyup|pointerdown|pointerup|pointermove|mousedown|click)\b/u
@@ -181,6 +217,18 @@ describe('C3: dependency inversion', () => {
       .filter(({ imports }) => imports.length > 0)
     expect(importing).toEqual([])
   })
+
+  for (const name of RENDERERS) {
+    test(`${name} imports no module or widget: its own files, and behavior's view and host`, async () => {
+      const files = await texts(name)
+      const outside = files.flatMap(({ file, text }) =>
+        importsOf(text)
+          .filter((from) => !from.startsWith('./') && !RENDERER_IMPORTS.has(from))
+          .map((from) => `${file}: ${from}`),
+      )
+      expect(outside).toEqual([])
+    })
+  }
 })
 
 describe('C4: no registry', () => {
@@ -193,6 +241,26 @@ describe('C4: no registry', () => {
       expect(found).toEqual([])
     })
   }
+})
+
+describe('C13: styling hooks are written by one rule, in the renderer', () => {
+  for (const name of PURE) {
+    test(`${name} writes no hook`, async () => {
+      const files = await texts(name)
+      const found = files.flatMap(({ file, text }) =>
+        hookLiterals(ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true)),
+      )
+      expect(found).toEqual([])
+    })
+  }
+
+  test('the DOM renderer writes hooks only through the rule', async () => {
+    const files = await texts('dom')
+    const found = files
+      .filter(({ file }) => !file.endsWith('/hooks.js'))
+      .flatMap(({ file, text }) => hookLiterals(ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true)))
+    expect(found).toEqual([])
+  })
 })
 
 describe('C6: no keys and no platform events in behavior', () => {

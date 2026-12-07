@@ -28,9 +28,11 @@
     {
       // The core's source rules (packages/core/src/contract.js) are plain data with `null`, never `undefined`; the
       // code generator's intermediate form holds the same values, and the components the generator makes take them
-      // (React's refs start at `null` too).
+      // (React's refs start at `null` too). The view (packages/behavior/src/view.js) is the same kind of data, and the
+      // DOM renderer reads and writes it.
       "files": [
         "packages/behavior/**/*.js",
+        "packages/dom/**/*.js",
         "packages/core/**/*.js",
         "packages/solid/src/interact*.js",
         "packages/codegen/**/*.js",

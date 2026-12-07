@@ -49,6 +49,13 @@
       "name": "@pterror/interact-core",
       "version": "0.0.0",
     },
+    "packages/dom": {
+      "name": "@pterror/interact-dom",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+      },
+    },
     "packages/elements": {
       "name": "@pterror/interact-elements",
       "version": "0.0.0",
@@ -427,6 +434,8 @@
     "@pterror/interact-codegen": ["@pterror/interact-codegen@workspace:packages/codegen"],
 
     "@pterror/interact-core": ["@pterror/interact-core@workspace:packages/core"],
+
+    "@pterror/interact-dom": ["@pterror/interact-dom@workspace:packages/dom"],
 
     "@pterror/interact-elements": ["@pterror/interact-elements@workspace:packages/elements"],
 
