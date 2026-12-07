@@ -6,4 +6,6 @@
 export { attributesOf, elementFor, idOf } from './attributes.js'
 export { hooksOf, hostStates, lightHooks, shadowPart } from './hooks.js'
 export { keyInput, pointerInput, typedText, wheelInput } from './input.js'
+export { wording } from './messages.js'
+export { render } from './render.js'
 export { declarativeShadowRoot, escapeHtml, renderToString } from './ssr.js'

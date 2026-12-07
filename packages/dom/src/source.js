@@ -1,0 +1,336 @@
+/**
+ * The DOM's input source: listens on what a renderer draws into, and reports DOM events as normalized input with the
+ * part they hit, and the platform's facts (focus moved, scrolled, measured, resized). It carries out the renderer
+ * operations a widget asks for as effects: pointer capture, suppressing the click that ends a drag, and keeping the
+ * platform's default for the event being handled.
+ */
+
+import { keyInput, pointerInput, typedText, wheelInput } from './input.js'
+import { isShadowRoot } from './modality.js'
+
+/** @import { Ref } from '@pterror/interact-behavior/view' */
+/** @import { DomInput, PointerInput } from './input.js' */
+
+/**
+ * What the source listens on and reports to. `partOf` hit-tests a node, and `elementOf` gives a part's element;
+ * `origin` is where points are measured from, in the viewport; `focusChanged` hears that focus moved to somewhere other than another part (the renderer compares it
+ * with its view); `revealed` says whether a part's scroll offset is where the renderer scrolled it to (else a person
+ * scrolled it); `measure` reports parts' extents and the window's size
+ * @typedef {Readonly<{
+ *   target: Element | ShadowRoot,
+ *   send: (input: DomInput) => void,
+ *   partOf: (node: Node | null) => Ref | null,
+ *   elementOf: (ref: Ref) => Element | null,
+ *   origin: () => Readonly<{ x: number, y: number }>,
+ *   focusChanged: () => void,
+ *   revealed: (element: Element) => boolean,
+ *   measure: boolean,
+ * }>} SourceOptions
+ */
+
+/**
+ * A renderer operation a widget asks for: capturing a pointer to the element it pressed, letting it go, swallowing the
+ * next click (the one that ends a drag), and keeping the platform's default for the event being handled
+ * @typedef {Readonly<{ type: 'capturePointer' | 'releasePointer', pointer: number }>
+ *   | Readonly<{ type: 'suppressClick' }>
+ *   | Readonly<{ type: 'preventDefault' }>} SourceEffect
+ */
+
+/**
+ * @param {unknown} effect - An effect
+ * @returns {effect is SourceEffect} Whether a source carries it out
+ */
+function isSourceEffect(effect) {
+  return (
+    typeof effect === 'object' &&
+    effect !== null &&
+    'type' in effect &&
+    (effect.type === 'capturePointer' ||
+      effect.type === 'releasePointer' ||
+      effect.type === 'suppressClick' ||
+      effect.type === 'preventDefault')
+  )
+}
+
+/**
+ * @param {Event} event - An event
+ * @returns {Node | null} The node it happened on, inside any shadow roots
+ */
+function origin(event) {
+  const [first] = event.composedPath()
+  return first instanceof Node ? first : null
+}
+
+/**
+ * Listens on a target, and reports its input
+ * @param {SourceOptions} options - What it listens on and reports to
+ * @returns {Readonly<{
+ *   effect: (effect: SourceEffect) => void,
+ *   observe: (element: Element) => void,
+ *   unobserve: (element: Element) => void,
+ *   outside: (listening: boolean) => void,
+ *   stop: () => void,
+ * }>} Carrying out an effect; measuring an element or no longer; hearing presses outside the target (while a popup is
+ *   shown), or no longer; and stopping
+ */
+function inputSource(options) {
+  const { partOf, send, target } = options
+  const document = target.ownerDocument
+  const window = document.defaultView
+  /** @type {Map<number, Element>} */
+  const pressed = new Map()
+  /** @type {(() => void)[]} */
+  const stops = []
+  /** @type {Event | null} */
+  let handling = null
+  let suppressing = false
+  let outsideListening = false
+  let stopped = false
+
+  const observer =
+    options.measure && typeof ResizeObserver === 'function'
+      ? new ResizeObserver((/** @type {readonly ResizeObserverEntry[]} */ entries) => {
+          for (const { borderBoxSize, target: element } of entries) {
+            const ref = partOf(element)
+            const [size] = borderBoxSize
+            if (ref !== null && size !== undefined) {
+              send({ height: size.blockSize, item: ref.item, part: ref.part, type: 'measured', width: size.inlineSize })
+            }
+          }
+        })
+      : null
+
+  /**
+   * Listens for an event for as long as the source runs, noting the event being handled
+   * @param {EventTarget} on - What to listen on
+   * @param {string} type - The event
+   * @param {(event: Event) => void} listener - The listener
+   * @param {Readonly<{ capture?: boolean, passive?: boolean }>} [how] - How
+   * @returns {void}
+   */
+  const listen = (on, type, listener, how) => {
+    /** @param {Event} event - The event */
+    const heard = (event) => {
+      if (stopped) {
+        return
+      }
+      const before = handling
+      handling = event
+      try {
+        listener(event)
+      } finally {
+        handling = before
+      }
+    }
+    on.addEventListener(type, heard, how)
+    stops.push(() => {
+      on.removeEventListener(type, heard, how)
+    })
+  }
+
+  /**
+   * The part under a point
+   * @param {number} x - The point, in the viewport
+   * @param {number} y - The point
+   * @returns {Ref | null} The part
+   */
+  const partAt = (x, y) => {
+    const root = target.getRootNode()
+    return partOf((isShadowRoot(root) ? root : document).elementFromPoint(x, y))
+  }
+
+  /**
+   * Reports pointer input: on a press, what it pressed; after, what is under the pointer (a captured pointer's events
+   * all go to the element that captured it)
+   * @param {PointerEvent} event - The event
+   * @param {PointerInput['phase']} phase - What happened
+   * @returns {void}
+   */
+  const pointer = (event, phase) => {
+    const hit = phase === 'move' || phase === 'up' ? partAt(event.clientX, event.clientY) : partOf(origin(event))
+    if (phase === 'down' && event.target instanceof Element) {
+      pressed.set(event.pointerId, event.target)
+    }
+    send(pointerInput(event, phase, hit, options.origin()))
+  }
+
+  /**
+   * A press in the document outside the target: a press on no part
+   * @param {PointerEvent} event - The press
+   * @returns {void}
+   */
+  const outsidePress = (event) => {
+    const host = isShadowRoot(target) ? target.host : target
+    if (!stopped && !event.composedPath().includes(host)) {
+      send(pointerInput(event, 'down', null, options.origin()))
+    }
+  }
+
+  /**
+   * Hears pointer input
+   * @param {PointerInput['phase']} phase - What it is
+   * @returns {(event: Event) => void} The listener
+   */
+  const pointerListener = (phase) => (event) => {
+    if (event instanceof PointerEvent) {
+      if (phase === 'lost') {
+        pressed.delete(event.pointerId)
+      }
+      pointer(event, phase)
+    }
+  }
+
+  /**
+   * Hears a key event
+   * @param {Event} event - The event
+   * @returns {void}
+   */
+  const keyListener = (event) => {
+    if (!(event instanceof KeyboardEvent)) {
+      return
+    }
+    send(keyInput(event))
+    const text = event.type === 'keydown' ? typedText(event) : null
+    if (text !== null) {
+      send({ text, type: 'text' })
+    }
+  }
+
+  /**
+   * Focus moved in or out. Moving to another part is the `focusin` that follows
+   * @param {Event} event - The event
+   * @returns {void}
+   */
+  const focusMoved = (event) => {
+    const to = event instanceof FocusEvent ? event.relatedTarget : null
+    if (event.type === 'focusout' && to instanceof Node && partOf(to) !== null) {
+      return
+    }
+    options.focusChanged()
+  }
+
+  listen(target, 'keydown', keyListener)
+  listen(target, 'keyup', keyListener)
+  listen(target, 'pointerdown', pointerListener('down'))
+  listen(target, 'pointermove', pointerListener('move'))
+  listen(target, 'pointerup', pointerListener('up'))
+  listen(target, 'pointercancel', pointerListener('cancel'))
+  listen(target, 'lostpointercapture', pointerListener('lost'))
+  listen(
+    target,
+    'wheel',
+    (event) => {
+      if (event instanceof WheelEvent) {
+        send(wheelInput(event, partOf(origin(event)), window?.innerHeight ?? 0))
+      }
+    },
+    { passive: true },
+  )
+  listen(target, 'focusin', focusMoved)
+  listen(target, 'focusout', focusMoved)
+  listen(
+    target,
+    'scroll',
+    (event) => {
+      const element = event.target
+      const ref = element instanceof Element ? partOf(element) : null
+      if (!(element instanceof Element) || ref === null || options.elementOf(ref) !== element) {
+        return
+      }
+      send({
+        byPerson: !options.revealed(element),
+        item: ref.item,
+        part: ref.part,
+        type: 'scrolled',
+        x: element.scrollLeft,
+        y: element.scrollTop,
+      })
+    },
+    { capture: true, passive: true },
+  )
+  if (window !== null) {
+    listen(
+      window,
+      'click',
+      (event) => {
+        if (suppressing) {
+          suppressing = false
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      },
+      { capture: true },
+    )
+    listen(
+      window,
+      'pointerdown',
+      () => {
+        suppressing = false
+      },
+      { capture: true },
+    )
+    if (options.measure) {
+      listen(window, 'resize', () => {
+        send({ height: window.innerHeight, type: 'resized', width: window.innerWidth })
+      })
+    }
+  }
+
+  return {
+    effect: (effect) => {
+      switch (effect.type) {
+        case 'capturePointer': {
+          const element = pressed.get(effect.pointer)
+          if (element?.isConnected === true) {
+            element.setPointerCapture(effect.pointer)
+          }
+          return
+        }
+        case 'releasePointer': {
+          const element = pressed.get(effect.pointer)
+          if (element?.hasPointerCapture(effect.pointer) === true) {
+            element.releasePointerCapture(effect.pointer)
+          }
+          return
+        }
+        case 'suppressClick': {
+          suppressing = true
+          window?.setTimeout(() => {
+            suppressing = false
+          }, 0)
+          return
+        }
+        case 'preventDefault': {
+          handling?.preventDefault()
+        }
+      }
+    },
+    observe: (element) => {
+      observer?.observe(element)
+    },
+    outside: (listening) => {
+      if (listening === outsideListening) {
+        return
+      }
+      outsideListening = listening
+      if (listening) {
+        document.addEventListener('pointerdown', outsidePress, true)
+      } else {
+        document.removeEventListener('pointerdown', outsidePress, true)
+      }
+    },
+    stop: () => {
+      stopped = true
+      for (const stop of stops.splice(0)) {
+        stop()
+      }
+      document.removeEventListener('pointerdown', outsidePress, true)
+      observer?.disconnect()
+    },
+    unobserve: (element) => {
+      observer?.unobserve(element)
+    },
+  }
+}
+
+export { inputSource, isSourceEffect }
