@@ -60,6 +60,12 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `typedText`             | The text a key press types where the platform types none itself.                                                   |
 | `wheelInput`            | A DOM wheel event as normalized wheel input.                                                                       |
 | `wording`               | An announcement's message id and values worded by the host's messages.                                             |
+| `domPlatform`           | The platform's side of drawing views: parts' elements, focus, reveal, popups, modality, announcements, input.      |
+| `startComponent`        | Starts a ready widget for a framework's component or a custom element, its bound values settled at its edge.       |
+| `boundValue`            | A value a ready component binds under a framework's controlled convention, turned into change ids.                 |
+| `initialView`           | The view a widget starts with, before it runs: what a server renders and a framework draws first.                  |
+| `readyWidget`           | A ready widget as a generated component or element gives it, typed by its description.                             |
+| `onMac`                 | Whether the page runs on Apple's platforms, where bindings' `$mod` is Meta.                                        |
 | `reportingOff`          | The terminal control text that turns mouse and bracketed-paste reporting off.                                      |
 | `reportingOn`           | The terminal control text that turns mouse and bracketed-paste reporting on.                                       |
 | `terminalInput`         | The terminal's input source: raw-mode text decoded into normalized input.                                          |

@@ -22,6 +22,7 @@
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./test/*": "./test/*.js",
     "./*": "./src/*.js"
   },
   "dependencies": {

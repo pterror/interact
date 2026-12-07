@@ -262,8 +262,121 @@ function placeOf(element) {
 }
 
 /**
- * The DOM renderer, in light DOM or a shadow root, in happy-dom or a browser. happy-dom does no layout, so where there
- * is none, hit-testing a point finds the option the renderer placed there, by its inline style
+ * Drives the listbox drawn in the DOM with the DOM's own events: keys at the element with focus, the pointer at the
+ * options, scrolling the listbox. happy-dom does no layout, so where there is none, hit-testing a point finds the
+ * option placed there, by its inline style
+ * @param {Readonly<{
+ *   target: Element | ShadowRoot,
+ *   elementOf: (ref: Readonly<{ part: string, item: ItemId | null }>) => Element | null,
+ *   view: () => View,
+ *   layout: boolean,
+ * }>} drawn - Where the listbox is drawn, each part's element, the view drawn last, and whether the platform lays out
+ * @returns {Readonly<{
+ *   focus: () => void,
+ *   key: (key: Key) => void,
+ *   press: (item: ItemId, held?: Held) => void,
+ *   drag: (item: ItemId, before: ItemId) => void,
+ *   scroll: (rows: number) => void,
+ *   stop: () => void,
+ * }>} The steps that are input from a device, and letting go of the hit-testing
+ */
+function domDriver(drawn) {
+  const { target } = drawn
+  const root = () => drawn.elementOf({ item: null, part: 'listbox' })
+  const hitTester = target instanceof ShadowRoot ? target : document
+  if (!drawn.layout) {
+    /**
+     * @param {number} _x - A point
+     * @param {number} y - The point
+     * @returns {Element | null} The option placed there, or the listbox
+     */
+    hitTester.elementFromPoint = (_x, y) => {
+      const list = root()
+      const scrolled = y + (list?.scrollTop ?? 0)
+      const under = [...(list?.children ?? [])].find((child) => {
+        const place = child.getAttribute('role') === 'option' ? placeOf(child) : null
+        return place !== null && scrolled >= place.top && scrolled < place.top + place.height
+      })
+      return under ?? list ?? null
+    }
+  }
+  /**
+   * @param {ItemId} item - An option
+   * @returns {Element} Its element
+   * @throws {Error} If it isn't drawn
+   */
+  const optionElement = (item) => {
+    const element = drawn.elementOf({ item, part: 'option' })
+    if (element === null) {
+      throw new Error(`${String(item)} isn't drawn`)
+    }
+    return element
+  }
+  /**
+   * @param {string} type - The event
+   * @param {Element} on - Where it is dispatched
+   * @param {number} y - Where the pointer is, from the listbox's top
+   * @param {Held} [held] - The modifiers held
+   */
+  const pointer = (type, on, y, held = {}) => {
+    const box = root()?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    on.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        button: type === 'pointermove' ? -1 : 0,
+        clientX: box.left + 10,
+        clientY: box.top + y,
+        composed: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        altKey: held.alt ?? false,
+        ctrlKey: held.ctrl ?? false,
+        shiftKey: held.shift ?? false,
+      }),
+    )
+  }
+  return {
+    drag(item, before) {
+      const from = rankIn(drawn.view(), item) * PX.height
+      const to = rankIn(drawn.view(), before) * PX.height
+      const element = optionElement(item)
+      pointer('pointerdown', element, from + PX.height / 2)
+      pointer('pointermove', element, to + PX.height / 4)
+      pointer('pointerup', element, to + PX.height / 4)
+    },
+    focus() {
+      const list = root()
+      if (list instanceof HTMLElement) {
+        list.focus()
+      }
+    },
+    key(key) {
+      const focused = (target instanceof ShadowRoot ? target.activeElement : document.activeElement) ?? root()
+      const init = { altKey: key.alt, bubbles: true, code: key.code, composed: true, ctrlKey: key.ctrl, key: key.key }
+      focused?.dispatchEvent(new KeyboardEvent('keydown', { ...init, shiftKey: key.shift }))
+      focused?.dispatchEvent(new KeyboardEvent('keyup', { ...init, shiftKey: key.shift }))
+    },
+    press(item, held) {
+      const y = rankIn(drawn.view(), item) * PX.height + PX.height / 2
+      const element = optionElement(item)
+      pointer('pointerdown', element, y, held)
+      pointer('pointerup', element, y, held)
+    },
+    scroll(rows) {
+      const list = root()
+      if (list !== null) {
+        list.scrollTop = rows * PX.height
+        list.dispatchEvent(new Event('scroll'))
+      }
+    },
+    stop() {
+      Reflect.deleteProperty(hitTester, 'elementFromPoint')
+    },
+  }
+}
+
+/**
+ * The DOM renderer, in light DOM or a shadow root, in happy-dom or a browser
  * @param {Readonly<{ shadow: boolean, layout: boolean }>} how - Whether in a shadow root, and whether the platform lays
  *   out (a browser)
  * @returns {Target} The target
@@ -301,102 +414,26 @@ function domTarget(how) {
   })
   ;({ runner } = run)
   const draws = run.platform.renderer
-  const root = () => draws.elementOf({ item: null, part: 'listbox' })
-  const hitTester = target instanceof ShadowRoot ? target : document
-  if (!how.layout) {
-    /**
-     * @param {number} _x - A point
-     * @param {number} y - The point
-     * @returns {Element | null} The option placed there, or the listbox
-     */
-    hitTester.elementFromPoint = (_x, y) => {
-      const list = root()
-      const scrolled = y + (list?.scrollTop ?? 0)
-      const under = [...(list?.children ?? [])].find((child) => {
-        const place = child.getAttribute('role') === 'option' ? placeOf(child) : null
-        return place !== null && scrolled >= place.top && scrolled < place.top + place.height
-      })
-      return under ?? list ?? null
-    }
-  }
-  /**
-   * @param {ItemId} item - An option
-   * @returns {HTMLElement} Its element
-   * @throws {Error} If it isn't drawn
-   */
-  const optionElement = (item) => {
-    const element = draws.elementOf({ item, part: 'option' })
-    if (element === null) {
-      throw new Error(`${String(item)} isn't drawn`)
-    }
-    return element
-  }
-  /**
-   * @param {string} type - The event
-   * @param {Element} on - Where it is dispatched
-   * @param {number} y - Where the pointer is, from the listbox's top
-   * @param {Held} [held] - The modifiers held
-   */
-  const pointer = (type, on, y, held = {}) => {
-    const box = root()?.getBoundingClientRect() ?? { left: 0, top: 0 }
-    on.dispatchEvent(
-      new PointerEvent(type, {
-        bubbles: true,
-        button: type === 'pointermove' ? -1 : 0,
-        clientX: box.left + 10,
-        clientY: box.top + y,
-        composed: true,
-        pointerId: 1,
-        pointerType: 'mouse',
-        altKey: held.alt ?? false,
-        ctrlKey: held.ctrl ?? false,
-        shiftKey: held.shift ?? false,
-      }),
-    )
-  }
+  const driver = domDriver({
+    elementOf: draws.elementOf,
+    layout: how.layout,
+    target,
+    view: () => latest(run),
+  })
   return {
+    ...driver,
     advance: run.advance,
     asked: run.asked,
     deliver: run.deliver,
-    drag(item, before) {
-      const from = rankIn(latest(run), item) * PX.height
-      const to = rankIn(latest(run), before) * PX.height
-      const element = optionElement(item)
-      pointer('pointerdown', element, from + PX.height / 2)
-      pointer('pointermove', element, to + PX.height / 4)
-      pointer('pointerup', element, to + PX.height / 4)
-    },
     drawn: () => target,
-    focus() {
-      root()?.focus()
-    },
-    key(key) {
-      const focused = (target instanceof ShadowRoot ? target.activeElement : document.activeElement) ?? root()
-      const init = { altKey: key.alt, bubbles: true, code: key.code, composed: true, ctrlKey: key.ctrl, key: key.key }
-      focused?.dispatchEvent(new KeyboardEvent('keydown', { ...init, shiftKey: key.shift }))
-      focused?.dispatchEvent(new KeyboardEvent('keyup', { ...init, shiftKey: key.shift }))
-    },
     made: run.made,
     name: how.shadow ? 'dom-shadow' : 'dom',
-    press(item, held) {
-      const y = rankIn(latest(run), item) * PX.height + PX.height / 2
-      const element = optionElement(item)
-      pointer('pointerdown', element, y, held)
-      pointer('pointerup', element, y, held)
-    },
     rebind: run.runner.tables,
-    scroll(rows) {
-      const list = root()
-      if (list !== null) {
-        list.scrollTop = rows * PX.height
-        list.dispatchEvent(new Event('scroll'))
-      }
-    },
     settle: run.settle,
     stop() {
       run.runner.stop()
       draws.stop()
-      Reflect.deleteProperty(hitTester, 'elementFromPoint')
+      driver.stop()
       host.remove()
     },
     view: () => latest(run),
@@ -559,4 +596,4 @@ function keyOf(key, held = {}) {
   return { alt: held.alt ?? false, code, ctrl: held.ctrl ?? false, key, shift: held.shift ?? false }
 }
 
-export { domTarget, hostTarget, keyOf, terminalTarget }
+export { PX, domDriver, domTarget, hostTarget, keyOf, terminalTarget }

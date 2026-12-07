@@ -16,7 +16,14 @@ import { rows } from '@pterror/interact-behavior/rows'
 
 import { listbox } from './listbox.js'
 
-const arrayListbox = listbox({
+/** @import { ItemId } from '@pterror/interact-behavior/view' */
+/** @import { ListboxImplementations } from './listbox.js' */
+
+/**
+ * The implementations the listbox is wired with here
+ * @type {ListboxImplementations<readonly ItemId[], Readonly<{ height: number }>>}
+ */
+const arrayListboxImplementations = {
   applyOrder,
   applySelection: applyIntervals,
   compare: arrayCompare,
@@ -27,6 +34,8 @@ const arrayListbox = listbox({
   layout: rows,
   locate: arrayLocate,
   neighbor: arrayNeighbor,
-})
+}
 
-export { arrayListbox }
+const arrayListbox = listbox(arrayListboxImplementations)
+
+export { arrayListbox, arrayListboxImplementations }

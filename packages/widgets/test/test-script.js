@@ -246,4 +246,4 @@ function runOn(target, script) {
   })
 }
 
-export { ALL, SCRIPT, key, runOn, shownOf, take }
+export { ALL, SCRIPT, key, namesOnly, readBack, refOfId, runOn, shownOf, take }

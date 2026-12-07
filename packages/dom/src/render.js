@@ -4,35 +4,20 @@
  * `attributesOf` gives it, so what it draws is what the server renderer writes; on hydration it adopts that HTML
  * without changing it, and only listens.
  *
- * It carries out what the view asks of the platform: focus and reveal (state, applied whenever they are out of line,
- * and when a part appears), popups (manual popovers in the top layer, placed by CSS anchor positioning), modality
- * (inert outside, the document's scroll locked, focus given back), geometry, and the host's custom states. Its input
- * source reports the platform's input and facts; it says announcements in a live region.
+ * What the view asks of the platform beside the drawing (focus, reveal, popups, modality, the host's custom states,
+ * announcements, input) is the platform's (platform.js), which it places each element it draws with.
  */
 
-import {
-  ITEM_HOLDER,
-  LIVE_REGION,
-  anchorsOf,
-  attributesOf,
-  childrenOf,
-  elementFor,
-  idOf,
-  keyOf,
-  refOf,
-  sameRef,
-} from './attributes.js'
-import { hostStates } from './hooks.js'
-import { originOf } from './input.js'
-import { wording } from './messages.js'
-import { inertOutside, isShadowRoot, lockScroll } from './modality.js'
+import { ITEM_HOLDER, LIVE_REGION, anchorsOf, childrenOf, elementFor, idOf, keyOf, refOf } from './attributes.js'
+import { isShadowRoot } from './modality.js'
+import { domPlatform, partAttributes } from './platform.js'
 import { placeChildren } from './reconcile.js'
-import { inputSource, isSourceEffect } from './source.js'
 
-/** @import { ItemId, Part, Ref, StateValue, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { Naming } from './attributes.js' */
 /** @import { DomInput } from './input.js' */
 /** @import { Announce, Messages } from './messages.js' */
+/** @import { States } from './platform.js' */
 /** @import { SourceEffect } from './source.js' */
 
 /**
@@ -45,12 +30,6 @@ import { inputSource, isSourceEffect } from './source.js'
  *   holder: HTMLElement,
  *   hydrated: boolean,
  * ) => (() => void) | void} DrawItem
- */
-
-/**
- * Custom states, as `ElementInternals.states` holds them
- * @typedef {Readonly<{ add: (state: string) => void, delete: (state: string) => boolean, has: (state: string) => boolean }>}
- *   States
  */
 
 /**
@@ -86,53 +65,16 @@ import { inputSource, isSourceEffect } from './source.js'
  */
 
 /**
- * A drawn part: its element, the part as last drawn, the attributes the renderer gave it, its text nodes in order, the
- * holders of the items the host draws in it (and those server HTML has that aren't claimed yet), what undoes its
- * modality while it is a shown modal popup, and whether it appeared in the view being drawn
+ * A drawn part: its element, the attributes the renderer gave it, its text nodes in order, and the holders of the items
+ * the host draws in it (and those server HTML has that aren't claimed yet)
  * @typedef {{
  *   element: HTMLElement,
- *   part: Part,
  *   names: ReadonlySet<string>,
  *   texts: Text[],
  *   items: Map<string, Holder>,
  *   unclaimed: Holder[],
- *   modal: Readonly<{ undo: () => void, restore: Element | null }> | null,
- *   appeared: boolean,
  * }} Drawn
  */
-
-/** ARIA's element reflection, for references to elements outside the widget that have no id, by attribute */
-const REFLECTED = [
-  ['activedescendant', 'ariaActiveDescendantElement', false],
-  ['controls', 'ariaControlsElements', true],
-  ['describedby', 'ariaDescribedByElements', true],
-  ['details', 'ariaDetailsElements', true],
-  ['errormessage', 'ariaErrorMessageElements', true],
-  ['flowto', 'ariaFlowToElements', true],
-  ['labelledby', 'ariaLabelledByElements', true],
-  ['owns', 'ariaOwnsElements', true],
-]
-
-/**
- * @param {Element} element - An element
- * @returns {boolean} Whether it is a popover shown now
- */
-function isOpenPopover(element) {
-  return element instanceof HTMLElement && typeof element.showPopover === 'function' && element.matches(':popover-open')
-}
-
-/**
- * The element focus is in, inside any shadow roots
- * @param {Document} document - The document
- * @returns {Element | null} The element
- */
-function focusedElement(document) {
-  let focused = document.activeElement
-  while (focused?.shadowRoot?.activeElement !== null && focused?.shadowRoot?.activeElement !== undefined) {
-    focused = focused.shadowRoot.activeElement
-  }
-  return focused
-}
 
 /**
  * An item holder's key within the part it is in
@@ -142,25 +84,6 @@ function focusedElement(document) {
  */
 function holderKey(item, collection) {
   return `${collection}\u0000${typeof item}\u0000${String(item)}`
-}
-
-/**
- * The scroll offsets of an element and the elements that hold it, out through shadow roots
- * @param {Element} element - The element
- * @returns {ReadonlyMap<Element, Readonly<{ x: number, y: number }>>} Each, by element
- */
-function offsetsAround(element) {
-  /** @type {Map<Element, Readonly<{ x: number, y: number }>>} */
-  const offsets = new Map()
-  /** @type {Element | null} */
-  let at = element
-  while (at !== null) {
-    offsets.set(at, { x: at.scrollLeft, y: at.scrollTop })
-    /** @type {ParentNode | null} */
-    const parent = at.parentNode
-    at = isShadowRoot(parent) ? parent.host : at.parentElement
-  }
-  return offsets
 }
 
 /**
@@ -186,6 +109,17 @@ function setAttributes(element, before, attributes) {
     }
   }
   return names
+}
+
+/**
+ * Lets go of the host's drawings of the items a part held: it is no longer drawn, or is drawn as another element
+ * @param {ReadonlyMap<string, Readonly<Holder>>} items - Its item holders
+ * @returns {void}
+ */
+function releaseHolders(items) {
+  for (const holder of items.values()) {
+    holder.release?.()
+  }
 }
 
 /**
@@ -217,109 +151,28 @@ function findsById(root) {
 function render(options) {
   const { naming, target } = options
   const document = target.ownerDocument
-  const messages = options.messages ?? {}
   const shadow = isShadowRoot(target)
+  const platform = domPlatform({
+    input: options.input,
+    naming,
+    target,
+    ...(options.messages === undefined ? {} : { messages: options.messages }),
+    ...(options.states === undefined ? {} : { states: options.states }),
+    ...(options.outside === undefined ? {} : { outside: options.outside }),
+    ...(options.measure === undefined ? {} : { measure: options.measure }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+  })
   /** @type {Map<string, Drawn>} */
   const drawn = new Map()
-  /** @type {WeakMap<Element, Ref>} */
-  const refs = new WeakMap()
-  /** @type {Map<Element, Readonly<{ x: number, y: number }>>} */
-  const revealedTo = new Map()
-  /** @type {DomInput[]} */
-  const queued = []
   /** @type {Set<string>} */
   let seen = new Set()
-  /** @type {string[]} */
-  let popups = []
-  /** @type {View | null} */
-  let shown = null
   /** @type {View | null} */
   let next = null
-  /** @type {Ref | null} */
-  let revealed = null
   /** @type {HTMLElement | null} */
   let live = null
-  /** @type {Element | null} */
-  let restoreTo = null
-  /** @type {ReadonlySet<string>} */
-  let statesShown = new Set()
   let hydrating = options.hydrate === true
   let drawing = false
-  let focusMoved = false
   let stopped = false
-
-  /**
-   * Reports input: at once, or once the view being drawn is drawn
-   * @param {DomInput} input - The input
-   * @returns {void}
-   */
-  const send = (input) => {
-    if (stopped) {
-      return
-    }
-    if (drawing) {
-      queued.push(input)
-      return
-    }
-    options.input(input)
-  }
-
-  /**
-   * The part a node is in
-   * @param {Node | null} node - The node
-   * @returns {Ref | null} The part, or `null` outside the widget
-   */
-  const partOf = (node) => {
-    for (let at = node; at !== null && at !== target; at = isShadowRoot(at) ? at.host : at.parentNode) {
-      const ref = at instanceof Element ? refs.get(at) : undefined
-      if (ref !== undefined) {
-        return ref
-      }
-    }
-    return null
-  }
-
-  /**
-   * @param {Ref} ref - A part
-   * @returns {HTMLElement | null} Its element, if it is drawn
-   */
-  const elementOf = (ref) => drawn.get(keyOf(ref))?.element ?? null
-
-  /**
-   * Reports where focus is, if the view drawn last says otherwise
-   * @returns {void}
-   */
-  const reportFocus = () => {
-    const now = partOf(focusedElement(document))
-    if (!sameRef(now, shown?.focus ?? null)) {
-      send({ part: now, type: 'focused' })
-    }
-  }
-
-  const source = inputSource({
-    elementOf,
-    focusChanged: () => {
-      if (drawing) {
-        focusMoved = true
-      } else {
-        reportFocus()
-      }
-    },
-    measure: options.measure === true,
-    now: options.now ?? (() => performance.now()),
-    origin: () => {
-      const root = shown === null ? null : elementOf(refOf(shown.root))
-      return root === null ? { x: 0, y: 0 } : originOf(root)
-    },
-    partOf,
-    revealed: (element) => {
-      const expected = revealedTo.get(element)
-      revealedTo.delete(element)
-      return expected !== undefined && expected.x === element.scrollLeft && expected.y === element.scrollTop
-    },
-    send,
-    target,
-  })
 
   /**
    * The element server HTML drew a part as, to adopt
@@ -336,16 +189,13 @@ function render(options) {
 
   /**
    * Makes a part's element, or adopts the one server HTML has
-   * @param {Part} part - The part
-   * @param {Ref} ref - A reference to it
+   * @param {Ref} ref - A reference to the part
    * @param {string} tag - The element it is drawn as
    * @returns {Drawn} It, holding nothing yet
    */
-  const make = (part, ref, tag) => {
+  const make = (ref, tag) => {
     const adopted = hydrating ? serverElement(ref, tag) : null
     const element = adopted ?? document.createElement(tag)
-    refs.set(element, ref)
-    source.observe(element)
     /** @type {Text[]} */
     const texts = []
     /** @type {Holder[]} */
@@ -353,43 +203,11 @@ function render(options) {
     for (const child of adopted?.childNodes ?? []) {
       if (child instanceof Text) {
         texts.push(child)
-      } else if (child instanceof HTMLElement && child.localName === ITEM_HOLDER.tag && !refs.has(child)) {
+      } else if (child instanceof HTMLElement && child.localName === ITEM_HOLDER.tag) {
         unclaimed.push({ element: child, release: undefined })
       }
     }
-    return {
-      appeared: true,
-      element,
-      items: new Map(),
-      modal: null,
-      names: new Set(),
-      part,
-      texts,
-      unclaimed,
-    }
-  }
-
-  /**
-   * Points a part's references to elements outside the widget that have no id at them, by ARIA's element reflection
-   * @param {HTMLElement} element - The part's element
-   * @param {Part} part - The part
-   * @returns {void}
-   */
-  const reflect = (element, part) => {
-    for (const [name, property, many] of REFLECTED) {
-      const value = part.aria[String(name)]
-      if (
-        typeof value !== 'object' ||
-        value === null ||
-        !('outside' in value) ||
-        value.outside in naming.outside ||
-        !(String(property) in element)
-      ) {
-        continue
-      }
-      const found = options.outside?.(value.outside) ?? null
-      Reflect.set(element, String(property), many === true ? (found === null ? null : [found]) : found)
-    }
+    return { element, items: new Map(), names: new Set(), texts, unclaimed }
   }
 
   /**
@@ -426,30 +244,6 @@ function render(options) {
   }
 
   /**
-   * Lets go of a part no longer drawn, or drawn as another element
-   * @param {string} key - The part's key
-   * @returns {void}
-   */
-  const forget = (key) => {
-    const record = drawn.get(key)
-    if (record === undefined) {
-      return
-    }
-    drawn.delete(key)
-    source.unobserve(record.element)
-    for (const holder of record.items.values()) {
-      holder.release?.()
-    }
-    if (record.modal !== null) {
-      record.modal.undo()
-      restoreTo = record.modal.restore
-    }
-    if (isOpenPopover(record.element)) {
-      record.element.hidePopover()
-    }
-  }
-
-  /**
    * Draws a part and everything in it
    * @param {Part} part - The part
    * @param {View} view - The view it is in
@@ -462,21 +256,15 @@ function render(options) {
     seen.add(key)
     const { tag } = elementFor(part.role)
     const kept = drawn.get(key)
-    const record = kept?.element.localName === tag ? kept : make(part, ref, tag)
+    const record = kept?.element.localName === tag ? kept : make(ref, tag)
     if (record !== kept) {
-      forget(key)
+      if (kept !== undefined) {
+        releaseHolders(kept.items)
+      }
       drawn.set(key, record)
     }
-    record.part = part
-    record.names = setAttributes(
-      record.element,
-      record.names,
-      attributesOf(part, { anchor: anchors.has(key), focused: sameRef(view.focus, ref), naming, shadow }),
-    )
-    reflect(record.element, part)
-    if (part.popup !== null) {
-      popups.push(key)
-    }
+    record.names = setAttributes(record.element, record.names, partAttributes(part, view, anchors, { naming, shadow }))
+    platform.place(part, record.element)
     let texts = 0
     /** @type {Set<string>} */
     const holding = new Set()
@@ -509,128 +297,6 @@ function render(options) {
   }
 
   /**
-   * Shows and hides the popups drawn, in tree order, and makes the page modal around a shown modal popup
-   * @returns {void}
-   */
-  const showPopups = () => {
-    for (const key of popups) {
-      const record = drawn.get(key)
-      if (record === undefined) {
-        continue
-      }
-      const { element, part } = record
-      const open = isOpenPopover(element)
-      if (!part.hidden && !open && typeof element.showPopover === 'function') {
-        element.showPopover()
-      } else if (part.hidden && open) {
-        element.hidePopover()
-      }
-      const modal = !part.hidden && part.popup?.modal === true
-      if (modal && record.modal === null) {
-        const restore = focusedElement(document)
-        const giveBack = inertOutside(element, new Set(live === null ? [] : [live]))
-        const unlock = lockScroll(document)
-        record.modal = {
-          restore,
-          undo: () => {
-            giveBack()
-            unlock()
-          },
-        }
-      } else if (!modal && record.modal !== null) {
-        record.modal.undo()
-        restoreTo = record.modal.restore
-        record.modal = null
-      }
-    }
-    source.outside(popups.some((key) => drawn.get(key)?.part.hidden === false))
-  }
-
-  /**
-   * Brings focus into line with the view. A view that gives no part focus leaves focus where it is, except that when a
-   * modal popup closed and focus was lost with it, focus goes back to where it was before the popup opened (which may
-   * be outside the widget, where no view can name it)
-   * @param {View} view - The view
-   * @returns {void}
-   */
-  const applyFocus = (view) => {
-    const restore = restoreTo
-    restoreTo = null
-    const focused = focusedElement(document)
-    if (view.focus === null) {
-      const lost = focused === null || focused === document.body || !focused.isConnected
-      if (restore instanceof HTMLElement && restore.isConnected && lost) {
-        restore.focus()
-      }
-      return
-    }
-    const element = elementOf(view.focus)
-    if (element !== null && !sameRef(partOf(focused), view.focus)) {
-      element.focus()
-    }
-  }
-
-  /**
-   * Brings the part the view reveals into view when that part changed or has just appeared, noting where that scrolled
-   * what holds it to, so the scrolling isn't taken for a person's
-   * @param {View} view - The view
-   * @returns {void}
-   */
-  const applyReveal = (view) => {
-    const ref = view.reveal
-    const record = ref === null ? undefined : drawn.get(keyOf(ref))
-    if (record !== undefined && (!sameRef(ref, revealed) || record.appeared)) {
-      const before = offsetsAround(record.element)
-      record.element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-      for (const [element, offset] of offsetsAround(record.element)) {
-        const was = before.get(element)
-        if (was !== undefined && (was.x !== offset.x || was.y !== offset.y)) {
-          revealedTo.set(element, offset)
-        }
-      }
-    }
-    revealed = ref
-  }
-
-  /**
-   * Keeps the shadow root host's custom states the states that hold on the parts drawn once
-   * @param {View} view - The view
-   * @returns {void}
-   */
-  const applyHostStates = (view) => {
-    const { states } = options
-    if (states === undefined) {
-      return
-    }
-    /** @type {Readonly<{ [name: string]: StateValue }>[]} */
-    const once = []
-    /** @type {Part[]} */
-    const parts = [view.root]
-    for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
-      if (part.item === null) {
-        once.push(part.states)
-      }
-      for (const content of part.content) {
-        if ('part' in content) {
-          parts.push(content.part)
-        }
-      }
-    }
-    const now = hostStates(once)
-    for (const state of statesShown) {
-      if (!now.has(state)) {
-        states.delete(state)
-      }
-    }
-    for (const state of now) {
-      if (!states.has(state)) {
-        states.add(state)
-      }
-    }
-    statesShown = now
-  }
-
-  /**
    * The live region: adopted from server HTML, or made
    * @param {HTMLElement} root - The root part's element
    * @returns {HTMLElement} The region
@@ -642,10 +308,11 @@ function render(options) {
     const last = target.lastElementChild
     if (hydrating && last instanceof HTMLElement && last !== root && last.getAttribute('role') === 'status') {
       live = last
-      return live
+    } else {
+      live = document.createElement(LIVE_REGION.tag)
+      setAttributes(live, new Set(), LIVE_REGION.attributes)
     }
-    live = document.createElement(LIVE_REGION.tag)
-    setAttributes(live, new Set(), LIVE_REGION.attributes)
+    platform.live(live)
     return live
   }
 
@@ -655,23 +322,16 @@ function render(options) {
    * @returns {void}
    */
   const drawOnce = (view) => {
-    shown = view
     seen = new Set()
-    popups = []
     const root = drawPart(view.root, view, anchorsOf(view))
     placeChildren(target, [root, liveRegion(root)])
-    for (const key of drawn.keys()) {
+    for (const [key, record] of drawn) {
       if (!seen.has(key)) {
-        forget(key)
+        drawn.delete(key)
+        releaseHolders(record.items)
       }
     }
-    showPopups()
-    applyHostStates(view)
-    applyFocus(view)
-    applyReveal(view)
-    for (const record of drawn.values()) {
-      record.appeared = false
-    }
+    platform.finish(view)
     hydrating = false
   }
 
@@ -690,56 +350,23 @@ function render(options) {
         let now = view
         while (now !== null) {
           next = null
+          platform.begin()
           drawOnce(now)
           now = next
         }
       } finally {
         drawing = false
-      }
-      for (const input of queued.splice(0)) {
-        send(input)
-      }
-      if (focusMoved) {
-        focusMoved = false
-        reportFocus()
+        platform.end()
       }
     },
-    effect: (effect) => {
-      if (isSourceEffect(effect)) {
-        source.effect(effect)
-        return true
-      }
-      if (
-        typeof effect !== 'object' ||
-        effect === null ||
-        !('type' in effect) ||
-        effect.type !== 'announce' ||
-        !('message' in effect) ||
-        typeof effect.message !== 'string'
-      ) {
-        return false
-      }
-      /** @type {Readonly<{ [field: string]: unknown }>} */
-      const values =
-        'values' in effect && typeof effect.values === 'object' && effect.values !== null
-          ? Object.fromEntries(Object.entries(effect.values))
-          : {}
-      if (live !== null) {
-        live.textContent = wording({ message: effect.message, type: 'announce', values }, messages)
-      }
-      return true
-    },
-    elementOf,
-    partOf,
+    effect: platform.effect,
+    elementOf: platform.elementOf,
+    partOf: platform.partOf,
     stop: () => {
       stopped = true
-      source.stop()
+      platform.stop()
       for (const record of drawn.values()) {
-        record.modal?.undo()
-        record.modal = null
-        for (const holder of record.items.values()) {
-          holder.release?.()
-        }
+        releaseHolders(record.items)
       }
     },
   }

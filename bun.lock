@@ -9,13 +9,22 @@
         "@codemirror/state": "6.7.6",
         "@codemirror/view": "6.43.15",
         "@pterror/interact-actions": "workspace:*",
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
         "@pterror/interact-elements": "workspace:*",
         "@pterror/interact-keybinds": "workspace:*",
         "@pterror/interact-keybinds-settings": "workspace:*",
         "@pterror/interact-list": "workspace:*",
         "@pterror/interact-menus": "workspace:*",
+        "@pterror/interact-react": "workspace:*",
+        "@pterror/interact-solid": "workspace:*",
+        "@pterror/interact-svelte": "workspace:*",
+        "@pterror/interact-terminal": "workspace:*",
         "@pterror/interact-text": "workspace:*",
+        "@pterror/interact-vue": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "@types/bun": "^1.3.7",
         "@typescript/native-preview": "^7.0.0-dev.20260129.1",
         "ajv": "^8.17.1",
@@ -66,6 +75,12 @@
     "packages/elements": {
       "name": "@pterror/interact-elements",
       "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
+      },
       "devDependencies": {
         "@pterror/interact-core": "workspace:*",
         "@types/react": "19.3.0",
@@ -138,6 +153,12 @@
     "packages/react": {
       "name": "@pterror/interact-react",
       "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
+      },
       "devDependencies": {
         "@pterror/interact-core": "workspace:*",
         "@types/react": "19.3.0",
@@ -153,6 +174,12 @@
     "packages/solid": {
       "name": "@pterror/interact-solid",
       "version": "0.1.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
+      },
       "devDependencies": {
         "@pterror/interact-core": "workspace:*",
         "solid-js": "1.9.17",
@@ -169,6 +196,12 @@
     "packages/svelte": {
       "name": "@pterror/interact-svelte",
       "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
+      },
       "devDependencies": {
         "@pterror/interact-core": "workspace:*",
         "svelte": "5.57.3",
@@ -216,6 +249,12 @@
     "packages/vue": {
       "name": "@pterror/interact-vue",
       "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
+      },
       "devDependencies": {
         "@pterror/interact-core": "workspace:*",
         "vue": "3.5.45",
@@ -240,7 +279,11 @@
     "test/frameworks/react-18.0.0": {
       "name": "@pterror/interact-test-react-18.0.0",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "react": "18.0.0",
         "react-dom": "18.0.0",
@@ -249,7 +292,11 @@
     "test/frameworks/react-18.3.1": {
       "name": "@pterror/interact-test-react-18.3.1",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "react": "18.3.1",
         "react-dom": "18.3.1",
@@ -258,7 +305,11 @@
     "test/frameworks/react-19.0.0": {
       "name": "@pterror/interact-test-react-19.0.0",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "react": "19.0.0",
         "react-dom": "19.0.0",
@@ -267,7 +318,11 @@
     "test/frameworks/solid-1.8.0": {
       "name": "@pterror/interact-test-solid-1.8.0",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "solid-js": "1.8.0",
       },
@@ -275,7 +330,11 @@
     "test/frameworks/solid-2.0.0-rc.22": {
       "name": "@pterror/interact-test-solid-2.0.0-rc.22",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "@solidjs/web": "2.0.0-rc.22",
         "axe-core": "^4.14.0",
         "solid-js": "2.0.0-rc.22",
@@ -284,7 +343,11 @@
     "test/frameworks/svelte-4.0.0": {
       "name": "@pterror/interact-test-svelte-4.0.0",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "svelte": "4.0.0",
       },
@@ -292,7 +355,11 @@
     "test/frameworks/svelte-4.2.20": {
       "name": "@pterror/interact-test-svelte-4.2.20",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "svelte": "4.2.20",
       },
@@ -300,7 +367,11 @@
     "test/frameworks/svelte-5.26.0": {
       "name": "@pterror/interact-test-svelte-5.26.0",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "svelte": "5.26.0",
       },
@@ -308,7 +379,11 @@
     "test/frameworks/vue-3.3.0": {
       "name": "@pterror/interact-test-vue-3.3.0",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "vue": "3.3.0",
       },
@@ -316,7 +391,11 @@
     "test/frameworks/vue-3.4.38": {
       "name": "@pterror/interact-test-vue-3.4.38",
       "devDependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+        "@pterror/interact-bindings": "workspace:*",
         "@pterror/interact-core": "workspace:*",
+        "@pterror/interact-dom": "workspace:*",
+        "@pterror/interact-widgets": "workspace:*",
         "axe-core": "^4.14.0",
         "vue": "3.4.38",
       },

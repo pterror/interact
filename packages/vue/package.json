@@ -18,6 +18,12 @@
       "default": "./src/*.js"
     }
   },
+  "dependencies": {
+    "@pterror/interact-behavior": "workspace:*",
+    "@pterror/interact-bindings": "workspace:*",
+    "@pterror/interact-dom": "workspace:*",
+    "@pterror/interact-widgets": "workspace:*"
+  },
   "devDependencies": {
     "@pterror/interact-core": "workspace:*",
     "vue": "3.5.45"

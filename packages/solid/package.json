@@ -45,6 +45,12 @@
   "scripts": {
     "check": "tsgo --noEmit"
   },
+  "dependencies": {
+    "@pterror/interact-behavior": "workspace:*",
+    "@pterror/interact-bindings": "workspace:*",
+    "@pterror/interact-dom": "workspace:*",
+    "@pterror/interact-widgets": "workspace:*"
+  },
   "devDependencies": {
     "@pterror/interact-core": "workspace:*",
     "solid-js": "1.9.17"

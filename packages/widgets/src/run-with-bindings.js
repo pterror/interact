@@ -176,11 +176,13 @@ import { host } from '@pterror/interact-behavior/host'
 /**
  * A widget running with bindings: handing over the renderer's input (whether the bindings took it, so the input source
  * keeps it from the platform); sending the widget an input of the app's (an answer, a change settled, a new value); new
- * tables (rebound); and stopping
+ * parameters (the view is drawn again with them); new tables (rebound); and stopping
  * @template I, C
+ * @template [P=never]
  * @typedef {Readonly<{
  *   input: (input: RendererInput) => boolean,
  *   send: (input: I | RunnerInput<C>) => void,
+ *   params: (params: P) => void,
  *   tables: (tables: readonly Table<C>[]) => void,
  *   stop: () => void,
  * }>} Runner
@@ -279,7 +281,7 @@ function suppressedPointer(effect) {
  * @template P, S, I, E, B, C
  * @param {RunOptions<P, S, I, E, B, C>} options - The widget, the bindings, the platform's pieces, and where views and
  *   effects go
- * @returns {Runner<I, C>} The widget running
+ * @returns {Runner<I, C, P>} The widget running
  */
 function runWithBindings(options) {
   /** @type {View | null} */
@@ -388,6 +390,7 @@ function runWithBindings(options) {
       }
       return consumed
     },
+    params: run.params,
     send: run.send,
     stop() {
       run.stop()

@@ -1,0 +1,604 @@
+/**
+ * What the DOM renderer does beside drawing: it knows which element each part is drawn as, carries out what the view
+ * asks of the platform (focus and reveal, which are state applied whenever they are out of line and when a part
+ * appears; popups as manual popovers in the top layer; modality, with focus given back; ARIA's element references to
+ * elements outside the widget; the host's custom states), says announcements in the live region, and runs the input
+ * source that reports the platform's input and facts.
+ *
+ * The DOM renderer draws the parts itself and places each element here as it draws it. A framework that draws the view
+ * with its own elements (with the attributes `attributesOf` gives, ids included) hands each view here once it has
+ * drawn it, and each part's element is found by its id.
+ */
+
+import { attributesOf, idOf, keyOf, refOf, sameRef } from './attributes.js'
+import { hostStates } from './hooks.js'
+import { originOf } from './input.js'
+import { wording } from './messages.js'
+import { inertOutside, isShadowRoot, lockScroll } from './modality.js'
+import { inputSource, isSourceEffect } from './source.js'
+
+/** @import { Part, Ref, StateValue, View } from '@pterror/interact-behavior/view' */
+/** @import { Naming } from './attributes.js' */
+/** @import { DomInput } from './input.js' */
+/** @import { Messages } from './messages.js' */
+
+/**
+ * Custom states, as `ElementInternals.states` holds them
+ * @typedef {Readonly<{ add: (state: string) => void, delete: (state: string) => boolean, has: (state: string) => boolean }>}
+ *   States
+ */
+
+/**
+ * What the platform works on. `target` is what it listens on: the element or shadow root the parts are drawn in, or the
+ * root part's own element; `input` hears the platform's input; `messages` words announcements; `states` is the shadow
+ * root host's custom states (from its `ElementInternals`), which carry the states of the parts drawn once; `outside`
+ * finds an element outside the widget the naming has no id for, by name, for ARIA's element references; `measure`
+ * reports each part's extent and the window's size; `now` is the host's clock, which input from a device is stamped
+ * with (by default the platform's, `performance.now()`, the clock of DOM events' `timeStamp`)
+ * @typedef {Readonly<{
+ *   target: Element | ShadowRoot,
+ *   naming: Naming,
+ *   input: (input: DomInput) => void,
+ *   messages?: Messages,
+ *   states?: States,
+ *   outside?: (name: string) => Element | null,
+ *   measure?: boolean,
+ *   now?: () => number,
+ * }>} PlatformOptions
+ */
+
+/**
+ * A part's element, the part as last drawn, what undoes its modality while it is a shown modal popup, whether it
+ * appeared in the view being drawn, and whether it was placed in it
+ * @typedef {{
+ *   element: HTMLElement,
+ *   part: Part,
+ *   modal: Readonly<{ undo: () => void, restore: Element | null }> | null,
+ *   appeared: boolean,
+ *   placed: boolean,
+ * }} Placed
+ */
+
+/**
+ * The platform's side of a renderer
+ * @typedef {Readonly<{
+ *   begin: () => void,
+ *   place: (part: Part, element: HTMLElement) => void,
+ *   live: (element: HTMLElement | null) => void,
+ *   finish: (view: View) => void,
+ *   end: () => void,
+ *   adopt: (view: View) => void,
+ *   effect: (effect: unknown) => boolean,
+ *   partOf: (node: Node | null) => Ref | null,
+ *   elementOf: (ref: Ref) => HTMLElement | null,
+ *   stop: () => void,
+ * }>} Platform
+ */
+
+/** ARIA's element reflection, for references to elements outside the widget that have no id, by attribute */
+const REFLECTED = [
+  ['activedescendant', 'ariaActiveDescendantElement', false],
+  ['controls', 'ariaControlsElements', true],
+  ['describedby', 'ariaDescribedByElements', true],
+  ['details', 'ariaDetailsElements', true],
+  ['errormessage', 'ariaErrorMessageElements', true],
+  ['flowto', 'ariaFlowToElements', true],
+  ['labelledby', 'ariaLabelledByElements', true],
+  ['owns', 'ariaOwnsElements', true],
+]
+
+/**
+ * @param {Element} element - An element
+ * @returns {boolean} Whether it is a popover shown now
+ */
+function isOpenPopover(element) {
+  return element instanceof HTMLElement && typeof element.showPopover === 'function' && element.matches(':popover-open')
+}
+
+/**
+ * The element focus is in, inside any shadow roots
+ * @param {Document} document - The document
+ * @returns {Element | null} The element
+ */
+function focusedElement(document) {
+  let focused = document.activeElement
+  while (focused?.shadowRoot?.activeElement !== null && focused?.shadowRoot?.activeElement !== undefined) {
+    focused = focused.shadowRoot.activeElement
+  }
+  return focused
+}
+
+/**
+ * The scroll offsets of an element and the elements that hold it, out through shadow roots
+ * @param {Element} element - The element
+ * @returns {ReadonlyMap<Element, Readonly<{ x: number, y: number }>>} Each, by element
+ */
+function offsetsAround(element) {
+  /** @type {Map<Element, Readonly<{ x: number, y: number }>>} */
+  const offsets = new Map()
+  /** @type {Element | null} */
+  let at = element
+  while (at !== null) {
+    offsets.set(at, { x: at.scrollLeft, y: at.scrollTop })
+    /** @type {ParentNode | null} */
+    const parent = at.parentNode
+    at = isShadowRoot(parent) ? parent.host : at.parentElement
+  }
+  return offsets
+}
+
+/**
+ * @param {Document | ShadowRoot | Node} root - A node's root
+ * @returns {root is Document | ShadowRoot} Whether it finds elements by id
+ */
+function findsById(root) {
+  return isShadowRoot(root) || root.nodeType === root.DOCUMENT_NODE
+}
+
+/**
+ * The element with an id, in the document or shadow root a node is in, or (where the node isn't in one) in the node
+ * @param {Element | ShadowRoot} within - The node
+ * @param {string} id - The id
+ * @returns {HTMLElement | null} The element
+ */
+function elementById(within, id) {
+  const root = within.getRootNode()
+  // oxlint-disable-next-line unicorn/prefer-query-selector -- an id from an item need not be a CSS identifier
+  const found = findsById(root) ? root.getElementById(id) : null
+  if (found !== null) {
+    return found instanceof HTMLElement ? found : null
+  }
+  if (within instanceof HTMLElement && within.id === id) {
+    return within
+  }
+  for (const element of within.querySelectorAll('[id]')) {
+    if (element.id === id && element instanceof HTMLElement) {
+      return element
+    }
+  }
+  return null
+}
+
+/**
+ * The parts of a view, each before the parts it holds
+ * @param {View} view - The view
+ * @returns {readonly Part[]} The parts
+ */
+function partsOf(view) {
+  /** @type {Part[]} */
+  const found = []
+  /** @type {Part[]} */
+  const parts = [view.root]
+  for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
+    found.push(part)
+    for (let at = part.content.length - 1; at >= 0; at -= 1) {
+      const content = part.content[at]
+      if (content !== undefined && 'part' in content) {
+        parts.push(content.part)
+      }
+    }
+  }
+  return found
+}
+
+/**
+ * The platform's side of drawing views: drawing a view is `begin`, `place` for each part's element, `finish` with the
+ * view, and `end`; a view another drew is `adopt`ed
+ * @param {PlatformOptions} options - What it works on
+ * @returns {Platform} Beginning to draw a view (input waits until it is drawn); placing a part's element; the live
+ *   region; finishing a view (what the view asks of the platform is carried out); ending (input that waited is
+ *   reported); adopting a view another drew; carrying out an effect (whether it was the platform's); the part a node is
+ *   in; a part's element; and stopping: listeners go, modality is undone, and what is drawn is left as it is
+ */
+function domPlatform(options) {
+  const { naming, target } = options
+  const document = target.ownerDocument
+  const messages = options.messages ?? {}
+  /** @type {Map<string, Placed>} */
+  const placed = new Map()
+  /** @type {WeakMap<Element, Ref>} */
+  const refs = new WeakMap()
+  /** @type {Map<Element, Readonly<{ x: number, y: number }>>} */
+  const revealedTo = new Map()
+  /** @type {DomInput[]} */
+  const queued = []
+  /** @type {string[]} */
+  let popups = []
+  /** @type {View | null} */
+  let shown = null
+  /** @type {Ref | null} */
+  let revealed = null
+  /** @type {HTMLElement | null} */
+  let live = null
+  /** @type {Element | null} */
+  let restoreTo = null
+  /** @type {ReadonlySet<string>} */
+  let statesShown = new Set()
+  let drawing = false
+  let focusMoved = false
+  let stopped = false
+
+  /**
+   * Reports input: at once, or once the view being drawn is drawn
+   * @param {DomInput} input - The input
+   * @returns {void}
+   */
+  const send = (input) => {
+    if (stopped) {
+      return
+    }
+    if (drawing) {
+      queued.push(input)
+      return
+    }
+    options.input(input)
+  }
+
+  /**
+   * The part a node is in
+   * @param {Node | null} node - The node
+   * @returns {Ref | null} The part, or `null` outside the widget
+   */
+  const partOf = (node) => {
+    for (let at = node; at !== null; at = isShadowRoot(at) ? at.host : at.parentNode) {
+      const ref = at instanceof Element ? refs.get(at) : undefined
+      if (ref !== undefined) {
+        return ref
+      }
+      if (at === target) {
+        return null
+      }
+    }
+    return null
+  }
+
+  /**
+   * @param {Ref} ref - A part
+   * @returns {HTMLElement | null} Its element, if it is drawn
+   */
+  const elementOf = (ref) => placed.get(keyOf(ref))?.element ?? null
+
+  /**
+   * Reports where focus is, if the view drawn last says otherwise
+   * @returns {void}
+   */
+  const reportFocus = () => {
+    const now = partOf(focusedElement(document))
+    if (!sameRef(now, shown?.focus ?? null)) {
+      send({ part: now, type: 'focused' })
+    }
+  }
+
+  const source = inputSource({
+    elementOf,
+    focusChanged: () => {
+      if (drawing) {
+        focusMoved = true
+      } else {
+        reportFocus()
+      }
+    },
+    measure: options.measure === true,
+    now: options.now ?? (() => performance.now()),
+    origin: () => {
+      const root = shown === null ? null : elementOf(refOf(shown.root))
+      return root === null ? { x: 0, y: 0 } : originOf(root)
+    },
+    partOf,
+    revealed: (element) => {
+      const expected = revealedTo.get(element)
+      revealedTo.delete(element)
+      return expected !== undefined && expected.x === element.scrollLeft && expected.y === element.scrollTop
+    },
+    send,
+    target,
+  })
+
+  /**
+   * Points a part's references to elements outside the widget that have no id at them, by ARIA's element reflection
+   * @param {HTMLElement} element - The part's element
+   * @param {Part} part - The part
+   * @returns {void}
+   */
+  const reflect = (element, part) => {
+    for (const [name, property, many] of REFLECTED) {
+      const value = part.aria[String(name)]
+      if (
+        typeof value !== 'object' ||
+        value === null ||
+        !('outside' in value) ||
+        value.outside in naming.outside ||
+        !(String(property) in element)
+      ) {
+        continue
+      }
+      const found = options.outside?.(value.outside) ?? null
+      Reflect.set(element, String(property), many === true ? (found === null ? null : [found]) : found)
+    }
+  }
+
+  /**
+   * Lets go of a part's element: it is no longer drawn, or is drawn as another element
+   * @param {string} key - The part's key
+   * @returns {void}
+   */
+  const release = (key) => {
+    const record = placed.get(key)
+    if (record === undefined) {
+      return
+    }
+    source.unobserve(record.element)
+    if (record.modal !== null) {
+      record.modal.undo()
+      restoreTo = record.modal.restore
+      record.modal = null
+    }
+    if (isOpenPopover(record.element)) {
+      record.element.hidePopover()
+    }
+  }
+
+  /**
+   * Places a part's element, in the view being drawn
+   * @param {Part} part - The part
+   * @param {HTMLElement} element - Its element
+   * @returns {void}
+   */
+  const place = (part, element) => {
+    const ref = refOf(part)
+    const key = keyOf(ref)
+    const kept = placed.get(key)
+    if (kept !== undefined && kept.element !== element) {
+      release(key)
+    }
+    if (kept === undefined || kept.element !== element) {
+      refs.set(element, ref)
+      source.observe(element)
+      placed.set(key, { appeared: true, element, modal: null, part, placed: true })
+    } else {
+      kept.part = part
+      kept.placed = true
+    }
+    reflect(element, part)
+    if (part.popup !== null) {
+      popups.push(key)
+    }
+  }
+
+  /**
+   * Shows and hides the popups drawn, in tree order, and makes the page modal around a shown modal popup
+   * @returns {void}
+   */
+  const showPopups = () => {
+    for (const key of popups) {
+      const record = placed.get(key)
+      if (record === undefined) {
+        continue
+      }
+      const { element, part } = record
+      const open = isOpenPopover(element)
+      if (!part.hidden && !open && typeof element.showPopover === 'function') {
+        element.showPopover()
+      } else if (part.hidden && open) {
+        element.hidePopover()
+      }
+      const modal = !part.hidden && part.popup?.modal === true
+      if (modal && record.modal === null) {
+        const restore = focusedElement(document)
+        const giveBack = inertOutside(element, new Set(live === null ? [] : [live]))
+        const unlock = lockScroll(document)
+        record.modal = {
+          restore,
+          undo: () => {
+            giveBack()
+            unlock()
+          },
+        }
+      } else if (!modal && record.modal !== null) {
+        record.modal.undo()
+        restoreTo = record.modal.restore
+        record.modal = null
+      }
+    }
+    source.outside(popups.some((key) => placed.get(key)?.part.hidden === false))
+  }
+
+  /**
+   * Brings focus into line with the view. A view that gives no part focus leaves focus where it is, except that when a
+   * modal popup closed and focus was lost with it, focus goes back to where it was before the popup opened (which may
+   * be outside the widget, where no view can name it)
+   * @param {View} view - The view
+   * @returns {void}
+   */
+  const applyFocus = (view) => {
+    const restore = restoreTo
+    restoreTo = null
+    const focused = focusedElement(document)
+    if (view.focus === null) {
+      const lost = focused === null || focused === document.body || !focused.isConnected
+      if (restore instanceof HTMLElement && restore.isConnected && lost) {
+        restore.focus()
+      }
+      return
+    }
+    const element = elementOf(view.focus)
+    if (element !== null && !sameRef(partOf(focused), view.focus)) {
+      element.focus()
+    }
+  }
+
+  /**
+   * Brings the part the view reveals into view when that part changed or has just appeared, noting where that scrolled
+   * what holds it to, so the scrolling isn't taken for a person's
+   * @param {View} view - The view
+   * @returns {void}
+   */
+  const applyReveal = (view) => {
+    const ref = view.reveal
+    const record = ref === null ? undefined : placed.get(keyOf(ref))
+    if (record !== undefined && (!sameRef(ref, revealed) || record.appeared)) {
+      const before = offsetsAround(record.element)
+      record.element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      for (const [element, offset] of offsetsAround(record.element)) {
+        const was = before.get(element)
+        if (was !== undefined && (was.x !== offset.x || was.y !== offset.y)) {
+          revealedTo.set(element, offset)
+        }
+      }
+    }
+    revealed = ref
+  }
+
+  /**
+   * Keeps the shadow root host's custom states the states that hold on the parts drawn once
+   * @param {View} view - The view
+   * @returns {void}
+   */
+  const applyHostStates = (view) => {
+    const { states } = options
+    if (states === undefined) {
+      return
+    }
+    /** @type {Readonly<{ [name: string]: StateValue }>[]} */
+    const once = partsOf(view)
+      .filter((part) => part.item === null)
+      .map((part) => part.states)
+    const now = hostStates(once)
+    for (const state of statesShown) {
+      if (!now.has(state)) {
+        states.delete(state)
+      }
+    }
+    for (const state of now) {
+      if (!states.has(state)) {
+        states.add(state)
+      }
+    }
+    statesShown = now
+  }
+
+  /** @returns {void} */
+  const begin = () => {
+    drawing = true
+    popups = []
+    for (const record of placed.values()) {
+      record.placed = false
+    }
+  }
+
+  /**
+   * @param {View} view - The view drawn
+   * @returns {void}
+   */
+  const finish = (view) => {
+    shown = view
+    for (const [key, record] of placed) {
+      if (!record.placed) {
+        release(key)
+        placed.delete(key)
+      }
+    }
+    showPopups()
+    applyHostStates(view)
+    applyFocus(view)
+    applyReveal(view)
+    for (const record of placed.values()) {
+      record.appeared = false
+    }
+  }
+
+  /** @returns {void} */
+  const end = () => {
+    drawing = false
+    for (const input of queued.splice(0)) {
+      send(input)
+    }
+    if (focusMoved) {
+      focusMoved = false
+      reportFocus()
+    }
+  }
+
+  return {
+    adopt: (view) => {
+      if (stopped) {
+        return
+      }
+      begin()
+      try {
+        for (const part of partsOf(view)) {
+          const element = elementById(target, idOf(refOf(part), naming))
+          if (element !== null) {
+            place(part, element)
+          }
+        }
+        finish(view)
+      } finally {
+        end()
+      }
+    },
+    begin,
+    effect: (effect) => {
+      if (isSourceEffect(effect)) {
+        source.effect(effect)
+        return true
+      }
+      if (
+        typeof effect !== 'object' ||
+        effect === null ||
+        !('type' in effect) ||
+        effect.type !== 'announce' ||
+        !('message' in effect) ||
+        typeof effect.message !== 'string'
+      ) {
+        return false
+      }
+      /** @type {Readonly<{ [field: string]: unknown }>} */
+      const values =
+        'values' in effect && typeof effect.values === 'object' && effect.values !== null
+          ? Object.fromEntries(Object.entries(effect.values))
+          : {}
+      if (live !== null) {
+        live.textContent = wording({ message: effect.message, type: 'announce', values }, messages)
+      }
+      return true
+    },
+    elementOf,
+    end,
+    finish,
+    live: (element) => {
+      live = element
+    },
+    partOf,
+    place,
+    stop: () => {
+      stopped = true
+      source.stop()
+      for (const record of placed.values()) {
+        record.modal?.undo()
+        record.modal = null
+      }
+    },
+  }
+}
+
+/**
+ * A part's attributes, the platform's way: as `attributesOf` gives them in a document drawn by the DOM renderer, for
+ * the part as it is in a view
+ * @param {Part} part - The part
+ * @param {View} view - The view it is in
+ * @param {ReadonlySet<string>} anchors - The keys of the parts popups are placed against
+ * @param {Readonly<{ naming: Naming, shadow: boolean }>} context - The naming, and whether it is in a shadow root
+ * @returns {readonly (readonly [string, string])[]} Each attribute and its value
+ */
+function partAttributes(part, view, anchors, context) {
+  const ref = refOf(part)
+  return attributesOf(part, {
+    anchor: anchors.has(keyOf(ref)),
+    focused: sameRef(view.focus, ref),
+    naming: context.naming,
+    shadow: context.shadow,
+  })
+}
+
+export { domPlatform, elementById, focusedElement, partAttributes, partsOf }

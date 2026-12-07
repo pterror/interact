@@ -4,7 +4,11 @@
   "description": "The framework version svelte-4.2.20 the components are tested against",
   "type": "module",
   "devDependencies": {
+    "@pterror/interact-behavior": "workspace:*",
+    "@pterror/interact-bindings": "workspace:*",
     "@pterror/interact-core": "workspace:*",
+    "@pterror/interact-dom": "workspace:*",
+    "@pterror/interact-widgets": "workspace:*",
     "axe-core": "^4.14.0",
     "svelte": "4.2.20"
   }

@@ -221,4 +221,12 @@ function wheelInput(event, hit, page, now) {
   }
 }
 
-export { keyInput, originOf, pointerInput, typedText, wheelInput }
+/**
+ * Whether the page runs on Apple's platforms, where bindings' `$mod` is Meta rather than Ctrl
+ * @returns {boolean} Whether it does; `false` where there is no navigator (a server)
+ */
+function onMac() {
+  return typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/u.test(navigator.platform)
+}
+
+export { keyInput, onMac, originOf, pointerInput, typedText, wheelInput }

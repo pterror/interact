@@ -1,0 +1,320 @@
+/**
+ * What a ready widget's component runs, in any framework and as a custom element: the widget wired with the ready
+ * implementations or those the app swaps in, run from the component's props, its effects carried out by the renderer
+ * or the platform, told to the app as changes to its bound values, or given to the app as events.
+ *
+ * A bound value follows the framework's controlled-value convention (`value`/`onChange`, `v-model`, `bind:value`),
+ * which carries no change id, so the component turns it into ids here, at its edge: each change it tells the app of is
+ * a change id, and the next value the app passes (read when the framework next updates the component, `settle`)
+ * confirms the changes it reflects and refuses the rest, as controlled inputs behave in those frameworks. A value whose
+ * prop the app doesn't give is the component's own: each change is applied to it and confirmed at once.
+ */
+
+/** @import { View } from '@pterror/interact-behavior/view' */
+/** @import { Implementation } from '@pterror/interact-behavior/host' */
+/** @import { DomInput } from './input.js' */
+/** @import { Messages } from './messages.js' */
+
+/** @typedef {number} i53 */
+
+/**
+ * A value a ready component binds, as its description gives it: the `value` its changes name; the value the app
+ * passes in the props, if it does (`read`), and what the component starts its own from (`initial`); how a change
+ * applies to it, under the implementations the widget is wired with; the widget told the app's value, and a change
+ * settled; and which effects are changes to it
+ * @template P, M, I, V, O
+ * @typedef {Readonly<{
+ *   change: string,
+ *   read: (props: P) => V | undefined,
+ *   initial: (props: P) => V,
+ *   apply: (implementations: M, value: V, op: O) => V,
+ *   input: (value: V) => I,
+ *   settled: (id: i53, confirmed: boolean) => I,
+ *   isChange: (effect: unknown) => effect is Readonly<{ id: i53, op: O }>,
+ * }>} ValueSpec
+ */
+
+/**
+ * Where a bound value's work goes: inputs to the widget, the app told a new value (by the prop's name), and asking for
+ * `settle` once the framework next updates the component
+ * @template I
+ * @typedef {Readonly<{
+ *   send: (input: I) => void,
+ *   changed: (prop: string, value: unknown) => void,
+ *   later: () => void,
+ * }>} ValueOut
+ */
+
+/**
+ * A bound value at work in one component: taking an effect (whether it was a change to this value), and settling the
+ * changes told to the app against the value its props pass now
+ * @template P
+ * @typedef {Readonly<{ effect: (effect: unknown) => boolean, settle: (props: P) => void }>} Bound
+ */
+
+/**
+ * A value a ready component binds, under its prop's name
+ * @template P, M, I
+ * @typedef {Readonly<{ prop: string, start: (props: P, implementations: M, out: ValueOut<I>) => Bound<P> }>}
+ *   BoundValue
+ */
+
+/**
+ * Whether two values are the same plain data: equal primitives, or arrays or records whose members are
+ * @param {unknown} one - A value
+ * @param {unknown} other - Another
+ * @returns {boolean} Whether they are
+ */
+function sameData(one, other) {
+  if (Object.is(one, other)) {
+    return true
+  }
+  if (typeof one !== 'object' || typeof other !== 'object' || one === null || other === null) {
+    return false
+  }
+  if (Array.isArray(one) || Array.isArray(other)) {
+    return (
+      Array.isArray(one) &&
+      Array.isArray(other) &&
+      one.length === other.length &&
+      one.every((member, at) => sameData(member, other[at]))
+    )
+  }
+  const keys = Object.keys(one)
+  return (
+    keys.length === Object.keys(other).length &&
+    keys.every((key) => key in other && sameData(Reflect.get(one, key), Reflect.get(other, key)))
+  )
+}
+
+/**
+ * A bound value, under its prop's name
+ * @template P, M, I, V, O
+ * @param {string} prop - The prop
+ * @param {ValueSpec<P, M, I, V, O>} spec - The value
+ * @returns {BoundValue<P, M, I>} It
+ */
+function boundValue(prop, spec) {
+  return {
+    prop,
+    start: (props, implementations, out) => {
+      const passed = spec.read(props)
+      let controlled = passed !== undefined
+      let app = passed ?? spec.initial(props)
+      /** @type {Readonly<{ id: i53, value: V }>[]} */
+      let told = []
+      return {
+        effect: (effect) => {
+          if (!spec.isChange(effect)) {
+            return false
+          }
+          if (controlled) {
+            const value = spec.apply(implementations, told.at(-1)?.value ?? app, effect.op)
+            told.push({ id: effect.id, value })
+            out.changed(prop, value)
+            out.later()
+          } else {
+            app = spec.apply(implementations, app, effect.op)
+            out.send(spec.input(app))
+            out.send(spec.settled(effect.id, true))
+            out.changed(prop, app)
+          }
+          return true
+        },
+        settle: (next) => {
+          const now = spec.read(next)
+          const settling = told
+          told = []
+          if (now === undefined) {
+            if (controlled && settling.length > 0) {
+              app = settling.at(-1)?.value ?? app
+              out.send(spec.input(app))
+              for (const one of settling) {
+                out.send(spec.settled(one.id, true))
+              }
+            }
+            controlled = false
+            return
+          }
+          controlled = true
+          const reflected = settling.findLastIndex((one) => sameData(one.value, now))
+          if (!sameData(now, app)) {
+            app = now
+            out.send(spec.input(now))
+          }
+          for (const [at, one] of settling.entries()) {
+            out.send(spec.settled(one.id, at <= reflected))
+          }
+        },
+      }
+    },
+  }
+}
+
+/**
+ * A widget running for a component, as the framework or custom element runs it: its input from the renderer (whether
+ * it was taken), the widget told an input of the app's, new parameters, and stopping
+ * @template I, A
+ * @typedef {Readonly<{
+ *   input: (input: DomInput) => boolean,
+ *   send: (input: I) => void,
+ *   params: (params: A) => void,
+ *   stop: () => void,
+ * }>} ComponentRunner
+ */
+
+/**
+ * A ready widget, as a component runs it: the widget made from its implementations, the ready implementations, and
+ * the widget's parameters from the component's props
+ * @template P, M, A, W
+ * @typedef {Readonly<{
+ *   widget: (implementations: M) => W,
+ *   implementations: M,
+ *   params: (props: P) => A,
+ * }>} ComponentDescription
+ */
+
+/**
+ * What a component gives the widget it runs: the description and bound values; the props now, and the implementations
+ * the app swaps in; how the framework runs the widget (with bindings, by the platform's clock), given the widget, its
+ * parameters, and where its views and effects go; where each view goes; the renderer's effects (whether it carried
+ * one out); the app told a bound value's new value; asking for `settle` once the framework next updates the
+ * component; and the effects that are none of these, the app's events
+ * @template P, M, A, W, I
+ * @typedef {Readonly<{
+ *   description: ComponentDescription<P, M, A, W>,
+ *   values: readonly BoundValue<P, M, I>[],
+ *   props: P,
+ *   implementations: Partial<M> | undefined,
+ *   run: (
+ *     widget: W,
+ *     params: A,
+ *     out: Readonly<{ view: (view: View) => void, effect: (effect: unknown) => void }>,
+ *   ) => ComponentRunner<I, A>,
+ *   view: (view: View) => void,
+ *   carry: (effect: unknown) => boolean,
+ *   changed: (prop: string, value: unknown) => void,
+ *   later: () => void,
+ *   event: (effect: unknown) => void,
+ * }>} ComponentOptions
+ */
+
+/**
+ * What a ready widget is run with beside its parameters: where its views and effects go, the implementations of the
+ * questions that leave it (by question name), the binding tables in place of its own (if the app gives any), the
+ * platform's clock and scheduler, and whether bindings' `$mod` is Meta
+ * @template I, T
+ * @typedef {Readonly<{
+ *   view: (view: View) => void,
+ *   effect: (effect: unknown) => void,
+ *   implementations: Readonly<{ [question: string]: Implementation<I> }>,
+ *   tables: readonly T[] | undefined,
+ *   now: () => number,
+ *   schedule: (at: number, run: () => void) => () => void,
+ *   mac: boolean,
+ * }>} RunHost
+ */
+
+/**
+ * A ready widget as a generated component or element runs it: its description and messages, its bound values, its
+ * default binding table, the view it starts with (before it runs), and how it is run with its bindings
+ * @template P, M, A, W, I, T
+ * @typedef {Readonly<{
+ *   description: ComponentDescription<P, M, A, W> & Readonly<{ messages: Messages, collection: string }>,
+ *   values: readonly BoundValue<P, M, I>[],
+ *   bindings: T,
+ *   first: (widget: W, params: A) => View,
+ *   run: (widget: W, params: A, host: RunHost<I, T>) => ComponentRunner<I, A>,
+ * }>} Ready
+ */
+/**
+ * Starts a ready widget for a component
+ * @template P, M, A, W, I
+ * @param {ComponentOptions<P, M, A, W, I>} options - What the component gives it
+ * @returns {Readonly<{
+ *   input: (input: DomInput) => boolean,
+ *   update: (props: P) => void,
+ *   settle: (props: P) => void,
+ *   stop: () => void,
+ * }>} Handing it the renderer's input (whether it was taken); new props (new parameters, if they differ); settling the bound values
+ *   against the props as the framework has updated them; and stopping
+ */
+function startComponent(options) {
+  const { description } = options
+  const implementations = { ...description.implementations, ...options.implementations }
+  /** @type {((input: I) => void) | null} */
+  let send = null
+  /** @type {I[]} */
+  const early = []
+  /** @type {ValueOut<I>} */
+  const out = {
+    changed: options.changed,
+    later: options.later,
+    send: (input) => {
+      if (send === null) {
+        early.push(input)
+      } else {
+        send(input)
+      }
+    },
+  }
+  const bound = options.values.map((value) => value.start(options.props, implementations, out))
+  let params = description.params(options.props)
+  const runner = options.run(description.widget(implementations), params, {
+    effect: (effect) => {
+      if (bound.some((one) => one.effect(effect)) || options.carry(effect)) {
+        return
+      }
+      options.event(effect)
+    },
+    view: options.view,
+  })
+  ;({ send } = runner)
+  for (const input of early.splice(0)) {
+    runner.send(input)
+  }
+  return {
+    input: runner.input,
+    settle: (props) => {
+      for (const one of bound) {
+        one.settle(props)
+      }
+    },
+    stop: runner.stop,
+    update: (props) => {
+      const next = description.params(props)
+      if (!sameData(next, params)) {
+        params = next
+        runner.params(next)
+      }
+    },
+  }
+}
+
+/**
+ * The view a widget starts with, before it runs: what a server renders, and what a framework draws first and then
+ * hydrates or starts the widget over
+ * @template A, S
+ * @param {Readonly<{
+ *   init: (params: A) => readonly [S, readonly unknown[]],
+ *   view: (state: S, params: A) => View,
+ * }>} widget - The widget
+ * @param {A} params - Its parameters
+ * @returns {View} The view
+ */
+function initialView(widget, params) {
+  const [state] = widget.init(params)
+  return widget.view(state, params)
+}
+
+/**
+ * A ready widget, as a generated component or element gives it, its functions typed by its description
+ * @template P, M, A, W, I, T
+ * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
+ * @returns {Ready<P, M, A, W, I, T>} It
+ */
+function readyWidget(ready) {
+  return ready
+}
+
+export { boundValue, initialView, readyWidget, sameData, startComponent }

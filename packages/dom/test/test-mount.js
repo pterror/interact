@@ -9,7 +9,7 @@ import { NAMING, fruitImplementations, fruitPicker } from './test-widget.js'
 
 /** @import { View } from '@pterror/interact-behavior/view' */
 /** @import { DomInput } from '../src/input.js' */
-/** @import { States } from '../src/render.js' */
+/** @import { States } from '../src/platform.js' */
 /** @import { FruitInput, FruitParams } from './test-widget.js' */
 
 /**
