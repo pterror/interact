@@ -365,6 +365,7 @@ const READING = new Set([
   'findIndex',
   'findLast',
   'findLastIndex',
+  'flatMap',
   'includes',
   'indexOf',
   'join',

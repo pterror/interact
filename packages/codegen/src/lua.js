@@ -1,11 +1,16 @@
 /**
  * Prints a planned widget as a LuaJIT module, from the same plan the JavaScript is printed from. JavaScript's meaning
  * is kept exactly, or the generator refuses with the reason: `null` and `undefined` are `nil` (so a field is absent
- * when it is null, an array never holds either, and `in` is only read where the field can't be null); arrays are
- * 1-based tables, every index shifted; numbers are doubles in both, `%` is `math.fmod`, `Math.max`/`min` keep
- * JavaScript's `NaN` and `-0` in local functions; strings are UTF-8 bytes, so only operations that mean the same on
- * bytes as on UTF-16 for well-formed text (equality, `startsWith`, `endsWith`, `includes`, concatenation, `split`) are
- * taken, and `toLowerCase` and `/^.$/u` by code point, with tables of the generator's Unicode (case.js).
+ * when it is null, an array never holds either, and `in` is read where the field can't be null, or by a field only
+ * the other members of the union have); arrays are 1-based tables, every index shifted; numbers are doubles in both,
+ * `%` is `math.fmod`, `Math.max`/`min` keep JavaScript's `NaN` and `-0` in local functions, and a number becomes a
+ * string by `%d` where the width check knows it is a safe integer and by its shortest digits otherwise; strings are
+ * UTF-8 bytes, so only operations that mean the same on bytes as on UTF-16 for well-formed text (equality,
+ * `startsWith`, `endsWith`, `includes`, concatenation, `split`) are taken as they are, `length` and `slice` count
+ * UTF-16 units, `trim` takes JavaScript's white space, and `toLowerCase`, `toUpperCase` and `/^.$/u` go by code point,
+ * with tables of the generator's Unicode (case.js). A function returning a tuple returns its elements as several
+ * values; a tuple held as a value is a table, made from a call's values where one is passed on whole, and a `let`
+ * holding one is a local per element.
  *
  * Effects are calls on the host, as in the JavaScript. A behavior module (the `behavior` contract) is a table of `init`,
  * `step` and its readers, and its host calls take no path.
@@ -13,7 +18,7 @@
 
 import ts from 'typescript'
 
-import { lowerHelper } from './case.js'
+import { lowerHelper, upperHelper } from './case.js'
 import { effectsOf, factoryKnown, fieldsFromParams, typeOf } from './effects.js'
 import { capital } from './normalize.js'
 import { elementOf, fieldsOf, hasNull, hasUndefined, isNumber, isString, membersOf, tupleOf } from './types.js'
@@ -54,6 +59,83 @@ const NAME = /^[A-Za-z_]\w*$/u
 
 /** Helpers a module defines when it uses them: where JavaScript's operation is not Lua's */
 const HELPERS = {
+  numberString: [
+    "-- Number::toString, as JavaScript's String writes a number: the fewest significant digits that read back as it (the",
+    '-- closest, as correctly rounded %e gives them), then plain from 1e-6 to below 1e21 and in exponent form outside',
+    'local function number_string(x)',
+    '  if x ~= x then return "NaN" end',
+    '  if x == math.huge then return "Infinity" end',
+    '  if x == -math.huge then return "-Infinity" end',
+    '  if x == 0 then return "0" end',
+    '  local sign = ""',
+    '  if x < 0 then',
+    '    sign, x = "-", -x',
+    '  end',
+    '  local digits, e',
+    '  for p = 1, 17 do',
+    '    local s = string.format("%." .. (p - 1) .. "e", x)',
+    '    if tonumber(s) == x then',
+    '      local mantissa, exponent = s:match("^([%d.]+)e([-+]%d+)$")',
+    '      digits, e = mantissa:gsub("%.", ""):gsub("0+$", ""), tonumber(exponent)',
+    '      break',
+    '    end',
+    '  end',
+    '  local k, n = #digits, e + 1',
+    '  if k <= n and n <= 21 then return sign .. digits .. string.rep("0", n - k) end',
+    '  if 0 < n and n <= 21 then return sign .. digits:sub(1, n) .. "." .. digits:sub(n + 1) end',
+    '  if -6 < n and n <= 0 then return sign .. "0." .. string.rep("0", -n) .. digits end',
+    '  local written = n - 1 < 0 and "e-" .. (1 - n) or "e+" .. (n - 1)',
+    '  if k == 1 then return sign .. digits .. written end',
+    '  return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. written',
+    'end',
+  ],
+  trim: [
+    '-- String.prototype.trim: white space (TAB, VT, FF, ZWNBSP, every Zs) and line terminators (LF, CR, U+2028, U+2029) off',
+    '-- both ends, each as its UTF-8 bytes',
+    'local TRIMMED = {',
+    String.raw`  "\9", "\10", "\11", "\12", "\13", " ", "\194\160", "\225\154\128", "\226\128\128", "\226\128\129",`,
+    String.raw`  "\226\128\130", "\226\128\131", "\226\128\132", "\226\128\133", "\226\128\134", "\226\128\135",`,
+    String.raw`  "\226\128\136", "\226\128\137", "\226\128\138", "\226\128\168", "\226\128\169", "\226\128\175",`,
+    String.raw`  "\226\129\159", "\227\128\128", "\239\187\191",`,
+    '}',
+    'local function trim(s)',
+    '  local first, last = 1, #s',
+    '  local moved = true',
+    '  while moved and first <= last do',
+    '    moved = false',
+    '    for i = 1, #TRIMMED do',
+    '      local w = TRIMMED[i]',
+    '      if s:sub(first, first + #w - 1) == w then',
+    '        first = first + #w',
+    '        moved = true',
+    '        break',
+    '      end',
+    '    end',
+    '  end',
+    '  moved = true',
+    '  while moved and last >= first do',
+    '    moved = false',
+    '    for i = 1, #TRIMMED do',
+    '      local w = TRIMMED[i]',
+    '      if last - #w + 1 >= first and s:sub(last - #w + 1, last) == w then',
+    '        last = last - #w',
+    '        moved = true',
+    '        break',
+    '      end',
+    '    end',
+    '  end',
+    '  return s:sub(first, last)',
+    'end',
+  ],
+  itemAt: [
+    '-- Array.prototype.at(index): truncated (NaN 0), from the end if negative, nil outside the list',
+    'local function item_at(list, index)',
+    '  if index ~= index then index = 0 end',
+    '  if index < 0 then index = math.ceil(index) + #list else index = math.floor(index) end',
+    '  if index < 0 or index >= #list then return nil end',
+    '  return list[index + 1]',
+    'end',
+  ],
   recorder: [
     '-- A host that records the effects it is called for in a list, as their source makes them',
     'local function recorder(list)',
@@ -260,6 +342,43 @@ const HELPERS = {
     '  return math.ceil(x)',
     'end',
   ],
+  utf16: [
+    "-- A string's length in UTF-16 units, as JavaScript counts it: a code point past U+FFFF is two; s well-formed UTF-8",
+    'local function utf16_length(s)',
+    '  local n = 0',
+    '  for i = 1, #s do',
+    '    local c = s:byte(i)',
+    '    if c < 0x80 or c >= 0xC0 then n = n + (c >= 0xF0 and 2 or 1) end',
+    '  end',
+    '  return n',
+    'end',
+    '',
+    '-- String.prototype.slice(from, to) by UTF-16 units over well-formed UTF-8; a cut inside a code point past U+FFFF',
+    '-- gives a lone surrogate, which UTF-8 has not',
+    'local function utf16_slice(s, from, to)',
+    '  local count = utf16_length(s)',
+    '  local first = slice_index(from, count)',
+    '  local last = to == nil and count or slice_index(to, count)',
+    '  if last <= first then return "" end',
+    '  local unit, i, start, stop = 0, 1, #s + 1, #s',
+    '  while i <= #s do',
+    '    local c = s:byte(i)',
+    '    local size = c < 0x80 and 1 or c >= 0xF0 and 4 or c >= 0xE0 and 3 or 2',
+    '    local units = size == 4 and 2 or 1',
+    '    if unit < first and unit + units > first or unit < last and unit + units > last then',
+    '      error("slice() inside a code point past U+FFFF gives a lone surrogate, which UTF-8 has not")',
+    '    end',
+    '    if unit == first then start = i end',
+    '    if unit == last then',
+    '      stop = i - 1',
+    '      break',
+    '    end',
+    '    unit = unit + units',
+    '    i = i + size',
+    '  end',
+    '  return s:sub(start, stop)',
+    'end',
+  ],
 }
 
 /**
@@ -290,6 +409,9 @@ function refuse(node, message) {
 
 /** int32's range */
 const INT32 = { hi: 2 ** 31 - 1, int: true, lo: -(2 ** 31) }
+
+/** Integers `string.format("%d")` writes as JavaScript's `String` does: every safe integer, -0 as 0 */
+const SAFE_INTEGERS = { hi: 2 ** 53 - 1, int: true, lo: -(2 ** 53 - 1) }
 
 /** Integers LuaJIT's bit operations take as JavaScript's ToInt32 does: modulo 2^32 */
 const EXACT_BITS = { hi: 2 ** 51, int: true, lo: -(2 ** 51) }
@@ -343,6 +465,12 @@ function luaModule(planned, checker, imports, others) {
   /** @type {Set<string>} */
   const taken = new Set([
     'M',
+    'upper',
+    'upper_char',
+    'UPPER',
+    'UPPER_RUNS',
+    'UPPER_MULTI',
+    'ASCII_UPPER',
     'bit',
     'host',
     ...Object.keys(HELPERS),
@@ -353,6 +481,11 @@ function luaModule(planned, checker, imports, others) {
     'EFFECTS',
     'each_effect',
     'one_effect',
+    'item_at',
+    'number_string',
+    'TRIMMED',
+    'utf16_length',
+    'utf16_slice',
     'recorder',
     'counted',
     'current',
@@ -374,7 +507,7 @@ function luaModule(planned, checker, imports, others) {
   ])
   /** @type {Set<keyof typeof HELPERS>} */
   const helpers = new Set()
-  /** @type {Set<'lower'>} */
+  /** @type {Set<'lower' | 'upper'>} */
   const tables = new Set()
 
   /**
@@ -492,6 +625,22 @@ function luaModule(planned, checker, imports, others) {
     return parts === null
       ? refuse(value, 'a tuple a `let` holds, made other than written out or by a call')
       : parts.join(', ')
+  }
+
+  /**
+   * A number written as JavaScript's `String` writes it: an integer the width check knows by `%d`, any other number by
+   * the helper that finds its shortest digits
+   * @param {Expr} value - The number
+   * @param {string} text - Its Lua
+   * @returns {string} The string
+   */
+  const numberString = (value, text) => {
+    const range = imports.ranges.get(value.at)
+    if (range !== undefined && range.int && within(range, SAFE_INTEGERS)) {
+      return `string.format("%d", ${text})`
+    }
+    helpers.add('numberString')
+    return `number_string(${text})`
   }
 
   /**
@@ -627,10 +776,8 @@ function luaModule(planned, checker, imports, others) {
         return array(value, pre, indent)
       }
       case 'call': {
-        if (returnsTuple(value.fn)) {
-          refuse(value, 'a call returning a tuple used as a value: Lua returns it as several values')
-        }
-        return `${nameOf(value.fn)}(${args(value.args, pre, indent)})`
+        const call = `${nameOf(value.fn)}(${args(value.args, pre, indent)})`
+        return returnsTuple(value.fn) ? `{ ${call} }` : call
       }
       case 'builtin': {
         return builtin(value, pre, indent)
@@ -692,8 +839,11 @@ function luaModule(planned, checker, imports, others) {
           if (typeof part === 'string') {
             return quote(part)
           }
+          if (isNumber(part.type)) {
+            return numberString(part, operand(part, pre, indent))
+          }
           if (!isString(part.type)) {
-            refuse(part, 'a number in a template: Lua writes numbers differently (tostring)')
+            refuse(part, 'a value in a template that is neither a string nor a number')
           }
           return operand(part, pre, indent)
         })
@@ -783,7 +933,8 @@ function luaModule(planned, checker, imports, others) {
       return `#${operand(value.object, pre, indent)}`
     }
     if (value.name === 'length' && isString(objectType)) {
-      refuse(value, "a string's length: JavaScript counts UTF-16 units, Lua bytes")
+      helpers.add('utf16')
+      return `utf16_length(${expr(value.object, pre, indent)})`
     }
     const object = operand(value.object, pre, indent)
     if (value.optional) {
@@ -886,8 +1037,8 @@ function luaModule(planned, checker, imports, others) {
   }
 
   /**
-   * An array written out, filtered as it is made (`[...a.map(f), b].filter(g)`): an item the filter drops is never
-   * held, so the items before filtering may be `null`
+   * An array written out or mapped, filtered as it is made (`[...a.map(f), b].filter(g)`, `a.map(f).filter(g)`): an
+   * item the filter drops is never held, so the items before filtering may be `null`
    * @param {Expr & { kind: 'array' }} source - The array written out
    * @param {Expr & { kind: 'method' }} value - The filter
    * @param {string[]} pre - Lines before
@@ -1042,8 +1193,11 @@ function luaModule(planned, checker, imports, others) {
       }
       case 'String': {
         const [arg] = value.args
+        if (arg !== undefined && isNumber(arg.type)) {
+          return numberString(arg, texts.join(', '))
+        }
         if (arg === undefined || !isString(arg.type)) {
-          refuse(value, 'String() of a number: Lua writes numbers differently (tostring)')
+          refuse(value, 'String() of a value that is neither a string nor a number')
         }
         return texts.join(', ')
       }
@@ -1284,6 +1438,16 @@ function luaModule(planned, checker, imports, others) {
     if (value.name === 'filter' && value.object.kind === 'array') {
       return filteredArray(value.object, value, pre, indent)
     }
+    if (value.name === 'filter' && value.object.kind === 'method' && value.object.name === 'map') {
+      /** @type {Expr & { kind: 'array' }} */
+      const whole = {
+        at: value.object.at,
+        items: [{ spread: true, value: value.object }],
+        kind: 'array',
+        type: value.object.type,
+      }
+      return filteredArray(whole, value, pre, indent)
+    }
     checkHoles(objectType, value.object)
     const list = held(value.object, 'list', pre, indent)
     const element = elementOf(checker, objectType)
@@ -1297,7 +1461,11 @@ function luaModule(planned, checker, imports, others) {
           }
           return offset === 0 ? `${list}[#${list}]` : `${list}[#${list} - ${String(-offset)}]`
         }
-        return refuse(value, 'at() of an index not written out')
+        if (first === undefined) {
+          return refuse(value, 'at() of nothing')
+        }
+        helpers.add('itemAt')
+        return `item_at(${list}, ${expr(first, pre, indent)})`
       }
       case 'includes': {
         if (first === undefined) {
@@ -1448,6 +1616,25 @@ function luaModule(planned, checker, imports, others) {
         )
         return name
       }
+      case 'flatMap': {
+        checkHoles(value.type, value)
+        const name = temp('flat')
+        const size = temp('size')
+        const part = temp('part')
+        const result = apply([item, `${index} - 1`, list])
+        pre.push(
+          `${indent}local ${name}, ${size} = {}, 0`,
+          `${indent}for ${index} = 1, #${list} do`,
+          ...body,
+          `${inner}local ${part} = ${result}`,
+          `${inner}for k = 1, #${part} do`,
+          `${inner}  ${size} = ${size} + 1`,
+          `${inner}  ${name}[${size}] = ${part}[k]`,
+          `${inner}end`,
+          `${indent}end`,
+        )
+        return name
+      }
       case 'map': {
         checkHoles(value.type, value)
         const name = temp('mapped')
@@ -1522,6 +1709,29 @@ function luaModule(planned, checker, imports, others) {
         }
         tables.add('lower')
         return `lower(${operand(value.object, pre, indent)})`
+      }
+      case 'slice': {
+        if (value.args.length > 2) {
+          return refuse(value, 'slice() takes two indices at most')
+        }
+        helpers.add('slice')
+        helpers.add('utf16')
+        const texts = ordered([value.object, ...value.args], pre, indent)
+        return `utf16_slice(${texts.join(', ')}${value.args.length === 0 ? ', 0' : ''})`
+      }
+      case 'toUpperCase': {
+        if (value.args.length > 0) {
+          return refuse(value, 'toUpperCase() takes nothing')
+        }
+        tables.add('upper')
+        return `upper(${operand(value.object, pre, indent)})`
+      }
+      case 'trim': {
+        if (value.args.length > 0) {
+          return refuse(value, 'trim() takes nothing')
+        }
+        helpers.add('trim')
+        return `trim(${operand(value.object, pre, indent)})`
       }
       default: {
         return refuse(
@@ -1622,6 +1832,17 @@ function luaModule(planned, checker, imports, others) {
         return [...pre, `${indent}${localName(one.object)}${member(one.name)} = ${text}`]
       }
       case 'return': {
+        if (one.value.kind === 'conditional' && tupleOf(checker, one.value.type) !== null) {
+          const test = expr(one.value.test, pre, indent)
+          return [
+            ...pre,
+            `${indent}if ${test} then`,
+            ...stmt({ ...one, value: one.value.whenTrue }, inner),
+            `${indent}else`,
+            ...stmt({ ...one, value: one.value.whenFalse }, inner),
+            `${indent}end`,
+          ]
+        }
         if (one.value.kind === 'call' && returnsTuple(one.value.fn)) {
           const given = args(one.value.args, pre, indent)
           return [...pre, `${indent}return ${nameOf(one.value.fn)}(${given})`]
@@ -1637,6 +1858,11 @@ function luaModule(planned, checker, imports, others) {
             indent,
           )
           return [...pre, `${indent}return ${texts.join(', ')}`]
+        }
+        const elements = tupleOf(checker, one.value.type)
+        if (elements !== null && one.value.kind !== 'call') {
+          const whole = held(one.value, 'result', pre, indent)
+          return [...pre, `${indent}return ${elements.map((_, at) => `${whole}[${String(at + 1)}]`).join(', ')}`]
         }
         const text = expr(one.value, pre, indent)
         return [...pre, `${indent}return ${text}`]
@@ -1925,7 +2151,13 @@ function luaModule(planned, checker, imports, others) {
   const helperLines = Object.entries(HELPERS).flatMap(([name, lines]) =>
     [...helpers].some((one) => one === name) ? [...lines, ''] : [],
   )
-  const all = [...helperLines, ...(tables.has('lower') ? [...lowerHelper(), ''] : []), ...body, ...tail].join('\n')
+  const all = [
+    ...helperLines,
+    ...(tables.has('lower') ? [...lowerHelper(), ''] : []),
+    ...(tables.has('upper') ? [...upperHelper(), ''] : []),
+    ...body,
+    ...tail,
+  ].join('\n')
   const requires = all.includes('bit.') ? ['local bit = require("bit")', ''] : []
   const head = [
     ...(behavior ? [] : ['-- Where an effect the widget makes comes from: the widget itself', 'local HERE = {}', '']),
@@ -2359,4 +2591,15 @@ function isAtomic(value, text) {
   )
 }
 
-export { printLua }
+/**
+ * A helper the printer defines in a module that uses it, with the helpers it calls before it, for testing it alone
+ * @param {keyof typeof HELPERS} name - The helper
+ * @returns {string} Its Lua
+ */
+function luaHelper(name) {
+  /** @type {readonly (keyof typeof HELPERS)[]} */
+  const needs = name === 'utf16' ? ['slice', 'utf16'] : [name]
+  return needs.flatMap((one) => HELPERS[one]).join('\n')
+}
+
+export { luaHelper, printLua }

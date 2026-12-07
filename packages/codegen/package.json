@@ -9,6 +9,7 @@
   "main": "src/index.js",
   "devDependencies": {
     "@pterror/interact-behavior": "workspace:*",
+    "@pterror/interact-bindings": "workspace:*",
     "@pterror/interact-core": "workspace:*",
     "typescript": "5.9.3"
   }

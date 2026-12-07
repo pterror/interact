@@ -7,6 +7,8 @@
 
 /** @type {string[] | null} */
 let made = null
+/** @type {string[] | null} */
+let madeUpper = null
 
 /**
  * The Lua helper `lower(s)`, its tables first
@@ -18,22 +20,84 @@ function lowerHelper() {
 }
 
 /**
- * @returns {string[]} The helper's lines
+ * The Lua helper `upper(s)`, `String.prototype.toUpperCase`, its tables first: every code point whose uppercase
+ * differs, as runs, and the ones uppercased to several code points. Uppercasing reads no context
+ * @returns {readonly string[]} Its lines
  */
-function build() {
+function upperHelper() {
+  madeUpper ??= buildUpper()
+  return madeUpper
+}
+
+/**
+ * @returns {string[]} The upper helper's lines
+ */
+function buildUpper() {
+  const { multi, runs } = changes((text) => text.toUpperCase())
+  const version = typeof process === 'undefined' ? undefined : process.versions['unicode']
+  return [
+    `-- String.prototype.toUpperCase on UTF-8, as JavaScript does it (Unicode ${version ?? 'of the generator'}): runs`,
+    '-- of code points (from, to, step, delta), and the ones made several',
+    `local UPPER_RUNS = { ${runs.join(', ')} }`,
+    `local UPPER_MULTI = { ${multi.join(', ')} }`,
+    'local UPPER = {}',
+    'for i = 1, #UPPER_RUNS, 4 do',
+    '  for cp = UPPER_RUNS[i], UPPER_RUNS[i + 1], UPPER_RUNS[i + 2] do UPPER[cp] = cp + UPPER_RUNS[i + 3] end',
+    'end',
+    'local ASCII_UPPER = {}',
+    'for b = 97, 122 do ASCII_UPPER[string.char(b)] = string.char(b - 32) end',
+    'local function upper_char(cp)',
+    '  if cp < 0x80 then return string.char(cp) end',
+    '  if cp < 0x800 then return string.char(0xC0 + math.floor(cp / 0x40), 0x80 + cp % 0x40) end',
+    '  if cp < 0x10000 then',
+    '    return string.char(0xE0 + math.floor(cp / 0x1000), 0x80 + math.floor(cp / 0x40) % 0x40, 0x80 + cp % 0x40)',
+    '  end',
+    '  return string.char(0xF0 + math.floor(cp / 0x40000), 0x80 + math.floor(cp / 0x1000) % 0x40,',
+    '    0x80 + math.floor(cp / 0x40) % 0x40, 0x80 + cp % 0x40)',
+    'end',
+    'local function upper(s)',
+    String.raw`  if not s:find("[\128-\255]") then return (s:gsub("[a-z]", ASCII_UPPER)) end`,
+    '  local out, n, i = {}, 0, 1',
+    '  while i <= #s do',
+    '    local c = s:byte(i)',
+    '    local cp, size',
+    '    if c < 0x80 then cp, size = c, 1',
+    '    elseif c >= 0xF0 then',
+    '      cp = (c - 0xF0) * 0x40000 + (s:byte(i + 1) - 0x80) * 0x1000 + (s:byte(i + 2) - 0x80) * 0x40 + s:byte(i + 3) - 0x80',
+    '      size = 4',
+    '    elseif c >= 0xE0 then',
+    '      cp, size = (c - 0xE0) * 0x1000 + (s:byte(i + 1) - 0x80) * 0x40 + s:byte(i + 2) - 0x80, 3',
+    '    else',
+    '      cp, size = (c - 0xC0) * 0x40 + s:byte(i + 1) - 0x80, 2',
+    '    end',
+    '    n = n + 1',
+    '    out[n] = UPPER_MULTI[cp] or upper_char(UPPER[cp] or cp)',
+    '    i = i + size',
+    '  end',
+    '  return table.concat(out)',
+    'end',
+  ]
+}
+
+/**
+ * Every code point a case mapping changes: as flat runs (`from`, `to`, `step`, `delta`) of code points mapped to one,
+ * and as Lua table entries for those mapped to several
+ * @param {(text: string) => string} map - The mapping
+ * @returns {Readonly<{ runs: number[], multi: string[] }>} Them
+ */
+function changes(map) {
   /** @type {{ from: number, to: number, step: number, delta: number }[]} */
   const runs = []
   /** @type {string[]} */
   const multi = []
   for (const cp of codePoints()) {
-    const text = String.fromCodePoint(cp)
-    const lowered = codePointsOf(text.toLowerCase())
-    const [only] = lowered
-    if (lowered.length === 1 && only === cp) {
+    const mapped = codePointsOf(map(String.fromCodePoint(cp)))
+    const [only] = mapped
+    if (mapped.length === 1 && only === cp) {
       continue
     }
-    if (lowered.length !== 1 || only === undefined) {
-      multi.push(`[${String(cp)}] = "${lowered.map((one) => utf8Escaped(one)).join('')}"`)
+    if (mapped.length !== 1 || only === undefined) {
+      multi.push(`[${String(cp)}] = "${mapped.map((one) => utf8Escaped(one)).join('')}"`)
       continue
     }
     const delta = only - cp
@@ -45,7 +109,14 @@ function build() {
       runs.push({ delta, from: cp, step: 0, to: cp })
     }
   }
-  const flatRuns = runs.flatMap((run) => [run.from, run.to, run.step === 0 ? 1 : run.step, run.delta])
+  return { multi, runs: runs.flatMap((run) => [run.from, run.to, run.step === 0 ? 1 : run.step, run.delta]) }
+}
+
+/**
+ * @returns {string[]} The helper's lines
+ */
+function build() {
+  const { multi, runs: flatRuns } = changes((text) => text.toLowerCase())
   const version = typeof process === 'undefined' ? undefined : process.versions['unicode']
   return [
     `-- String.prototype.toLowerCase on UTF-8, as JavaScript does it (Unicode ${version ?? 'of the generator'}): runs`,
@@ -187,4 +258,4 @@ function utf8Escaped(cp) {
   return [...new TextEncoder().encode(String.fromCodePoint(cp))].map((byte) => `\\${String(byte)}`).join('')
 }
 
-export { lowerHelper }
+export { lowerHelper, upperHelper }

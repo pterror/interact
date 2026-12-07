@@ -1520,7 +1520,8 @@ function rewrite(fn, info, tools) {
   }
 
   /**
-   * A function argument with the reads moved before a change replaced inside it too: its body only reads
+   * A function argument with the reads moved before a change, and the locals renamed (a record made from one changed in
+   * place is that one), replaced inside it too: its body only reads
    * @param {Expr} value - The expression
    * @returns {Expr} It, the reads replaced
    */
@@ -1529,6 +1530,10 @@ function rewrite(fn, info, tools) {
     if (swapped !== undefined) {
       return swapped
     }
+    if (value.kind === 'local') {
+      const renamed = renamedLocals.get(value.binding) ?? resultStates.get(value.binding)
+      return renamed === undefined ? value : { ...value, binding: renamed, type: renamed.type }
+    }
     if (value.kind === 'lambda') {
       const inBlock = (/** @type {readonly Stmt[]} */ stmts) =>
         stmts.map((stmt) => mapNested(mapExprs(stmt, swapIn), inBlock))
@@ -1536,6 +1541,32 @@ function rewrite(fn, info, tools) {
       return body.every((stmt, at) => stmt === value.body[at]) ? value : { ...value, body }
     }
     return mapChildren(value, swapIn)
+  }
+
+  /**
+   * A function argument whose calls of functions changing what they are given in place are given copies: what its
+   * parameters hold may be shared (a `reduce`'s first value, an item of an array), and it is planned as it is written
+   * @param {Expr} value - The expression
+   * @returns {Expr} It, with the copies
+   */
+  const handedCopies = (value) => {
+    if (value.kind === 'lambda') {
+      const inBlock = (/** @type {readonly Stmt[]} */ stmts) =>
+        stmts.map((stmt) => mapNested(mapExprs(stmt, handedCopies), inBlock))
+      return { ...value, body: inBlock(value.body) }
+    }
+    const mapped = mapChildren(value, handedCopies)
+    if (mapped.kind !== 'call') {
+      return mapped
+    }
+    const consumes = infos.get(mapped.fn)?.consumes
+    if (consumes === undefined || consumes.size === 0) {
+      return mapped
+    }
+    const args = mapped.args.map((arg, index) =>
+      consumes.has(index) && !(arg.kind === 'record' && isFresh(arg)) ? copied(copyOf(arg)) : arg,
+    )
+    return { ...mapped, args }
   }
 
   /**
@@ -1710,7 +1741,7 @@ function rewrite(fn, info, tools) {
         return [leftPre, { ...value, left, right }]
       }
       case 'lambda': {
-        return [[], swapIn(value)]
+        return [[], handedCopies(swapIn(value))]
       }
       case 'array': {
         return appended(value, scope, state)

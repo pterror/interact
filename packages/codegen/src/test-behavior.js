@@ -575,9 +575,162 @@ function plainReads(names) {
 
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f']
 
+/**
+ * A binding of the bindings package's tables, its command its id
+ * @param {string} id - Its id
+ * @param {Readonly<Record<string, unknown>>} fields - What it doesn't leave as none
+ * @returns {Readonly<Record<string, unknown>>} It
+ */
+function binding(id, fields) {
+  return {
+    anyModifiers: false,
+    command: id,
+    id,
+    keys: [],
+    mouse: [],
+    pad: [],
+    typing: false,
+    unless: [],
+    when: [],
+    ...fields,
+  }
+}
+
+/**
+ * A scope of a place an input happens
+ * @param {string} name - Its name
+ * @param {boolean} modal - Whether it is a modal popup
+ * @param {readonly string[]} conditions - The conditions that hold in it
+ * @returns {Readonly<Record<string, unknown>>} It
+ */
+function scopeOf(name, modal, conditions) {
+  return { conditions, modal, scope: name }
+}
+
+/** Where inputs happen in the bindings' runs: the app, the app with a condition, a text field, a modal popup */
+const PLACES = [
+  { path: [scopeOf('app', false, [])], text: false },
+  { path: [scopeOf('app', false, ['on'])], text: false },
+  { path: [scopeOf('app', false, [])], text: true },
+  { path: [scopeOf('pop', true, []), scopeOf('app', false, [])], text: false },
+]
+
+/** Key syntax with nothing optional */
+const SYNTAX = { aliases: false, mac: false, printable: false, symbols: false }
+
+/** The bindings' tables: presses and releases, holds and taps, a sequence, mouse buttons and scrolls, a pad button */
+const TABLES = [
+  {
+    bindings: [
+      binding('k', { keys: ['k', 'k:up'] }),
+      binding('hold', { keys: ['j:hold', 'j:tap'], when: ['on'] }),
+      binding('seq', { keys: ['g i'] }),
+      binding('click', { mouse: ['click', 'ScrollUp'] }),
+      binding('pad', { pad: ['a'] }),
+    ],
+    scope: 'app',
+  },
+]
+
+/** rebinding's defaults */
+const DEFAULTS = [
+  binding('open', { keys: ['$mod+o'], mouse: ['$mod+click'] }),
+  binding('save', { keys: ['$mod+s'] }),
+  binding('close', { keys: ['$mod+w'] }),
+]
+
 /** How each module's runs are made, after its own purity test's inputs */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
+  bindings: {
+    inputs: (pick, state) => {
+      const now = count(state, 'timer') + pick.int(700)
+      const modifiers = { alt: false, ctrl: pick.chance(20), meta: false, shift: false }
+      return [
+        {
+          input: {
+            ...modifiers,
+            code: '',
+            key: pick.pick(['k', 'j', 'g', 'i', 'Shift', 'é']),
+            now,
+            repeat: pick.chance(20),
+            type: pick.pick(['keyDown', 'keyUp']),
+          },
+          type: 'input',
+          where: pick.pick(PLACES),
+        },
+        {
+          input: {
+            ...modifiers,
+            button: pick.int(3),
+            item: null,
+            kind: 'mouse',
+            now,
+            part: null,
+            phase: pick.pick(['down', 'up', 'lost', 'move', 'cancel']),
+            pointer: 1 + pick.int(2),
+            type: 'pointer',
+          },
+          type: 'input',
+          where: pick.pick(PLACES),
+        },
+        {
+          input: { ...modifiers, dx: 0, dy: -pick.int(80), item: null, now, part: null, type: 'wheel' },
+          type: 'input',
+          where: pick.pick(PLACES),
+        },
+        {
+          input: {
+            button: pick.int(3),
+            now,
+            pad: pick.chance(80) ? 0 : 0.5,
+            pressed: pick.chance(50),
+            type: 'padButton',
+          },
+          type: 'input',
+          where: pick.pick(PLACES),
+        },
+        { now, type: 'time' },
+        { input: { now, type: 'keyboardLost' }, type: 'input', where: pick.pick(PLACES) },
+        { tables: pick.chance(80) ? TABLES : [], type: 'tables' },
+      ]
+    },
+    params: () => ({
+      holdDelay: 500,
+      sequenceTimeout: 1000,
+      syntax: SYNTAX,
+      tables: TABLES,
+      wheelIdle: 200,
+      wheelStep: 50,
+    }),
+    reads: (state) => [
+      { args: ['app', 'seq'], reader: 'errors' },
+      { args: ['app', 'k'], reader: 'held' },
+      { args: [0], reader: 'pendingSequence' },
+      { args: [count(state, 'timer')], reader: 'pendingSequence' },
+    ],
+  },
+  rebinding: {
+    inputs: (pick) => {
+      const id = pick.pick(['open', 'save', 'close', 'other'])
+      const field = pick.pick(['keys', 'mouse', 'pad'])
+      const written = pick.pick(['$mod+s', 'x', 'ctrl+s', 'click', 'a', ' g  i '])
+      const index = pick.chance(50) ? null : pick.int(2)
+      return [
+        { binding: written, field, id, index, type: 'put' },
+        { field, id, index: pick.int(2), type: 'remove' },
+        { binding: written, field, from: pick.pick(['open', 'save']), id, index, type: 'replace' },
+        { id, type: 'reset' },
+        { type: 'resetAll' },
+      ]
+    },
+    params: () => ({ defaults: DEFAULTS, overrides: [], syntax: SYNTAX }),
+    reads: () => [
+      ...plainReads(['bindings', 'overrides']),
+      { args: ['open'], reader: 'changed' },
+      { args: ['keys', 'x', ''], reader: 'conflict' },
+    ],
+  },
   drag: {
     inputs: (pick, state) => {
       const id = count(state, 'asked')
@@ -744,9 +897,42 @@ const INPUTS = {
   },
 }
 
+/**
+ * The runs of the schemes module, over a scheme table: the bindings it holds chosen in two contexts at random times,
+ * reverts, stops and timers
+ * @param {readonly unknown[]} commands - The table's commands
+ * @returns {Inputs} How the runs are made
+ */
+function schemesInputs(commands) {
+  const app = PLACES[0]
+  return {
+    inputs: (pick, state) => {
+      const now = count(state, 'settleAt') + pick.int(4000) - 1000
+      return [
+        { command: pick.pick(commands), context: pick.pick(['a', 'b']), now, scope: 'app', type: 'choose', where: app },
+        { command: pick.pick(commands), context: pick.pick(['a', 'b']), now, scope: 'app', type: 'choose', where: app },
+        { now, type: 'time' },
+        { type: 'reverted' },
+        { type: 'stop' },
+      ]
+    },
+    params: () => ({
+      cohesion: 0.1,
+      evidence: { clocks: [], records: [] },
+      keep: 0.9930924954370359,
+      margin: 2,
+      native: 'cua',
+      reverts: ['undo'],
+      settle: 3000,
+    }),
+    reads: () => plainReads(['evidence']),
+  }
+}
+
 export {
   BEHAVIOR_DRIVER,
   INPUTS,
+  schemesInputs,
   stateRuns,
   difference,
   generatedLines,

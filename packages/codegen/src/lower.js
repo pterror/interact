@@ -40,6 +40,7 @@ const ARRAY_METHODS = new Set([
   'findIndex',
   'findLast',
   'findLastIndex',
+  'flatMap',
   'includes',
   'indexOf',
   'join',
