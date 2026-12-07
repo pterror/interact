@@ -13,203 +13,11 @@ import { describe, expect, test } from 'bun:test'
 import { rebinding } from '@pterror/interact-bindings/rebinding'
 
 import { listboxBindings, listboxSyntax } from '../src/listbox-bindings.js'
-import { canonical, refText } from './test-listbox.js'
-import { domTarget, hostTarget, keyOf, terminalTarget } from './test-targets.js'
+import { ALL, SCRIPT, key, runOn as runScript } from './test-script.js'
+import { domTarget, hostTarget, terminalTarget } from './test-targets.js'
 
-/** @import { Canonical } from './test-listbox.js' */
-/** @import { Key, Target } from './test-targets.js' */
-
-/**
- * A step of the script
- * @typedef {Readonly<{ do: 'focus' }>
- *   | Readonly<{ do: 'key', key: Key }>
- *   | Readonly<{ do: 'press', item: string }>
- *   | Readonly<{ do: 'drag', item: string, before: string }>
- *   | Readonly<{ do: 'deliver', kind: string | null }>
- *   | Readonly<{ do: 'settle' }>
- *   | Readonly<{ do: 'advance', by: number }>} Step
- */
-
-/**
- * @param {string} name - A key, as UI Events' `key` names it
- * @param {Partial<Readonly<{ alt: boolean, ctrl: boolean, shift: boolean }>>} [held] - The modifiers held
- * @returns {Step} Pressing it
- */
-function key(name, held) {
-  return { do: 'key', key: keyOf(name, held) }
-}
-
-/** @type {Step} */
-const ALL = { do: 'deliver', kind: null }
-
-/** The script: every answer late, some held back while more input comes */
-const SCRIPT = /** @type {readonly Step[]} */ ([
-  { do: 'focus' },
-  ALL,
-  key('ArrowDown'),
-  key('ArrowDown'),
-  { do: 'deliver', kind: 'neighbor' },
-  ALL,
-  key(' '),
-  ALL,
-  key('ArrowDown', { shift: true }),
-  key('ArrowDown', { shift: true }),
-  ALL,
-  key('m'),
-  { do: 'deliver', kind: 'find' },
-  key('e'),
-  ALL,
-  key(' '),
-  ALL,
-  { by: 600, do: 'advance' },
-  key(' '),
-  ALL,
-  key('End'),
-  ALL,
-  key('Home'),
-  ALL,
-  key('ArrowDown', { alt: true }),
-  ALL,
-  { do: 'settle' },
-  ALL,
-  { do: 'press', item: 'banana' },
-  ALL,
-  { before: 'apple', do: 'drag', item: 'cherry' },
-  ALL,
-  { do: 'settle' },
-  ALL,
-  key('a', { ctrl: true }),
-  ALL,
-  key('PageDown'),
-  ALL,
-  key('Escape'),
-])
-
-/**
- * Takes one step on a target
- * @param {Target} target - The target
- * @param {Step} step - The step
- * @returns {void}
- */
-function take(target, step) {
-  switch (step.do) {
-    case 'focus': {
-      target.focus()
-      return
-    }
-    case 'key': {
-      target.key(step.key)
-      return
-    }
-    case 'press': {
-      target.press(step.item)
-      return
-    }
-    case 'drag': {
-      target.drag(step.item, step.before)
-      return
-    }
-    case 'deliver': {
-      target.deliver(step.kind)
-      return
-    }
-    case 'settle': {
-      target.settle()
-      return
-    }
-    case 'advance': {
-      target.advance(step.by)
-    }
-  }
-}
-
-/** The ARIA attributes whose values are references to parts */
-const REFERENCES = new Set(['activedescendant', 'controls', 'describedby', 'labelledby', 'owns', 'flowto', 'details'])
-
-/**
- * A part's reference, from its element's id
- * @param {string} id - The id
- * @returns {string} The reference as text (`part/item`)
- */
-function refOfId(id) {
-  const ref = id.slice('fruit-'.length)
-  const dot = ref.indexOf('.')
-  if (dot === -1) {
-    return refText({ item: null, part: ref })
-  }
-  const part = ref.slice(0, dot)
-  const item = ref.slice(dot + 1)
-  return refText({ item: item.startsWith('n') ? Number(item.slice(1)) : decodeURIComponent(item.slice(1)), part })
-}
-
-/**
- * What the DOM shows of a part, read back in canonical form: its hooks are taken as the only source of its name and
- * states, so this is the view only if they follow the one rule
- * @param {Element} element - The part's element
- * @param {boolean} shadow - Whether it is in a shadow root (hooks in `part`, light DOM's in `data-`)
- * @returns {Canonical} The part
- */
-function readBack(element, shadow) {
-  /** @type {Record<string, string>} */
-  const aria = {}
-  /** @type {Record<string, string>} */
-  const states = {}
-  let name = ''
-  for (const { name: attribute, value } of element.attributes) {
-    if (attribute.startsWith('aria-')) {
-      const which = attribute.slice('aria-'.length)
-      aria[which] = REFERENCES.has(which)
-        ? value
-            .split(' ')
-            .map((id) => refOfId(id))
-            .join(' ')
-        : value
-    } else if (!shadow && attribute === 'data-part') {
-      name = value
-    } else if (!shadow && attribute.startsWith('data-')) {
-      states[attribute.slice('data-'.length)] = value
-    } else if (shadow && attribute === 'part') {
-      const [first = '', ...rest] = value.split(' ')
-      name = first
-      for (const state of rest) {
-        states[state] = ''
-      }
-    }
-  }
-  return {
-    aria,
-    content: [...element.childNodes].flatMap((child) => {
-      if (child instanceof Element) {
-        return [child.id === '' ? child.textContent : readBack(child, shadow)]
-      }
-      return child instanceof Text && child.data !== '' ? [child.data] : []
-    }),
-    hidden: element.hasAttribute('hidden'),
-    name,
-    ref: refOfId(element.id),
-    role: element.getAttribute('role') ?? (element.localName === 'button' ? 'button' : null),
-    states,
-    tabindex: element.getAttribute('tabindex'),
-  }
-}
-
-/**
- * @param {Canonical} part - A part in canonical form
- * @returns {Canonical} It, with each state's value dropped (shadow DOM's `part` carries names only)
- */
-function namesOnly(part) {
-  return {
-    ...part,
-    content: part.content.map((one) => (typeof one === 'string' ? one : namesOnly(one))),
-    states: Object.fromEntries(Object.keys(part.states).map((state) => [state, ''])),
-  }
-}
-
-/**
- * What a run of the script on one target shows after each step: the view in canonical form, and the changes and
- * announcements made so far
- * @typedef {Readonly<{ view: ReturnType<typeof canonical>, made: readonly unknown[] }>} Shown
- */
+/** @import { Shown, Step } from './test-script.js' */
+/** @import { Target } from './test-targets.js' */
 
 /**
  * Runs a script on a target, checking after every step that what the DOM shows (if it draws into one) is the view
@@ -218,21 +26,11 @@ function namesOnly(part) {
  * @returns {readonly Shown[]} What it shows after each step
  */
 function runOn(target, script) {
-  return script.map((step, at) => {
-    take(target, step)
-    const view = canonical(target.view())
-    const drawn = target.drawn()
-    if (drawn instanceof Element || drawn instanceof ShadowRoot) {
-      const shadow = drawn instanceof ShadowRoot
-      const root = drawn.firstElementChild
-      expect({ at, dom: root === null ? null : readBack(root, shadow), target: target.name }).toEqual({
-        at,
-        dom: shadow ? namesOnly(view.root) : view.root,
-        target: target.name,
-      })
-    }
-    return { made: [...target.made], view }
-  })
+  const shown = runScript(target, script)
+  for (const [at, one] of shown.entries()) {
+    expect({ at, dom: one.dom, target: target.name }).toEqual({ at, dom: one.expected, target: target.name })
+  }
+  return shown
 }
 
 /**
@@ -265,18 +63,26 @@ function runEvery(script, prepare = () => {}) {
 }
 
 /**
+ * @param {readonly Shown[]} shown - What a target showed after each step
+ * @returns {readonly unknown[]} The views, changes and announcements in it, which every target shares
+ */
+function shared(shown) {
+  return shown.map((one) => ({ made: one.made, view: one.view }))
+}
+
+/**
  * Checks that every target showed the same after each step as the first
  * @param {readonly Readonly<{ target: string, shown: readonly Shown[] }>[]} runs - What each target showed
  * @param {readonly Step[]} script - The script they ran
  * @returns {void}
  */
 function expectSame(runs, script) {
-  const [first] = runs
+  const expected = shared(runs[0]?.shown ?? [])
   for (const run of runs) {
-    for (const [at, shown] of run.shown.entries()) {
-      expect(/** @type {unknown} */ ({ at, shown, step: script[at], target: run.target })).toEqual({
+    for (const [at, shown] of shared(run.shown).entries()) {
+      expect({ at, shown, step: script[at], target: run.target }).toEqual({
         at,
-        shown: first?.shown[at],
+        shown: expected[at],
         step: script[at],
         target: run.target,
       })
@@ -346,7 +152,7 @@ describe('C6: rebinding one move', () => {
     })
     expectSame(after, onJ)
     for (const run of after) {
-      expect(/** @type {unknown} */ (run.shown.slice(0, arrows.length))).toEqual(before[0]?.shown)
+      expect(shared(run.shown.slice(0, arrows.length))).toEqual(shared(before[0]?.shown ?? []))
       expect(run.shown.at(-1)?.view.root.aria['activedescendant']).toBe('option/apricot')
     }
   })

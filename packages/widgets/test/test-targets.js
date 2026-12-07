@@ -252,6 +252,8 @@ function placeOf(element) {
  */
 function domTarget(how) {
   const host = document.createElement('div')
+  // The options are placed against the host, in light DOM and in a shadow root alike.
+  host.style.position = 'relative'
   document.body.append(host)
   const target = how.shadow ? host.attachShadow({ mode: 'open' }) : host
   /** @type {Runner<ListboxInput<readonly ItemId[]>, ListboxCommand> | null} */
