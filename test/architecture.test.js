@@ -208,3 +208,39 @@ describe('C6: no keys and no platform events in behavior', () => {
     })
   }
 })
+
+/**
+ * The names a package's index exports
+ * @param {string} text - The index's text
+ * @returns {string[]} The names
+ */
+function exportsOf(text) {
+  return [...text.matchAll(/export\s*\{(?<names>[^}]*)\}/gu)].flatMap((match) =>
+    (match.groups?.['names'] ?? '')
+      .split(',')
+      .map(
+        (one) =>
+          one
+            .trim()
+            .split(/\s+as\s+/u)
+            .at(-1) ?? '',
+      )
+      .filter((one) => one !== ''),
+  )
+}
+
+describe('C14: names', () => {
+  test('every exported name is in the glossary, and no two packages export one name', async () => {
+    const glossary = await Bun.file(`${ROOT}docs/glossary.md`).text()
+    const known = new Set([...glossary.matchAll(/^\| `(?<name>[^`]+)`/gmu)].map((match) => match.groups?.['name']))
+    const exported = await Promise.all(
+      STACK.map(async (name) => ({
+        name,
+        names: exportsOf(await Bun.file(`${ROOT}packages/${name}/src/index.js`).text()),
+      })),
+    )
+    expect(exported.flatMap(({ names }) => names.filter((one) => !known.has(one)))).toEqual([])
+    const all = exported.flatMap(({ names }) => names)
+    expect(all.filter((one, at) => all.indexOf(one) !== at)).toEqual([])
+  })
+})
