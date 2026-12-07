@@ -153,6 +153,21 @@ function tupleOf(checker, type) {
 }
 
 /**
+ * The value type of a dictionary: a record type with a string index signature and no fields of its own
+ * (`Readonly<Record<string, V>>`), or `null` if it isn't one
+ * @param {ts.TypeChecker} checker - The checker
+ * @param {ts.Type} type - The type
+ * @returns {ts.Type | null} The type of its values
+ */
+function dictionaryOf(checker, type) {
+  if ((type.flags & ts.TypeFlags.Object) === 0 || checker.isArrayType(type) || checker.isTupleType(type)) {
+    return null
+  }
+  const index = checker.getIndexInfoOfType(type, ts.IndexKind.String)
+  return index === undefined || type.getProperties().length > 0 || isCallable(type) ? null : index.type
+}
+
+/**
  * The names of a record type's fields
  * @param {ts.TypeChecker} checker - The checker
  * @param {ts.Type} type - The type
@@ -172,6 +187,7 @@ function isCallable(type) {
 }
 
 export {
+  dictionaryOf,
   elementOf,
   fieldsOf,
   hasNull,

@@ -246,3 +246,51 @@ describe('implementations (the behavior contract)', () => {
     ).toEqual([])
   })
 })
+
+describe('dictionaries', () => {
+  const HEAD = [
+    '/** @typedef {number} i53 */',
+    '/**',
+    ' * @param {readonly string[]} names - Names',
+    ' * @returns {Readonly<Record<string, i53>>} Each name’s rank',
+    ' */',
+    'function ranksOf(names) {',
+    '  return Object.fromEntries(names.map((name, at) => [name, at]))',
+    '}',
+    '',
+  ].join('\n')
+
+  /**
+   * @param {string} body - The body of `rankOf(ranks, name)`, returning an i53
+   * @returns {readonly string[]} What the checks say about it, and the dictionary it reads
+   */
+  const reading = (body) =>
+    checked(
+      `${HEAD}/**\n * @param {Readonly<Record<string, i53>>} ranks - Ranks\n * @param {string | number} name - A name\n * @returns {i53} Its rank\n */\nfunction rankOf(ranks, name) {\n${body}\n}\nexport { rankOf, ranksOf }\n`,
+    )
+
+  test('are made by `Object.fromEntries` and read where `Object.hasOwn` holds, their values of a declared width', () => {
+    expect(reading('  return Object.hasOwn(ranks, name) ? (ranks[name] ?? -1) : -1')).toEqual([])
+    expect(reading('  if (Object.hasOwn(ranks, name)) {\n    return ranks[name] ?? -1\n  }\n  return -1')).toEqual([])
+  })
+
+  test('refuses a read where the dictionary may not hold the key, which JavaScript answers for keys it inherits', () => {
+    expect(reading('  return ranks[name] ?? -1')).toEqual([
+      expect.stringContaining('`ranks[name]` reads a dictionary where it may not hold the key'),
+    ])
+    expect(reading('  return Object.hasOwn(ranks, name) ? -1 : (ranks[name] ?? -1)')).toEqual([
+      expect.stringContaining('`ranks[name]` reads a dictionary where it may not hold the key'),
+    ])
+    expect(reading("  return 'toString' in ranks ? 0 : -1")).toEqual([
+      expect.stringContaining('`in` also finds the keys a JavaScript record inherits'),
+    ])
+  })
+
+  test('refuses values that may be `null`, which a target without `null` in its tables couldn’t hold', () => {
+    expect(
+      checked(
+        '/**\n * @param {readonly string[]} names - Names\n * @returns {Readonly<Record<string, string | null>>} Each name, or none\n */\nfunction namesOf(names) {\n  return Object.fromEntries(names.map((name) => [name, null]))\n}\nexport { namesOf }\n',
+      ),
+    ).toEqual([expect.stringContaining("a dictionary's values are never `null`")])
+  })
+})

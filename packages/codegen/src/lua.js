@@ -20,7 +20,17 @@ import ts from 'typescript'
 import { lowerHelper, upperHelper } from './case.js'
 import { effectsOf, typeOf } from './effects.js'
 import { capital } from './normalize.js'
-import { elementOf, fieldsOf, hasNull, hasUndefined, isNumber, isString, membersOf, tupleOf } from './types.js'
+import {
+  dictionaryOf,
+  elementOf,
+  fieldsOf,
+  hasNull,
+  hasUndefined,
+  isNumber,
+  isString,
+  membersOf,
+  tupleOf,
+} from './types.js'
 import { eachInStmt, isLengthOf } from './walk.js'
 import { within } from './widths.js'
 
@@ -95,6 +105,19 @@ const HELPERS = {
     '  local written = n - 1 < 0 and "e-" .. (1 - n) or "e+" .. (n - 1)',
     '  if k == 1 then return sign .. digits .. written end',
     '  return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. written',
+    'end',
+  ],
+  fromEntries: [
+    '-- Object.fromEntries: a later pair for a key takes its place; a number key is its text, as JavaScript makes it',
+    'local function from_entries(entries)',
+    '  local made = {}',
+    '  for i = 1, #entries do',
+    '    local entry = entries[i]',
+    '    local key = entry[1]',
+    '    if type(key) == "number" then key = number_string(key) end',
+    '    made[key] = entry[2]',
+    '  end',
+    '  return made',
     'end',
   ],
   trim: [
@@ -486,6 +509,7 @@ function luaModule(planned, checker, imports) {
     ...Object.keys(HELPERS),
     'index_of',
     'slice_index',
+    'from_entries',
     'EFFECTS',
     'each_effect',
     'one_effect',
@@ -666,6 +690,29 @@ function luaModule(planned, checker, imports) {
   }
 
   /**
+   * A dictionary's key as Lua keys it: a number by its text, as JavaScript makes it a key
+   * @param {ts.Type | undefined} type - The key's type
+   * @param {string} text - The key
+   * @param {string[]} pre - Lines before
+   * @param {string} indent - The indent
+   * @returns {string} The key
+   */
+  const keyText = (type, text, pre, indent) => {
+    if (type === undefined || membersOf(type).every((one) => isString(one))) {
+      return text
+    }
+    helpers.add('numberString')
+    if (isNumber(type)) {
+      return `number_string(${text})`
+    }
+    const held = /^[\w.]+$/u.test(text) ? text : temp('key')
+    if (held !== text) {
+      pre.push(`${indent}local ${held} = ${text}`)
+    }
+    return `(type(${held}) == "number" and number_string(${held}) or ${held})`
+  }
+
+  /**
    * A number written as JavaScript's `String` writes it: an integer the width check knows by `%d`, any other number by
    * the helper that finds its shortest digits
    * @param {Expr} value - The number
@@ -779,6 +826,10 @@ function luaModule(planned, checker, imports) {
         return field(value, pre, indent)
       }
       case 'index': {
+        if (dictionaryOf(checker, value.object.type) !== null) {
+          const object = operand(value.object, pre, indent)
+          return `${object}[${keyText(value.index.type, operand(value.index, pre, indent), pre, indent)}]`
+        }
         const parts = value.object.kind === 'local' ? tupleLocal(value.object.binding) : null
         if (parts !== null) {
           const part =
@@ -1233,6 +1284,15 @@ function luaModule(planned, checker, imports) {
         helpers.add('includesIn')
         return `includes_in(${texts.join(', ')})`
       }
+      case 'Object.hasOwn': {
+        const [, keyArg] = value.args
+        return `(${texts[0] ?? ''}[${keyText(keyArg?.type, texts[1] ?? '', pre, indent)}] ~= nil)`
+      }
+      case 'Object.fromEntries': {
+        helpers.add('numberString')
+        helpers.add('fromEntries')
+        return `from_entries(${texts.join(', ')})`
+      }
       case 'String': {
         const [arg] = value.args
         if (arg !== undefined && isNumber(arg.type)) {
@@ -1377,7 +1437,7 @@ function luaModule(planned, checker, imports) {
       return !value.optional && isPure(value.object)
     }
     if (value.kind === 'index') {
-      return isPure(value.object) && isPure(value.index)
+      return dictionaryOf(checker, value.object.type) === null && isPure(value.object) && isPure(value.index)
     }
     if (value.kind === 'binary') {
       return ['+', '-', '*'].includes(value.op) && isPure(value.left) && isPure(value.right)

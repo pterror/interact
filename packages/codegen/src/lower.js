@@ -7,15 +7,23 @@
  * never `undefined` (a value that may be `undefined`, as `find` gives, is only tested, defaulted with `??` or held in a
  * local); conditions are booleans; no classes, `this`, `new`, promises, generators or exceptions; functions are not
  * values except as arguments to array methods; nothing is mutated but a `let`; no reflection (`typeof`,
- * `Array.isArray`, `Object.*`); records and arrays are compared by their contents, never by identity; no sorting
- * (a sort with ties depends on its stability); no Math function the language lets an engine approximate; no global
- * but `Math`, `String` and `undefined`; every type is known (no `any`).
+ * `Array.isArray`, `Object.*` but the two dictionaries take); records and arrays are compared by their contents, never
+ * by identity; no sorting (a sort with ties depends on its stability); no Math function the language lets an engine
+ * approximate; no global but `Math`, `String`, `Object` and `undefined`; every type is known (no `any`).
+ *
+ * A dictionary is a record with a string index signature and no fields (`Readonly<Record<string, V>>`, `V` never
+ * `null`): made by `Object.fromEntries` from `[key, value]` pairs, asked `Object.hasOwn(d, k)` (never `in`), and read as
+ * `d[k]` only where that holds, `d` and `k` named the same, since a JavaScript record also answers for keys it
+ * inherits (`toString`). A key is a string or a number, which is the key its text is, as JavaScript makes it; a key written
+ * out (`d['x']`) reads a field, as of any record.
  */
 
 import ts from 'typescript'
 
 import { declarationOf, placeOf, symbolOf } from './program.js'
 import {
+  dictionaryOf,
+  hasNull,
   hasUndefined,
   isBoolean,
   isCallable,
@@ -183,6 +191,58 @@ function lower(source, index, root) {
    */
   const report = (node, message) => {
     diagnostics.push(`${placeOf(node, root)}: ${message}`)
+  }
+
+  /**
+   * The dictionary reads that may be made where lowering is: `d[k]` inside what runs only where `Object.hasOwn(d, k)`
+   * holds, `d` and `k` named the same. Anywhere else, a key a record inherits in JavaScript (`toString`) would be read
+   * there and not in a target whose dictionaries inherit nothing
+   * @type {{ object: ts.Symbol, key: ts.Symbol }[]}
+   */
+  const owned = []
+
+  /**
+   * @param {ts.Expression} node - A condition
+   * @returns {{ object: ts.Symbol, key: ts.Symbol }[]} The dictionary reads it makes safe where it holds
+   */
+  const ownedBy = (node) => {
+    /** @type {ts.Expression} */
+    let inner = node
+    while (ts.isParenthesizedExpression(inner)) {
+      inner = inner.expression
+    }
+    if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+      return [...ownedBy(inner.left), ...ownedBy(inner.right)]
+    }
+    if (
+      !ts.isCallExpression(inner) ||
+      !ts.isPropertyAccessExpression(inner.expression) ||
+      inner.expression.getText() !== 'Object.hasOwn'
+    ) {
+      return []
+    }
+    const [object, key] = inner.arguments
+    const objectSymbol =
+      object !== undefined && ts.isIdentifier(object) ? checker.getSymbolAtLocation(object) : undefined
+    const keySymbol = key !== undefined && ts.isIdentifier(key) ? checker.getSymbolAtLocation(key) : undefined
+    return objectSymbol === undefined || keySymbol === undefined ? [] : [{ key: keySymbol, object: objectSymbol }]
+  }
+
+  /**
+   * Lowers what runs only where a condition holds, with the dictionary reads it makes safe
+   * @template T
+   * @param {ts.Expression} test - The condition
+   * @param {() => T} lowerIt - Lowers it
+   * @returns {T} What it lowers to
+   */
+  const whereHolds = (test, lowerIt) => {
+    const made = ownedBy(test)
+    owned.push(...made)
+    try {
+      return lowerIt()
+    } finally {
+      owned.length -= made.length
+    }
   }
 
   /**
@@ -730,7 +790,7 @@ function lower(source, index, root) {
           kind: 'if',
           whenFalse: otherwise === undefined ? [] : block(otherwise),
           test,
-          whenTrue: block(node.thenStatement),
+          whenTrue: whereHolds(node.expression, () => block(node.thenStatement)),
         },
       ]
     }
@@ -943,6 +1003,22 @@ function lower(source, index, root) {
       if (ts.isStringLiteral(node.argumentExpression)) {
         return { at, kind: 'field', name: node.argumentExpression.text, object, optional: false, type }
       }
+      if (dictionaryOf(checker, object.type) !== null) {
+        const key = node.argumentExpression
+        const objectSymbol = ts.isIdentifier(node.expression) ? checker.getSymbolAtLocation(node.expression) : undefined
+        const keySymbol = ts.isIdentifier(key) ? checker.getSymbolAtLocation(key) : undefined
+        if (!owned.some((one) => one.object === objectSymbol && one.key === keySymbol)) {
+          report(
+            node,
+            `\`${node.getText()}\` reads a dictionary where it may not hold the key: read it only where \`Object.hasOwn(${node.expression.getText()}, ${key.getText()})\` holds, both named`,
+          )
+        }
+        const keyExpr = expr(key)
+        if (!membersOf(keyExpr.type).every((one) => isString(one) || isNumber(one))) {
+          report(key, "a dictionary's key is a string or a number")
+        }
+        return { at, index: keyExpr, kind: 'index', object, type }
+      }
       return { at, index: expr(node.argumentExpression), kind: 'index', object, type }
     }
     if (ts.isObjectLiteralExpression(node)) {
@@ -989,7 +1065,7 @@ function lower(source, index, root) {
         kind: 'conditional',
         whenFalse: expr(node.whenFalse, { undefinedOk: true }),
         test,
-        whenTrue: expr(node.whenTrue, { undefinedOk: true }),
+        whenTrue: whereHolds(node.condition, () => expr(node.whenTrue, { undefinedOk: true })),
         type,
       }
     }
@@ -1256,6 +1332,30 @@ function lower(source, index, root) {
           ? '`Math.random` is not pure'
           : `\`Math.${name}\` may be approximated by the engine (ECMA-262 lets it), so a step's result would depend on where it runs`,
       )
+    } else if (owner === 'Object' && name === 'fromEntries') {
+      const values = dictionaryOf(checker, type)
+      const [entries] = args
+      const entry = entries === undefined ? undefined : checker.getIndexTypeOfType(entries.type, ts.IndexKind.Number)
+      const key = entry === undefined || !checker.isTupleType(entry) ? undefined : typeArguments(checker, entry)[0]
+      if (key === undefined || !membersOf(key).every((one) => isString(one) || isNumber(one))) {
+        report(
+          node,
+          '`Object.fromEntries` makes a dictionary from an array of `[key, value]`, each key a string or a number',
+        )
+      } else if (values === null || hasNull(values) || hasUndefined(values)) {
+        report(node, "a dictionary's values are never `null`: a key it doesn't hold is the absence")
+      } else {
+        return { args, at: node, kind: 'builtin', name: 'Object.fromEntries', type }
+      }
+    } else if (owner === 'Object' && name === 'hasOwn') {
+      const [object, key] = args
+      if (object === undefined || dictionaryOf(checker, object.type) === null) {
+        report(node, '`Object.hasOwn` asks only whether a dictionary holds a key')
+      } else if (key === undefined || !membersOf(key.type).every((one) => isString(one) || isNumber(one))) {
+        report(node, "a dictionary's key is a string or a number")
+      } else {
+        return { args, at: node, kind: 'builtin', name: 'Object.hasOwn', type }
+      }
     } else if (owner === 'Object' || owner === 'Array' || owner === 'Reflect') {
       report(node, `\`${owner}.${name}\` reads a value's shape at run time: the subset knows it from its type`)
     } else {
@@ -1289,7 +1389,7 @@ function lower(source, index, root) {
       if (left.kind === 'literal' && typeof left.value === 'boolean') {
         return left.value === (logical === '&&') ? condition(node.right) : left
       }
-      const right = condition(node.right)
+      const right = logical === '&&' ? whereHolds(node.left, () => condition(node.right)) : condition(node.right)
       if (right.kind === 'literal' && typeof right.value === 'boolean') {
         // A condition is pure, so the side known decides when it is the one that ends the operator
         return right.value === (logical === '&&') ? left : right
@@ -1301,7 +1401,11 @@ function lower(source, index, root) {
         report(node, '`in` takes a field name written out')
         return { at, kind: 'literal', type, value: null }
       }
-      return { at, kind: 'has', name: node.left.text, object: expr(node.right), type }
+      const object = expr(node.right)
+      if (dictionaryOf(checker, object.type) !== null) {
+        report(node, '`in` also finds the keys a JavaScript record inherits: ask a dictionary `Object.hasOwn`')
+      }
+      return { at, kind: 'has', name: node.left.text, object, type }
     }
     const op = BINARY[token]
     if (op === undefined) {

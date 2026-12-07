@@ -40,9 +40,10 @@ const U32 = WIDTHS['u32'] ?? I32
 const FOUND = { hi: 2 ** 32 - 2, int: true, lo: -1 }
 
 /**
- * A declared width: of the value, or of an array's elements, or of a tuple's
+ * A declared width: of the value, or of an array's elements, or of a tuple's, or of a dictionary's values
  * @typedef {Readonly<{ kind: 'number', name: string, range: Range }>
  *   | Readonly<{ kind: 'array', element: Declared }>
+ *   | Readonly<{ kind: 'dictionary', value: Declared }>
  *   | Readonly<{ kind: 'tuple', elements: readonly (Declared | null)[] }>} Declared
  */
 
@@ -320,6 +321,9 @@ function checkWidths(widgets, checker, root, implementations = []) {
         if (declared?.kind === 'array' && declared.element.kind === 'number') {
           return declared.element.range
         }
+        if (declared?.kind === 'dictionary' && declared.value.kind === 'number') {
+          return declared.value.range
+        }
         if (declared?.kind === 'tuple' && expr.index.kind === 'literal' && typeof expr.index.value === 'number') {
           const element = declared.elements[expr.index.value]
           return element?.kind === 'number' ? element.range : null
@@ -533,7 +537,7 @@ function checkWidths(widgets, checker, root, implementations = []) {
    * @returns {void}
    */
   const store = (declared, value) => {
-    if (declared === null) {
+    if (declared === null || declared.kind === 'dictionary') {
       return
     }
     if (declared.kind === 'tuple' || declared.kind === 'array') {
@@ -682,6 +686,14 @@ function fromTypeNode(node) {
   }
   if (ts.isTypeOperatorNode(node) && node.operator === ts.SyntaxKind.ReadonlyKeyword) {
     return fromTypeNode(node.type)
+  }
+  if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName) && node.typeArguments !== undefined) {
+    const [first, second] = node.typeArguments
+    if (node.typeName.text === 'Readonly' && first !== undefined && ts.isTypeReferenceNode(first)) {
+      return ts.isIdentifier(first.typeName) && first.typeName.text === 'Record' ? fromTypeNode(first) : null
+    }
+    const value = node.typeName.text === 'Record' ? fromTypeNode(second) : null
+    return value === null ? null : { kind: 'dictionary', value }
   }
   if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
     const range = WIDTHS[node.typeName.text]
