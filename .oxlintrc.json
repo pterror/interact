@@ -69,6 +69,12 @@
       "rules": { "unicorn/prefer-math-trunc": "off" }
     },
     {
+      // C10's handwritten references (scripts/perf) are the listbox written in place for speed, as the generated code
+      // is: their state is one mutable record, and their data the view's, `null`-based.
+      "files": ["scripts/perf/**/*.js"],
+      "rules": { "typescript/prefer-readonly-parameter-types": "off", "unicorn/no-null": "off" }
+    },
+    {
       // The generator reads the TypeScript compiler's nodes, types and symbols, which are mutable classes all the way
       // down, and builds its plan of a function by updating that plan's own records as it walks it.
       "files": ["packages/codegen/**/*.js", "test/architecture.test.js"],
