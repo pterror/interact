@@ -553,19 +553,19 @@ function luaModule(planned, checker, imports, others) {
   for (const constant of planned.constants) {
     nameOf(constant)
   }
-  const position = new Map(planned.fns.map((one, at) => [one, at]))
-  /** @type {Map<Fn, Set<Fn | Constant>>} */
+  // Functions and constants by id: a call names the function's form before it was planned
+  const position = new Map(planned.fns.map((one, at) => [one.id, at]))
+  /** @type {Map<Fn, { fns: Set<number>, constants: Set<number> }>} */
   const references = new Map()
   for (const one of planned.fns) {
-    /** @type {Set<Fn | Constant>} */
-    const found = new Set()
+    const found = { constants: new Set(), fns: new Set() }
     for (const inner of one.body) {
       eachInStmt(inner, (value) => {
-        if ((value.kind === 'call' || value.kind === 'function') && position.has(value.fn)) {
-          found.add(value.fn)
+        if ((value.kind === 'call' || value.kind === 'function') && position.has(value.fn.id)) {
+          found.fns.add(value.fn.id)
         }
         if (value.kind === 'constant') {
-          found.add(value.constant)
+          found.constants.add(value.constant.id)
         }
       })
     }
@@ -575,7 +575,9 @@ function luaModule(planned, checker, imports, others) {
   // fields of a table rather than locals
   const spilled =
     planned.fns.length + planned.constants.length + Object.keys(HELPERS).length + MODULE_LOCALS > LUA_LOCALS ||
-    [...references.values()].some((found) => found.size + Object.keys(HELPERS).length + MODULE_LOCALS > LUA_UPVALUES)
+    [...references.values()].some(
+      (found) => found.fns.size + found.constants.size + Object.keys(HELPERS).length + MODULE_LOCALS > LUA_UPVALUES,
+    )
   if (spilled) {
     taken.add(FUNCTIONS)
   }
@@ -584,9 +586,7 @@ function luaModule(planned, checker, imports, others) {
     spilled
       ? []
       : planned.fns.flatMap((one, at) =>
-          [...(references.get(one) ?? [])].flatMap((callee) =>
-            'params' in callee && (position.get(callee) ?? 0) > at ? [callee] : [],
-          ),
+          [...(references.get(one)?.fns ?? [])].filter((callee) => (position.get(callee) ?? 0) > at),
         ),
   )
   /**
@@ -2107,7 +2107,7 @@ function luaModule(planned, checker, imports, others) {
         params.map(({ name }) => name),
         indent,
       ),
-      `${indent}${spilled || declaredFirst.has(one) ? '' : 'local '}function ${fnRef(one)}(${paramNames.join(', ')})`,
+      `${indent}${spilled || declaredFirst.has(one.id) ? '' : 'local '}function ${fnRef(one)}(${paramNames.join(', ')})`,
       ...unpack,
       ...body,
       `${indent}end`,
@@ -2145,7 +2145,7 @@ function luaModule(planned, checker, imports, others) {
   if (spilled) {
     body.push(`local ${FUNCTIONS} = {}`, '')
   } else if (declaredFirst.size > 0) {
-    body.push(`local ${[...declaredFirst].map((one) => nameOf(one)).join(', ')}`, '')
+    body.push(`local ${[...declaredFirst].map((id) => names.get(id) ?? '').join(', ')}`, '')
   }
   for (const one of planned.fns) {
     if (!inFactory.has(one)) {

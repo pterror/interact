@@ -1299,8 +1299,9 @@ function lower(source, index, root, contract = 'core') {
         return left.value === (logical === '&&') ? condition(node.right) : left
       }
       const right = condition(node.right)
-      if (right.kind === 'literal' && right.value === (logical === '&&')) {
-        return left
+      if (right.kind === 'literal' && typeof right.value === 'boolean') {
+        // A condition is pure, so the side known decides when it is the one that ends the operator
+        return right.value === (logical === '&&') ? left : right
       }
       return { at, kind: 'logical', left, op: logical, right, type }
     }
