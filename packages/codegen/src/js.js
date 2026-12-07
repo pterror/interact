@@ -5,13 +5,16 @@
  * (V8 allocates a small array faster than it empties a kept one).
  */
 
-import { effectsOf, factoryKnown, fieldsFromParams } from './effects.js'
+import ts from 'typescript'
+
+import { effectsOf, factoryKnown, fieldsFromParams, typeOf } from './effects.js'
 import { capital } from './normalize.js'
 import { blocksOf, eachInStmt, isLengthOf } from './walk.js'
 
 /** @import { Binding, Constant, Expr, Fn, Item, Pattern, Stmt } from './ir.js' */
 /** @import { Call, Effects, Method } from './effects.js' */
 /** @import { Plan } from './plan.js' */
+/** @import { Contract } from './generate.js' */
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
 
@@ -110,11 +113,15 @@ const RESERVED = new Set([
 ])
 
 /**
- * Where the generated module finds what it imports: the source's modules, for the views; a child widget is the module
- * generated beside it
+ * Where the generated module finds what it imports: the source's modules, for the views and the declarations; a child
+ * widget is the module generated beside it. The contract says which shape the module takes; the checker types the
+ * declarations of a behavior module
  * @typedef {Readonly<{
  *   source: (module: string) => string,
  *   header: string,
+ *   contract: Contract,
+ *   checker: ts.TypeChecker,
+ *   root: string,
  * }>} Imports
  */
 
@@ -136,7 +143,10 @@ function printJs(planned, imports, others) {
   for (const binding of known.keys()) {
     factoryNames.set(binding, binding.name)
   }
-  const printer = makePrinter(nameOf, factoryNames, effects)
+  const printer = makePrinter(nameOf, factoryNames, effects, imports.contract === 'core')
+  if (imports.contract === 'behavior') {
+    return behaviorModule(planned, imports, effects, printer, nameOf)
+  }
   const { composite, factory } = widget
   const childImports = (composite?.children ?? []).flatMap((child) =>
     child.widget.kind === 'export' ? [`import { ${child.widget.name} } from './${child.widget.name}.js'`] : [],
@@ -208,7 +218,7 @@ function printJs(planned, imports, others) {
  */
 function effectsText(effects, isComposite) {
   const methods = effects.methods.filter(
-    (one) => !isComposite || (one.type !== 'send' && one.type !== 'stopPropagation'),
+    (one) => !isComposite || (typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation'),
   )
   const entries = methods.map(
     (one) =>
@@ -218,10 +228,171 @@ function effectsText(effects, isComposite) {
           : `tuples: { ${Object.entries(one.tuples)
               .map(([field, length]) => `${field}: ${String(length)}`)
               .join(', ')} }, `
-      }type: ${quote(one.type)} },`,
+      }${one.tag === null ? '' : `${one.tag.field}: ${quote(one.tag.value)} `}},`,
   )
   return entries.length === 0 ? '{}' : `{\n${entries.join('\n')}\n}`
 }
+
+/**
+ * A behavior module or hand-written widget, printed: its functions, and its record of `init`, `step` and readers,
+ * with the host methods its effects are calls of
+ * @param {Plan} planned - The plan
+ * @param {Imports} imports - Where its source is, and its header
+ * @param {Effects} effects - Its effects
+ * @param {ReturnType<typeof makePrinter>} printer - The printer
+ * @param {(owner: Fn | Constant) => string} nameOf - Module-level names
+ * @returns {Readonly<{ js: string, dts: string }>} The module and its declarations
+ */
+function behaviorModule(planned, imports, effects, printer, nameOf) {
+  const { widget } = planned
+  if (widget.composite !== null || widget.factory !== null) {
+    throw new Error(`${widget.name}: a composite or factory is the core's; a behavior widget is a record of functions`)
+  }
+  const name = (/** @type {Fn} */ fn) => nameOf(planned.planned.get(fn) ?? fn)
+  /** @type {string[]} */
+  const body = []
+  for (const constant of planned.constants) {
+    body.push(`const ${nameOf(constant)} = ${printer.expr(constant.value)}`, '')
+  }
+  for (const fn of planned.fns) {
+    body.push(...printer.fn(fn, ''), '')
+  }
+  const fields = [
+    'effects: EFFECTS',
+    `init: ${name(widget.init)}`,
+    `step: ${name(widget.step)}`,
+    ...widget.readers.map((reader) => {
+      const own = name(reader.fn)
+      return own === reader.name ? own : `${reader.name}: ${own}`
+    }),
+  ]
+  const js = [
+    imports.header,
+    '',
+    `const EFFECTS = ${effectsText(effects, false)}`,
+    '',
+    ...printer.helpers(),
+    ...body,
+    `export const ${widget.name} = {\n${fields.map((field) => `  ${field},`).join('\n')}\n}`,
+  ]
+  return { dts: behaviorDeclarations(planned, effects, imports), js: `${js.join('\n')}\n` }
+}
+
+/**
+ * The declarations of a behavior module: the host it calls, typed from its source's effects, and the module typed from
+ * its source's functions, generic as they are
+ * @param {Plan} planned - The plan
+ * @param {Effects} effects - Its effects
+ * @param {Imports} imports - Where the source is, and the checker
+ * @returns {string} The .d.ts source
+ */
+function behaviorDeclarations(planned, effects, imports) {
+  const { widget } = planned
+  const { checker } = imports
+  const hostName = `${capital(widget.name)}Host`
+  const stepParameters = typeParametersOf(widget.step)
+  /**
+   * A signature's type parameters, declared
+   * @param {Fn} fn - The function
+   * @returns {string} `<O>`, or nothing
+   */
+  const declared = (fn) => {
+    const list = typeParametersOf(fn).map((one) => {
+      const constraint = one.getConstraint()
+      return constraint === undefined ? one.symbol.name : `${one.symbol.name} extends ${typeText(constraint)}`
+    })
+    return list.length === 0 ? '' : `<${list.join(', ')}>`
+  }
+  /**
+   * The type parameters a function passes on: to the source's function, and to the host (which takes `step`'s)
+   * @param {Fn} fn - The function
+   * @param {boolean} host - Whether they are the host's
+   * @returns {string} `<O>`, or nothing
+   */
+  const passed = (fn, host) => {
+    const own = typeParametersOf(fn).map((one) => one.symbol.name)
+    const list = host && own.length !== stepParameters.length ? stepParameters.map(() => 'unknown') : own
+    return list.length === 0 ? '' : `<${list.join(', ')}>`
+  }
+  /**
+   * A type, every name declared in a module written as that module's import
+   * @param {ts.Type} type - The type
+   * @returns {string} Its source
+   */
+  const typeText = (type) =>
+    checker
+      .typeToString(type, undefined, TYPE_FORMAT)
+      .replaceAll(
+        /import\("(?<path>[^"]+)"\)/gu,
+        (_, path) => `import('${imports.source(`${String(path).slice(imports.root.length)}.js`)}')`,
+      )
+  const stepOf = `typeof source.step${passed(widget.step, false)}`
+  const methods = effects.methods.map((one) => {
+    const kind = capital(one.method)
+    const params = one.fields.flatMap((field, at) => {
+      const length = one.tuples[field]
+      const names = one.params.slice(paramIndex(one, at), paramIndex(one, at) + (length ?? 1))
+      return length === undefined
+        ? [`${field}: ${kind}${passed(widget.step, false)}[${quote(field)}]`]
+        : names.map(
+            (param, index) => `${param}: ${kind}${passed(widget.step, false)}[${quote(field)}][${String(index)}]`,
+          )
+    })
+    return `  ${one.method}(${params.join(', ')}): void`
+  })
+  const effectTypes = effects.methods.map((one) => {
+    const tagged = one.tag === null ? [] : [`${one.tag.field}: ${quote(one.tag.value)}`]
+    const shape = `{ ${[...tagged, ...one.fields.map((field) => `${field}: unknown`)].join('; ')} }`
+    return `type ${capital(one.method)}${declared(widget.step)} = Extract<Effect${passed(widget.step, false)}, ${shape}>`
+  })
+  /**
+   * An entry taking the host, typed from the source's: its parameters, the host, and the state it gives
+   * @param {string} key - The entry
+   * @param {Fn} fn - Its source function
+   * @param {readonly string[]} names - Its parameters' names
+   * @returns {string} The declaration
+   */
+  const entry = (key, fn, names) => {
+    const sourceType = `typeof source.${key}${passed(fn, false)}`
+    const params = names.map((one, at) => `${one}: Parameters<${sourceType}>[${String(at)}]`)
+    return `  ${key}${declared(fn)}(${[...params, `host: ${hostName}${passed(fn, true)}`].join(', ')}): ReturnType<${sourceType}>[0]`
+  }
+  return [
+    imports.header,
+    `import type { ${widget.name} as source } from '${imports.source(widget.module)}'`,
+    '',
+    `type Effect${declared(widget.step)} = ReturnType<${stepOf}>[1][number]`,
+    ...effectTypes,
+    '',
+    `/** What ${widget.name} calls for each effect it makes */`,
+    `export type ${hostName}${declared(widget.step)} = {`,
+    ...methods,
+    '}',
+    '',
+    `/** ${widget.name}, generated: \`init\` and \`step\` give the state and call the host for each effect; \`step\` may change the state it is given, and a reader's result is read before the next \`step\` */`,
+    `export declare const ${widget.name}: {`,
+    '  effects: Readonly<Record<string, Readonly<{ fields: readonly string[] }>>>',
+    entry('init', widget.init, ['params']),
+    entry('step', widget.step, ['state', 'input']),
+    ...widget.readers.map((reader) => `  ${reader.name}: typeof source.${reader.name}`),
+    '}',
+    '',
+  ].join('\n')
+}
+
+/**
+ * @param {Fn} fn - A function
+ * @returns {readonly ts.TypeParameter[]} Its signature's type parameters
+ */
+function typeParametersOf(fn) {
+  return fn.type.getTypeParameters() ?? []
+}
+
+/**
+ * How declarations write a type: whole, every name from where it is declared
+ * @type {ts.TypeFormatFlags}
+ */
+const TYPE_FORMAT = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseFullyQualifiedType
 
 /**
  * Where a field's parameters start among a host method's
@@ -271,7 +442,7 @@ function compositeParts(planned, nameOf, others) {
   }
   const fnName = (/** @type {Fn} */ fn) => nameOf(planned.planned.get(fn) ?? fn)
   const ownMethods = (others.get(widget.name)?.methods ?? []).filter(
-    (one) => one.type !== 'send' && one.type !== 'stopPropagation',
+    (one) => typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation',
   )
   const planOf = (/** @type {Fn} */ fn) => planned.planned.get(fn) ?? fn
   const children = composite.children.map((child) => ({
@@ -302,7 +473,7 @@ function compositeParts(planned, nameOf, others) {
     '}',
     ...ownMethods.flatMap((one) => [
       `ownHost.${one.method} = (${['from', ...one.params].join(', ')}) => {`,
-      ...(one.type === 'preventDefault' ? ['  prevented = true'] : []),
+      ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
       `  upward.${one.method}(${['from', ...one.params].join(', ')})`,
       '}',
     ]),
@@ -338,12 +509,12 @@ function compositeParts(planned, nameOf, others) {
       if (childEffects === undefined) {
         throw new Error(`${widget.name}: an \`on\` handler of a child the generator doesn't know the effects of`)
       }
-      for (const one of childEffects.methods.filter((method) => method.type === handler.type)) {
+      for (const one of childEffects.methods.filter((method) => typeOf(method) === handler.type)) {
         const fields = planned.handlerFields.get(handler.fn) ?? null
         const args = [
           'current.own',
           ...(fields ?? [
-            `{ ${[`type: ${quote(one.type)}`, ...fieldsFromParams(one, ':', (items) => `[${items.join(', ')}]`)].join(', ')} }`,
+            `{ ${[`type: ${quote(typeOf(one) ?? '')}`, ...fieldsFromParams(one, ':', (items) => `[${items.join(', ')}]`)].join(', ')} }`,
           ]),
           ...(fn.params.length > 2 ? ['from'] : []),
           'ownHost',
@@ -351,7 +522,7 @@ function compositeParts(planned, nameOf, others) {
         const params = ['from', ...one.params].join(', ')
         lines.push(
           `  ${one.method}: (${params}) => {`,
-          ...(one.type === 'preventDefault' ? ['    prevented = true'] : []),
+          ...(typeOf(one) === 'preventDefault' ? ['    prevented = true'] : []),
           '    const was = stopped',
           '    stopped = false',
           `    current.own = ${fnName(handler.fn)}(${args.join(', ')})`,
@@ -378,11 +549,11 @@ function compositeParts(planned, nameOf, others) {
             '}',
           ]
         : known.methods.flatMap((one) =>
-            handledTypes.has(one.type)
+            handledTypes.has(typeOf(one) ?? '')
               ? []
               : [
                   `${child.host}.${one.method} = (${['from', ...one.params].join(', ')}) => {`,
-                  ...(one.type === 'preventDefault' ? ['  prevented = true'] : []),
+                  ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
                   `  upward.${one.method}(${[`${child.name}From(from)`, ...one.params].join(', ')})`,
                   '}',
                 ],
@@ -560,7 +731,7 @@ function declarations(planned, effects, imports) {
   const isComposite = widget.composite !== null
   const sourceType = widget.factory === null ? `typeof ${source}` : `ReturnType<typeof ${source}>`
   const methods = effects.methods
-    .filter((one) => !isComposite || (one.type !== 'send' && one.type !== 'stopPropagation'))
+    .filter((one) => !isComposite || (typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation'))
     .map((one) => {
       const params = one.fields.flatMap((field) => {
         const length = one.tuples[field]
@@ -573,9 +744,10 @@ function declarations(planned, effects, imports) {
       return `  ${one.method}(${['from: Path', ...params].join(', ')}): void`
     })
   const effectTypes = effects.methods
-    .filter((one) => !isComposite || (one.type !== 'send' && one.type !== 'stopPropagation'))
+    .filter((one) => !isComposite || (typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation'))
     .map((one) => {
-      const shape = `{ type: ${quote(one.type)}${one.fields.map((field) => `; ${field}: unknown`).join('')} }`
+      const tagged = one.tag === null ? [] : [`${one.tag.field}: ${quote(one.tag.value)}`]
+      const shape = `{ ${[...tagged, ...one.fields.map((field) => `${field}: unknown`)].join('; ')} }`
       return `type ${capital(one.method)} = Extract<Effect, ${shape}>`
     })
   const childModules = (widget.composite?.children ?? []).flatMap((child) =>
@@ -714,6 +886,7 @@ function docLines(doc, params, indent) {
  * @param {(owner: Fn | Constant) => string} nameOf - Module-level names
  * @param {ReadonlyMap<Binding, string>} outer - Names of a factory's parameters
  * @param {Effects} effects - The widget's effects, as host methods
+ * @param {boolean} paths - Whether a host call is given where the effect came from first (the core's contract)
  * @returns {Readonly<{
  *   fn: (fn: Fn, indent: string) => string[],
  *   stmt: (stmt: Stmt, indent: string) => string[],
@@ -721,7 +894,7 @@ function docLines(doc, params, indent) {
  *   helpers: () => string[],
  * }>} The printer
  */
-function makePrinter(nameOf, outer, effects) {
+function makePrinter(nameOf, outer, effects, paths) {
   /** @type {Map<Binding, string>} */
   let locals = new Map(outer)
   /** @type {Set<string>} */
@@ -872,8 +1045,8 @@ function makePrinter(nameOf, outer, effects) {
   const callLines = (host, calls, indent) =>
     calls.flatMap((call) => {
       if (call.kind === 'call') {
-        const args = ['HERE', ...call.args.map((arg) => printExpr(arg))].join(', ')
-        const count = effects.counted.has(call.method.type) ? [`${indent}counted += 1`] : []
+        const args = [...(paths ? ['HERE'] : []), ...call.args.map((arg) => printExpr(arg))].join(', ')
+        const count = effects.counted.has(typeOf(call.method) ?? '') ? [`${indent}counted += 1`] : []
         return [...count, `${indent}${host}${member(call.method.method, false)}(${args})`]
       }
       const whenTrue = callLines(host, call.whenTrue, `${indent}  `)

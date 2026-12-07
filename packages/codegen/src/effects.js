@@ -1,8 +1,12 @@
 /**
- * A widget's effects as calls on a host: one method per kind of effect, named by its `type` (and, where a type has
- * records of more than one shape, the first field only its shape has: `requestRanks`, `requestLocate`), taking where the
- * effect came from and then the effect's fields in the order of their names. The source's effects are data; each
- * place the planned code appends one becomes a call, so no effect record is made.
+ * A widget's effects as calls on a host: one method per kind of effect, named by its tag (where a tag has records of
+ * more than one shape, with the first field only its shape has: `requestRanks`, `requestLocate`), taking where the
+ * effect came from (in the core's contract) and then the effect's other fields in the order of their names. The source's
+ * effects are data; each place the planned code appends one becomes a call, so no effect record is made.
+ *
+ * An effect's tag is the field that says what kind it is, written out where it is made: `type` for an effect, and
+ * `question` for a question, which the module names. An effect with neither (`{ cancel: id }`) is told apart by its
+ * fields, and its method is named by them.
  */
 
 import { capital } from './normalize.js'
@@ -11,13 +15,22 @@ import { blocksOf } from './walk.js'
 /** @import { Binding, Expr, Item, Stmt } from './ir.js' */
 /** @import { Plan } from './plan.js' */
 
+/** The fields that say what kind of effect a record is */
+const TAGS = ['type', 'question']
+
+/**
+ * What kind of effect a record is: its tag field and that field's value, or `null` for a record told apart by its
+ * fields
+ * @typedef {Readonly<{ field: string, value: string }> | null} Tag
+ */
+
 /**
  * A host method: the effect's fields in order, and the parameters they are passed as (a field holding an array
  * written out where the effect is made, `ranks`, is passed as its items: `ranksFrom`, `ranksTo`; its length in
  * `tuples`)
  * @typedef {Readonly<{
  *   method: string,
- *   type: string,
+ *   tag: Tag,
  *   fields: readonly string[],
  *   tuples: Readonly<Record<string, number>>,
  *   params: readonly string[],
@@ -47,7 +60,10 @@ import { blocksOf } from './walk.js'
  * @returns {Effects} The methods
  */
 function effectsOf(planned, known) {
-  /** @type {Map<string, Readonly<{ type: string, fields: readonly string[], tuples: Readonly<Record<string, number>> }>>} */
+  /**
+   * @typedef {Readonly<{ tag: Tag, fields: readonly string[], tuples: Readonly<Record<string, number>> }>} Shape
+   */
+  /** @type {Map<string, Shape>} */
   const shapes = new Map()
   /**
    * The records an append makes, flattened: each with its type, fields and values, or a condition choosing
@@ -56,7 +72,7 @@ function effectsOf(planned, known) {
    */
   const flatten = (items) => items.flatMap((item) => (item.spread ? spread(item.value) : [record(item.value)]))
   /**
-   * @typedef {Readonly<{ kind: 'record', type: string, fields: readonly (readonly [string, Expr])[] }>
+   * @typedef {Readonly<{ kind: 'record', key: string, fields: readonly (readonly [string, Expr])[] }>
    *   | Readonly<{ kind: 'if', test: Expr, whenTrue: readonly Shaped[], whenFalse: readonly Shaped[] }>} Shaped
    */
   /**
@@ -99,11 +115,19 @@ function effectsOf(planned, known) {
         fields.set(entry.name, entry.value)
       }
     }
-    const type = fields.get('type')
-    if (type?.kind !== 'literal' || typeof type.value !== 'string') {
-      throw new Error(`an effect without a type written out, at ${placeOf(value)}`)
+    /** @type {Tag} */
+    let tag = null
+    for (const name of TAGS) {
+      const field = fields.get(name)
+      if (field === undefined || tag !== null) {
+        continue
+      }
+      if (field.kind !== 'literal' || typeof field.value !== 'string') {
+        throw new Error(`an effect whose \`${name}\` isn't written out, at ${placeOf(value)}`)
+      }
+      tag = { field: name, value: field.value }
+      fields.delete(name)
     }
-    fields.delete('type')
     const sorted = [...fields].toSorted(([a], [b]) => (a < b ? -1 : 1))
     /** @type {Record<string, number>} */
     const tuples = {}
@@ -112,13 +136,13 @@ function effectsOf(planned, known) {
         tuples[name] = field.items.length
       }
     }
-    const shapeKey = `${type.value}|${sorted.map(([name]) => name).join(',')}`
+    const shapeKey = `${tag === null ? '' : `${tag.field}:${tag.value}`}|${sorted.map(([name]) => name).join(',')}`
     const seen = shapes.get(shapeKey)
     if (seen !== undefined && JSON.stringify(seen.tuples) !== JSON.stringify(tuples)) {
       throw new Error(`an effect whose array field is written out in one place and not another, at ${placeOf(value)}`)
     }
-    shapes.set(shapeKey, { fields: sorted.map(([name]) => name), tuples, type: type.value })
-    return { fields: sorted, kind: 'record', type: type.value }
+    shapes.set(shapeKey, { fields: sorted.map(([name]) => name), tag, tuples })
+    return { fields: sorted, key: shapeKey, kind: 'record' }
   }
   /** @type {Set<string>} */
   const counted = new Set()
@@ -142,23 +166,20 @@ function effectsOf(planned, known) {
   }
   /** @type {Map<string, Method>} */
   const methods = new Map()
-  /** @type {Map<string, Readonly<{ type: string, fields: readonly string[], tuples: Readonly<Record<string, number>> }>[]>} */
-  const byType = new Map()
-  for (const shape of shapes.values()) {
-    byType.set(shape.type, [...(byType.get(shape.type) ?? []), shape])
+  /** @type {Map<string, (readonly [string, Shape])[]>} */
+  const byName = new Map()
+  for (const [key, shape] of shapes) {
+    const name = shape.tag?.value ?? shape.fields.map((field, at) => (at === 0 ? field : capital(field))).join('')
+    byName.set(name, [...(byName.get(name) ?? []), [key, shape]])
   }
-  for (const [type, list] of byType) {
-    for (const shape of list) {
-      const own = shape.fields.find((field) => !list.every((other) => other.fields.includes(field)))
-      const method = list.length === 1 || own === undefined ? type : `${type}${capital(own)}`
+  for (const [name, list] of byName) {
+    for (const [key, shape] of list) {
+      const own =
+        shape.fields.find((field) => !list.every(([, other]) => other.fields.includes(field))) ??
+        (list.some(([, other]) => other.tag?.field !== shape.tag?.field) ? shape.tag?.field : undefined)
+      const method = list.length === 1 || own === undefined ? name : `${name}${capital(own)}`
       const params = shape.fields.flatMap((field) => paramsOf(field, shape.tuples[field]))
-      methods.set(`${type}|${shape.fields.join(',')}`, {
-        fields: shape.fields,
-        method,
-        params,
-        tuples: shape.tuples,
-        type,
-      })
+      methods.set(key, { fields: shape.fields, method, params, tag: shape.tag, tuples: shape.tuples })
     }
   }
   /**
@@ -171,9 +192,9 @@ function effectsOf(planned, known) {
       if (one.kind === 'if') {
         return { kind: 'if', test: one.test, whenFalse: toCalls(one.whenFalse), whenTrue: toCalls(one.whenTrue) }
       }
-      const method = methods.get(`${one.type}|${one.fields.map(([name]) => name).join(',')}`)
+      const method = methods.get(one.key)
       if (method === undefined) {
-        throw new Error(`no host method for ${one.type}`)
+        throw new Error(`no host method for ${one.key}`)
       }
       const args = one.fields.flatMap(([name, value]) =>
         method.tuples[name] !== undefined && value.kind === 'array' ? value.items.map((item) => item.value) : [value],
@@ -185,6 +206,15 @@ function effectsOf(planned, known) {
     counted,
     methods: [...methods.values()].toSorted((a, b) => (a.method < b.method ? -1 : 1)),
   }
+}
+
+/**
+ * The `type` of a method's effects, if they have one
+ * @param {Method} method - The method
+ * @returns {string | null} Their `type`
+ */
+function typeOf(method) {
+  return method.tag?.field === 'type' ? method.tag.value : null
 }
 
 /**
@@ -269,4 +299,4 @@ function factoryKnown(planned) {
   return known
 }
 
-export { effectsOf, factoryKnown, fieldsFromParams }
+export { effectsOf, factoryKnown, fieldsFromParams, TAGS, typeOf }

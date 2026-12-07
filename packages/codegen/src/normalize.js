@@ -123,7 +123,48 @@ function returning(value, at, context, fn) {
   if (value.kind === 'call' && takesResult(value.fn, context)) {
     return block(inline(value.fn, value.args, context), context, value.fn)
   }
+  const [state, effects] = value.kind === 'array' ? value.items : []
+  if (value.kind === 'array' && value.items.length === 2 && state !== undefined && effects !== undefined) {
+    /** @type {Stmt[]} */
+    const bound = []
+    const made = madeEffects(effects.value, bound, context)
+    if (made !== effects.value) {
+      return [...bound, { at, kind: 'return', value: { ...value, items: [state, { ...effects, value: made }] } }]
+    }
+  }
   return [{ at, kind: 'return', value }]
+}
+
+/**
+ * Returned effects with each call of a function that only returns an array written out (`cancelOut(state)`) replaced
+ * by that array, its parameters bound to the arguments first: each effect is then seen where it is appended
+ * @param {Expr} effects - The effects returned
+ * @param {Stmt[]} bound - Where the arguments' bindings go, added to
+ * @param {Context} context - What normalizing needs
+ * @returns {Expr} The effects, or the same expression if no call was replaced
+ */
+function madeEffects(effects, bound, context) {
+  if (effects.kind === 'call' && context.resultKind(effects.fn) === null) {
+    const [only] = effects.fn.body
+    if (effects.fn.body.length !== 1 || only?.kind !== 'return' || !isArrayChoice(only.value)) {
+      return effects
+    }
+    const inlined = inline(effects.fn, effects.args, context)
+    const returned = inlined.at(-1)
+    if (returned?.kind !== 'return') {
+      return effects
+    }
+    bound.push(...inlined.slice(0, -1))
+    return returned.value
+  }
+  if (effects.kind === 'array' && effects.items.some((item) => item.spread && item.value.kind === 'call')) {
+    const items = effects.items.map((item) => {
+      const made = item.spread ? madeEffects(item.value, bound, context) : item.value
+      return made === item.value ? item : { ...item, value: made }
+    })
+    return items.some((item, at) => item !== effects.items[at]) ? { ...effects, items } : effects
+  }
+  return effects
 }
 
 /**

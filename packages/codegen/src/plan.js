@@ -129,6 +129,7 @@ function plan(widget, checker) {
   const entries = [
     widget.init,
     widget.step,
+    ...widget.readers.map((reader) => reader.fn),
     ...(widget.composite?.handlers.map((handler) => handler.fn) ?? []),
     ...(widget.composite?.props.map((props) => props.fn) ?? []),
   ]

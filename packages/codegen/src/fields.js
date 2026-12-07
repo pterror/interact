@@ -13,6 +13,7 @@
 
 import ts from 'typescript'
 
+import { TAGS } from './effects.js'
 import { membersOf } from './types.js'
 import { blocksOf, children, eachInStmt } from './walk.js'
 
@@ -378,12 +379,12 @@ const READING = new Set([
 const MAKING = new Set(['concat', 'filter', 'flatMap', 'map', 'slice'])
 
 /**
- * Whether a record literal is an effect: it has a `type`, which a state never has
+ * Whether a record literal is an effect: it has a tag (`type`, `question`), which a state never has
  * @param {Expr & { kind: 'record' }} record - The record
  * @returns {boolean} Whether it is
  */
 function isEffect(record) {
-  return record.entries.some((entry) => entry.kind === 'field' && entry.name === 'type')
+  return record.entries.some((entry) => entry.kind === 'field' && TAGS.includes(entry.name))
 }
 
 /**

@@ -110,14 +110,15 @@
 /**
  * How a widget is built: a leaf (`init`, `step`), or a composite (its own `init` and `step`, its children, the props
  * it gives each child, and its handlers). A factory's parameters and constants are in scope in all of them. `readers`
- * are the other functions the widget's object holds (a behavior module's meaning). `view` is the export of its module
- * that is its view on its own (`selectView`), which generated code draws by without the source widget, or `null`
+ * are the other functions the widget's object holds (a behavior module's meaning), by the names it holds them under.
+ * `view` is the export of its module that is its view on its own (`selectView`), which generated code draws by
+ * without the source widget, or `null`
  * @typedef {Readonly<{
  *   name: string,
  *   module: string,
  *   init: Fn,
  *   step: Fn,
- *   readers: readonly Fn[],
+ *   readers: readonly Readonly<{ name: string, fn: Fn }>[],
  *   composite: Composite | null,
  *   factory: Factory | null,
  *   view: string | null,

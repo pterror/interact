@@ -1161,7 +1161,7 @@ function lower(source, index, root) {
       const key = property.name?.getText() ?? ''
       const value = ENTRIES.has(key) ? null : propertyOf(spec, key)
       const fn = value === null ? null : functionAt(value, key)
-      return fn === null ? [] : [fn]
+      return fn === null ? [] : [{ fn, name: key }]
     })
     const viewName = `${name}View`
     const moduleSymbol = checker.getSymbolAtLocation(node.getSourceFile())

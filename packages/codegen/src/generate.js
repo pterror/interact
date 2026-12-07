@@ -1,6 +1,10 @@
 /**
  * The generator: reads a package's widgets, checks them against the source subset, and gives each widget's in-place
  * JavaScript (with declarations typing it as its source is typed) and LuaJIT, or why the Lua can't be made exactly.
+ *
+ * Two contracts are generated for. The core's (`core`): widgets and `compose` composites, whose effects reach the host
+ * with the path they came from. The behavior modules' (`behavior`): modules and hand-written widgets, records of
+ * `init`, `step`, readers and a view, whose effects reach the host as they are made.
  */
 
 import { effectsOf, factoryKnown } from './effects.js'
@@ -8,7 +12,7 @@ import { printJs } from './js.js'
 import { lower } from './lower.js'
 import { printLua } from './lua.js'
 import { plan } from './plan.js'
-import { load } from './program.js'
+import { load, placeOf } from './program.js'
 import { checkWidths } from './widths.js'
 
 /** @import { Source } from './program.js' */
@@ -21,8 +25,11 @@ import { checkWidths } from './widths.js'
  *   root: string,
  *   header: string,
  *   source: (module: string) => string,
+ *   contract?: Contract,
  * }>} Options
  */
+
+/** @typedef {'core' | 'behavior'} Contract */
 
 /**
  * One widget, generated
@@ -63,15 +70,28 @@ function generateFrom(source, options) {
     return { diagnostics: [...lowered.diagnostics, ...widths.diagnostics], widgets: [] }
   }
   const plans = lowered.widgets.map((widget) => plan(widget, source.checker))
+  const changing = plans.flatMap((planned) =>
+    planned.widget.readers.flatMap(({ fn, name }) =>
+      (planned.infos.get(fn)?.consumes.size ?? 0) > 0
+        ? [
+            `${placeOf(fn.at, options.root)}: the reader \`${name}\` makes records from what it reads: a reader only reads`,
+          ]
+        : [],
+    ),
+  )
+  if (changing.length > 0) {
+    return { diagnostics: changing, widgets: [] }
+  }
   const effects = new Map(plans.map((planned) => [planned.widget.name, effectsOf(planned, factoryKnown(planned))]))
   const widgets = plans.map((planned) => {
     const { widget } = planned
-    const { dts, js } = printJs(planned, options, effects)
+    const contract = options.contract ?? 'core'
+    const { dts, js } = printJs(planned, { ...options, checker: source.checker, contract }, effects)
     const header = options.header
       .split('\n')
       .map((line) => line.replace(/^\/\/ ?/u, '-- '))
       .join('\n')
-    const lua = printLua(planned, source.checker, { header, ranges: widths.ranges }, effects)
+    const lua = printLua(planned, source.checker, { contract, header, ranges: widths.ranges }, effects)
     return {
       dts,
       js,

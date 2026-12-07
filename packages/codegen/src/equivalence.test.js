@@ -10,7 +10,8 @@ import { select } from '@pterror/interact-core/select'
 import { generate, generateFrom } from './generate.js'
 import { loadFiles } from './program.js'
 import { beyondSource, bitsRuns, nestRuns, searchRuns } from './test-beyond.js'
-import { canon, listRuns, LUA_DRIVER, menuRuns, selectRuns, toLua } from './test-equivalence.js'
+import { canon, toLua } from './test-data.js'
+import { listRuns, LUA_DRIVER, menuRuns, selectRuns } from './test-equivalence.js'
 import { DIALOG_RUNS, LIST_RUNS, MENU_RUNS, REORDER_RUNS, SELECT_RUNS } from './test-recorded.js'
 
 /** @import { AnyGenerated, AnyLeaf, AnyWidget } from '@pterror/interact-core/compose' */

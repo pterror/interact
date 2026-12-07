@@ -7,13 +7,14 @@
  * bytes as on UTF-16 for well-formed text (equality, `startsWith`, `endsWith`, `includes`, concatenation, `split`) are
  * taken, and `toLowerCase` and `/^.$/u` by code point, with tables of the generator's Unicode (case.js).
  *
- * Effects are calls on the host, as in the JavaScript.
+ * Effects are calls on the host, as in the JavaScript. A behavior module (the `behavior` contract) is a table of `init`,
+ * `step` and its readers, and its host calls take no path.
  */
 
 import ts from 'typescript'
 
 import { lowerHelper } from './case.js'
-import { effectsOf, factoryKnown, fieldsFromParams } from './effects.js'
+import { effectsOf, factoryKnown, fieldsFromParams, typeOf } from './effects.js'
 import { capital } from './normalize.js'
 import { elementOf, fieldsOf, hasNull, hasUndefined, isNumber, isString, membersOf, tupleOf } from './types.js'
 import { isLengthOf } from './walk.js'
@@ -22,6 +23,7 @@ import { within } from './widths.js'
 /** @import { Binding, Constant, Expr, Fn, Pattern, Stmt } from './ir.js' */
 /** @import { Call, Effects } from './effects.js' */
 /** @import { Plan } from './plan.js' */
+/** @import { Contract } from './generate.js' */
 /** @import { Range } from './widths.js' */
 
 const KEYWORDS = new Set([
@@ -226,7 +228,8 @@ function isZero(value) {
  * Prints a planned widget as Lua, or gives why it can't
  * @param {Plan} planned - The plan
  * @param {ts.TypeChecker} checker - The checker
- * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range> }>} imports - The module's header (a child widget is the module generated beside it)
+ * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range>, contract: Contract }>} imports - The module's
+ *   header, the ranges the width check found, and the contract (a child widget is the module generated beside it)
  * @param {ReadonlyMap<string, Effects>} others - The effects of every widget generated, by name
  * @returns {Readonly<{ lua: string }> | Readonly<{ refused: readonly string[] }>} The module, or the reasons
  */
@@ -245,12 +248,17 @@ function printLua(planned, checker, imports, others) {
  * The module's source
  * @param {Plan} planned - The plan
  * @param {ts.TypeChecker} checker - The checker
- * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range> }>} imports - The module's header
+ * @param {Readonly<{ header: string, ranges: ReadonlyMap<ts.Node, Range>, contract: Contract }>} imports - The module's
+ *   header, the ranges and the contract
  * @param {ReadonlyMap<string, Effects>} others - The effects of every widget generated, by name
  * @returns {string} The source
  */
 function luaModule(planned, checker, imports, others) {
   const { widget } = planned
+  const behavior = imports.contract === 'behavior'
+  if (behavior && (widget.composite !== null || widget.factory !== null)) {
+    throw new Error(`${widget.name}: a composite or factory is the core's; a behavior widget is a record of functions`)
+  }
   const effects = effectsOf(planned, factoryKnown(planned))
   /** @type {Map<number, string>} */
   const names = new Map()
@@ -1452,8 +1460,8 @@ function luaModule(planned, checker, imports, others) {
       const lines = []
       if (call.kind === 'call') {
         const texts = ordered(call.args, lines, indent)
-        const given = ['HERE', ...texts].join(', ')
-        const count = effects.counted.has(call.method.type) ? [`${indent}counted = counted + 1`] : []
+        const given = [...(behavior ? [] : ['HERE']), ...texts].join(', ')
+        const count = effects.counted.has(typeOf(call.method) ?? '') ? [`${indent}counted = counted + 1`] : []
         return [...lines, ...count, `${indent}${host}${member(call.method.method)}(${given})`]
       }
       const test = expr(call.test, lines, indent)
@@ -1559,6 +1567,17 @@ function luaModule(planned, checker, imports, others) {
    */
   const widgetTable = () => {
     const name = (/** @type {Fn} */ one) => nameOf(planned.planned.get(one) ?? one)
+    if (behavior) {
+      return {
+        fields: [
+          'effects = EFFECTS',
+          `init = ${name(widget.init)}`,
+          `step = ${name(widget.step)}`,
+          ...widget.readers.map((reader) => `${key(reader.name)} = ${name(reader.fn)}`),
+        ],
+        lines: [],
+      }
+    }
     if (widget.composite === null) {
       return {
         fields: [
@@ -1620,9 +1639,7 @@ function luaModule(planned, checker, imports, others) {
   const all = [...helperLines, ...(tables.has('lower') ? [...lowerHelper(), ''] : []), ...body, ...tail].join('\n')
   const requires = all.includes('bit.') ? ['local bit = require("bit")', ''] : []
   const head = [
-    '-- Where an effect the widget makes comes from: the widget itself',
-    'local HERE = {}',
-    '',
+    ...(behavior ? [] : ['-- Where an effect the widget makes comes from: the widget itself', 'local HERE = {}', '']),
     `local EFFECTS = ${luaEffects(effects, widget.composite !== null)}`,
     '',
     ...(effects.counted.size > 0
@@ -1657,11 +1674,11 @@ const SAME = [
  */
 function luaEffects(effects, isComposite) {
   const methods = effects.methods.filter(
-    (one) => !isComposite || (one.type !== 'send' && one.type !== 'stopPropagation'),
+    (one) => !isComposite || (typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation'),
   )
   const entries = methods.map(
     (one) =>
-      `  ${key(one.method)} = { type = ${quote(one.type)}, fields = { ${one.fields.map((field) => quote(field)).join(', ')} }, tuples = { ${Object.entries(
+      `  ${key(one.method)} = { ${one.tag === null ? '' : `${key(one.tag.field)} = ${quote(one.tag.value)}, `}fields = { ${one.fields.map((field) => quote(field)).join(', ')} }, tuples = { ${Object.entries(
         one.tuples,
       )
         .map(([field, length]) => `${key(field)} = ${String(length)}`)
@@ -1687,7 +1704,7 @@ function compositeLua(planned, name, others, factoryLocals) {
     throw new Error('Not a composite')
   }
   const own = (others.get(widget.name)?.methods ?? []).filter(
-    (one) => one.type !== 'send' && one.type !== 'stopPropagation',
+    (one) => typeOf(one) !== 'send' && typeOf(one) !== 'stopPropagation',
   )
   const children = composite.children.map((child) => ({
     host: `${snake(child.name)}_host`,
@@ -1721,7 +1738,7 @@ function compositeLua(planned, name, others, factoryLocals) {
     'own_host.stopPropagation = function() stopped = true end',
     ...own.flatMap((one) => [
       `own_host${member(one.method)} = function(${['from', ...one.params].join(', ')})`,
-      ...(one.type === 'preventDefault' ? ['  prevented = true'] : []),
+      ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
       `  upward${member(one.method)}(${['from', ...one.params].join(', ')})`,
       'end',
     ]),
@@ -1760,12 +1777,12 @@ function compositeLua(planned, name, others, factoryLocals) {
       if (known === undefined) {
         throw new Error(`${widget.name}: an \`on\` handler of a child the generator doesn't know the effects of`)
       }
-      for (const one of known.methods.filter((method) => method.type === handler.type)) {
-        const record = `{ ${[`type = ${quote(one.type)}`, ...fieldsFromParams(one, ' =', (items) => `{ ${items.join(', ')} }`)].join(', ')} }`
+      for (const one of known.methods.filter((method) => typeOf(method) === handler.type)) {
+        const record = `{ ${[`type = ${quote(typeOf(one) ?? '')}`, ...fieldsFromParams(one, ' =', (items) => `{ ${items.join(', ')} }`)].join(', ')} }`
         const args = ['current.own', ...(fields ?? [record]), ...(fn.params.length > 2 ? ['from'] : []), 'own_host']
         lines.push(
           `${child.host}${member(one.method)} = function(${['from', ...one.params].join(', ')})`,
-          ...(one.type === 'preventDefault' ? ['  prevented = true'] : []),
+          ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
           '  local was = stopped',
           '  stopped = false',
           `  current.own = ${name(handler.fn)}(${args.join(', ')})`,
@@ -1788,10 +1805,10 @@ function compositeLua(planned, name, others, factoryLocals) {
         'end',
       )
     } else {
-      for (const one of known.methods.filter((method) => !handledTypes.has(method.type))) {
+      for (const one of known.methods.filter((method) => !handledTypes.has(typeOf(method) ?? ''))) {
         lines.push(
           `${child.host}${member(one.method)} = function(${['from', ...one.params].join(', ')})`,
-          ...(one.type === 'preventDefault' ? ['  prevented = true'] : []),
+          ...(typeOf(one) === 'preventDefault' ? ['  prevented = true'] : []),
           `  upward${member(one.method)}(${[`${child.via}(from)`, ...one.params].join(', ')})`,
           'end',
         )
