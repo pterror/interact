@@ -36,3 +36,4 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `scrollAnchor`    | The module that holds an item in place in the view as the items around it change size.                      |
 | `visibleRanks`    | The module that keeps which ranks are in view, from the view's extent, asking `ranksIn`.                    |
 | `windowing`       | The module that keeps which items are drawn: the ranks in view with overscan, and tracked items.            |
+| `selection`       | The module that keeps which items are selected, one at most or any number, making set changes.              |
