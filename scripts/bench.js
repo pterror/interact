@@ -4,7 +4,10 @@
  * part of `bun run test`: run it on its own, in the dev shell, on a quiet machine.
  *
  *   bun scripts/bench.js [--sizes=100,10000,100000,1000000] [--length=1000] [--runs=30] [--warmup=5]
- *     [--large-length=200] [--large-runs=3] [--large-warmup=1] [--browsers=chrome,firefox,webkit]
+ *     [--large-length=200] [--large-runs=3] [--large-warmup=1] [--browsers=chrome,firefox,webkit] [--timeout=3600]
+ *
+ * Each size runs in a process of its own, killed after `--timeout` seconds and counted as a failure, and every
+ * program or browser it starts is given the same limit; an argument it doesn't know stops it before anything runs.
  *
  * Sizes above 10^4 options run the shorter script fewer times (`--large-…`): a run of the generated listbox there
  * takes seconds to minutes. With three runs the interval of C10's time ratio is wide; it is still the criterion.
@@ -111,6 +114,46 @@ function planOf(count) {
 const BROWSERS = option('browsers', 'chrome,firefox,webkit')
   .split(',')
   .filter((one) => one !== '')
+/** Seconds a size, and each program or browser it starts, may take before it is killed and counts as failed */
+const TIMEOUT = Number(option('timeout', '3600'))
+/** Set in the process that runs one size for the process that runs them all */
+const CHILD = process.argv.includes('--child')
+const KNOWN = /^--(?:(?:sizes|length|runs|warmup|large-length|large-runs|large-warmup|browsers|timeout)=.*|child)$/u
+const unknown = process.argv.slice(2).filter((one) => !KNOWN.test(one))
+if (unknown.length > 0 || !(TIMEOUT > 0) || SIZES.some((one) => !Number.isInteger(one) || one < 1)) {
+  console.error(
+    `bench.js takes --name=value arguments (see its header) and positive sizes and timeout; given: ${process.argv.slice(2).join(' ')}`,
+  )
+  process.exit(2)
+}
+
+/**
+ * Runs a program to its end, killed once it takes longer than the timeout
+ * @param {readonly string[]} cmd - The program and its arguments
+ * @param {Readonly<Record<string, string | undefined>>} env - Its environment
+ * @returns {Promise<Readonly<{ stdout: string, stderr: string }>>} What it wrote
+ */
+async function exec(cmd, env = process.env) {
+  const child = Bun.spawn([...cmd], {
+    env,
+    killSignal: 'SIGKILL',
+    stderr: 'pipe',
+    stdout: 'pipe',
+    timeout: TIMEOUT * 1000,
+  })
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ])
+  if (child.signalCode !== null) {
+    throw new Error(`${cmd.join(' ')}: killed after ${String(TIMEOUT)}s`)
+  }
+  if (code !== 0) {
+    throw new Error(`${cmd.join(' ')}: exited ${String(code)}: ${stderr}`)
+  }
+  return { stderr, stdout }
+}
 
 /** @type {string[]} */
 const summary = []
@@ -227,7 +270,7 @@ function behaviorOf(lines) {
  * @returns {Promise<string[]>} Its lines
  */
 async function luaLines(from, module, name, data) {
-  const output = await Bun.$`luajit ${dir}/driver.lua ${from} ${module} ${name} ${data}`.text()
+  const { stdout: output } = await exec(['luajit', `${dir}/driver.lua`, from, module, name, data])
   return behaviorOf(output.split('\n').slice(0, -1))
 }
 
@@ -346,10 +389,14 @@ async function sameBehavior(count, script) {
  * @returns {Promise<number>} The bytes per input
  */
 async function allocation(path, name, plan) {
-  const run = await Bun.$`bun ${PERF}/allocation.js ${path} ${name} ${plan.count} ${plan.length}`
-    .env({ ...process.env, BUN_JSC_logGC: 'true' })
-    .quiet()
-  const log = run.stderr.toString()
+  const run = await exec(
+    [process.execPath, `${PERF}/allocation.js`, path, name, String(plan.count), String(plan.length)],
+    {
+      ...process.env,
+      BUN_JSC_logGC: 'true',
+    },
+  )
+  const log = run.stderr
   const between = log.slice(log.indexOf('BEGIN\n'), log.indexOf('END\n'))
   const kilobytes = [...between.matchAll(/ ca=(?<kb>[\d.]+)kb/gu)].reduce(
     (sum, one) => sum + Number(one.groups?.['kb']),
@@ -420,8 +467,19 @@ async function luaMeasure(script, plan) {
     file,
     `return { count = ${String(script.params.count)}, seed = 11, params = ${toLua(params)}, inputs = {\n${inputs}\n} }\n`,
   )
-  const output =
-    await Bun.$`luajit ${PERF}/bench.lua ${file} ${plan.runs} ${plan.warmup} ${dir} arrayListbox arrayListbox ${PERF} listbox-reference listboxReference`.text()
+  const { stdout: output } = await exec([
+    'luajit',
+    `${PERF}/bench.lua`,
+    file,
+    String(plan.runs),
+    String(plan.warmup),
+    dir,
+    'arrayListbox',
+    'arrayListbox',
+    PERF,
+    'listbox-reference',
+    'listboxReference',
+  ])
   /** @type {Record<string, number[][]>} */
   const values = {}
   for (const line of output.split('\n')) {
@@ -455,7 +513,7 @@ async function nodeMeasure(plan) {
     entry,
     `import { arrayListbox } from ${JSON.stringify(`${dir}/arrayListbox.js`)}\nimport { measure } from ${JSON.stringify(`${PERF}/run.js`)}\nconsole.log(JSON.stringify(measure(arrayListbox, ${String(plan.count)}, ${String(plan.length)}, ${String(plan.runs)}, ${String(plan.warmup)})))\n`,
   )
-  const output = await Bun.$`node ${entry}`.text()
+  const { stdout: output } = await exec(['node', entry])
   return parseMeasured(output)
 }
 
@@ -518,7 +576,7 @@ async function browserMeasure(engine, bundle, plan) {
         : await webkit.launch()
   try {
     const page = await browser.newPage()
-    page.setDefaultTimeout(0)
+    page.setDefaultTimeout(TIMEOUT * 1000)
     // Cross-origin isolated, so that the browser's clock isn't coarsened
     await page.route(PAGE, async (route) =>
       route.fulfill({
@@ -529,9 +587,14 @@ async function browserMeasure(engine, bundle, plan) {
     )
     await page.goto(PAGE)
     /** @type {unknown} */
-    const value = await page.evaluate(
-      `measure(${String(plan.count)}, ${String(plan.length)}, ${String(plan.runs)}, ${String(plan.warmup)})`,
-    )
+    const value = await Promise.race([
+      page.evaluate(
+        `measure(${String(plan.count)}, ${String(plan.length)}, ${String(plan.runs)}, ${String(plan.warmup)})`,
+      ),
+      Bun.sleep(TIMEOUT * 1000).then(() => {
+        throw new Error(`${engine}: the measurement took longer than ${String(TIMEOUT)}s`)
+      }),
+    ])
     return parseMeasured(value)
   } finally {
     await browser.close()
@@ -695,26 +758,68 @@ async function checkSize(count, bundle) {
   )
 }
 
-const generatedLua = generated.lua
-const sizes = {
-  js: await jsSize(`${dir}/arrayListbox.js`),
-  jsReference: await jsSize(`${PERF}/listbox-reference.js`),
-  lua: await luaSize(generatedLua),
-  luaReference: await luaSize(await Bun.file(`${PERF}/listbox-reference.lua`).text()),
+/**
+ * Runs one size in a process of its own, passing its lines through, and records its criteria. A process that outlives
+ * the timeout is killed, and the size fails
+ * @param {number} count - How many options
+ * @returns {Promise<void>} When it is done
+ */
+async function sizeInChild(count) {
+  const args = process.argv.slice(2).filter((one) => !one.startsWith('--sizes='))
+  const child = Bun.spawn([process.execPath, import.meta.path, ...args, `--sizes=${String(count)}`, '--child'], {
+    killSignal: 'SIGKILL',
+    stderr: 'inherit',
+    stdout: 'pipe',
+    timeout: TIMEOUT * 1000,
+  })
+  const decoder = new TextDecoder()
+  let text = ''
+  for await (const chunk of child.stdout) {
+    const part = decoder.decode(chunk, { stream: true })
+    text += part
+    if (!text.includes('\nSummary\n')) {
+      process.stdout.write(part)
+    }
+  }
+  await child.exited
+  const [, after] = text.split('\nSummary\n')
+  for (const line of (after ?? text).split('\n')) {
+    if (/^(?:PASS|FAIL|INFO) /u.test(line)) {
+      summary.push(line)
+    }
+  }
+  if (child.signalCode !== null) {
+    report(false, `${String(count)} options: killed after ${String(TIMEOUT)}s`)
+  } else if (child.exitCode !== 0 && after === undefined) {
+    report(false, `${String(count)} options: the run stopped (exit ${String(child.exitCode)})`)
+  }
 }
-report(
-  sizes.js <= sizes.jsReference,
-  `C10 size, JavaScript (minified, gzipped): generated ${bytes(sizes.js)}, reference ${bytes(sizes.jsReference)}`,
-)
-report(
-  sizes.lua <= sizes.luaReference,
-  `C10 size, Lua (no comments, gzipped): generated ${bytes(sizes.lua)}, reference ${bytes(sizes.luaReference)}`,
-)
 
-const bundle = BROWSERS.length > 0 ? await browserBundle() : ''
-for (const count of SIZES) {
-  // oxlint-disable-next-line no-await-in-loop -- one size at a time: measurements running together skew each other
-  await checkSize(count, bundle)
+if (CHILD) {
+  const bundle = BROWSERS.length > 0 ? await browserBundle() : ''
+  for (const count of SIZES) {
+    // oxlint-disable-next-line no-await-in-loop -- one size at a time: measurements running together skew each other
+    await checkSize(count, bundle)
+  }
+} else {
+  const sizes = {
+    js: await jsSize(`${dir}/arrayListbox.js`),
+    jsReference: await jsSize(`${PERF}/listbox-reference.js`),
+    lua: await luaSize(generated.lua),
+    luaReference: await luaSize(await Bun.file(`${PERF}/listbox-reference.lua`).text()),
+  }
+  report(
+    sizes.js <= sizes.jsReference,
+    `C10 size, JavaScript (minified, gzipped): generated ${bytes(sizes.js)}, reference ${bytes(sizes.jsReference)}`,
+  )
+  report(
+    sizes.lua <= sizes.luaReference,
+    `C10 size, Lua (no comments, gzipped): generated ${bytes(sizes.lua)}, reference ${bytes(sizes.luaReference)}`,
+  )
+  for (const count of SIZES) {
+    // oxlint-disable-next-line no-await-in-loop -- one size at a time: measurements running together skew each other
+    await sizeInChild(count)
+  }
 }
 
 await Bun.$`rm -rf ${dir}`
