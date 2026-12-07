@@ -870,6 +870,26 @@ engineering sense, and the reason is given. None changes a requirement or decisi
 - Item ids are unique in a collection: an id is an item's identity. Implementations that index a collection stay
   correct, though slower, when a collection breaks that.
 
+**Widgets**
+
+- A feature of a widget is a wiring file of its own (`listbox-typeahead.js`, `listbox-range-selection.js`,
+  `listbox-windowing.js`, `listbox-order.js`, `listbox-reorder.js`, `listbox-drag.js`), next to the parts every listbox
+  has (`listbox-navigation.js`, `listbox-selection.js`, `listbox-commands.js`, `routes.js`). Each exports the functions
+  that hand its module an input, answering its questions in place or letting them out, over any widget state that has
+  its fields. A widget is a file that lists calls to them: which part each input goes to, which parts follow which, and
+  the view. `listbox` composes no feature; `fullListbox` composes them all. A feature's default bindings and messages
+  are data files of its own, and a composed widget's table and messages list them.
+- Where a part hands on to the widget (a move's answer in place goes back through the widget's navigation; the order
+  changed; the commands waiting), it calls a function of the widget's wiring: a constant record of the widget's own
+  functions, passed as the first argument. Range selection's navigation keeps, for each move, whether it extends, so
+  every navigation input of a widget composing it goes through it. Depth-first answering stays as it was: an answer in
+  place is handled before the step that asked returns. The code generator specializes the record away, as it does the
+  implementations, so each call is direct in the generated code.
+- Every part's step gives the one `Result` type (`routes.js`), which the code generator takes as a step of the widget.
+- Page Up and Page Down come with windowing, which knows the options in view. A plain listbox draws every option where
+  the platform flows it, from an ItemsAt answered in place, and its ready component selects one option at most unless
+  `multiple` is given.
+
 **Packages**
 
 - The JavaScript host (behavior's `host`) is in interact-behavior: it depends on nothing, takes the clock and the
@@ -883,12 +903,13 @@ engineering sense, and the reason is given. None changes a requirement or decisi
 **Frameworks and elements**
 
 - Generated components take `implementations` (answered in place) and `hostImplementations` (questions let out), plus
-  `id` and `outside`. Bound values are `items` and `selected` (the selection's own value, intervals). Where a framework
-  has no `useId` (Vue before 3.5), `id` is required.
+  `id` and `outside`. Bound values are `items` and `selected` (the selection's own value: a set of options, or intervals
+  with range selection). Where a framework has no `useId` (Vue before 3.5), `id` is required.
 - Headless props carry attributes and a ref, and the platform listens on the root part's element: the same input source
   then serves every mode.
-- The listbox element is `interact-listbox`, in a shadow root unless it has a `light` attribute, and dispatches
-  cancelable `itemschange` and `selectedchange` with the value in `detail.value`.
+- Each ready widget's element is `interact-<name>` (`interact-listbox`, `interact-full-listbox`), in a shadow root
+  unless it has a `light` attribute, and dispatches cancelable `itemschange` and `selectedchange` with the value in
+  `detail.value`.
 - In shadow DOM, a state's hook is its name only: a `part` token and `:state()` can't carry a value.
 
 ## Open questions
