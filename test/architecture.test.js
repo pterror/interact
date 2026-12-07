@@ -269,12 +269,6 @@ const NAMED_ABSTRACTIONS = ['Apply', 'InputSource', 'Layout', 'Renderer']
 /** The packages that hold implementations: behavior's local ones, and the renderers with their input sources */
 const IMPLEMENTING = [...BEHAVIOR, ...RENDERERS]
 
-/**
- * Abstractions that have no implementation, which the owner has been told of. Their checks are `failing` until each
- * has two
- */
-const UNIMPLEMENTED = new Set(['Place'])
-
 /** Where C3 puts the types it checks implementations against, which is in memory only */
 const C3_TYPES = `${ROOT}c3-types.js`
 
@@ -519,8 +513,7 @@ describe('C3: every abstraction has two implementations, each used by a test (R2
   })
 
   for (const abstraction of ABSTRACTIONS) {
-    const run = UNIMPLEMENTED.has(abstraction) ? test.failing : test
-    run(`${abstraction} has two implementations used by tests, or is listed as the only possible way`, async () => {
+    test(`${abstraction} has two implementations used by tests, or is listed as the only possible way`, async () => {
       const [{ found: all }, reached, single] = await Promise.all([found, used, listed])
       const mine = all.filter((one) => one.abstraction === abstraction)
       const tested = mine.filter((one) => reached.has(one.file)).map((one) => one.name)

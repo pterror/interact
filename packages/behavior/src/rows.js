@@ -1,5 +1,5 @@
 /**
- * A layout of rows, each the same height, as wide as their container: RanksIn, Place and Extent over it.
+ * A layout of rows, each the same height, as wide as their container: RanksIn, Place, PlaceStarts and Extent over it.
  */
 
 /** @typedef {number} i53 */
@@ -33,6 +33,18 @@
  */
 
 /**
+ * The pixel a rank's place starts at
+ * @typedef {Readonly<{ rank: i53, start: number }>} PlaceStart
+ */
+
+/**
+ * A local PlaceStarts implementation over a layout's data `L`: where the places of `ranks` start along the list, each
+ * with its rank
+ * @template L
+ * @typedef {(layout: L, ranks: readonly i53[]) => readonly PlaceStart[]} PlaceStarts
+ */
+
+/**
  * @param {Rows} layout - The rows
  * @param {number} start - The first pixel in view
  * @param {number} end - The pixel after the last in view
@@ -63,6 +75,15 @@ function place(layout, rank) {
 
 /**
  * @param {Rows} layout - The rows
+ * @param {readonly i53[]} ranks - Rows
+ * @returns {readonly PlaceStart[]} Where each starts, in pixels
+ */
+function placeStarts(layout, ranks) {
+  return ranks.map((rank) => ({ rank, start: rank * layout.height }))
+}
+
+/**
+ * @param {Rows} layout - The rows
  * @param {i53} count - How many rows there are
  * @returns {Readonly<{ height: number }>} The size of them all
  */
@@ -70,6 +91,6 @@ function extent(layout, count) {
   return { height: count * layout.height }
 }
 
-const rows = { extent, place, ranksIn }
+const rows = { extent, place, placeStarts, ranksIn }
 
 export { rows }

@@ -1,8 +1,9 @@
 /**
- * A layout of rows as tall as their content: RanksIn, Place and Extent over it. Each row is taken to be an estimated
- * height until it is measured. Only measured rows cost anything; the rest are worked out from the estimate, so the
- * list can be any length. A height is kept with the item it was measured for, at the rank that item was last seen at,
- * so it moves with its item when the list changes; an item measured at a rank another held displaces it.
+ * A layout of rows as tall as their content: RanksIn, Place, PlaceStarts and Extent over it. Each row is taken to be
+ * an estimated height until it is measured. Only measured rows cost anything; the rest are worked out from the
+ * estimate, so the list can be any length. A height is kept with the item it was measured for, at the rank that item
+ * was last seen at, so it moves with its item when the list changes; an item measured at a rank another held displaces
+ * it.
  */
 
 /** @typedef {number} i53 */
@@ -44,6 +45,18 @@
  * A local RanksIn implementation over a layout's data `L`: the ranks of the places in view, from `from` up to `to`
  * @template L
  * @typedef {(layout: L, start: number, end: number, count: i53) => Readonly<{ from: i53, to: i53 }>} RanksIn
+ */
+
+/**
+ * The pixel a rank's place starts at
+ * @typedef {Readonly<{ rank: i53, start: number }>} PlaceStart
+ */
+
+/**
+ * A local PlaceStarts implementation over a layout's data `L`: where the places of `ranks` start along the list, each
+ * with its rank
+ * @template L
+ * @typedef {(layout: L, ranks: readonly i53[]) => readonly PlaceStart[]} PlaceStarts
  */
 
 /**
@@ -158,6 +171,15 @@ function place(layout, rank) {
 
 /**
  * @param {MeasuredRows} layout - The layout
+ * @param {readonly i53[]} ranks - Rows
+ * @returns {readonly PlaceStart[]} Where each starts, in pixels
+ */
+function placeStarts(layout, ranks) {
+  return ranks.map((/** @type {i53} */ rank) => ({ rank, start: top(layout, rank) }))
+}
+
+/**
+ * @param {MeasuredRows} layout - The layout
  * @param {i53} count - How many rows there are
  * @returns {Readonly<{ height: number }>} The size of them all
  */
@@ -165,6 +187,6 @@ function extent(layout, count) {
   return { height: top(layout, count) }
 }
 
-const measuredRows = { empty, extent, measure, place, ranksIn }
+const measuredRows = { empty, extent, measure, place, placeStarts, ranksIn }
 
 export { measuredRows }

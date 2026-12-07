@@ -6,7 +6,7 @@
  * anywhere but where it asked, and when the preferred item is in view and isn't the one held.
  *
  * Where the view starts is state (`start`), which the renderer brings the platform into line with; the module never
- * scrolls. Where an item's place starts is asked of a Place implementation (a layout), now or later. Pixels run along
+ * scrolls. Where an item's place starts is asked of a PlaceStarts implementation (a layout), now or later. Pixels run along
  * the list from its first rank's edge, so a list counted from the bottom is one whose renderer reports from the
  * bottom.
  */
@@ -40,8 +40,8 @@
  */
 
 /**
- * The answer to a `place` question, or one part of it (`more`: another part follows, which replaces it)
- * @typedef {Readonly<{ answer: i53, value: readonly PlaceStart[], more: boolean }>} PlaceAnswer
+ * The answer to a `placeStarts` question, or one part of it (`more`: another part follows, which replaces it)
+ * @typedef {Readonly<{ answer: i53, value: readonly PlaceStart[], more: boolean }>} PlaceStartsAnswer
  */
 
 /**
@@ -50,16 +50,16 @@
  */
 /** @typedef {Readonly<{ ended: i53 }>} Ended */
 
-/** @typedef {ScrollAnchorMove | PlaceAnswer | Failed | Ended} ScrollAnchorInput */
+/** @typedef {ScrollAnchorMove | PlaceStartsAnswer | Failed | Ended} ScrollAnchorInput */
 
 /**
  * Where the places of `ranks` start
- * @typedef {Readonly<{ question: 'place', id: i53, ranks: readonly i53[] }>} PlaceQuestion
+ * @typedef {Readonly<{ question: 'placeStarts', id: i53, ranks: readonly i53[] }>} PlaceStartsQuestion
  */
 
 /** @typedef {Readonly<{ cancel: i53 }>} Cancel */
 
-/** @typedef {PlaceQuestion | Cancel} ScrollAnchorEffect */
+/** @typedef {PlaceStartsQuestion | Cancel} ScrollAnchorEffect */
 
 /**
  * The item held, and its distance from the start of the view
@@ -104,7 +104,7 @@ function ask(state, purpose, about) {
   const id = state.last + 1
   return [
     { ...state, about, asked: id, failed: null, last: id, purpose },
-    [...cancels, { id, question: 'place', ranks: about.map((one) => one.rank) }],
+    [...cancels, { id, question: 'placeStarts', ranks: about.map((one) => one.rank) }],
   ]
 }
 

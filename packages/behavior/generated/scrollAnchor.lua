@@ -4,7 +4,7 @@ local M = {}
 
 local EFFECTS = {
   cancel = { fields = { "cancel" }, tuples = {  } },
-  place = { question = "place", fields = { "id", "ranks" }, tuples = {  } },
+  placeStarts = { question = "placeStarts", fields = { "id", "ranks" }, tuples = {  } },
 }
 
 local same2 = 1
@@ -152,7 +152,7 @@ local function ask(state, purpose, about, host)
     local one = about[i]
     mapped[i] = one.rank
   end
-  host.place(id, mapped)
+  host.placeStarts(id, mapped)
   return state
 end
 

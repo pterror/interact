@@ -3,12 +3,12 @@ import type { scrollAnchor as source } from '../src/scroll-anchor.js'
 
 type Effect = ReturnType<typeof source.step>[1][number]
 type Cancel = Extract<Effect, { cancel: unknown }>
-type Place = Extract<Effect, { question: 'place'; id: unknown; ranks: unknown }>
+type PlaceStarts = Extract<Effect, { question: 'placeStarts'; id: unknown; ranks: unknown }>
 
 /** What scrollAnchor calls for each effect it makes */
 export type ScrollAnchorHost = {
   cancel(cancel: Cancel['cancel']): void
-  place(id: Place['id'], ranks: Place['ranks']): void
+  placeStarts(id: PlaceStarts['id'], ranks: PlaceStarts['ranks']): void
 }
 
 /** scrollAnchor, generated: `init` and `step` give the state and call the host for each effect; `step` may change the state it is given, and a reader's result is read before the next `step` */

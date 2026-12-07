@@ -2,7 +2,7 @@
 
 const EFFECTS = {
   cancel: { fields: ['cancel'] },
-  place: { fields: ['id', 'ranks'], question: 'place' },
+  placeStarts: { fields: ['id', 'ranks'], question: 'placeStarts' },
 }
 
 const SAME = 1
@@ -120,7 +120,7 @@ function ask(state, purpose, about, host) {
   if (!(stateAsked2 === 0)) {
     host.cancel(stateAsked2)
   }
-  host.place(
+  host.placeStarts(
     id,
     about.map((one) => one.rank),
   )
