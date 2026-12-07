@@ -1,7 +1,7 @@
 /**
- * The listbox as a ready component, which each framework's generated component and the generated custom element run:
- * the props it takes, the parameters they give the widget, the implementations it is wired with unless the app swaps
- * some, its messages, and the two values it binds. `items` is the options' identities in order, which a reorder
+ * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/), any number of options
+ * selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by
+ * the host, by default as their identities. `items` is the options' identities in order, which a reorder
  * changes, and `selected` the selection, as intervals; each is the app's when its prop is given (a change is told to
  * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
  */
