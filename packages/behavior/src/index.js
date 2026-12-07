@@ -3,6 +3,7 @@
  */
 
 export { applyGroupOrder } from './apply-group-order.js'
+export { applyIntervals } from './apply-intervals.js'
 export { applyOrder } from './apply-order.js'
 export { applyScalar } from './apply-scalar.js'
 export { applySet } from './apply-set.js'
@@ -31,5 +32,8 @@ export { rows } from './rows.js'
 export { scrollAnchor } from './scroll-anchor.js'
 export { visibleRanks } from './visible-ranks.js'
 export { windowing } from './windowing.js'
+export { arrayCompare } from './array-compare.js'
+export { groupsCompare } from './groups-compare.js'
+export { rangeSelection } from './range-selection.js'
 export { selection } from './selection.js'
 export { wrapNeighbor } from './wrap-neighbor.js'

@@ -37,3 +37,7 @@ across every package, and where the platform, ARIA or the wider ecosystem alread
 | `visibleRanks`    | The module that keeps which ranks are in view, from the view's extent, asking `ranksIn`.                    |
 | `windowing`       | The module that keeps which items are drawn: the ranks in view with overscan, and tracked items.            |
 | `selection`       | The module that keeps which items are selected, one at most or any number, making set changes.              |
+| `applyIntervals`  | `apply` for a selection held as intervals between items, later intervals overriding earlier ones.           |
+| `arrayCompare`    | A Compare over items held in an array: where each item is relative to others.                               |
+| `groupsCompare`   | A Compare over items in groups: by group, then by place within the group.                                   |
+| `rangeSelection`  | The module that keeps a selection as intervals between items, asking `compare` questions.                   |
