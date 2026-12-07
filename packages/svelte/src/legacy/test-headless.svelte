@@ -1,0 +1,16 @@
+<!--
+  The listbox drawn with the app's own markup by Svelte 4, from the headless store: a list of list items
+-->
+<script>
+  import { createListbox } from '../listbox.js'
+  import Part from './test-headless-part.svelte'
+
+  /** @type {import('../ready.js').PropsOf<typeof import('../listbox.js').ready>} */
+  export let props
+
+  const listbox = createListbox(props)
+
+  $: listbox.setProps(props)
+</script>
+
+<Part drawn={$listbox} part={$listbox.view.root} /><div {...listbox.liveRegion} use:listbox.live></div>

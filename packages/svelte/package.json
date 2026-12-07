@@ -16,6 +16,14 @@
     "./legacy": {
       "svelte": "./src/legacy/index.js",
       "default": "./src/legacy/index.js"
+    },
+    "./*.svelte": {
+      "svelte": "./src/*.svelte",
+      "default": "./src/*.svelte"
+    },
+    "./*": {
+      "svelte": "./src/*.js",
+      "default": "./src/*.js"
     }
   },
   "dependencies": {

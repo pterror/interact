@@ -5,6 +5,7 @@
  */
 
 import { printReact } from '../packages/codegen/src/print-react.js'
+import { printSvelte } from '../packages/codegen/src/print-svelte.js'
 import { printVue } from '../packages/codegen/src/print-vue.js'
 import { load } from '../packages/codegen/src/program.js'
 import { describeReady } from '../packages/codegen/src/ready.js'
@@ -27,6 +28,7 @@ if (diagnostics.length > 0) {
 /** @type {readonly (readonly [string, ReadonlyMap<string, string>])[]} */
 const packages = [
   ['react', printReact(widgets, HEADER)],
+  ['svelte', printSvelte(widgets, HEADER)],
   ['vue', printVue(widgets, HEADER)],
 ]
 
