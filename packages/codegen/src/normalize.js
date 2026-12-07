@@ -9,6 +9,10 @@ import { blocksOf, children, completes, eachExpr, eachInStmt, exprsOf, mapChildr
 /** @import ts from 'typescript' */
 /** @import { Binding, Constant, Entry, Expr, Fn, Pattern, Stmt } from './ir.js' */
 
+/** The functions being inlined: one reached again inside itself (a recursion) stays a call */
+/** @type {Set<Fn>} */
+const inlining = new Set()
+
 /**
  * What normalizing needs: which types are a step's result, a fresh local's id, and the module constants made
  * @typedef {Readonly<{
@@ -120,8 +124,13 @@ function returning(value, at, context, fn) {
       ...returning(value.right, at, context, fn),
     ]
   }
-  if (value.kind === 'call' && takesResult(value.fn, context)) {
-    return block(inline(value.fn, value.args, context), context, value.fn)
+  if (value.kind === 'call' && takesResult(value.fn, context) && !inlining.has(value.fn)) {
+    inlining.add(value.fn)
+    try {
+      return block(inline(value.fn, value.args, context), context, value.fn)
+    } finally {
+      inlining.delete(value.fn)
+    }
   }
   const [state, effects] = value.kind === 'array' ? value.items : []
   if (value.kind === 'array' && value.items.length === 2 && state !== undefined && effects !== undefined) {
@@ -148,6 +157,7 @@ function madeEffects(effects, bound, context) {
   if (effects.kind === 'call' && context.resultKind(effects.fn) === null) {
     const last = effects.fn.body.at(-1)
     if (
+      inlining.has(effects.fn) ||
       last?.kind !== 'return' ||
       !isArrayChoice(last.value) ||
       effects.fn.body.slice(0, -1).some((stmt) => stmt.kind !== 'const')
@@ -160,7 +170,12 @@ function madeEffects(effects, bound, context) {
       return effects
     }
     bound.push(...inlined.slice(0, -1))
-    return madeEffects(returned.value, bound, context)
+    inlining.add(effects.fn)
+    try {
+      return madeEffects(returned.value, bound, context)
+    } finally {
+      inlining.delete(effects.fn)
+    }
   }
   if (effects.kind === 'array' && effects.items.some((item) => item.spread && item.value.kind === 'call')) {
     const items = effects.items.map((item) => {

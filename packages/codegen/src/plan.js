@@ -181,26 +181,65 @@ function plan(widget, checker) {
   const infos = new Map()
   /** @type {Map<Fn, Fn>} */
   const planned = new Map()
-  for (const fn of order) {
+  /**
+   * A function's info before it is rewritten: what its source shows, the parameters it consumes, and what a caller
+   * may assume of what it returns without knowing more (nothing)
+   * @param {Fn} fn - The function
+   * @param {ReadonlySet<number>} consumes - The parameters it consumes
+   * @returns {Info} Its info
+   */
+  const infoOf = (fn, consumes) => {
     const source = normalized.get(fn) ?? fn
-    /** @type {Info} */
-    const info = {
-      consumes: consumedParams(source, infos, checker),
-      keepsOnNull: true,
+    /** @type {Map<number, readonly string[]>} */
+    const writes = new Map()
+    for (const index of consumes) {
+      const param = source.params[index]
+      if (param?.kind === 'bind') {
+        writes.set(index, fieldsOf(checker, param.binding.type))
+      }
+    }
+    return {
+      consumes: new Set(consumes),
+      keepsOnNull: false,
       prefix: resultKind(fn) === null ? null : prefixParam(source),
       nullable: resultKind(fn) === 'nullable',
       result: resultKind(fn) !== null,
-      returnsOwned: true,
-      returnsParam: true,
-      writes: new Map(),
+      returnsOwned: false,
+      returnsParam: false,
+      writes,
     }
-    for (const index of info.consumes) {
-      const param = source.params[index]
-      if (param?.kind === 'bind') {
-        info.writes.set(index, fieldsOf(checker, param.binding.type))
+  }
+  const cycles = cyclesOf(order, (one) => normalized.get(one) ?? one)
+  for (const fn of order) {
+    const cycle = cycles.get(fn)
+    if (cycle?.[0] === fn) {
+      // A cycle's parameters consumed are those its functions consume given each other's: the least set that holds
+      for (const one of cycle) {
+        infos.set(one, infoOf(one, new Set()))
+      }
+      for (let grown = true; grown;) {
+        grown = false
+        for (const one of cycle) {
+          const consumes = consumedParams(normalized.get(one) ?? one, infos, checker)
+          if ([...consumes].some((index) => !(infos.get(one)?.consumes.has(index) ?? false))) {
+            infos.set(one, infoOf(one, consumes))
+            grown = true
+          }
+        }
       }
     }
-    infos.set(fn, info)
+    const source = normalized.get(fn) ?? fn
+    const assumed = infos.get(fn)
+    // What a call of a function in its own cycle assumed of it stays its info until it is rewritten
+    const info = {
+      ...infoOf(fn, assumed?.consumes ?? consumedParams(source, infos, checker)),
+      keepsOnNull: true,
+      returnsOwned: true,
+      returnsParam: true,
+    }
+    if (assumed === undefined) {
+      infos.set(fn, info)
+    }
     planned.set(
       fn,
       rewrite(source, info, {
@@ -214,6 +253,7 @@ function plan(widget, checker) {
         resultKind,
       }),
     )
+    infos.set(fn, info)
   }
   const constants = new Set()
   for (const fn of planned.values()) {
@@ -253,6 +293,82 @@ function plan(widget, checker) {
     planned,
     widget,
   }
+}
+
+/**
+ * The functions in cycles of calls, each with its cycle's functions in the order given (Tarjan's strongly connected
+ * components; a function calling itself is a cycle of one)
+ * @param {readonly Fn[]} fns - The functions, each after every function it calls outside its cycle
+ * @param {(fn: Fn) => Fn} bodyOf - The form of a function whose body is walked
+ * @returns {Map<Fn, readonly Fn[]>} Each function in a cycle, and its cycle
+ */
+function cyclesOf(fns, bodyOf) {
+  /** @type {Map<Fn, readonly Fn[]>} */
+  const cycles = new Map()
+  /** @type {Map<Fn, number>} */
+  const index = new Map()
+  /** @type {Map<Fn, number>} */
+  const low = new Map()
+  /** @type {Fn[]} */
+  const stack = []
+  /** @type {Set<Fn>} */
+  const onStack = new Set()
+  const position = new Map(fns.map((fn, at) => [fn, at]))
+  /**
+   * @param {Fn} fn - A function
+   * @returns {Fn[]} The functions it calls or names, among those given
+   */
+  const callees = (fn) => {
+    /** @type {Fn[]} */
+    const found = []
+    for (const stmt of bodyOf(fn).body) {
+      eachInStmt(stmt, (expr) => {
+        if ((expr.kind === 'call' || expr.kind === 'function') && position.has(expr.fn)) {
+          found.push(expr.fn)
+        }
+      })
+    }
+    return found
+  }
+  const visit = (/** @type {Fn} */ fn) => {
+    index.set(fn, index.size)
+    low.set(fn, index.get(fn) ?? 0)
+    stack.push(fn)
+    onStack.add(fn)
+    const called = callees(fn)
+    for (const callee of called) {
+      if (!index.has(callee)) {
+        visit(callee)
+        low.set(fn, Math.min(low.get(fn) ?? 0, low.get(callee) ?? 0))
+      } else if (onStack.has(callee)) {
+        low.set(fn, Math.min(low.get(fn) ?? 0, index.get(callee) ?? 0))
+      }
+    }
+    if (low.get(fn) !== index.get(fn)) {
+      return
+    }
+    /** @type {Fn[]} */
+    const members = []
+    for (let top = stack.pop(); top !== undefined; top = stack.pop()) {
+      onStack.delete(top)
+      members.push(top)
+      if (top === fn) {
+        break
+      }
+    }
+    if (members.length > 1 || called.includes(fn)) {
+      const cycle = members.toSorted((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0))
+      for (const member of cycle) {
+        cycles.set(member, cycle)
+      }
+    }
+  }
+  for (const fn of fns) {
+    if (!index.has(fn)) {
+      visit(fn)
+    }
+  }
+  return cycles
 }
 
 /**
@@ -1570,7 +1686,8 @@ function rewrite(fn, info, tools) {
   }
 
   /**
-   * Moves the values of earlier arguments into locals, so what comes before a later one runs after them
+   * Moves the values of earlier arguments into locals, so what comes before a later one runs after them. A function
+   * stays where it is: making it reads nothing, its body running only when it is called
    * @param {Expr[]} values - The values so far, replaced
    * @param {Stmt[]} pre - Where the locals go
    * @returns {void}
@@ -1581,7 +1698,8 @@ function rewrite(fn, info, tools) {
         value.kind === 'local' ||
         value.kind === 'literal' ||
         value.kind === 'constant' ||
-        value.kind === 'function'
+        value.kind === 'function' ||
+        value.kind === 'lambda'
       ) {
         return
       }

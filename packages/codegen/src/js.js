@@ -213,7 +213,7 @@ function printJs(planned, imports, others) {
     imports.header,
     ...(composite === null ? [] : [`import { same } from '${imports.source('packages/core/src/compose.js')}'`]),
     widget.view === null
-      ? `import { ${widget.name} as reference } from '${imports.source(widget.module)}'`
+      ? `import { ${widget.name} as reference } from '${imports.source(widget.source)}'`
       : `import { ${widget.view} as view } from '${imports.source(widget.module)}'`,
     ...childImports,
     '',
@@ -417,7 +417,7 @@ function behaviorDeclarations(planned, effects, imports) {
   }
   return [
     imports.header,
-    `import type { ${widget.name} as source } from '${imports.source(widget.module)}'`,
+    `import type { ${widget.name} as source } from '${imports.source(widget.source)}'`,
     '',
     `type Effect${declared(widget.step)} = ReturnType<${stepOf}>[1][number]`,
     ...effectTypes,
@@ -785,7 +785,7 @@ function handlersText(handlers, phase, nameOf) {
 function declarations(planned, effects, imports) {
   const { widget } = planned
   const hostName = `${capital(widget.name)}Host`
-  const source = `import('${imports.source(widget.module)}').${widget.name}`
+  const source = `import('${imports.source(widget.source)}').${widget.name}`
   const isComposite = widget.composite !== null
   const sourceType = widget.factory === null ? `typeof ${source}` : `ReturnType<typeof ${source}>`
   const methods = effects.methods

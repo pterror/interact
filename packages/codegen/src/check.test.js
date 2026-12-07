@@ -180,13 +180,14 @@ describe('check', () => {
       'widget.js:13:24: `Date.now` is outside the widget: not in the subset',
     ],
     ['an exception', "throw new Error('no')", 'widget.js:13:1: a step is total: `throw` is not in the subset'],
-    [
-      'recursion',
-      'return step(state, input)',
-      'widget.js:13:8: `step` is reached from itself: the generator takes no recursion',
-    ],
   ])('reports %s where it is', (_, body, message) => {
     expect(diagnose(body)).toContain(message)
+  })
+
+  test('accepts recursion', () => {
+    expect(
+      diagnose('if (state.n > 0) {\n  return step({ ...state, n: state.n - 1 }, input)\n}\nreturn [state, []]'),
+    ).toEqual([])
   })
 
   test('reports an optional field at the field', () => {

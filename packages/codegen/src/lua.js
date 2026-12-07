@@ -22,7 +22,7 @@ import { lowerHelper, upperHelper } from './case.js'
 import { effectsOf, factoryKnown, fieldsFromParams, typeOf } from './effects.js'
 import { capital } from './normalize.js'
 import { elementOf, fieldsOf, hasNull, hasUndefined, isNumber, isString, membersOf, tupleOf } from './types.js'
-import { isLengthOf } from './walk.js'
+import { eachInStmt, isLengthOf } from './walk.js'
 import { within } from './widths.js'
 
 /** @import { Binding, Constant, Expr, Fn, Pattern, Stmt } from './ir.js' */
@@ -56,6 +56,16 @@ const KEYWORDS = new Set([
   'while',
 ])
 const NAME = /^[A-Za-z_]\w*$/u
+
+/** LuaJIT's limits: the locals of one function, and the upvalues one function reads (lj_def.h, LJ_MAX_LOCVAR, LJ_MAX_UPVAL) */
+const LUA_LOCALS = 200
+const LUA_UPVALUES = 60
+
+/** Module-level locals besides the functions, constants and helpers: the module, its effects, a counter, tables */
+const MODULE_LOCALS = 12
+
+/** The table holding a module's functions, when they are too many to be locals */
+const FUNCTIONS = 'F'
 
 /** Helpers a module defines when it uses them: where JavaScript's operation is not Lua's */
 const HELPERS = {
@@ -335,6 +345,14 @@ const HELPERS = {
     '  return false',
     'end',
   ],
+  sign: [
+    '-- Math.sign: 0, -0 and NaN are themselves',
+    'local function sign(x)',
+    '  if x > 0 then return 1 end',
+    '  if x < 0 then return -1 end',
+    '  return x',
+    'end',
+  ],
   trunc: [
     '-- Math.trunc',
     'local function trunc(x)',
@@ -535,6 +553,48 @@ function luaModule(planned, checker, imports, others) {
   for (const constant of planned.constants) {
     nameOf(constant)
   }
+  const position = new Map(planned.fns.map((one, at) => [one, at]))
+  /** @type {Map<Fn, Set<Fn | Constant>>} */
+  const references = new Map()
+  for (const one of planned.fns) {
+    /** @type {Set<Fn | Constant>} */
+    const found = new Set()
+    for (const inner of one.body) {
+      eachInStmt(inner, (value) => {
+        if ((value.kind === 'call' || value.kind === 'function') && position.has(value.fn)) {
+          found.add(value.fn)
+        }
+        if (value.kind === 'constant') {
+          found.add(value.constant)
+        }
+      })
+    }
+    references.set(one, found)
+  }
+  // Past LuaJIT's limits (a function's locals, the module's main one's among them, and its upvalues), the functions are
+  // fields of a table rather than locals
+  const spilled =
+    planned.fns.length + planned.constants.length + Object.keys(HELPERS).length + MODULE_LOCALS > LUA_LOCALS ||
+    [...references.values()].some((found) => found.size + Object.keys(HELPERS).length + MODULE_LOCALS > LUA_UPVALUES)
+  if (spilled) {
+    taken.add(FUNCTIONS)
+  }
+  // A function called before it is defined (a recursion through functions defined later) is declared first
+  const declaredFirst = new Set(
+    spilled
+      ? []
+      : planned.fns.flatMap((one, at) =>
+          [...(references.get(one) ?? [])].flatMap((callee) =>
+            'params' in callee && (position.get(callee) ?? 0) > at ? [callee] : [],
+          ),
+        ),
+  )
+  /**
+   * A reference to a module-level function
+   * @param {Fn} one - The function
+   * @returns {string} It
+   */
+  const fnRef = (one) => (spilled ? `${FUNCTIONS}.${nameOf(one)}` : nameOf(one))
 
   /** @type {Map<Binding, string>} */
   let locals = new Map()
@@ -619,7 +679,7 @@ function luaModule(planned, checker, imports, others) {
       ).join(', ')
     }
     if (value.kind === 'call' && returnsTuple(value.fn)) {
-      return `${nameOf(value.fn)}(${args(value.args, pre, indent)})`
+      return `${fnRef(value.fn)}(${args(value.args, pre, indent)})`
     }
     const parts = value.kind === 'local' ? tupleLocal(value.binding) : null
     return parts === null
@@ -735,7 +795,7 @@ function luaModule(planned, checker, imports, others) {
         return nameOf(value.constant)
       }
       case 'function': {
-        return nameOf(value.fn)
+        return fnRef(value.fn)
       }
       case 'field': {
         return field(value, pre, indent)
@@ -776,7 +836,7 @@ function luaModule(planned, checker, imports, others) {
         return array(value, pre, indent)
       }
       case 'call': {
-        const call = `${nameOf(value.fn)}(${args(value.args, pre, indent)})`
+        const call = `${fnRef(value.fn)}(${args(value.args, pre, indent)})`
         return returnsTuple(value.fn) ? `{ ${call} }` : call
       }
       case 'builtin': {
@@ -1016,7 +1076,7 @@ function luaModule(planned, checker, imports, others) {
    */
   const applied = (callback, text, lines, indent, at) => {
     if (callback.kind === 'function') {
-      return `${nameOf(callback.fn)}(${text})`
+      return `${fnRef(callback.fn)}(${text})`
     }
     const [param] = callback.kind === 'lambda' ? callback.params : []
     const last = callback.kind === 'lambda' ? callback.body.at(-1) : undefined
@@ -1181,6 +1241,10 @@ function luaModule(planned, checker, imports, others) {
       case 'Math.trunc': {
         helpers.add('trunc')
         return `trunc(${texts.join(', ')})`
+      }
+      case 'Math.sign': {
+        helpers.add('sign')
+        return `sign(${texts.join(', ')})`
       }
       case 'recorder': {
         helpers.add('recorder')
@@ -1548,7 +1612,7 @@ function luaModule(planned, checker, imports, others) {
      */
     const apply = (params) => {
       if (callback.kind === 'function') {
-        return `${nameOf(callback.fn)}(${params.join(', ')})`
+        return `${fnRef(callback.fn)}(${params.join(', ')})`
       }
       if (callback.kind !== 'lambda') {
         return refuse(value, `${value.name}() of a function value`)
@@ -1801,7 +1865,7 @@ function luaModule(planned, checker, imports, others) {
           return [`${indent}local ${bound.join(', ')} = ${whole.join(', ')}`]
         }
         if (one.pattern.kind === 'tuple' && one.value.kind === 'call' && returnsTuple(one.value.fn)) {
-          const call = `${nameOf(one.value.fn)}(${args(one.value.args, pre, indent)})`
+          const call = `${fnRef(one.value.fn)}(${args(one.value.args, pre, indent)})`
           const bound = one.pattern.items.map((item) => (item?.kind === 'bind' ? localName(item.binding) : '_'))
           if (one.pattern.items.some((item) => item !== null && item.kind !== 'bind')) {
             refuse(one, 'a nested pattern of several returned values')
@@ -1853,7 +1917,7 @@ function luaModule(planned, checker, imports, others) {
         }
         if (one.value.kind === 'call' && returnsTuple(one.value.fn)) {
           const given = args(one.value.args, pre, indent)
-          return [...pre, `${indent}return ${nameOf(one.value.fn)}(${given})`]
+          return [...pre, `${indent}return ${fnRef(one.value.fn)}(${given})`]
         }
         if (
           one.value.kind === 'array' &&
@@ -2043,7 +2107,7 @@ function luaModule(planned, checker, imports, others) {
         params.map(({ name }) => name),
         indent,
       ),
-      `${indent}local function ${nameOf(one)}(${paramNames.join(', ')})`,
+      `${indent}${spilled || declaredFirst.has(one) ? '' : 'local '}function ${fnRef(one)}(${paramNames.join(', ')})`,
       ...unpack,
       ...body,
       `${indent}end`,
@@ -2078,6 +2142,11 @@ function luaModule(planned, checker, imports, others) {
   if (body.length > 0) {
     body.push('')
   }
+  if (spilled) {
+    body.push(`local ${FUNCTIONS} = {}`, '')
+  } else if (declaredFirst.size > 0) {
+    body.push(`local ${[...declaredFirst].map((one) => nameOf(one)).join(', ')}`, '')
+  }
   for (const one of planned.fns) {
     if (!inFactory.has(one)) {
       body.push(...fn(one, ''), '')
@@ -2089,7 +2158,7 @@ function luaModule(planned, checker, imports, others) {
    * @returns {Readonly<{ lines: readonly string[], fields: readonly string[] }>} Them
    */
   const widgetTable = () => {
-    const name = (/** @type {Fn} */ one) => nameOf(planned.planned.get(one) ?? one)
+    const name = (/** @type {Fn} */ one) => fnRef(planned.planned.get(one) ?? one)
     if (behavior) {
       return {
         fields: [

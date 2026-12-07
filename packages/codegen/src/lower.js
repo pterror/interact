@@ -25,6 +25,7 @@ import {
   membersOf,
   typeArguments,
 } from './types.js'
+import { completes } from './walk.js'
 
 /** @import { Binding, BinaryOp, Composite, Constant, Entry, Expr, Factory, Fn, Item, Pattern, Stmt, Widget } from './ir.js' */
 /** @import { Source } from './program.js' */
@@ -135,6 +136,12 @@ const LOGICAL = {
 const NOTHING_KNOWN = new Map()
 
 /**
+ * How many forms of one function may be lowered inside each other: a recursion that gives its known values anew each
+ * time (`f(wrap(g))` calling `f(wrap(wrap(g)))`) would make forms without end
+ */
+const MAX_FORMS_UNDER_WAY = 16
+
+/**
  * How lowering reads one name: a local, or something declared at a module's top level
  * @typedef {Readonly<{ kind: 'local', binding: Binding }>
  *   | Readonly<{ kind: 'function', decl: ts.SignatureDeclaration }>
@@ -163,8 +170,9 @@ function lower(source, index, root, contract = 'core') {
   const fns = new Map()
   /** The known values in scope */
   let inScope = NOTHING_KNOWN
-  /** @type {Set<ts.Node>} */
-  const lowering = new Set()
+  /** How many lowerings of each declaration are under way: a recursion lowers each of its forms once */
+  /** @type {Map<ts.Node, number>} */
+  const lowering = new Map()
   /** @type {Map<ts.Node, Constant>} */
   const constants = new Map()
   /** @type {Map<ts.Symbol, Binding>} */
@@ -331,8 +339,8 @@ function lower(source, index, root, contract = 'core') {
   }
 
   /**
-   * What a factory's argument is, given where it is written: a function, a function a function returns (a closure,
-   * with the values it holds), a record of such values, or data
+   * What a value is, given where it is written: a function, a function a function returns (a closure, with the values
+   * it holds), a record of such values (written out, or a module's constant), or data
    * @param {ts.Expression} node - The argument
    * @returns {Known} Its value
    */
@@ -345,6 +353,10 @@ function lower(source, index, root, contract = 'core') {
       const target = resolve(node)
       if (target.kind === 'function') {
         return { decl: target.decl, env: NOTHING_KNOWN, kind: 'fn' }
+      }
+      const { initializer } = target.kind === 'constant' ? target.decl : { initializer: undefined }
+      if (initializer !== undefined && holdsFunction(checker, typeOf(node), new Set())) {
+        return withKnown(NOTHING_KNOWN, () => evaluate(initializer))
       }
     }
     if (ts.isObjectLiteralExpression(node)) {
@@ -380,6 +392,65 @@ function lower(source, index, root, contract = 'core') {
   }
 
   /**
+   * The known value an expression whose type holds a function is: functions are not data, so a parameter or `const`
+   * given such a value stands for it
+   * @param {ts.Expression} node - The expression
+   * @returns {Known | null} Its value, or `null` if its type holds no function or it has none (lowered, it is reported)
+   */
+  const knownValue = (node) => {
+    if (!holdsFunction(checker, typeOf(node), new Set())) {
+      return null
+    }
+    const value = evaluate(node)
+    return value.kind === 'data' && !isNull(value.node) ? null : value
+  }
+
+  /**
+   * Whether a known value is `null`, when that is known
+   * @param {ts.Expression} node - The expression
+   * @returns {boolean | null} Whether it is `null`, or `null` if it has no known value
+   */
+  const knownNull = (node) => {
+    const value = knownAt(node)
+    if (value === null) {
+      return null
+    }
+    if (value.kind === 'data') {
+      return isNull(value.node) ? true : null
+    }
+    return false
+  }
+
+  /**
+   * A call of a function, specialized for its arguments' known values: each parameter given one is bound to it where
+   * the function is lowered, and is no parameter of the form lowered
+   * @param {ts.CallExpression} node - The call
+   * @param {ts.SignatureDeclaration} decl - The function
+   * @param {Env} env - The known values it sees besides
+   * @param {string} name - Its name, if it has none of its own
+   * @param {ts.Type} type - The call's type
+   * @returns {Expr} The call
+   */
+  const specializedCall = (node, decl, env, name, type) => {
+    /** @type {Map<ts.Symbol, Known>} */
+    const values = new Map(env)
+    /** @type {Expr[]} */
+    const args = []
+    node.arguments.forEach((argument, at) => {
+      const param = decl.parameters[at]
+      const symbol = param === undefined ? undefined : checker.getSymbolAtLocation(param.name)
+      const value = symbol === undefined ? null : knownValue(argument)
+      if (symbol !== undefined && value !== null) {
+        values.set(symbol, value)
+      } else {
+        args.push(expr(argument))
+      }
+    })
+    const fn = withKnown(values, () => lowerFn(decl, name, node))
+    return { args, at: node, fn, kind: 'call', type }
+  }
+
+  /**
    * A widget a factory makes when it is called with constants: the record the factory returns, lowered with its
    * parameters standing for the arguments' values
    * @param {string} name - The widget's name
@@ -400,7 +471,7 @@ function lower(source, index, root, contract = 'core') {
       }
       env.set(symbol, evaluate(argument))
     })
-    return withKnown(env, () => widgetAt(name, made, null))
+    return withKnown(env, () => widgetAt(name, made, null, call))
   }
 
   /**
@@ -459,10 +530,11 @@ function lower(source, index, root, contract = 'core') {
   }
 
   /**
-   * Lowers a function once, wherever it is reached from
+   * Lowers a function once for each set of known values it is reached with, wherever from; a function reaching
+   * itself (directly or through others) with the same values calls the form being lowered
    * @param {ts.SignatureDeclaration} decl - Its declaration
    * @param {string} name - Its name, if it has none of its own
-   * @param {ts.Node} from - Where it is reached from, for a message about recursion
+   * @param {ts.Node} from - Where it is reached from, for a message about specializing without end
    * @returns {Fn} The function
    */
   const lowerFn = (decl, name, from) => {
@@ -476,14 +548,19 @@ function lower(source, index, root, contract = 'core') {
     const done = byEnv.get(key)
     if (done !== undefined) {
       inScope = outer
-      if (lowering.has(decl)) {
-        report(from, `\`${done.name}\` is reached from itself: the generator takes no recursion`)
-      }
       return done
     }
+    const depth = lowering.get(decl) ?? 0
+    lowering.set(decl, depth + 1)
     try {
+      if (depth >= MAX_FORMS_UNDER_WAY) {
+        report(from, `\`${name}\` is specialized for new values at each call of itself: its forms would never end`)
+        inScope = NOTHING_KNOWN
+        return lowerNewFn(decl, name, new Map(), '')
+      }
       return lowerNewFn(decl, name, byEnv, key)
     } finally {
+      lowering.set(decl, depth)
       inScope = outer
     }
   }
@@ -502,6 +579,10 @@ function lower(source, index, root, contract = 'core') {
       throw new Error(`No signature at ${placeOf(decl, root)}`)
     }
     ids += 1
+    const parameters = decl.parameters.filter((param) => {
+      const symbol = checker.getSymbolAtLocation(param.name)
+      return symbol === undefined || !inScope.has(symbol)
+    })
     /** @type {Fn} */
     const fn = {
       at: decl,
@@ -511,7 +592,7 @@ function lower(source, index, root, contract = 'core') {
       module: moduleOf(decl),
       name: decl.name !== undefined && ts.isIdentifier(decl.name) ? decl.name.text : name,
       out: null,
-      paramDocs: decl.parameters.map((param) => paramDocOf(param)),
+      paramDocs: parameters.map((param) => paramDocOf(param)),
       params: [],
       state: null,
       type: signature,
@@ -521,7 +602,6 @@ function lower(source, index, root, contract = 'core') {
       fn.doc = docOf(decl.parent.parent.parent)
     }
     byEnv.set(key, fn)
-    lowering.add(decl)
     const returns = checker.getReturnTypeOfSignature(signature)
     if ((returns.flags & ts.TypeFlags.Any) !== 0) {
       report(decl, `\`${fn.name}\` returns an unknown type (any)`)
@@ -535,7 +615,7 @@ function lower(source, index, root, contract = 'core') {
         report(decl, 'a generator is not in the subset')
       }
     }
-    fn.params = decl.parameters.map((param) => {
+    fn.params = parameters.map((param) => {
       if (param.dotDotDotToken !== undefined || param.initializer !== undefined || param.questionToken !== undefined) {
         report(param, 'a rest, optional or default parameter is not in the subset')
       }
@@ -550,7 +630,6 @@ function lower(source, index, root, contract = 'core') {
     } else {
       fn.body = [{ at: body, kind: 'return', value: expr(body) }]
     }
-    lowering.delete(decl)
     return fn
   }
 
@@ -585,11 +664,22 @@ function lower(source, index, root, contract = 'core') {
   }
 
   /**
-   * Lowers statements
+   * Lowers statements, up to the first that never completes: a branch known not to be taken leaves the statements
+   * after the one taken unreachable
    * @param {readonly ts.Statement[]} nodes - The statements
    * @returns {Stmt[]} The statements
    */
-  const statements = (nodes) => nodes.flatMap((node) => statement(node))
+  const statements = (nodes) => {
+    /** @type {Stmt[]} */
+    const lowered = []
+    for (const node of nodes) {
+      lowered.push(...statement(node))
+      if (!completes(lowered)) {
+        break
+      }
+    }
+    return lowered
+  }
 
   /**
    * Lowers one statement
@@ -604,6 +694,12 @@ function lower(source, index, root, contract = 'core') {
       for (const declaration of node.declarationList.declarations) {
         if (declaration.initializer === undefined) {
           report(declaration, 'a local without a value is not in the subset')
+          continue
+        }
+        const named = ts.isIdentifier(declaration.name) ? checker.getSymbolAtLocation(declaration.name) : undefined
+        const known = mutable || named === undefined ? null : knownValue(declaration.initializer)
+        if (named !== undefined && known !== null) {
+          inScope = new Map(inScope).set(named, known)
           continue
         }
         const value = expr(declaration.initializer, { undefinedOk: !mutable })
@@ -632,12 +728,17 @@ function lower(source, index, root, contract = 'core') {
       return [{ at: node, kind: 'return', value: expr(node.expression) }]
     }
     if (ts.isIfStatement(node)) {
+      const test = condition(node.expression)
+      const otherwise = node.elseStatement
+      if (test.kind === 'literal' && typeof test.value === 'boolean') {
+        return test.value ? block(node.thenStatement) : otherwise === undefined ? [] : block(otherwise)
+      }
       return [
         {
           at: node,
           kind: 'if',
-          whenFalse: node.elseStatement === undefined ? [] : block(node.elseStatement),
-          test: condition(node.expression),
+          whenFalse: otherwise === undefined ? [] : block(otherwise),
+          test,
           whenTrue: block(node.thenStatement),
         },
       ]
@@ -888,11 +989,15 @@ function lower(source, index, root, contract = 'core') {
       return binary(node, type)
     }
     if (ts.isConditionalExpression(node)) {
+      const test = condition(node.condition)
+      if (test.kind === 'literal' && typeof test.value === 'boolean') {
+        return expr(test.value ? node.whenTrue : node.whenFalse, { undefinedOk: true })
+      }
       return {
         at,
         kind: 'conditional',
         whenFalse: expr(node.whenFalse, { undefinedOk: true }),
-        test: condition(node.condition),
+        test,
         whenTrue: expr(node.whenTrue, { undefinedOk: true }),
         type,
       }
@@ -1052,14 +1157,12 @@ function lower(source, index, root, contract = 'core') {
     const callee = knownAt(expression)
     if (callee?.kind === 'fn') {
       const name = ts.isPropertyAccessExpression(expression) ? expression.name.text : expression.getText()
-      const fn = withKnown(callee.env, () => lowerFn(callee.decl, name, node))
-      return { args: node.arguments.map((argument) => expr(argument)), at, fn, kind: 'call', type }
+      return specializedCall(node, callee.decl, callee.env, name, type)
     }
     if (ts.isIdentifier(expression)) {
       const target = resolve(expression)
       if (target.kind === 'function') {
-        const fn = lowerFn(target.decl, expression.text, node)
-        return { args: node.arguments.map((argument) => expr(argument)), at, fn, kind: 'call', type }
+        return specializedCall(node, target.decl, inScope, expression.text, type)
       }
       if (target.kind === 'global' && target.name === 'String') {
         return { args: node.arguments.map((argument) => expr(argument)), at, kind: 'builtin', name: 'String', type }
@@ -1191,7 +1294,15 @@ function lower(source, index, root, contract = 'core') {
       }
     }
     if (logical !== undefined) {
-      return { at, kind: 'logical', left: condition(node.left), op: logical, right: condition(node.right), type }
+      const left = condition(node.left)
+      if (left.kind === 'literal' && typeof left.value === 'boolean') {
+        return left.value === (logical === '&&') ? condition(node.right) : left
+      }
+      const right = condition(node.right)
+      if (right.kind === 'literal' && right.value === (logical === '&&')) {
+        return left
+      }
+      return { at, kind: 'logical', left, op: logical, right, type }
     }
     if (token === ts.SyntaxKind.InKeyword) {
       if (!ts.isStringLiteral(node.left)) {
@@ -1205,6 +1316,15 @@ function lower(source, index, root, contract = 'core') {
       report(node, `\`${node.operatorToken.getText()}\` is not in the subset`)
       return { at, kind: 'literal', type, value: null }
     }
+    const isNullKnown =
+      node.right.kind === ts.SyntaxKind.NullKeyword
+        ? knownNull(node.left)
+        : node.left.kind === ts.SyntaxKind.NullKeyword
+          ? knownNull(node.right)
+          : null
+    if ((op === '===' || op === '!==') && isNullKnown !== null) {
+      return { at, kind: 'literal', type, value: isNullKnown === (op === '===') }
+    }
     const comparesUndefined =
       (op === '===' || op === '!==') &&
       (node.left.kind === ts.SyntaxKind.Identifier || node.right.kind === ts.SyntaxKind.Identifier) &&
@@ -1213,11 +1333,7 @@ function lower(source, index, root, contract = 'core') {
     const left = expr(node.left, { comparison: compared, undefinedOk: comparesUndefined })
     const right = expr(node.right, { comparison: compared, undefinedOk: comparesUndefined })
     if (op === '===' || op === '!==') {
-      if (
-        !nullish(left) &&
-        !nullish(right) &&
-        (!isPrimitive(checker, left.type) || !isPrimitive(checker, right.type))
-      ) {
+      if (!nullish(left) && !nullish(right) && !isPrimitive(checker, left.type) && !isPrimitive(checker, right.type)) {
         report(node, `\`${node.getText()}\` compares by identity: plain data has none; compare what identifies it`)
       }
     }
@@ -1307,9 +1423,10 @@ function lower(source, index, root, contract = 'core') {
    * @param {string} name - The widget's name
    * @param {ts.Expression} node - The literal, or the call of `compose`
    * @param {Factory | null} factory - The factory it is made in
+   * @param {ts.Node} exported - Where it is exported from: the literal itself, or the call of the factory making it
    * @returns {Widget | null} The widget
    */
-  const widgetAt = (name, node, factory) => {
+  const widgetAt = (name, node, factory, exported = node) => {
     let spec = node
     let isComposite = false
     if (ts.isCallExpression(node) && node.arguments.length === 1) {
@@ -1351,6 +1468,7 @@ function lower(source, index, root, contract = 'core') {
       factory,
       init,
       module: moduleOf(node),
+      source: moduleOf(exported),
       name,
       readers,
       step,
@@ -1628,6 +1746,14 @@ function placeKey(node) {
  */
 function nullish(side) {
   return side.kind === 'undefined' || (side.kind === 'literal' && side.value === null)
+}
+
+/**
+ * @param {ts.Expression} node - An expression
+ * @returns {boolean} Whether it is `null` written out
+ */
+function isNull(node) {
+  return node.kind === ts.SyntaxKind.NullKeyword
 }
 
 /**

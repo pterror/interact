@@ -112,10 +112,12 @@
  * it gives each child, and its handlers). A factory's parameters and constants are in scope in all of them. `readers`
  * are the other functions the widget's object holds (a behavior module's meaning), by the names it holds them under.
  * `view` is the export of its module that is its view on its own (`selectView`), which generated code draws by
- * without the source widget, or `null`
+ * without the source widget, or `null`. `module` is the module it is written in, and `source` the one exporting it as
+ * `name` (where a factory making it is called)
  * @typedef {Readonly<{
  *   name: string,
  *   module: string,
+ *   source: string,
  *   init: Fn,
  *   step: Fn,
  *   readers: readonly Readonly<{ name: string, fn: Fn }>[],

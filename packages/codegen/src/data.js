@@ -94,8 +94,9 @@ function splitDataUse(fns, tools) {
 }
 
 /**
- * Whether a function uses results as data: holds one in a `let`, takes one as a parameter it doesn't destructure, or
- * passes one to a function that takes it so (a result returned, bound by `const`, passed to a function destructuring
+ * Whether a function uses results as data: holds one in a `let`, takes one as a parameter it doesn't destructure (its
+ * own, or a function's it passes to an array method: `effects.reduce((handled, effect) => ...)`), or passes one to a
+ * function that takes it so (a result returned, bound by `const`, passed to a function destructuring
  * it, or searched for an effect, the planner takes where it is)
  * @param {Fn} fn - The function
  * @param {Tools} tools - What splitting needs
@@ -114,11 +115,13 @@ function usesData(fn, tools) {
   }
   const passes = exprs.some(
     (expr) =>
-      expr.kind === 'call' &&
-      expr.fn.params.some((param, at) => {
-        const arg = expr.args[at]
-        return param.kind === 'bind' && arg !== undefined && tools.isResultType(arg.type)
-      }),
+      (expr.kind === 'call' &&
+        expr.fn.params.some((param, at) => {
+          const arg = expr.args[at]
+          return param.kind === 'bind' && arg !== undefined && tools.isResultType(arg.type)
+        })) ||
+      (expr.kind === 'lambda' &&
+        expr.params.some((param) => param.kind === 'bind' && tools.isResultType(param.binding.type))),
   )
   /**
    * @param {readonly Stmt[]} stmts - A block
