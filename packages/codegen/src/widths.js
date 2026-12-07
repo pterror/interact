@@ -19,7 +19,7 @@ import { placeOf } from './program.js'
 import { isNumber } from './types.js'
 import { blocksOf, eachExpr, exprsOf } from './walk.js'
 
-/** @import { Expr, Fn, Stmt, Widget } from './ir.js' */
+/** @import { Binding, Expr, Fn, Stmt, Widget } from './ir.js' */
 
 /**
  * The values a number may have: integers or not, from `lo` to `hi`
@@ -51,10 +51,11 @@ const FOUND = { hi: 2 ** 32 - 2, int: true, lo: -1 }
  * @param {readonly Widget[]} widgets - The widgets
  * @param {ts.TypeChecker} checker - The checker
  * @param {string} root - Where paths in messages start
+ * @param {readonly Fn[]} implementations - Other functions checked: implementations no widget may reach
  * @returns {Readonly<{ diagnostics: readonly string[], ranges: ReadonlyMap<ts.Node, Range> }>} What breaks a width,
  *   and the range of each number found, by where it is
  */
-function checkWidths(widgets, checker, root) {
+function checkWidths(widgets, checker, root, implementations = []) {
   /** @type {string[]} */
   const diagnostics = []
   /** @type {Map<ts.Node, Range>} */
@@ -77,6 +78,9 @@ function checkWidths(widgets, checker, root) {
       }
     })
   }
+  for (const fn of implementations) {
+    collect(fn)
+  }
   for (const widget of widgets) {
     for (const fn of [
       widget.init,
@@ -92,6 +96,76 @@ function checkWidths(widgets, checker, root) {
     walkStmts(fn.body, (stmt) => {
       if (stmt.kind === 'const' && stmt.pattern.kind === 'bind') {
         initial.set(stmt.pattern.binding.id, stmt.value)
+      }
+    })
+  }
+
+  /**
+   * The bounds a comparison a condition holds gives a value read where it holds: a local that isn't a `let`, compared
+   * with a number of known range (`x >= 0 ? f(x) : 0`). A value that compares at all is no `NaN`
+   * @type {Map<Expr, Range[]>}
+   */
+  const bounds = new Map()
+  /**
+   * Notes the bounds a condition gives the reads in what runs where it holds
+   * @param {Expr} test - The condition
+   * @param {readonly Expr[]} where - What runs where it holds
+   * @returns {void}
+   */
+  const narrow = (test, where) => {
+    for (const { binding, range } of comparisons(test)) {
+      for (const one of where) {
+        eachExpr(one, (read) => {
+          if (read.kind === 'local' && read.binding === binding) {
+            bounds.set(read, [...(bounds.get(read) ?? []), range])
+          }
+        })
+      }
+    }
+  }
+  /**
+   * The bounds a condition sets on locals where it holds
+   * @param {Expr} test - The condition
+   * @returns {Readonly<{ binding: Binding, range: Range }>[]} The bounds
+   */
+  const comparisons = (test) => {
+    if (test.kind === 'logical' && test.op === '&&') {
+      return [...comparisons(test.left), ...comparisons(test.right)]
+    }
+    if (test.kind !== 'binary' || !['<', '<=', '>', '>='].includes(test.op)) {
+      return []
+    }
+    const onLeft = test.left.kind === 'local'
+    const [read, other] = onLeft ? [test.left, test.right] : [test.right, test.left]
+    if (read.kind !== 'local' || read.binding.mutable) {
+      return []
+    }
+    const limit = constantRange(other)
+    if (limit === null) {
+      return []
+    }
+    const below = (test.op === '<' || test.op === '<=') === onLeft
+    return [
+      {
+        binding: read.binding,
+        range: below ? { hi: limit.hi, int: false, lo: -Infinity } : { hi: Infinity, int: false, lo: limit.lo },
+      },
+    ]
+  }
+  for (const fn of fns) {
+    walk(fn.body, (expr) => {
+      if (expr.kind === 'conditional') {
+        narrow(expr.test, [expr.whenTrue])
+      }
+    })
+    walkStmts(fn.body, (stmt) => {
+      if (stmt.kind === 'if') {
+        /** @type {Expr[]} */
+        const inside = []
+        walkStmts(stmt.whenTrue, (one) => {
+          inside.push(...exprsOf(one))
+        })
+        narrow(stmt.test, inside)
       }
     })
   }
@@ -219,11 +293,23 @@ function checkWidths(widgets, checker, root) {
       }
       case 'local': {
         const declared = declaredFor(expr)
-        if (declared !== null) {
-          return declared.kind === 'number' ? declared.range : null
-        }
         const value = initial.get(expr.binding.id)
-        return value === undefined || expr.binding.mutable ? null : rangeOf(value)
+        const range =
+          declared === null
+            ? value === undefined || expr.binding.mutable
+              ? null
+              : rangeOf(value)
+            : declared.kind === 'number'
+              ? declared.range
+              : null
+        return (bounds.get(expr) ?? []).reduce(
+          (/** @type {Range | null} */ narrowed, bound) => ({
+            hi: Math.min(narrowed?.hi ?? Infinity, bound.hi),
+            int: narrowed?.int ?? false,
+            lo: Math.max(narrowed?.lo ?? -Infinity, bound.lo),
+          }),
+          range,
+        )
       }
       case 'constant': {
         return rangeOf(expr.constant.value)
@@ -403,7 +489,7 @@ function checkWidths(widgets, checker, root) {
     }
     const rounded = (/** @type {(x: number) => number} */ round) => ({
       hi: round(first.hi),
-      int: Number.isFinite(first.lo) && Number.isFinite(first.hi),
+      int: true,
       lo: round(first.lo),
     })
     switch (expr.name) {
@@ -565,6 +651,26 @@ function checkWidths(widgets, checker, root) {
   }
 
   return { diagnostics: [...new Set(diagnostics)], ranges }
+}
+
+/**
+ * The range of a number written out
+ * @param {Expr} expr - The expression
+ * @returns {Range | null} Its range, if it is a literal
+ */
+function constantRange(expr) {
+  if (expr.kind === 'literal' && typeof expr.value === 'number') {
+    return { hi: expr.value, int: Number.isInteger(expr.value), lo: expr.value }
+  }
+  if (
+    expr.kind === 'unary' &&
+    expr.op === '-' &&
+    expr.operand.kind === 'literal' &&
+    typeof expr.operand.value === 'number'
+  ) {
+    return { hi: -expr.operand.value, int: Number.isInteger(expr.operand.value), lo: -expr.operand.value }
+  }
+  return null
 }
 
 /**

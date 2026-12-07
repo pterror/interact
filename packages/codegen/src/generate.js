@@ -52,7 +52,10 @@ import { checkWidths } from './widths.js'
 function check(options) {
   const source = load(options.tsconfig)
   const lowered = lower(source, options.index, options.root, options.contract)
-  return [...lowered.diagnostics, ...checkWidths(lowered.widgets, source.checker, options.root).diagnostics]
+  return [
+    ...lowered.diagnostics,
+    ...checkWidths(lowered.widgets, source.checker, options.root, lowered.implementations).diagnostics,
+  ]
 }
 
 /**
@@ -73,7 +76,7 @@ function generate(options) {
  */
 function generateFrom(source, options) {
   const lowered = lower(source, options.index, options.root, options.contract)
-  const widths = checkWidths(lowered.widgets, source.checker, options.root)
+  const widths = checkWidths(lowered.widgets, source.checker, options.root, lowered.implementations)
   if (lowered.diagnostics.length > 0 || widths.diagnostics.length > 0) {
     return { diagnostics: [...lowered.diagnostics, ...widths.diagnostics], unplanned: [], widgets: [] }
   }

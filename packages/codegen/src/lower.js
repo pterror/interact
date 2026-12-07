@@ -111,7 +111,9 @@ const LOGICAL = {
 
 /**
  * What lowering found: the widgets, and every rule broken, as `file:line:column: message`
- * @typedef {Readonly<{ widgets: readonly Widget[], diagnostics: readonly string[] }>} Lowered
+ * What lowering found: the widgets, the implementations (in the behavior contract, every exported function of data,
+ * or record of them, that is no widget), and every rule broken, as `file:line:column: message`
+ * @typedef {Readonly<{ widgets: readonly Widget[], implementations: readonly Fn[], diagnostics: readonly string[] }>} Lowered
  */
 
 /**
@@ -1432,9 +1434,51 @@ function lower(source, index, root, contract = 'core') {
     return made !== undefined && ts.isObjectLiteralExpression(made) ? { decl: target.decl, made } : null
   }
 
+  /**
+   * The functions an export that is no widget holds, lowered: a function of data, or each function of data of a record
+   * of them (`rows = { extent, place, ranksIn }`). A function taking or giving functions (`wrapNeighbor`, a host) is
+   * lowered for the functions a widget gives it, where it does
+   * @param {string} name - The export
+   * @param {ts.Declaration} declaration - Its declaration
+   * @returns {Fn[]} The functions
+   */
+  const implementationsAt = (name, declaration) => {
+    /** @type {(readonly [string, ts.SignatureDeclaration])[]} */
+    const found = []
+    if (ts.isFunctionDeclaration(declaration)) {
+      found.push([name, declaration])
+    } else if (ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined) {
+      const { initializer } = declaration
+      if (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer)) {
+        found.push([name, initializer])
+      } else if (ts.isObjectLiteralExpression(initializer)) {
+        for (const property of initializer.properties) {
+          const key = property.name?.getText() ?? ''
+          const value = propertyOf(initializer, key)
+          const target = value !== null && ts.isIdentifier(value) ? resolve(value) : null
+          if (value !== null && (ts.isArrowFunction(value) || ts.isFunctionExpression(value))) {
+            found.push([key, value])
+          } else if (target?.kind === 'function') {
+            found.push([key, target.decl])
+          }
+        }
+      }
+    }
+    return found.flatMap(([key, decl]) => {
+      const signature = checker.getSignatureFromDeclaration(decl)
+      const ofData =
+        signature !== undefined &&
+        !holdsFunction(checker, checker.getReturnTypeOfSignature(signature), new Set()) &&
+        signature.getParameters().every((param) => !holdsFunction(checker, checker.getTypeOfSymbol(param), new Set()))
+      return ofData ? [lowerFn(decl, key, decl)] : []
+    })
+  }
+
   const moduleSymbol = checker.getSymbolAtLocation(indexFile)
   /** @type {Widget[]} */
   const widgets = []
+  /** @type {Fn[]} */
+  const implementations = []
   for (const exported of moduleSymbol === undefined ? [] : checker.getExportsOfModule(moduleSymbol)) {
     const symbol = (exported.flags & ts.SymbolFlags.Alias) === 0 ? exported : checker.getAliasedSymbol(exported)
     const declaration = declarationOf(symbol)
@@ -1465,9 +1509,39 @@ function lower(source, index, root, contract = 'core') {
       if (widget !== null) {
         widgets.push(widget)
       }
+    } else if (contract === 'behavior') {
+      implementations.push(...implementationsAt(exported.name, declaration))
     }
   }
-  return { diagnostics: [...new Set(diagnostics)], widgets }
+  return { diagnostics: [...new Set(diagnostics)], implementations, widgets }
+}
+
+/**
+ * Whether a type is a function or holds one, at any depth
+ * @param {ts.TypeChecker} checker - The checker
+ * @param {ts.Type} type - The type
+ * @param {Set<ts.Type>} seen - Types already looked at
+ * @returns {boolean} Whether it does
+ */
+function holdsFunction(checker, type, seen) {
+  if (seen.has(type)) {
+    return false
+  }
+  seen.add(type)
+  return membersOf(type).some((member) => {
+    if (isCallable(member)) {
+      return true
+    }
+    if ((member.flags & ts.TypeFlags.Object) === 0) {
+      return false
+    }
+    if (checker.isArrayType(member) || checker.isTupleType(member)) {
+      return typeArguments(checker, member).some((one) => holdsFunction(checker, one, seen))
+    }
+    return checker
+      .getPropertiesOfType(member)
+      .some((property) => holdsFunction(checker, checker.getTypeOfSymbol(property), seen))
+  })
 }
 
 /**

@@ -53,6 +53,14 @@ describe('rows', () => {
     expect(rows.place(layout, 3)).toEqual({ height: 20, width: null, x: 0, y: 60 })
     expect(rows.extent(layout, 7)).toEqual({ height: 140 })
   })
+
+  test('has no rows in view when they have no height, and counts from the first for a pixel that is no number', () => {
+    for (const height of [0, -20, Number.NaN]) {
+      expect(rows.ranksIn({ height }, 30, 95, 100)).toEqual({ from: 0, to: 0 })
+    }
+    expect(rows.ranksIn({ height: 20 }, Number.NaN, 95, 100)).toEqual({ from: 0, to: 5 })
+    expect(rows.ranksIn({ height: 20 }, -40, Number.POSITIVE_INFINITY, 100)).toEqual({ from: 0, to: 100 })
+  })
 })
 
 describe('measuredRows', () => {
@@ -68,6 +76,7 @@ describe('measuredRows', () => {
     expect(measuredRows.ranksIn(layout, 25, 65, 100)).toEqual({ from: 2, to: 4 })
     expect(measuredRows.ranksIn(layout, 0, 5, 100)).toEqual({ from: 0, to: 1 })
     expect(measuredRows.ranksIn(layout, 0, 5, 0)).toEqual({ from: 0, to: 0 })
+    expect(measuredRows.ranksIn(layout, -50, 10_000, 100)).toEqual({ from: 0, to: 100 })
   })
 
   test('keeps a measured height with its item', () => {

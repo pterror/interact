@@ -15,7 +15,6 @@
  * with.
  */
 
-/** @typedef {number} i32 */
 /** @typedef {number} i53 */
 
 /**
@@ -46,10 +45,15 @@
  */
 
 /**
+ * A direction of travel along the row: -1 back, 1 on, 0 not yet either
+ * @typedef {-1 | 0 | 1} Direction
+ */
+
+/**
  * A drag as far as the questions so far tell: where the dragged item was laid out and how far it was drawn from there
- * at the first question; the direction of travel (-1 back, 1 on, 0 not yet either); and the furthest offset from the
- * press reached that way since it last turned
- * @typedef {Readonly<{ drag: i53, start: number, grabbed: number, direction: i32, furthest: number }>} LeadingMemory
+ * at the first question; the direction of travel; and the furthest offset from the press reached that way since it last
+ * turned
+ * @typedef {Readonly<{ drag: i53, start: number, grabbed: number, direction: Direction, furthest: number }>} LeadingMemory
  */
 
 /**
@@ -76,7 +80,7 @@ function travelled(memory, offset, turn) {
     return { ...memory, furthest: offset }
   }
   if ((memory.furthest - offset) * memory.direction > turn) {
-    return { ...memory, direction: -memory.direction, furthest: offset }
+    return { ...memory, direction: memory.direction > 0 ? -1 : 1, furthest: offset }
   }
   return memory
 }
@@ -86,7 +90,7 @@ function travelled(memory, offset, turn) {
  * @param {readonly Extent[]} items - The items, in order
  * @param {i53} from - The dragged item's index
  * @param {number} offset - How far the dragged item is drawn from where it is laid out
- * @param {i32} direction - Which way it travels
+ * @param {Direction} direction - Which way it travels
  * @returns {i53} The slot
  */
 function slotAt(items, from, offset, direction) {
@@ -125,6 +129,7 @@ function leadingGap(row, memory, ask) {
   if (own === undefined) {
     return { landing: null, memory }
   }
+  /** @type {LeadingMemory} */
   const began =
     memory === null || memory.drag !== ask.drag
       ? { direction: 0, drag: ask.drag, furthest: 0, grabbed: row.shift, start: own.start }

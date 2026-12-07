@@ -101,7 +101,9 @@ function top(layout, rank) {
  * @returns {i53} The first rank whose row ends after it, within `[0, count]`
  */
 function rankAt(layout, y, count) {
+  /** @type {i53} */
   let low = 0
+  /** @type {i53} */
   let high = count
   while (low < high) {
     const middle = Math.floor((low + high) / 2)

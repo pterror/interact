@@ -20,12 +20,18 @@
  * @param {number} start - The first pixel in view
  * @param {number} end - The pixel after the last in view
  * @param {i53} count - How many rows there are
- * @returns {Readonly<{ from: i53, to: i53 }>} The ranks of the rows in view, from `from` up to `to`, within `[0, count]`
+ * @returns {Readonly<{ from: i53, to: i53 }>} The ranks of the rows in view, from `from` up to `to`, within `[0, count]`.
+ *   Rows of no height (or a height that isn't a number) are none in view; a pixel that isn't a number is the first
  */
 function ranksIn(layout, start, end, count) {
+  if (!(layout.height > 0)) {
+    return { from: 0, to: 0 }
+  }
+  const first = start / layout.height
+  const last = end / layout.height
   return {
-    from: Math.min(Math.max(Math.floor(start / layout.height), 0), count),
-    to: Math.min(Math.max(Math.ceil(end / layout.height), 0), count),
+    from: first >= 0 ? Math.min(Math.floor(first), count) : 0,
+    to: last >= 0 ? Math.min(Math.ceil(last), count) : 0,
   }
 }
 

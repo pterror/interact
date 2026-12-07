@@ -77,6 +77,16 @@ describe('leadingGap', () => {
     expect(next.landing).toEqual({ after: true, target: 'b' })
   })
 
+  test('turns each way, the direction of travel always back or on', () => {
+    /** @type {LeadingMemory | null} */
+    let memory = null
+    const directions = [70, 62, 55, 80].map((x) => {
+      ;({ memory } = leadingGap(ROW, memory, { drag: 1, from: { x: 50, y: 10 }, item: 'a', point: { x, y: 10 } }))
+      return memory?.direction
+    })
+    expect(directions).toEqual([1, -1, -1, 1])
+  })
+
   test('keeps to the pointer when the items move under it', () => {
     const first = leadingGap(ROW, null, { drag: 1, from: { x: 50, y: 10 }, item: 'a', point: { x: 55, y: 10 } })
     const scrolled = { ...ROW, items: ROW.items.map((one) => ({ ...one, start: one.start - 100 })) }

@@ -215,3 +215,44 @@ describe('check', () => {
     ).toContain("widget.js:9:15: the type of `given` isn't known (any): every value has a type")
   })
 })
+
+/**
+ * What the subset and width checks say about an index exporting implementations and no widget
+ * @param {string} text - The module
+ * @returns {readonly string[]} The diagnostics, places taken off
+ */
+const checked = (text) => {
+  const source = loadFiles({ '/i/index.js': text })
+  const lowered = lower(source, '/i/index.js', '/i/', 'behavior')
+  return [
+    ...lowered.diagnostics,
+    ...checkWidths(lowered.widgets, source.checker, '/i/', lowered.implementations).diagnostics,
+  ].map((one) => one.split(':').slice(3).join(':'))
+}
+
+describe('implementations (the behavior contract)', () => {
+  const HEAD = '/** @typedef {number} i53 */\n'
+
+  test('checks each exported function of data, and each of a record of them, though no widget calls it', () => {
+    const broken = checked(
+      `${HEAD}/**\n * @param {number} at - A pixel\n * @returns {i53} A rank\n */\nfunction rankOf(at) {\n  return Math.floor(at)\n}\nconst layout = { rankOf }\nexport { layout }\n`,
+    )
+    expect(broken).toEqual([expect.stringContaining('`Math.floor(at)` may be any number, not an i53')])
+  })
+
+  test('narrows a value where a comparison holds, so a clamp of a double into ranks is shown to fit', () => {
+    expect(
+      checked(
+        `${HEAD}/**\n * @param {number} at - A pixel\n * @param {i53} count - The ranks\n * @returns {i53} A rank\n */\nfunction rankOf(at, count) {\n  const rank = at / 10\n  return rank >= 0 ? Math.min(Math.floor(rank), count) : 0\n}\nexport { rankOf }\n`,
+      ),
+    ).toEqual([])
+  })
+
+  test('leaves a function of functions to the widgets that give it its functions', () => {
+    expect(
+      checked(
+        '/**\n * @param {(n: number) => number} f - A function\n * @returns {(n: number) => number} It twice\n */\nfunction twice(f) {\n  return (n) => f(f(n))\n}\nexport { twice }\n',
+      ),
+    ).toEqual([])
+  })
+})
