@@ -279,8 +279,8 @@ function difference(expected, actual, inputs) {
  * @typedef {Readonly<{
  *   params: unknown,
  *   hear: (effects: readonly unknown[]) => void,
- *   choose: () => unknown,
- *   reads: () => readonly Read[],
+ *   choose: (state: unknown) => unknown,
+ *   reads: (state: unknown) => readonly Read[],
  * }>} Environment
  */
 
@@ -294,14 +294,14 @@ function difference(expected, actual, inputs) {
 function moduleRun(module, environment, length) {
   let [state, effects] = resultOf(call(module, 'init', [structuredClone(environment.params)]))
   environment.hear(effects)
-  const first = environment.reads()
+  const first = environment.reads(state)
   /** @type {{ input: unknown, reads: readonly Read[] }[]} */
   const steps = []
   for (let at = 0; at < length; at += 1) {
-    const input = environment.choose()
+    const input = environment.choose(state)
     ;[state, effects] = resultOf(call(module, 'step', [state, structuredClone(input)]))
     environment.hear(effects)
-    steps.push({ input, reads: environment.reads() })
+    steps.push({ input, reads: environment.reads(state) })
   }
   return { first, params: environment.params, steps }
 }
@@ -312,9 +312,9 @@ function moduleRun(module, environment, length) {
  * @returns {(string | number)[]} The items
  */
 function itemsOf(pick) {
-  const count = pick.chance(10) ? 0 : pick.int(12)
+  const length = pick.chance(10) ? 0 : pick.int(12)
   const numeric = pick.chance(30)
-  return Array.from({ length: count }, (_, at) => (numeric ? at * 3 + 1 : `i${String(at)}`))
+  return Array.from({ length }, (_, at) => (numeric ? at * 3 + 1 : `i${String(at)}`))
 }
 
 /**
@@ -490,8 +490,264 @@ function optimisticRuns(module, seed, runs, length) {
   })
 }
 
+/**
+ * A number field of a source module's state
+ * @param {unknown} state - The state
+ * @param {string} name - The field
+ * @returns {number} Its value, or 0
+ */
+function count(state, name) {
+  const value = isRecord(state) ? state[name] : undefined
+  return typeof value === 'number' ? value : 0
+}
+
+/**
+ * An array field of a source module's state
+ * @param {unknown} state - The state
+ * @param {string} name - The field
+ * @returns {readonly unknown[]} Its value, or none
+ */
+function list(state, name) {
+  const value = isRecord(state) ? state[name] : undefined
+  return Array.isArray(value) ? value : []
+}
+
+/**
+ * How a module's random runs are made: its parameters, the inputs to choose among in a state, and what to read
+ * @typedef {Readonly<{
+ *   params: (pick: Random) => unknown,
+ *   inputs: (pick: Random, state: unknown) => readonly unknown[],
+ *   reads: (state: unknown) => readonly Read[],
+ * }>} Inputs
+ */
+
+/**
+ * Random runs of a module, each input chosen among those its state allows: moves, and replies to the question out
+ * (or to one before it) now, in parts, failing or ending
+ * @param {unknown} module - The source module
+ * @param {Inputs} inputs - How the runs are made
+ * @param {number} seed - The seed
+ * @param {number} runs - How many runs
+ * @param {number} length - Inputs per run
+ * @returns {ModuleRun[]} The runs
+ */
+function stateRuns(module, inputs, seed, runs, length) {
+  const pick = random(seed)
+  return Array.from({ length: runs }, () => {
+    /** @type {Environment} */
+    const environment = {
+      choose: (state) => pick.pick(inputs.inputs(pick, state)),
+      hear: () => {},
+      params: inputs.params(pick),
+      reads: inputs.reads,
+    }
+    return moduleRun(module, environment, length)
+  })
+}
+
+/**
+ * The question a reply goes to: the one out, mostly, or one before it
+ * @param {Random} pick - Choices
+ * @param {unknown} state - The state, with `asked` and `last`
+ * @returns {number} The question's id
+ */
+function replyTo(pick, state) {
+  const asked = count(state, 'asked')
+  return asked !== 0 && pick.chance(80) ? asked : 1 + pick.int(count(state, 'last') + 1)
+}
+
+/**
+ * The replies to a question that aren't an answer
+ * @param {number} id - The question
+ * @returns {readonly unknown[]} A failure and an end
+ */
+function otherReplies(id) {
+  return [{ error: 'offline', failed: id }, { ended: id }]
+}
+
+/**
+ * @param {readonly string[]} names - Readers taking only the state
+ * @returns {readonly Read[]} Their reads
+ */
+function plainReads(names) {
+  return names.map((reader) => ({ args: [], reader }))
+}
+
+const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f']
+
+/** How each module's runs are made, after its own purity test's inputs */
+/** @type {Readonly<Record<string, Inputs>>} */
+const INPUTS = {
+  drag: {
+    inputs: (pick, state) => {
+      const id = count(state, 'asked')
+      return [
+        ...['down', 'move', 'move', 'move', 'up', 'cancel', 'lost'].map((phase) => ({
+          button: pick.chance(25) ? 1 : 0,
+          item: pick.pick(['a', 'b', 'c']),
+          phase,
+          pointer: 1 + pick.int(2),
+          type: 'pointer',
+          x: pick.int(60),
+          y: pick.int(10),
+        })),
+        { type: 'scroll' },
+        { type: 'aim' },
+        { type: 'stop' },
+        { answer: id, more: pick.chance(30), value: { after: pick.chance(50), target: pick.pick(['a', 'b', 'c']) } },
+        { answer: count(state, 'dropped'), more: false, value: pick.chance(50) },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ threshold: pick.int(6) }),
+    reads: () => plainReads(['dragged', 'failed', 'landing', 'phase', 'pointerAt', 'pressedAt']),
+  },
+  rangeSelection: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const asked = list(state, 'askedItems')
+      const item = typeof asked[0] === 'string' ? asked[0] : pick.pick(LETTERS)
+      const others = list(state, 'askedOthers').length > 0 ? list(state, 'askedOthers') : [pick.pick(LETTERS)]
+      const orders = others.map((other) => Math.sign(LETTERS.indexOf(item) - LETTERS.indexOf(String(other))))
+      return [
+        { item: pick.pick(LETTERS), type: 'toggle' },
+        { item: pick.pick(LETTERS), type: 'toggle' },
+        { anchor: pick.pick(LETTERS), item: pick.pick(LETTERS), type: 'extend' },
+        { anchor: pick.pick(LETTERS), item: pick.pick(LETTERS), type: 'extend' },
+        { type: 'all' },
+        { type: 'none' },
+        { type: 'stop' },
+        { items: LETTERS.filter(() => pick.chance(50)), type: 'drawn' },
+        { removals: [{ item: pick.pick(LETTERS), next: null, previous: null }], type: 'removed' },
+        { type: 'reordered' },
+        { answer: id, more: pick.chance(30), value: [{ item, orders, others }] },
+        { answer: id, more: false, value: [{ item, orders, others }] },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({
+      intervals: pick.chance(50) ? [] : [{ from: pick.pick(LETTERS), selected: true, to: pick.pick(LETTERS) }],
+    }),
+    reads: () => [
+      ...plainReads(['comparing', 'failed', 'intervals']),
+      ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' })),
+    ],
+  },
+  reorder: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      return [
+        { by: pick.int(5) - 2, item: pick.pick(LETTERS), type: 'by' },
+        { edge: pick.chance(50) ? 1 : -1, item: pick.pick(LETTERS), type: 'edge' },
+        { type: 'stop' },
+        { answer: id, more: pick.chance(30), value: pick.pick([...LETTERS, null]) },
+        { answer: id, more: false, value: pick.pick([...LETTERS, null]) },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ last: pick.int(5) }),
+    reads: () => plainReads(['failed', 'moving']),
+  },
+  scrollAnchor: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const start = pick.int(100)
+      const shift = pick.int(6) - 3
+      return [
+        { end: start + 50, start, type: 'visible' },
+        {
+          items: LETTERS.map((item, rank) => ({ item, rank: rank + shift })).filter(() => pick.chance(80)),
+          type: 'drawn',
+        },
+        { type: 'relaid' },
+        { item: pick.chance(30) ? null : pick.pick(LETTERS), type: 'prefer' },
+        { type: 'stop' },
+        {
+          answer: id,
+          more: pick.chance(30),
+          value: list(state, 'about').map((one) => ({
+            rank: count(one, 'rank'),
+            start: count(one, 'rank') * 10 + pick.int(5),
+          })),
+        },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ end: 50 + pick.int(10), start: pick.int(10) }),
+    reads: () => plainReads(['anchor', 'failed', 'start']),
+  },
+  selection: {
+    inputs: (pick) => [
+      { item: pick.pick(LETTERS), type: 'toggle' },
+      { items: LETTERS.filter(() => pick.chance(40)), type: 'replace' },
+      { type: 'clear' },
+      { items: LETTERS.filter(() => pick.chance(40)), type: 'value' },
+      { removals: [{ item: pick.pick(LETTERS), next: null, previous: null }], type: 'removed' },
+    ],
+    params: (pick) => ({ multiple: pick.chance(50), selected: pick.chance(50) ? ['a'] : [] }),
+    reads: () => [...plainReads(['selected']), ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' }))],
+  },
+  typeahead: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const now = count(state, 'until') - 500 + pick.int(1000)
+      return [
+        { from: pick.pick([null, 'cut', 'paste']), now, text: pick.pick(['p', 'a', ' ', 'pi', 'é']), type: 'type' },
+        { from: pick.pick([null, 'cut', 'paste']), now, text: pick.pick(['p', 'a']), type: 'type' },
+        { now, type: 'time' },
+        { type: 'stop' },
+        { answer: id, more: pick.chance(30), value: pick.pick([null, 'cut', 'paste']) },
+        ...otherReplies(id),
+      ]
+    },
+    params: () => ({ pause: 500 }),
+    reads: (state) => [
+      ...plainReads(['failed', 'finding', 'found']),
+      { args: [0], reader: 'typing' },
+      { args: [count(state, 'until') - 1], reader: 'typing' },
+    ],
+  },
+  visibleRanks: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const start = pick.int(500)
+      const from = pick.int(50)
+      return [
+        { end: start + 1 + pick.int(100), start, type: 'visible' },
+        { count: pick.int(60), type: 'count' },
+        { type: 'relaid' },
+        { type: 'retry' },
+        { answer: id, more: pick.chance(30), value: { from, to: from + pick.int(10) } },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ count: pick.int(60), end: 100, start: 0 }),
+    reads: () => plainReads(['asking', 'failed', 'ranks']),
+  },
+  windowing: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const from = pick.int(8)
+      return [
+        { from, to: from + pick.int(4), type: 'inView' },
+        { items: LETTERS.filter(() => pick.chance(30)), type: 'track' },
+        { type: 'changed' },
+        { type: 'retry' },
+        { type: 'stop' },
+        { answer: id, more: pick.chance(30), value: { from, items: LETTERS.filter(() => pick.chance(50)) } },
+        { answer: id, more: pick.chance(30), value: { rank: pick.chance(20) ? null : pick.int(20) } },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ overscan: pick.int(3) }),
+    reads: () => [...plainReads(['asking', 'drawn', 'failed']), { args: ['a'], reader: 'rankOf' }],
+  },
+}
+
 export {
   BEHAVIOR_DRIVER,
+  INPUTS,
+  stateRuns,
   difference,
   generatedLines,
   moduleRun,

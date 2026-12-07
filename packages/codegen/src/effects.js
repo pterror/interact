@@ -2,14 +2,19 @@
  * A widget's effects as calls on a host: one method per kind of effect, named by its tag (where a tag has records of
  * more than one shape, with the first field only its shape has: `requestRanks`, `requestLocate`), taking where the
  * effect came from (in the core's contract) and then the effect's other fields in the order of their names. The source's
- * effects are data; each place the planned code appends one becomes a call, so no effect record is made.
+ * effects are data; each place the planned code appends one becomes a call, so no effect record is made. Where the
+ * effects appended are a value the generator can't see one by one (an array a loop made, a parameter), each is handed to
+ * the host method of its kind as the code runs: the methods of every kind its type has are made for that.
  *
  * An effect's tag is the field that says what kind it is, written out where it is made: `type` for an effect, and
  * `question` for a question, which the module names. An effect with neither (`{ cancel: id }`) is told apart by its
  * fields, and its method is named by them.
  */
 
+import ts from 'typescript'
+
 import { capital } from './normalize.js'
+import { membersOf } from './types.js'
 import { blocksOf } from './walk.js'
 
 /** @import { Binding, Expr, Item, Stmt } from './ir.js' */
@@ -38,9 +43,11 @@ const TAGS = ['type', 'question']
  */
 
 /**
- * An append of effects, as calls: a call, or calls chosen by a condition
+ * An append of effects, as calls: a call, calls chosen by a condition, or effects made whole (an array of them, or one)
+ * each handed to the method of its kind
  * @typedef {Readonly<{ kind: 'call', method: Method, args: readonly Expr[] }>
- *   | Readonly<{ kind: 'if', test: Expr, whenTrue: readonly Call[], whenFalse: readonly Call[] }>} Call
+ *   | Readonly<{ kind: 'if', test: Expr, whenTrue: readonly Call[], whenFalse: readonly Call[] }>
+ *   | Readonly<{ kind: 'each', value: Expr, many: boolean }>} Call
  */
 
 /**
@@ -57,9 +64,10 @@ const TAGS = ['type', 'question']
  * @param {Plan} planned - The plan
  * @param {ReadonlyMap<Binding, Expr>} known - Locals whose values are known where the plan's functions run (a
  *   factory's constants)
+ * @param {ts.TypeChecker} checker - The checker, for the kinds of effects made whole
  * @returns {Effects} The methods
  */
-function effectsOf(planned, known) {
+function effectsOf(planned, known, checker) {
   /**
    * @typedef {Readonly<{ tag: Tag, fields: readonly string[], tuples: Readonly<Record<string, number>> }>} Shape
    */
@@ -73,7 +81,8 @@ function effectsOf(planned, known) {
   const flatten = (items) => items.flatMap((item) => (item.spread ? spread(item.value) : [record(item.value)]))
   /**
    * @typedef {Readonly<{ kind: 'record', key: string, fields: readonly (readonly [string, Expr])[] }>
-   *   | Readonly<{ kind: 'if', test: Expr, whenTrue: readonly Shaped[], whenFalse: readonly Shaped[] }>} Shaped
+   *   | Readonly<{ kind: 'if', test: Expr, whenTrue: readonly Shaped[], whenFalse: readonly Shaped[] }>
+   *   | Readonly<{ kind: 'each', value: Expr, many: boolean }>} Shaped
    */
   /**
    * The records of an array of effects
@@ -96,7 +105,41 @@ function effectsOf(planned, known) {
     if (value.kind === 'conditional') {
       return [{ kind: 'if', test: value.test, whenFalse: spread(value.whenFalse), whenTrue: spread(value.whenTrue) }]
     }
-    throw new Error(`effects the generator can't see one by one, at ${placeOf(value)}`)
+    const element = checker.getIndexTypeOfType(value.type, ts.IndexKind.Number)
+    if (element === undefined) {
+      throw new Error(`effects that are not an array, at ${placeOf(value)}`)
+    }
+    kinds(element, value)
+    return [{ kind: 'each', many: true, value }]
+  }
+  /**
+   * Adds the shapes of every kind of effect a type has, for effects made whole
+   * @param {ts.Type} type - The effects' type
+   * @param {Expr} at - Where they are appended
+   * @returns {void}
+   */
+  const kinds = (type, at) => {
+    for (const member of membersOf(type)) {
+      const names = checker.getPropertiesOfType(member).map((one) => one.name)
+      const tagName = TAGS.find((name) => names.includes(name))
+      const fields = names.filter((name) => name !== tagName).toSorted()
+      const tagType = tagName === undefined ? undefined : member.getProperty(tagName)
+      const values =
+        tagType === undefined
+          ? [null]
+          : membersOf(checker.getTypeOfSymbol(tagType)).map((one) => (one.isStringLiteral() ? one.value : undefined))
+      for (const value of values) {
+        if (value === undefined) {
+          throw new Error(`effects made whole whose \`${tagName ?? ''}\` isn't a string written out, at ${placeOf(at)}`)
+        }
+        /** @type {Tag} */
+        const tag = value === null || tagName === undefined ? null : { field: tagName, value }
+        const shapeKey = `${tag === null ? '' : `${tag.field}:${tag.value}`}|${fields.join(',')}`
+        if (!shapes.has(shapeKey)) {
+          shapes.set(shapeKey, { fields, tag, tuples: {} })
+        }
+      }
+    }
   }
   /**
    * One effect record
@@ -106,7 +149,8 @@ function effectsOf(planned, known) {
   const record = (value) => {
     const literal = value.kind === 'constant' ? value.constant.value : value
     if (literal.kind !== 'record' || literal.entries.some((entry) => entry.kind === 'spread')) {
-      throw new Error(`an effect the generator can't see the fields of, at ${placeOf(value)}`)
+      kinds(value.type, value)
+      return { kind: 'each', many: false, value }
     }
     /** @type {Map<string, Expr>} */
     const fields = new Map()
@@ -191,6 +235,9 @@ function effectsOf(planned, known) {
     list.map((one) => {
       if (one.kind === 'if') {
         return { kind: 'if', test: one.test, whenFalse: toCalls(one.whenFalse), whenTrue: toCalls(one.whenTrue) }
+      }
+      if (one.kind === 'each') {
+        return one
       }
       const method = methods.get(one.key)
       if (method === undefined) {

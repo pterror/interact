@@ -1,11 +1,24 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
-import { navigation, optimistic } from '@pterror/interact-behavior'
+import {
+  drag,
+  navigation,
+  optimistic,
+  rangeSelection,
+  reorder,
+  scrollAnchor,
+  selection,
+  typeahead,
+  visibleRanks,
+  windowing,
+} from '@pterror/interact-behavior'
 import ts from 'typescript'
 
 import { generate } from './generate.js'
 import {
   BEHAVIOR_DRIVER,
+  INPUTS,
+  stateRuns,
   difference,
   generatedLines,
   navigationRuns,
@@ -28,13 +41,33 @@ const LENGTH = 80
 const MODULES = [
   { name: 'navigation', runs: () => navigationRuns(navigation, 11, RUNS, LENGTH), source: navigation },
   { name: 'optimistic', runs: () => optimisticRuns(optimistic, 12, RUNS, LENGTH), source: optimistic },
+  ...Object.entries({ drag, rangeSelection, reorder, scrollAnchor, selection, typeahead, visibleRanks, windowing }).map(
+    ([name, source], at) => ({ name, runs: () => runsOf(name, source, 13 + at), source }),
+  ),
 ]
+
+/**
+ * A module's runs, as `INPUTS` makes them
+ * @param {string} name - The module
+ * @param {unknown} source - Its source
+ * @param {number} seed - The seed
+ * @returns {readonly ModuleRun[]} The runs
+ */
+function runsOf(name, source, seed) {
+  const inputs = INPUTS[name]
+  if (inputs === undefined) {
+    throw new Error(`No inputs for ${name}`)
+  }
+  return stateRuns(source, inputs, seed, RUNS, LENGTH)
+}
 
 let dir = ''
 /** @type {readonly Generated[]} */
 let modules = []
 /** @type {readonly string[]} */
 let diagnostics = []
+/** @type {readonly unknown[]} */
+let unplanned = []
 
 beforeAll(async () => {
   const made = await Bun.$`mktemp -d -t interact-codegen-behavior-XXXXXX`.text()
@@ -47,7 +80,7 @@ beforeAll(async () => {
     source: (module) => `${ROOT}${module}`,
     tsconfig: `${ROOT}packages/behavior/tsconfig.json`,
   })
-  ;({ diagnostics } = generated)
+  ;({ diagnostics, unplanned } = generated)
   modules = generated.widgets
   /** @type {Promise<number>[]} */
   const writes = [Bun.write(`${dir}/driver.lua`, BEHAVIOR_DRIVER)]
@@ -91,6 +124,7 @@ async function generatedExport(name) {
 describe('generate (behavior)', () => {
   test('generates every module the package exports, with nothing broken', () => {
     expect(diagnostics).toEqual([])
+    expect(unplanned).toEqual([])
     expect(modules.map((module) => module.name).toSorted()).toEqual(MODULES.map((module) => module.name).toSorted())
   })
 
@@ -131,25 +165,28 @@ describe('generate (behavior)', () => {
     expect(errors).toEqual([])
   })
 
-  test.each(MODULES)('matches $name in JavaScript and Lua over random runs', async ({ name, runs: runsOf, source }) => {
-    const made = modules.find((module) => module.name === name)
-    const generated = await generatedExport(name)
-    const runs = runsOf()
-    /** @type {string[]} */
-    const expected = []
-    for (const run of runs) {
-      const lines = sourceLines(source, run)
-      expect(
-        difference(
-          lines,
-          generatedLines(generated, run),
-          run.steps.map((one) => one.input),
-        ),
-      ).toBeNull()
-      expected.push(...lines, '--')
-    }
-    expect(made?.luaErrors ?? []).toEqual([])
-    const inputs = runs.flatMap((run) => [...run.steps.map((one) => one.input), 'the next run'])
-    expect(difference(expected, await luaLines(name, runs), inputs)).toBeNull()
-  })
+  test.each(MODULES)(
+    'matches $name in JavaScript and Lua over random runs',
+    async ({ name, runs: runsMade, source }) => {
+      const made = modules.find((module) => module.name === name)
+      const generated = await generatedExport(name)
+      const runs = runsMade()
+      /** @type {string[]} */
+      const expected = []
+      for (const run of runs) {
+        const lines = sourceLines(source, run)
+        expect(
+          difference(
+            lines,
+            generatedLines(generated, run),
+            run.steps.map((one) => one.input),
+          ),
+        ).toBeNull()
+        expected.push(...lines, '--')
+      }
+      expect(made?.luaErrors ?? []).toEqual([])
+      const inputs = runs.flatMap((run) => [...run.steps.map((one) => one.input), 'the next run'])
+      expect(difference(expected, await luaLines(name, runs), inputs)).toBeNull()
+    },
+  )
 })

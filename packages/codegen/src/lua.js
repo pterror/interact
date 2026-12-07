@@ -54,6 +54,84 @@ const NAME = /^[A-Za-z_]\w*$/u
 
 /** Helpers a module defines when it uses them: where JavaScript's operation is not Lua's */
 const HELPERS = {
+  recorder: [
+    '-- A host that records the effects it is called for in a list, as their source makes them',
+    'local function recorder(list)',
+    '  local host = {}',
+    '  for method, shape in pairs(EFFECTS) do',
+    '    host[method] = function(...)',
+    '      local effect = {}',
+    '      for k, v in pairs(shape) do',
+    '        if k ~= "fields" and k ~= "tuples" then effect[k] = v end',
+    '      end',
+    '      local args, at = { ... }, 1',
+    '      for i = 1, #shape.fields do',
+    '        local field = shape.fields[i]',
+    '        local length = shape.tuples[field]',
+    '        if length == nil then',
+    '          effect[field] = args[at]',
+    '          at = at + 1',
+    '        else',
+    '          local items = {}',
+    '          for k = 1, length do items[k] = args[at + k - 1] end',
+    '          effect[field] = items',
+    '          at = at + length',
+    '        end',
+    '      end',
+    '      list[#list + 1] = effect',
+    '    end',
+    '  end',
+    '  return host',
+    'end',
+  ],
+  eachEffect: [
+    '-- Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with',
+    "-- its fields as the method's parameters",
+    'local function one_effect(host, effect)',
+    '  for method, shape in pairs(EFFECTS) do',
+    '    local tagged, matches = false, true',
+    '    for k, v in pairs(shape) do',
+    '      if k ~= "fields" and k ~= "tuples" then',
+    '        tagged = true',
+    '        if effect[k] ~= v then matches = false end',
+    '      end',
+    '    end',
+    '    if not tagged then',
+    '      for k in pairs(effect) do',
+    '        local known = false',
+    '        for i = 1, #shape.fields do',
+    '          if shape.fields[i] == k then known = true end',
+    '        end',
+    '        if not known then matches = false end',
+    '      end',
+    '    end',
+    '    if matches then',
+    '      local args, n = {}, 0',
+    '      for i = 1, #shape.fields do',
+    '        local field = shape.fields[i]',
+    '        local length = shape.tuples[field]',
+    '        if length == nil then',
+    '          n = n + 1',
+    '          args[n] = effect[field]',
+    '        else',
+    '          for k = 1, length do',
+    '            n = n + 1',
+    '            args[n] = effect[field][k]',
+    '          end',
+    '        end',
+    '      end',
+    '      host[method](unpack(args, 1, n))',
+    '      return',
+    '    end',
+    '  end',
+    '  error("an effect of no kind the module makes")',
+    'end',
+    '',
+    '-- Calls the host for each effect of an array made whole',
+    'local function each_effect(host, effects)',
+    '  for i = 1, #effects do one_effect(host, effects[i]) end',
+    'end',
+  ],
   includes: [
     '-- Array.prototype.includes: SameValueZero, so NaN is found',
     'local function includes(list, value)',
@@ -259,7 +337,7 @@ function luaModule(planned, checker, imports, others) {
   if (behavior && (widget.composite !== null || widget.factory !== null)) {
     throw new Error(`${widget.name}: a composite or factory is the core's; a behavior widget is a record of functions`)
   }
-  const effects = effectsOf(planned, factoryKnown(planned))
+  const effects = effectsOf(planned, factoryKnown(planned), checker)
   /** @type {Map<number, string>} */
   const names = new Map()
   /** @type {Set<string>} */
@@ -273,6 +351,9 @@ function luaModule(planned, checker, imports, others) {
     'same',
     'HERE',
     'EFFECTS',
+    'each_effect',
+    'one_effect',
+    'recorder',
     'counted',
     'current',
     'upward',
@@ -363,6 +444,56 @@ function luaModule(planned, checker, imports, others) {
     return name
   }
 
+  /** @type {Map<Binding, readonly string[]>} */
+  const tupleLocals = new Map()
+
+  /**
+   * The locals a `let` holding a tuple is held as, one per element: a tuple is several values in Lua
+   * @param {Binding} binding - The local
+   * @returns {readonly string[] | null} Their names, or `null` if it holds no tuple
+   */
+  const tupleLocal = (binding) => {
+    if (!binding.mutable) {
+      return null
+    }
+    const known = tupleLocals.get(binding)
+    if (known !== undefined) {
+      return known
+    }
+    const elements = tupleOf(checker, binding.type)
+    if (elements === null) {
+      return null
+    }
+    const base = localName(binding)
+    const parts = elements.map((_, at) => temp(`${base}${String(at + 1)}`))
+    tupleLocals.set(binding, parts)
+    return parts
+  }
+
+  /**
+   * A tuple's values, as several: a tuple written out, a call returning one, or a `let` holding one
+   * @param {Expr} value - The tuple
+   * @param {string[]} pre - Lines before
+   * @param {string} indent - The indent
+   * @returns {string} The values, comma-separated
+   */
+  const tupleValues = (value, pre, indent) => {
+    if (value.kind === 'array' && value.items.every((item) => !item.spread)) {
+      return ordered(
+        value.items.map((item) => item.value),
+        pre,
+        indent,
+      ).join(', ')
+    }
+    if (value.kind === 'call' && returnsTuple(value.fn)) {
+      return `${nameOf(value.fn)}(${args(value.args, pre, indent)})`
+    }
+    const parts = value.kind === 'local' ? tupleLocal(value.binding) : null
+    return parts === null
+      ? refuse(value, 'a tuple a `let` holds, made other than written out or by a call')
+      : parts.join(', ')
+  }
+
   /**
    * Checks a type can be held in Lua exactly: no array of a type with `nil` among its values
    * @param {ts.Type} type - The type
@@ -446,6 +577,9 @@ function luaModule(planned, checker, imports, others) {
         return 'nil'
       }
       case 'local': {
+        if (tupleLocal(value.binding) !== null) {
+          refuse(value, 'a tuple a `let` holds, used whole: Lua holds it as one local per element')
+        }
         return localName(value.binding)
       }
       case 'constant': {
@@ -458,6 +592,14 @@ function luaModule(planned, checker, imports, others) {
         return field(value, pre, indent)
       }
       case 'index': {
+        const parts = value.object.kind === 'local' ? tupleLocal(value.object.binding) : null
+        if (parts !== null) {
+          const part =
+            value.index.kind === 'literal' && typeof value.index.value === 'number'
+              ? parts[value.index.value]
+              : undefined
+          return part ?? refuse(value, 'an element of a tuple a `let` holds, by an index not written out')
+        }
         const object = operand(value.object, pre, indent)
         if (value.index.kind === 'literal' && typeof value.index.value === 'number') {
           return `${object}[${numberText(value.index.value + 1)}]`
@@ -515,19 +657,35 @@ function luaModule(planned, checker, imports, others) {
         return conditional(value, pre, indent)
       }
       case 'has': {
-        for (const one of membersOf(checker.getNonNullableType(value.object.type))) {
-          const prop = one.getProperty(value.name)
-          if (prop !== undefined) {
-            const propType = checker.getTypeOfSymbol(prop)
-            if (hasNull(propType) || hasUndefined(propType)) {
-              refuse(
-                value,
-                `\`'${value.name}' in\` where the field may be null: an absent and a nil field are one in Lua`,
-              )
-            }
-          }
+        const members = membersOf(checker.getNonNullableType(value.object.type))
+        /**
+         * Whether a member's field is never null, so that it is there in Lua exactly when it is in JavaScript
+         * @param {ts.Type} one - The member
+         * @param {string} name - The field
+         * @returns {boolean} Whether it is
+         */
+        const present = (one, name) => {
+          const prop = one.getProperty(name)
+          const propType = prop === undefined ? undefined : checker.getTypeOfSymbol(prop)
+          return propType !== undefined && !hasNull(propType) && !hasUndefined(propType)
         }
-        return `${operand(value.object, pre, indent)}${member(value.name)} ~= nil`
+        const having = members.filter((one) => one.getProperty(value.name) !== undefined)
+        const object = operand(value.object, pre, indent)
+        if (having.every((one) => present(one, value.name))) {
+          return `${object}${member(value.name)} ~= nil`
+        }
+        const lacking = members.filter((one) => one.getProperty(value.name) === undefined)
+        const other = lacking[0]
+          ?.getProperties()
+          .map((prop) => prop.name)
+          .find(
+            (name) =>
+              lacking.every((one) => present(one, name)) && having.every((one) => one.getProperty(name) === undefined),
+          )
+        if (other === undefined) {
+          refuse(value, `\`'${value.name}' in\` where the field may be null: an absent and a nil field are one in Lua`)
+        }
+        return `${object}${member(other)} == nil`
       }
       case 'template': {
         const parts = value.parts.map((part) => {
@@ -697,6 +855,99 @@ function luaModule(planned, checker, imports, others) {
   }
 
   /**
+   * A function of one value applied to a value's text: a lambda's constants and result, or a function called
+   * @param {Expr} callback - The function
+   * @param {string} text - The value
+   * @param {string[]} lines - Where its statements go
+   * @param {string} indent - Their indent
+   * @param {Expr} at - Where, for a refusal
+   * @returns {string} The result
+   */
+  const applied = (callback, text, lines, indent, at) => {
+    if (callback.kind === 'function') {
+      return `${nameOf(callback.fn)}(${text})`
+    }
+    const [param] = callback.kind === 'lambda' ? callback.params : []
+    const last = callback.kind === 'lambda' ? callback.body.at(-1) : undefined
+    if (
+      callback.kind !== 'lambda' ||
+      callback.params.length !== 1 ||
+      param === undefined ||
+      last?.kind !== 'return' ||
+      callback.body.slice(0, -1).some((one) => one.kind !== 'const')
+    ) {
+      return refuse(at, 'a function in an array method that does more than bind constants and return')
+    }
+    lines.push(...bindPattern(param, text, indent))
+    for (const one of callback.body.slice(0, -1)) {
+      lines.push(...stmt(one, indent))
+    }
+    return expr(last.value, lines, indent)
+  }
+
+  /**
+   * An array written out, filtered as it is made (`[...a.map(f), b].filter(g)`): an item the filter drops is never
+   * held, so the items before filtering may be `null`
+   * @param {Expr & { kind: 'array' }} source - The array written out
+   * @param {Expr & { kind: 'method' }} value - The filter
+   * @param {string[]} pre - Lines before
+   * @param {string} indent - The indent
+   * @returns {string} The local holding the array kept
+   */
+  const filteredArray = (source, value, pre, indent) => {
+    const [test] = value.args
+    if (test === undefined || value.args.length !== 1) {
+      return refuse(value, 'filter() takes one function here')
+    }
+    checkHoles(value.type, value)
+    const name = temp('kept')
+    const size = temp('size')
+    pre.push(`${indent}local ${name}, ${size} = {}, 0`)
+    /**
+     * Keeps an item if the filter does
+     * @param {string} item - The item's text
+     * @param {string} inner - The indent
+     * @returns {string[]} The lines
+     */
+    const keep = (item, inner) => {
+      /** @type {string[]} */
+      const lines = []
+      const held = temp('item')
+      lines.push(`${inner}local ${held} = ${item}`)
+      const passes = applied(test, held, lines, inner, value)
+      return [
+        ...lines,
+        `${inner}if ${passes} then`,
+        `${inner}  ${size} = ${size} + 1`,
+        `${inner}  ${name}[${size}] = ${held}`,
+        `${inner}end`,
+      ]
+    }
+    for (const item of source.items) {
+      if (!item.spread) {
+        pre.push(`${indent}do`)
+        /** @type {string[]} */
+        const lines = []
+        const text = expr(item.value, lines, `${indent}  `)
+        pre.push(...lines, ...keep(text, `${indent}  `), `${indent}end`)
+        continue
+      }
+      const mapped = item.value.kind === 'method' && item.value.name === 'map' ? item.value : null
+      const from = mapped === null ? item.value : mapped.object
+      checkHoles(from.type, from)
+      const list = held(from, 'list', pre, indent)
+      const index = temp('i')
+      const inner = `${indent}  `
+      /** @type {string[]} */
+      const lines = []
+      const [map] = mapped?.args ?? []
+      const text = map === undefined ? `${list}[${index}]` : applied(map, `${list}[${index}]`, lines, inner, item.value)
+      pre.push(`${indent}for ${index} = 1, #${list} do`, ...lines, ...keep(text, inner), `${indent}end`)
+    }
+    return name
+  }
+
+  /**
    * An array literal: a table, or one built item by item where it spreads
    * @param {Expr & { kind: 'array' }} value - The literal
    * @param {string[]} pre - Lines before
@@ -779,6 +1030,10 @@ function luaModule(planned, checker, imports, others) {
       case 'Math.trunc': {
         helpers.add('trunc')
         return `trunc(${texts.join(', ')})`
+      }
+      case 'recorder': {
+        helpers.add('recorder')
+        return `recorder(${texts.join(', ')})`
       }
       case 'includesIn': {
         helpers.add('slice')
@@ -1026,6 +1281,9 @@ function luaModule(planned, checker, imports, others) {
       }
       return refuse(value, 'a regular expression: Lua patterns are not JavaScript regular expressions')
     }
+    if (value.name === 'filter' && value.object.kind === 'array') {
+      return filteredArray(value.object, value, pre, indent)
+    }
     checkHoles(objectType, value.object)
     const list = held(value.object, 'list', pre, indent)
     const element = elementOf(checker, objectType)
@@ -1119,9 +1377,10 @@ function luaModule(planned, checker, imports, others) {
       if (callback.kind !== 'lambda') {
         return refuse(value, `${value.name}() of a function value`)
       }
-      const [only] = callback.body
-      if (callback.body.length !== 1 || only?.kind !== 'return') {
-        return refuse(value, 'a function of several statements in an array method')
+      const last = callback.body.at(-1)
+      const constants = callback.body.slice(0, -1)
+      if (last?.kind !== 'return' || constants.some((one) => one.kind !== 'const')) {
+        return refuse(value, 'a function in an array method that does more than bind constants and return')
       }
       callback.params.forEach((param, at) => {
         const text = params[at]
@@ -1129,7 +1388,10 @@ function luaModule(planned, checker, imports, others) {
           body.push(...bindPattern(param, text, inner))
         }
       })
-      return expr(only.value, body, inner)
+      for (const one of constants) {
+        body.push(...stmt(one, inner))
+      }
+      return expr(last.value, body, inner)
     }
     const item = `${list}[${index}]`
     switch (value.name) {
@@ -1311,6 +1573,15 @@ function luaModule(planned, checker, imports, others) {
     const inner = `${indent}  `
     switch (one.kind) {
       case 'const': {
+        const whole = one.value.kind === 'local' ? tupleLocal(one.value.binding) : null
+        if (
+          one.pattern.kind === 'tuple' &&
+          whole !== null &&
+          one.pattern.items.every((item) => item?.kind === 'bind')
+        ) {
+          const bound = one.pattern.items.map((item) => localName(item.binding))
+          return [`${indent}local ${bound.join(', ')} = ${whole.join(', ')}`]
+        }
         if (one.pattern.kind === 'tuple' && one.value.kind === 'call' && returnsTuple(one.value.fn)) {
           const call = `${nameOf(one.value.fn)}(${args(one.value.args, pre, indent)})`
           const bound = one.pattern.items.map((item) => (item?.kind === 'bind' ? localName(item.binding) : '_'))
@@ -1327,6 +1598,10 @@ function luaModule(planned, checker, imports, others) {
         return [...pre, ...bindPattern(one.pattern, text, indent)]
       }
       case 'let': {
+        const parts = tupleLocal(one.binding)
+        if (parts !== null) {
+          return [...pre, `${indent}local ${parts.join(', ')} = ${tupleValues(one.value, pre, indent)}`]
+        }
         if (one.value.kind === 'undefined') {
           return [`${indent}local ${localName(one.binding)}`]
         }
@@ -1334,6 +1609,11 @@ function luaModule(planned, checker, imports, others) {
         return [...pre, `${indent}local ${localName(one.binding)} = ${text}`]
       }
       case 'assign': {
+        const parts = tupleLocal(one.binding)
+        if (parts !== null) {
+          const values = tupleValues(one.value, pre, indent)
+          return [...pre, `${indent}${parts.join(', ')} = ${values}`]
+        }
         const text = expr(one.value, pre, indent)
         return [...pre, `${indent}${localName(one.binding)} = ${text}`]
       }
@@ -1343,7 +1623,8 @@ function luaModule(planned, checker, imports, others) {
       }
       case 'return': {
         if (one.value.kind === 'call' && returnsTuple(one.value.fn)) {
-          return [...pre, `${indent}return ${nameOf(one.value.fn)}(${args(one.value.args, pre, indent)})`]
+          const given = args(one.value.args, pre, indent)
+          return [...pre, `${indent}return ${nameOf(one.value.fn)}(${given})`]
         }
         if (
           one.value.kind === 'array' &&
@@ -1458,6 +1739,14 @@ function luaModule(planned, checker, imports, others) {
     calls.flatMap((call) => {
       /** @type {string[]} */
       const lines = []
+      if (call.kind === 'each') {
+        if (!behavior) {
+          throw new Error('effects made whole, which the core contract has no host call for')
+        }
+        helpers.add('eachEffect')
+        const value = expr(call.value, lines, indent)
+        return [...lines, `${indent}${call.many ? 'each_effect' : 'one_effect'}(${host}, ${value})`]
+      }
       if (call.kind === 'call') {
         const texts = ordered(call.args, lines, indent)
         const given = [...(behavior ? [] : ['HERE']), ...texts].join(', ')
@@ -1942,7 +2231,7 @@ function docLines(fn, params, indent) {
     .filter((line) => line.trim() !== '')
     .map((line) => `${indent}--- ${line}`)
   params.forEach((name, at) => {
-    const said = fn.paramDocs[at] ?? ''
+    const said = (fn.paramDocs[at] ?? '').replaceAll('\n', ' ')
     if (said !== '') {
       lines.push(`${indent}---@param ${name} any ${said}`)
     }

@@ -37,6 +37,14 @@ import { checkWidths } from './widths.js'
  */
 
 /**
+ * @typedef {Readonly<{
+ *   diagnostics: readonly string[],
+ *   widgets: readonly Generated[],
+ *   unplanned: readonly Readonly<{ name: string, reason: string }>[],
+ * }>} Generation
+ */
+
+/**
  * Checks a package's widgets against the source subset
  * @param {Pick<Options, 'tsconfig' | 'index' | 'root'>} options - Where they are
  * @returns {readonly string[]} Every rule broken, as `file:line:column: message`
@@ -50,8 +58,8 @@ function check(options) {
 /**
  * Generates every widget a package's index exports
  * @param {Options} options - Where they are, and where the output imports from
- * @returns {Readonly<{ diagnostics: readonly string[], widgets: readonly Generated[] }>} What the subset check found
- *   (nothing is generated if it found anything), and each widget
+ * @returns {Generation} What the subset check found (nothing is generated if
+ *   it found anything), each widget, and the widgets in the subset the planner can't plan yet, with why
  */
 function generate(options) {
   return generateFrom(load(options.tsconfig), options)
@@ -61,15 +69,24 @@ function generate(options) {
  * Generates every widget an index exports, from a program already read
  * @param {Source} source - The program
  * @param {Omit<Options, 'tsconfig'>} options - Where the widgets are, and where the output imports from
- * @returns {Readonly<{ diagnostics: readonly string[], widgets: readonly Generated[] }>} As `generate` gives
+ * @returns {Generation} As `generate` gives
  */
 function generateFrom(source, options) {
   const lowered = lower(source, options.index, options.root)
   const widths = checkWidths(lowered.widgets, source.checker, options.root)
   if (lowered.diagnostics.length > 0 || widths.diagnostics.length > 0) {
-    return { diagnostics: [...lowered.diagnostics, ...widths.diagnostics], widgets: [] }
+    return { diagnostics: [...lowered.diagnostics, ...widths.diagnostics], unplanned: [], widgets: [] }
   }
-  const plans = lowered.widgets.map((widget) => plan(widget, source.checker))
+  /** @type {{ name: string, reason: string }[]} */
+  const unplanned = []
+  const plans = lowered.widgets.flatMap((widget) => {
+    try {
+      return [plan(widget, source.checker)]
+    } catch (error) {
+      unplanned.push({ name: widget.name, reason: error instanceof Error ? error.message : String(error) })
+      return []
+    }
+  })
   const changing = plans.flatMap((planned) =>
     planned.widget.readers.flatMap(({ fn, name }) =>
       (planned.infos.get(fn)?.consumes.size ?? 0) > 0
@@ -80,9 +97,11 @@ function generateFrom(source, options) {
     ),
   )
   if (changing.length > 0) {
-    return { diagnostics: changing, widgets: [] }
+    return { diagnostics: changing, unplanned, widgets: [] }
   }
-  const effects = new Map(plans.map((planned) => [planned.widget.name, effectsOf(planned, factoryKnown(planned))]))
+  const effects = new Map(
+    plans.map((planned) => [planned.widget.name, effectsOf(planned, factoryKnown(planned), source.checker)]),
+  )
   const widgets = plans.map((planned) => {
     const { widget } = planned
     const contract = options.contract ?? 'core'
@@ -100,7 +119,7 @@ function generateFrom(source, options) {
       luaErrors: 'refused' in lua ? lua.refused : [],
     }
   })
-  return { diagnostics: [], widgets }
+  return { diagnostics: [], unplanned, widgets }
 }
 
 export { check, generate, generateFrom }

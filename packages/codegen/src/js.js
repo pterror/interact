@@ -21,6 +21,9 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
 /** Names the module's own code uses, which no function or constant of the widget's may take */
 const TEMPLATE_NAMES = [
   'EFFECTS',
+  'eachEffect',
+  'oneEffect',
+  'recorder',
   'HERE',
   'counted',
   'current',
@@ -44,6 +47,61 @@ const TEMPLATE_NAMES = [
 
 /** Functions a module defines when it uses them: JavaScript's operations without the arrays they would make */
 const HELPERS = {
+  recorder: [
+    '/**',
+    ' * A host that records the effects it is called for in a list, as their source makes them',
+    ' * @param list - The list',
+    ' */',
+    'function recorder(list) {',
+    '  const host = {}',
+    '  for (const [method, { fields, tuples = {}, ...tag }] of Object.entries(EFFECTS)) {',
+    '    host[method] = (...args) => {',
+    '      const effect = { ...tag }',
+    '      let at = 0',
+    '      for (const field of fields) {',
+    '        const length = tuples[field] ?? 1',
+    '        effect[field] = tuples[field] === undefined ? args[at] : args.slice(at, at + length)',
+    '        at += length',
+    '      }',
+    '      list.push(effect)',
+    '    }',
+    '  }',
+    '  return host',
+    '}',
+  ],
+  eachEffect: [
+    '/**',
+    ' * Calls the host for each effect of an array made whole',
+    ' * @param host - The host',
+    ' * @param effects - The effects',
+    ' */',
+    'function eachEffect(host, effects) {',
+    '  for (const effect of effects) {',
+    '    oneEffect(host, effect)',
+    '  }',
+    '}',
+    '',
+    '/**',
+    ' * Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with',
+    " * its fields as the method's parameters",
+    ' * @param host - The host',
+    ' * @param effect - The effect',
+    ' */',
+    'function oneEffect(host, effect) {',
+    '  for (const [method, { fields, tuples = {}, ...tag }] of Object.entries(EFFECTS)) {',
+    '    const tags = Object.entries(tag)',
+    '    const matches =',
+    '      tags.length > 0',
+    '        ? tags.every(([field, value]) => effect[field] === value)',
+    '        : Object.keys(effect).every((field) => fields.includes(field))',
+    '    if (matches) {',
+    '      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))',
+    '      return',
+    '    }',
+    '  }',
+    "  throw new Error('An effect of no kind the module makes')",
+    '}',
+  ],
   includesIn: [
     '/**',
     ' * Whether `list.slice(from, to)` includes `value`, without making the slice',
@@ -137,7 +195,7 @@ function printJs(planned, imports, others) {
   const nameOf = moduleNames(planned)
   const factoryAt = widget.factory?.at ?? null
   const known = factoryKnown(planned)
-  const effects = effectsOf(planned, known)
+  const effects = effectsOf(planned, known, imports.checker)
   /** @type {Map<Binding, string>} */
   const factoryNames = new Map((widget.factory?.params ?? []).map((binding) => [binding, binding.name]))
   for (const binding of known.keys()) {
@@ -1044,6 +1102,13 @@ function makePrinter(nameOf, outer, effects, paths) {
    */
   const callLines = (host, calls, indent) =>
     calls.flatMap((call) => {
+      if (call.kind === 'each') {
+        if (paths) {
+          throw new Error('effects made whole, which the core contract has no host call for')
+        }
+        helpers.add('eachEffect')
+        return [`${indent}${call.many ? 'eachEffect' : 'oneEffect'}(${host}, ${printExpr(call.value)})`]
+      }
       if (call.kind === 'call') {
         const args = [...(paths ? ['HERE'] : []), ...call.args.map((arg) => printExpr(arg))].join(', ')
         const count = effects.counted.has(typeOf(call.method) ?? '') ? [`${indent}counted += 1`] : []
@@ -1146,6 +1211,9 @@ function makePrinter(nameOf, outer, effects, paths) {
       case 'builtin': {
         if (value.name === 'includesIn') {
           helpers.add('includesIn')
+        }
+        if (value.name === 'recorder') {
+          helpers.add('recorder')
         }
         return `${value.name}(${value.args.map((arg) => printExpr(arg)).join(', ')})`
       }

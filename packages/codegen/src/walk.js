@@ -282,4 +282,83 @@ function isLengthOf(expr, binding) {
   )
 }
 
-export { bindingsOf, blocksOf, children, completes, eachExpr, eachInStmt, exprsOf, isLengthOf, mapChildren }
+/**
+ * A statement with its own expressions mapped
+ * @param {Stmt} stmt - The statement
+ * @param {(expr: Expr) => Expr} map - The mapping
+ * @returns {Stmt} The statement
+ */
+function mapExprs(stmt, map) {
+  switch (stmt.kind) {
+    case 'const':
+    case 'let':
+    case 'assign':
+    case 'return':
+    case 'set': {
+      return { ...stmt, value: map(stmt.value) }
+    }
+    case 'if':
+    case 'while': {
+      return { ...stmt, test: map(stmt.test) }
+    }
+    case 'switch': {
+      return {
+        ...stmt,
+        cases: stmt.cases.map((one) => ({ ...one, tests: one.tests.map((test) => map(test)) })),
+        subject: map(stmt.subject),
+      }
+    }
+    case 'emit': {
+      return { ...stmt, items: stmt.items.map((item) => ({ ...item, value: map(item.value) })) }
+    }
+    case 'insert': {
+      return { ...stmt, index: map(stmt.index), items: stmt.items.map((item) => ({ ...item, value: map(item.value) })) }
+    }
+    case 'scan': {
+      return { ...stmt, from: map(stmt.from), test: map(stmt.test), to: map(stmt.to) }
+    }
+    case 'splice': {
+      return { ...stmt, index: map(stmt.index), items: stmt.items.map((item) => map(item)) }
+    }
+    default: {
+      throw new TypeError('Not a statement')
+    }
+  }
+}
+
+/**
+ * A statement with its nested blocks mapped
+ * @param {Stmt} stmt - The statement
+ * @param {(stmts: readonly Stmt[]) => Stmt[]} map - The mapping
+ * @returns {Stmt} The statement
+ */
+function mapNested(stmt, map) {
+  if (stmt.kind === 'if') {
+    return { ...stmt, whenFalse: map(stmt.whenFalse), whenTrue: map(stmt.whenTrue) }
+  }
+  if (stmt.kind === 'while') {
+    return { ...stmt, body: map(stmt.body) }
+  }
+  if (stmt.kind === 'switch') {
+    return {
+      ...stmt,
+      cases: stmt.cases.map((one) => ({ ...one, body: map(one.body) })),
+      fallback: stmt.fallback === null ? null : map(stmt.fallback),
+    }
+  }
+  return stmt
+}
+
+export {
+  bindingsOf,
+  blocksOf,
+  children,
+  completes,
+  eachExpr,
+  eachInStmt,
+  exprsOf,
+  isLengthOf,
+  mapChildren,
+  mapExprs,
+  mapNested,
+}

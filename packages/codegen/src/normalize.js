@@ -136,8 +136,9 @@ function returning(value, at, context, fn) {
 }
 
 /**
- * Returned effects with each call of a function that only returns an array written out (`cancelOut(state)`) replaced
- * by that array, its parameters bound to the arguments first: each effect is then seen where it is appended
+ * Returned effects with each call of a function that makes an array of effects in a straight line (`cancelOut(state)`:
+ * constants, then the array written out) replaced by that array, its parameters and constants bound first: each effect
+ * is then seen where it is appended
  * @param {Expr} effects - The effects returned
  * @param {Stmt[]} bound - Where the arguments' bindings go, added to
  * @param {Context} context - What normalizing needs
@@ -145,8 +146,12 @@ function returning(value, at, context, fn) {
  */
 function madeEffects(effects, bound, context) {
   if (effects.kind === 'call' && context.resultKind(effects.fn) === null) {
-    const [only] = effects.fn.body
-    if (effects.fn.body.length !== 1 || only?.kind !== 'return' || !isArrayChoice(only.value)) {
+    const last = effects.fn.body.at(-1)
+    if (
+      last?.kind !== 'return' ||
+      !isArrayChoice(last.value) ||
+      effects.fn.body.slice(0, -1).some((stmt) => stmt.kind !== 'const')
+    ) {
       return effects
     }
     const inlined = inline(effects.fn, effects.args, context)
@@ -155,7 +160,7 @@ function madeEffects(effects, bound, context) {
       return effects
     }
     bound.push(...inlined.slice(0, -1))
-    return returned.value
+    return madeEffects(returned.value, bound, context)
   }
   if (effects.kind === 'array' && effects.items.some((item) => item.spread && item.value.kind === 'call')) {
     const items = effects.items.map((item) => {
@@ -393,7 +398,9 @@ function sliceOf(expr) {
 
 /**
  * Puts each local holding an array literal, or a choice of arrays (`same ? NONE : [...]`), where it is used, when it is
- * used once and not in a loop or a function: an array of effects returned can then be appended without making it
+ * used once, or once in each of the `return`s it is used in and nowhere else (so once on any path) and isn't a literal
+ * (which becomes a constant, made once), and not in a loop or a function: an array of effects returned can then be
+ * appended without making it
  * @param {readonly Stmt[]} stmts - The function's body
  * @returns {readonly Stmt[]} The body
  */
@@ -402,6 +409,10 @@ function inlineArrays(stmts) {
   const uses = new Map()
   /** @type {Set<Binding>} */
   const looped = new Set()
+  /** @type {Set<Binding>} */
+  const outsideReturns = new Set()
+  /** @type {Set<Binding>} */
+  const twiceInAReturn = new Set()
   /**
    * Counts the reads of locals in some statements
    * @param {readonly Stmt[]} list - The statements
@@ -410,10 +421,18 @@ function inlineArrays(stmts) {
    */
   const count = (list, inLoop) => {
     for (const stmt of list) {
+      /** @type {Set<Binding>} */
+      const here = new Set()
       for (const expr of exprsOf(stmt)) {
         eachExpr(expr, (one) => {
           if (one.kind === 'local') {
             uses.set(one.binding, (uses.get(one.binding) ?? 0) + 1)
+            if (stmt.kind !== 'return') {
+              outsideReturns.add(one.binding)
+            } else if (here.has(one.binding)) {
+              twiceInAReturn.add(one.binding)
+            }
+            here.add(one.binding)
             if (inLoop) {
               looped.add(one.binding)
             }
@@ -442,7 +461,10 @@ function inlineArrays(stmts) {
       stmt.kind === 'const' &&
       stmt.pattern.kind === 'bind' &&
       isArrayChoice(stmt.value) &&
-      uses.get(stmt.pattern.binding) === 1 &&
+      (uses.get(stmt.pattern.binding) === 1 ||
+        (!outsideReturns.has(stmt.pattern.binding) &&
+          !twiceInAReturn.has(stmt.pattern.binding) &&
+          !isLiteral(stmt.value))) &&
       !looped.has(stmt.pattern.binding)
     ) {
       values.set(stmt.pattern.binding, stmt.value)
@@ -690,7 +712,8 @@ function isArrayChoice(expr) {
 }
 
 /**
- * Replaces each local record literal used only by its fields (`own.base`, `...own`) with a local per field
+ * Replaces each local record literal used only by its fields (`own.base`, `...own`), or whole as an item of an array a
+ * `return` makes (an effect: `[question]`, where it is made again from the fields), with a local per field
  * @param {readonly Stmt[]} stmts - The function's body
  * @param {Context} context - What normalizing needs
  * @returns {readonly Stmt[]} The body
@@ -733,6 +756,25 @@ function scalarRecords(stmts, context) {
     }
   }
   find(stmts)
+  const returned = (/** @type {readonly Stmt[]} */ list) => {
+    for (const stmt of list) {
+      if (stmt.kind === 'return') {
+        eachInStmt(stmt, (expr) => {
+          if (expr.kind === 'array') {
+            for (const item of expr.items) {
+              if (!item.spread && item.value.kind === 'local') {
+                fine.add(item.value)
+              }
+            }
+          }
+        })
+      }
+      for (const inner of blocksOf(stmt)) {
+        returned(inner)
+      }
+    }
+  }
+  returned(stmts)
   for (const stmt of stmts) {
     eachInStmt(stmt, (expr) => {
       if (expr.kind === 'local' && candidates.has(expr.binding) && !fine.has(expr)) {
@@ -773,6 +815,26 @@ function scalarRecords(stmts, context) {
           if (one.kind === 'field' && one.object.kind === 'local') {
             const replaced = locals.get(one.object.binding)?.get(one.name)
             return replaced ?? one
+          }
+          if (
+            one.kind === 'array' &&
+            one.items.some((item) => item.value.kind === 'local' && locals.has(item.value.binding))
+          ) {
+            const items = one.items.map((item) => {
+              const fields = !item.spread && item.value.kind === 'local' ? locals.get(item.value.binding) : undefined
+              if (fields === undefined) {
+                return item
+              }
+              /** @type {Expr} */
+              const made = {
+                at: item.value.at,
+                entries: [...fields].map(([name, value]) => fieldEntry(name, value)),
+                kind: 'record',
+                type: item.value.type,
+              }
+              return { ...item, value: made }
+            })
+            return { ...one, items }
           }
           if (
             one.kind === 'record' &&

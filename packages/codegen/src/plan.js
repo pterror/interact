@@ -12,16 +12,29 @@
  * Effects: a function returning a step's result takes the buffer (`out`) last and returns only its state. A call's
  * effects stay where the callee appended them when every `return` after the call puts them in that order; the
  * effects the source puts before them are appended before the call. A call whose effects are dropped or reordered
- * appends to an array of its own, which is then used as the value the source had.
+ * appends to an array of its own, through a host recording them there (`recorder(array)`, which each printer
+ * defines), and the array is then used as the value the source had.
  */
 
 import ts from 'typescript'
 
+import { splitDataUse } from './data.js'
 import { ownedFields } from './fields.js'
 import { local } from './ir.js'
 import { capital, normalize } from './normalize.js'
 import { fieldsOf, tupleOf } from './types.js'
-import { bindingsOf, blocksOf, children, completes, eachExpr, eachInStmt, exprsOf, mapChildren } from './walk.js'
+import {
+  bindingsOf,
+  blocksOf,
+  children,
+  completes,
+  eachExpr,
+  eachInStmt,
+  exprsOf,
+  mapChildren,
+  mapExprs,
+  mapNested,
+} from './walk.js'
 
 /** @import { OwnedField } from './fields.js' */
 /** @import { Binding, Constant, Entry, Expr, Fn, Item, Pattern, Stmt, Widget } from './ir.js' */
@@ -109,6 +122,8 @@ function plan(widget, checker) {
     resultKind: (/** @type {Fn} */ fn) => resultKind(fn),
   }
 
+  /** @type {ReadonlySet<Fn>} */
+  let dataForms = new Set()
   const resultEntries = new Set([
     widget.init,
     widget.step,
@@ -120,6 +135,9 @@ function plan(widget, checker) {
    * @returns {'result' | 'nullable' | null} Which
    */
   function resultKind(fn) {
+    if (dataForms.has(fn)) {
+      return null
+    }
     const returns = checker.getReturnTypeOfSignature(fn.type)
     if (isResultOrNull(returns)) {
       return 'nullable'
@@ -133,6 +151,19 @@ function plan(widget, checker) {
     ...(widget.composite?.handlers.map((handler) => handler.fn) ?? []),
     ...(widget.composite?.props.map((props) => props.fn) ?? []),
   ]
+  dataForms = splitDataUse(
+    postOrder(entries, (one) => one),
+    {
+      checker,
+      fresh,
+      id: () => {
+        ids += 1
+        return ids
+      },
+      isResultType: (type) => isResult(type) || isResultOrNull(type),
+      returnsResult: (fn) => resultKind(fn) !== null,
+    },
+  )
   /** @type {Map<Fn, Fn>} */
   const normalized = new Map()
   for (const fn of postOrder(entries, (one) => one)) {
@@ -1082,7 +1113,7 @@ function rewrite(fn, info, tools) {
   const isResultExpr = (value) =>
     value.kind === 'call'
       ? tools.resultKind(value.fn) !== null
-      : tools.isResult(value.type) || tools.isResultOrNull(value.type)
+      : info.result && (tools.isResult(value.type) || tools.isResultOrNull(value.type))
 
   /**
    * The pieces of a result's effects
@@ -1342,7 +1373,7 @@ function rewrite(fn, info, tools) {
         pattern: { binding: own, kind: 'bind' },
         value: emptyArray(stmt.at, effects.type),
       })
-      buffer = local(own, stmt.at)
+      buffer = { args: [local(own, stmt.at)], at: stmt.at, kind: 'builtin', name: 'recorder', type: own.type }
       segments.set(effects, { direct: false, value: local(own, stmt.at) })
     }
     const nullGuard = pattern.kind === 'bind' ? effects : null
@@ -1486,6 +1517,25 @@ function rewrite(fn, info, tools) {
       return infos.get(value.fn)?.returnsOwned === true
     }
     return false
+  }
+
+  /**
+   * A function argument with the reads moved before a change replaced inside it too: its body only reads
+   * @param {Expr} value - The expression
+   * @returns {Expr} It, the reads replaced
+   */
+  const swapIn = (value) => {
+    const swapped = replaced.get(value)
+    if (swapped !== undefined) {
+      return swapped
+    }
+    if (value.kind === 'lambda') {
+      const inBlock = (/** @type {readonly Stmt[]} */ stmts) =>
+        stmts.map((stmt) => mapNested(mapExprs(stmt, swapIn), inBlock))
+      const body = inBlock(value.body)
+      return body.every((stmt, at) => stmt === value.body[at]) ? value : { ...value, body }
+    }
+    return mapChildren(value, swapIn)
   }
 
   /**
@@ -1660,7 +1710,7 @@ function rewrite(fn, info, tools) {
         return [leftPre, { ...value, left, right }]
       }
       case 'lambda': {
-        return [[], value]
+        return [[], swapIn(value)]
       }
       case 'array': {
         return appended(value, scope, state)
@@ -2258,73 +2308,6 @@ function countReads(stmts, binding) {
  */
 function bindPattern(binding) {
   return { binding, kind: 'bind' }
-}
-
-/**
- * A statement with its own expressions mapped
- * @param {Stmt} stmt - The statement
- * @param {(expr: Expr) => Expr} map - The mapping
- * @returns {Stmt} The statement
- */
-function mapExprs(stmt, map) {
-  switch (stmt.kind) {
-    case 'const':
-    case 'let':
-    case 'assign':
-    case 'return':
-    case 'set': {
-      return { ...stmt, value: map(stmt.value) }
-    }
-    case 'if':
-    case 'while': {
-      return { ...stmt, test: map(stmt.test) }
-    }
-    case 'switch': {
-      return {
-        ...stmt,
-        cases: stmt.cases.map((one) => ({ ...one, tests: one.tests.map((test) => map(test)) })),
-        subject: map(stmt.subject),
-      }
-    }
-    case 'emit': {
-      return { ...stmt, items: stmt.items.map((item) => ({ ...item, value: map(item.value) })) }
-    }
-    case 'insert': {
-      return { ...stmt, index: map(stmt.index), items: stmt.items.map((item) => ({ ...item, value: map(item.value) })) }
-    }
-    case 'scan': {
-      return { ...stmt, from: map(stmt.from), test: map(stmt.test), to: map(stmt.to) }
-    }
-    case 'splice': {
-      return { ...stmt, index: map(stmt.index), items: stmt.items.map((item) => map(item)) }
-    }
-    default: {
-      throw new TypeError('Not a statement')
-    }
-  }
-}
-
-/**
- * A statement with its nested blocks mapped
- * @param {Stmt} stmt - The statement
- * @param {(stmts: readonly Stmt[]) => Stmt[]} map - The mapping
- * @returns {Stmt} The statement
- */
-function mapNested(stmt, map) {
-  if (stmt.kind === 'if') {
-    return { ...stmt, whenFalse: map(stmt.whenFalse), whenTrue: map(stmt.whenTrue) }
-  }
-  if (stmt.kind === 'while') {
-    return { ...stmt, body: map(stmt.body) }
-  }
-  if (stmt.kind === 'switch') {
-    return {
-      ...stmt,
-      cases: stmt.cases.map((one) => ({ ...one, body: map(one.body) })),
-      fallback: stmt.fallback === null ? null : map(stmt.fallback),
-    }
-  }
-  return stmt
 }
 
 /**
