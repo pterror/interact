@@ -1,9 +1,10 @@
 /**
- * Generates every framework's ready components from interact-widgets' ready widgets (each `<name>-component.js`), into
- * each framework's package, formatted by oxfmt. With `--check`, generates them aside and fails if any package's
- * generated files differ from them.
+ * Generates every framework's ready components, and the ready custom elements with their Custom Elements Manifest
+ * (`custom-elements.ready.json`), from interact-widgets' ready widgets (each `<name>-component.js`), into each package,
+ * formatted by oxfmt. With `--check`, generates them aside and fails if any package's generated files differ from them.
  */
 
+import { elementsManifest, printElements } from '../packages/codegen/src/print-elements.js'
 import { printReact } from '../packages/codegen/src/print-react.js'
 import { printSolid } from '../packages/codegen/src/print-solid.js'
 import { printSvelte } from '../packages/codegen/src/print-svelte.js'
@@ -28,6 +29,7 @@ if (diagnostics.length > 0) {
 
 /** @type {readonly (readonly [string, ReadonlyMap<string, string>])[]} */
 const packages = [
+  ['elements', printElements(widgets, HEADER)],
   ['react', printReact(widgets, HEADER)],
   ['solid', printSolid(widgets, HEADER)],
   ['svelte', printSvelte(widgets, HEADER)],
@@ -38,10 +40,13 @@ const checking = process.argv.includes('--check')
 const made = await Bun.$`mktemp -d -t interact-ready-XXXXXX`.text()
 const staging = made.trim()
 /** @type {readonly Readonly<{ path: string, text: string }>[]} */
-const outputs = packages.flatMap((one) => {
-  const [name, printed] = one
-  return Array.from(printed.keys(), (path) => ({ path: `${name}/src/${path}`, text: printed.get(path) ?? '' }))
-})
+const outputs = [
+  ...packages.flatMap((one) => {
+    const [name, printed] = one
+    return Array.from(printed.keys(), (path) => ({ path: `${name}/src/${path}`, text: printed.get(path) ?? '' }))
+  }),
+  { path: 'elements/custom-elements.ready.json', text: elementsManifest(widgets) },
+]
 await Promise.all(outputs.map(async (output) => Bun.write(`${staging}/${output.path}`, output.text)))
 await Bun.$`${ROOT}node_modules/.bin/oxfmt --config=${ROOT}.oxfmtrc.json .`.cwd(staging).quiet()
 /** @type {string[]} */

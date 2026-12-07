@@ -53,10 +53,13 @@
  */
 
 /**
- * A value a ready component binds, under its prop's name
+ * A value a ready component binds, under its prop's name, and the value the component starts its own from
  * @template P, M, I
- * @typedef {Readonly<{ prop: string, start: (props: P, implementations: M, out: ValueOut<I>) => Bound<P> }>}
- *   BoundValue
+ * @typedef {Readonly<{
+ *   prop: string,
+ *   initial: (props: P) => unknown,
+ *   start: (props: P, implementations: M, out: ValueOut<I>) => Bound<P>,
+ * }>} BoundValue
  */
 
 /**
@@ -96,6 +99,7 @@ function sameData(one, other) {
  */
 function boundValue(prop, spec) {
   return {
+    initial: spec.initial,
     prop,
     start: (props, implementations, out) => {
       const passed = spec.read(props)

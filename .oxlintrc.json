@@ -47,6 +47,7 @@
         "packages/vue/src/**/*.js",
         "packages/svelte/src/**/*.js",
         "packages/elements/src/**/*.js",
+        "packages/elements/test/**/*.js",
         "packages/solid/src/component*.js",
         "packages/solid/src/ready.js",
         "packages/solid/src/*listbox*.js",

@@ -43,8 +43,15 @@ import { PX, domDriver, hostTarget } from './test-targets.js'
  */
 
 /**
- * The listbox mounted by a framework: new props from the app, waiting until the framework has updated, and unmounting
- * @typedef {Readonly<{ update: (props: ComponentProps) => void, settled: () => Promise<void>, stop: () => void }>} Mounted
+ * The listbox mounted by a framework: new props from the app, waiting until the framework has updated, unmounting, and
+ * where its parts are drawn when that isn't the element or shadow root it was mounted into (a custom element's own
+ * shadow root, or the element itself)
+ * @typedef {Readonly<{
+ *   update: (props: ComponentProps) => void,
+ *   settled: () => Promise<void>,
+ *   stop: () => void,
+ *   drawn?: Element | ShadowRoot | undefined,
+ * }>} Mounted
  */
 
 /**
@@ -243,13 +250,14 @@ async function componentTarget(mount, how) {
   const running = await mount(into, props)
   mounted = running
   await running.settled()
+  const parts = running.drawn ?? into
   const elementOf = (/** @type {Readonly<{ part: string, item: ItemId | null }>} */ ref) =>
-    byId(into, idOf(ref, { outside: {}, prefix: 'fruit' }))
+    byId(parts, idOf(ref, { outside: {}, prefix: 'fruit' }))
   const root = () => elementOf({ item: null, part: 'listbox' })
   const driver = domDriver({
     elementOf,
     layout: how.layout === true,
-    target: into,
+    target: parts,
     view: () => {
       throw new Error('read the DOM')
     },
@@ -268,7 +276,7 @@ async function componentTarget(mount, how) {
     drag: (item, before) => {
       ranked(item, before)
     },
-    drawn: () => into,
+    drawn: () => parts,
     made,
     name: 'component',
     press: (item, held) => {
