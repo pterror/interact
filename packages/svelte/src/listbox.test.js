@@ -2,8 +2,8 @@
  * C1 items 3 and 4 for Svelte: the generated listbox (generic mode) and its headless store with the app's own markup
  * show what behavior's host alone shows after every step of C1's script, at every Svelte version the fixtures hold
  * (runes for Svelte 5, the legacy syntax for Svelte 4). C8: what Svelte renders on a server is hydrated with no change
- * to the DOM (Svelte 5; Svelte 4 changes what it claims, but keeps the server's elements), and the script then runs as
- * on the client.
+ * to the DOM, and the script then runs as on the client. Svelte 4 can't pass C8: its hydration removes and sets again
+ * every attribute it claims and adds empty text nodes, which its test shows is all it changes.
  */
 
 import { afterEach, describe, expect, test } from 'bun:test'
@@ -171,17 +171,72 @@ describe(`C1: the listbox in Svelte ${String(MAJOR)}`, () => {
 })
 
 /**
+ * A node's tree, apart from what Svelte 4's hydration changes in every tree it claims (see the C8 tests): its empty
+ * text nodes, which a server can't draw, and how each style is written, compared by its declarations
+ * @param {Node} node - The node
+ * @returns {string} Its tree, as text
+ */
+function treeOf(node) {
+  if (node instanceof Text) {
+    return node.data === '' ? '' : JSON.stringify(node.data)
+  }
+  if (!(node instanceof Element)) {
+    return `#${node.nodeName}`
+  }
+  const attributes = node.getAttributeNames().map((name) => {
+    const value = node.getAttribute(name) ?? ''
+    const text =
+      name === 'style'
+        ? value
+            .split(';')
+            .map((declaration) => declaration.trim())
+            .filter((declaration) => declaration !== '')
+            .join('; ')
+        : value
+    return ` ${name}=${JSON.stringify(text)}`
+  })
+  return `<${node.localName}${attributes.join('')}>${[...node.childNodes].map((child) => treeOf(child)).join('')}</${node.localName}>`
+}
+
+/**
+ * Nodes a change added or removed, as text
+ * @param {readonly Node[]} nodes - The nodes
+ * @returns {readonly string[]} Each node's name and text
+ */
+function nodesOf(nodes) {
+  return nodes.map((node) => `${node.nodeName} ${JSON.stringify(node.textContent)}`)
+}
+
+/**
+ * A change hydration made, as text
+ * @param {MutationRecord} record - The change
+ * @returns {string} What it changed: an attribute and what it was, or the nodes added and removed
+ */
+function changeOf(record) {
+  const target =
+    record.target instanceof Element && record.target.id !== '' ? `#${record.target.id}` : record.target.nodeName
+  return record.type === 'attributes'
+    ? `attributes ${target} ${record.attributeName ?? ''} was ${JSON.stringify(record.oldValue)}`
+    : `${record.type} ${target} added ${JSON.stringify(nodesOf([...record.addedNodes]))} removed ${JSON.stringify(nodesOf([...record.removedNodes]))}`
+}
+
+/**
  * Runs C1's script on the listbox hydrated from what Svelte renders on a server
  * @returns {Promise<Readonly<{
- *   changes: readonly string[],
+ *   records: readonly MutationRecord[],
  *   kept: boolean,
+ *   drawn: string,
+ *   hydrated: string,
  *   run: Awaited<ReturnType<typeof runC1>>,
- * }>>} The changes hydration made to the DOM, whether every element the server drew is still there, and the run
+ * }>>} The changes hydration made to the DOM, whether every element the server drew is still there, the tree the
+ *   server drew and the tree once hydrated (each as `treeOf` gives it), and the run
  */
 async function hydrated() {
-  /** @type {string[]} */
-  const changes = []
+  /** @type {MutationRecord[]} */
+  const records = []
   let kept = false
+  let drawn = ''
+  let after = ''
   const hydrate = mounting(Listbox, { headless: false, hydrating: true })
   const run = await runC1(
     async (into, props) => {
@@ -200,43 +255,82 @@ async function hydrated() {
       )
       into.innerHTML = await new Response(rendering.stdout).text()
       await rendering.exited
-      const drawn = [...into.querySelectorAll('*')]
-      const observer = new MutationObserver((/** @type {readonly MutationRecord[]} */ records) => {
-        changes.push(
-          ...records.map((record) => `${record.type} ${record.target.nodeName} ${record.attributeName ?? ''}`),
-        )
+      const elements = [...into.querySelectorAll('*')]
+      drawn = treeOf(into)
+      const observer = new MutationObserver((/** @type {readonly MutationRecord[]} */ made) => {
+        records.push(...made)
       })
-      observer.observe(into, { attributes: true, characterData: true, childList: true, subtree: true })
+      observer.observe(into, {
+        attributeOldValue: true,
+        attributes: true,
+        characterData: true,
+        characterDataOldValue: true,
+        childList: true,
+        subtree: true,
+      })
       const mounted = hydrate(into, props)
       await mounted.settled()
-      changes.push(...observer.takeRecords().map((record) => `${record.type} ${record.target.nodeName}`))
+      records.push(...observer.takeRecords())
       observer.disconnect()
-      kept = drawn.length > 0 && drawn.every((element) => element.isConnected)
+      kept = elements.length > 0 && elements.every((element) => element.isConnected)
+      after = treeOf(into)
       return mounted
     },
     SCRIPT,
     { shadow: false },
   )
-  return { changes, kept, run }
+  return { drawn, hydrated: after, kept, records, run }
+}
+
+/**
+ * Whether a change is one Svelte 4's hydration makes in every tree it claims: an attribute (removed and set again), or
+ * empty text nodes added as anchors, nothing removed
+ * @param {MutationRecord} record - The change
+ * @returns {boolean} Whether it is
+ */
+function svelte4Makes(record) {
+  return (
+    record.type === 'attributes' ||
+    (record.type === 'childList' &&
+      record.removedNodes.length === 0 &&
+      [...record.addedNodes].every((node) => node instanceof Text && node.data === ''))
+  )
 }
 
 describe(`C8: the listbox rendered by Svelte ${String(MAJOR)} on a server`, () => {
   test.if(MAJOR >= 5)(
     'hydrates with no change to the DOM, and the script then shows what the host alone shows',
     async () => {
-      const { changes, run } = await hydrated()
-      expect(changes).toEqual([])
+      const { records, run } = await hydrated()
+      expect(records.map((record) => changeOf(record))).toEqual([])
       expect(run.shown).toHaveLength(SCRIPT.length)
       expect(firstDifference(run, SCRIPT)).toBeNull()
     },
   )
 
-  // Svelte 4's hydration sets every attribute of an element it claims again, and adds its own text nodes, whatever
-  // the server drew: it keeps the server's elements, but not unchanged
+  /*
+   * Svelte 4 fails C8: it can't hydrate a generic component without changing the DOM, whatever the server drew (as of
+   * svelte 4.0.0 to 4.2.20, paths under svelte/src):
+   * - Attributes. An element's spread attributes aren't among those the compiler tells `claim_element` to keep
+   *   (compiler/compile/render_dom/wrappers/Element/index.js, `get_claim_statement`), so it removes every attribute
+   *   the server drew (runtime/internal/dom.js, `claim_element_base`), and `set_attributes` sets each again, a style by
+   *   `style.cssText` (written back as the browser serializes it), on every update too.
+   * - Anchors. Each `{#if}`, `{#each}` and `<svelte:element>` that is neither followed by an element or text nor
+   *   the last child of an element gets an anchor (wrappers/IfBlock.js, wrappers/EachBlock.js,
+   *   wrappers/shared/Wrapper.js `get_or_create_anchor`), as does each item of a keyed `{#each}` that doesn't start
+   *   with an element or text (EachBlock.js, `render_keyed`): an empty text node that `empty()` makes rather than
+   *   claims, and `insert_hydration` inserts. A generic component chooses per child whether it is a part, a text or an item, and
+   *   each part's tag, so that choice is in an each block or at a component's top, where it always needs an anchor.
+   * So this checks that hydration changes nothing else: the tree, apart from empty text nodes and how styles are
+   * written, is what the server drew (so its accessibility tree is too), with the server's elements, and every change
+   * is one of those two.
+   */
   test.if(MAJOR < 5)(
-    'hydrates keeping the server’s elements, and the script then shows what the host alone shows',
+    'fails C8 only by what Svelte 4 changes in every tree it hydrates, and the script then shows what the host alone shows',
     async () => {
-      const { kept, run } = await hydrated()
+      const { drawn, hydrated: after, kept, records, run } = await hydrated()
+      expect(records.filter((record) => !svelte4Makes(record)).map((record) => changeOf(record))).toEqual([])
+      expect(after).toBe(drawn)
       expect(kept).toBe(true)
       expect(run.shown).toHaveLength(SCRIPT.length)
       expect(firstDifference(run, SCRIPT)).toBeNull()
