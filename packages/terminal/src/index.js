@@ -3,3 +3,4 @@
  */
 
 export { reportingOff, reportingOn, terminalInput } from './input.js'
+export { terminalRenderer } from './renderer.js'

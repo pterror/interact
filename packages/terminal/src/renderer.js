@@ -1,0 +1,609 @@
+/**
+ * The terminal renderer: draws a widget's view in a terminal's cells, by role (layout.js), styled from the app's style
+ * table, and keeps it drawn as views come.
+ *
+ * What a browser does for a page, this does for the view: it shows focus (the focused part, and the part it names as
+ * its active descendant, drawn inverted), scrolls the part the view reveals into view when it changes or first
+ * appears, draws popups over the rest, placed against their anchor on the first side that fits, and makes everything
+ * outside a shown modal popup inert (no hits, no focus). Focus is the view's: each view puts it where the view says.
+ * Focus the terminal moves itself, as a platform does (Tab, a press), is reported as `focused` input so the widget's
+ * state stays true; so is text typed into a focused text box. Nothing here knows a widget or a module.
+ *
+ * Each draw writes only the rows that changed since the last, each from its first changed cell to its last.
+ */
+
+/** @import { ItemId, Ref, Side, View } from '@pterror/interact-behavior/view' */
+/** @import { TerminalInput, TextInput } from './input.js' */
+/** @import { Entry, Layer } from './layout.js' */
+/** @import { StyleTable } from './style.js' */
+
+import { clipLine, index, keyOf, layouter, lineWidth, refsOf } from './layout.js'
+import { setStyle, sgrOf } from './style.js'
+import { cellWidth } from './width.js'
+
+/**
+ * Focus the terminal moved: to a part, or off every part
+ * @typedef {Readonly<{ type: 'focused', part: Ref | null }>} Focused
+ */
+
+/**
+ * An announcement: a message id and the values it is about, as a widget makes it
+ * @typedef {Readonly<{ message: string, values: Readonly<{ [field: string]: unknown }> }>} Announcement
+ */
+
+/**
+ * The words for announcements, by message id
+ * @typedef {Readonly<{ [message: string]: (values: Readonly<{ [field: string]: unknown }>) => string }>} Messages
+ */
+
+/**
+ * Where the renderer writes, the terminal's size, and optionally: the app's style table, its text for an item, the
+ * words for announcements (a message nothing words is shown as its id), whether announcements are shown on the
+ * terminal's last row (by default they are; without it they are ignored), and where input the terminal makes goes
+ * @typedef {Readonly<{
+ *   write: (text: string) => void,
+ *   columns: number,
+ *   rows: number,
+ *   styles?: StyleTable,
+ *   item?: (item: ItemId, collection: string) => string,
+ *   messages?: Messages,
+ *   status?: boolean,
+ *   report?: (input: Focused | TextInput) => void,
+ * }>} TerminalOptions
+ */
+
+/** @typedef {Readonly<{ ch: string, sgr: string, key: string | null }>} Cell */
+
+/** @typedef {{ x0: number, y0: number, x1: number, y1: number }} Box */
+
+/**
+ * @typedef {Readonly<{
+ *   draw: (view: View) => void,
+ *   announce: (announcement: Announcement) => void,
+ *   hit: (x: number, y: number) => Ref | null,
+ *   defaultAction: (input: TerminalInput) => boolean,
+ *   focusNext: (direction: 1 | -1) => void,
+ *   resize: (columns: number, rows: number) => void,
+ *   open: () => void,
+ *   close: () => void,
+ *   screen: () => readonly string[],
+ *   cellAt: (x: number, y: number) => Readonly<{ ch: string, sgr: string }> | null,
+ * }>} TerminalRenderer
+ */
+
+const ESC = '\u001B'
+
+/** @type {Cell} */
+const BLANK = { ch: ' ', key: null, sgr: '' }
+
+/**
+ * The escape sequences that draw a row's changed cells
+ * @param {readonly Cell[]} row - The row now
+ * @param {readonly Cell[] | undefined} before - The row as last drawn, if it was
+ * @param {number} y - Its row on the screen
+ * @returns {string} The sequences; `''` if nothing changed
+ */
+function rowChanges(row, before, y) {
+  let first = 0
+  let last = row.length - 1
+  if (before !== undefined) {
+    const same = (/** @type {number} */ at) => row[at]?.ch === before[at]?.ch && row[at]?.sgr === before[at]?.sgr
+    while (first <= last && same(first)) {
+      first += 1
+    }
+    while (last >= first && same(last)) {
+      last -= 1
+    }
+    if (first > last) {
+      return ''
+    }
+    while (first > 0 && (row[first]?.ch === '' || before[first]?.ch === '')) {
+      first -= 1
+    }
+    while (last + 1 < row.length && (row[last + 1]?.ch === '' || before[last + 1]?.ch === '')) {
+      last += 1
+    }
+  }
+  let out = `${ESC}[${String(y + 1)};${String(first + 1)}H`
+  /** @type {string | null} */
+  let sgr = null
+  for (let at = first; at <= last; at += 1) {
+    const cell = row[at] ?? BLANK
+    if (cell.ch !== '') {
+      if (cell.sgr !== sgr) {
+        sgr = cell.sgr
+        out += setStyle(sgr)
+      }
+      out += cell.ch
+    }
+  }
+  return `${out}${ESC}[0m`
+}
+
+/**
+ * Where a popup goes on one side of its anchor: from the anchor's start edge, just past it
+ * @param {Side} side - The side
+ * @param {Readonly<Box>} anchor - Where the anchor is drawn
+ * @param {number} width - The popup's width
+ * @param {number} height - Its height
+ * @returns {Readonly<{ x: number, y: number }>} Its top left cell
+ */
+function spotOn(side, anchor, width, height) {
+  if (side === 'block-start') {
+    return { x: anchor.x0, y: anchor.y0 - height }
+  }
+  if (side === 'inline-end') {
+    return { x: anchor.x1 + 1, y: anchor.y0 }
+  }
+  if (side === 'inline-start') {
+    return { x: anchor.x0 - width, y: anchor.y0 }
+  }
+  return { x: anchor.x0, y: anchor.y1 + 1 }
+}
+
+/**
+ * The status row: an announcement, dimmed, cut at the terminal's width
+ * @param {string} text - What was said last
+ * @param {number} columns - The terminal's width
+ * @returns {Cell[]} The row
+ */
+function statusRow(text, columns) {
+  const sgr = sgrOf({ dim: true })
+  /** @type {Cell[]} */
+  const row = []
+  for (const character of text) {
+    const width = cellWidth(character)
+    if (width <= 0) {
+      continue
+    }
+    if (row.length + width > columns) {
+      break
+    }
+    row.push({ ch: character, key: null, sgr })
+    if (width === 2) {
+      row.push({ ch: '', key: null, sgr })
+    }
+  }
+  while (row.length < columns) {
+    row.push(BLANK)
+  }
+  return row
+}
+
+/**
+ * Draws views in a terminal
+ * @param {TerminalOptions} options - Where it writes, the terminal, and the app's styles, items and messages
+ * @returns {TerminalRenderer} Drawing a view; showing an announcement; the part drawn at a cell (`null` for none, or
+ *   one made inert by a modal popup); doing what the terminal does by default for input nothing else took (Tab moves
+ *   focus, a primary press focuses the focusable part pressed, a wheel scrolls, a character goes into a focused text
+ *   box), saying whether it did anything; moving focus to the next or previous focusable part; the terminal's new
+ *   size; taking the terminal (alternate screen, cursor hidden) and giving it back; and, for tests, the screen's rows
+ *   as text and a cell's character and SGR parameters
+ */
+function terminalRenderer(options) {
+  const styles = options.styles ?? {}
+  const item = options.item ?? String
+  const messages = options.messages ?? {}
+  const status = options.status ?? true
+  const report = options.report ?? (() => {})
+  let { columns, rows } = options
+  /** @type {View | null} */
+  let view = null
+  /** @type {string | null} */
+  let focusKey = null
+  /** @type {string | null} */
+  let revealFocus = null
+  /** @type {string | null} */
+  let revealed = null
+  let revealedDrawn = false
+  let scroll = 0
+  let said = ''
+  let draws = 0
+  /** @type {ReadonlyMap<string, Entry>} */
+  let entries = new Map()
+  /** @type {Cell[][]} */
+  let canvas = []
+  /** @type {Map<string, Box>} */
+  let boxes = new Map()
+  /** @type {string | null} */
+  let modal = null
+  /** @type {readonly (readonly Cell[])[] | null} */
+  let frame = null
+
+  const viewRows = () => Math.max(0, rows - (status ? 1 : 0))
+
+  /**
+   * @param {string} key - A part
+   * @param {string} outer - Another
+   * @returns {boolean} Whether the part is the other or inside it
+   */
+  const inside = (key, outer) => {
+    for (let at = /** @type {string | null} */ (key); at !== null; at = entries.get(at)?.parent ?? null) {
+      if (at === outer) {
+        return true
+      }
+    }
+    return false
+  }
+
+  /**
+   * @param {string} key - A part
+   * @returns {boolean} Whether a shown modal popup makes it inert
+   */
+  const inert = (key) => modal !== null && !inside(key, modal)
+
+  /**
+   * @param {number} y - A row of the canvas
+   * @returns {Cell[]} The row, made if it isn't yet
+   */
+  const rowAt = (y) => {
+    while (canvas.length <= y) {
+      canvas.push(Array.from({ length: columns }, () => BLANK))
+    }
+    return canvas[y] ?? []
+  }
+
+  /**
+   * Puts a character in the canvas, blanking what is left of a wide character it covers half of
+   * @param {number} x - Its column
+   * @param {number} y - Its row
+   * @param {string} ch - The character
+   * @param {number} width - The cells it takes, 1 or 2
+   * @param {string} sgr - Its style
+   * @param {string} key - The part it is drawn for
+   */
+  const put = (x, y, ch, width, sgr, key) => {
+    const row = rowAt(y)
+    const under = row[x]
+    const previous = row[x - 1]
+    if (under?.ch === '' && previous !== undefined) {
+      row[x - 1] = { ...previous, ch: ' ' }
+    }
+    const after = row[x + width]
+    if (after?.ch === '') {
+      row[x + width] = { ...after, ch: ' ' }
+    }
+    row[x] = { ch, key, sgr }
+    if (width === 2) {
+      row[x + 1] = { ch: '', key, sgr }
+    }
+    const box = boxes.get(key)
+    if (box === undefined) {
+      boxes.set(key, { x0: x, x1: x + width - 1, y0: y, y1: y })
+    } else {
+      box.x0 = Math.min(box.x0, x)
+      box.x1 = Math.max(box.x1, x + width - 1)
+      box.y0 = Math.min(box.y0, y)
+      box.y1 = Math.max(box.y1, y)
+    }
+  }
+
+  /**
+   * Paints a line into the canvas, cut at the terminal's width
+   * @param {readonly Readonly<{ text: string, key: string, sgr: string }>[]} line - The line
+   * @param {number} x0 - The column it starts at
+   * @param {number} y - Its row
+   */
+  const paint = (line, x0, y) => {
+    let x = x0
+    for (const run of line) {
+      for (const character of run.text) {
+        let width = cellWidth(character)
+        let ch = character
+        if (character === '\t') {
+          width = 1
+          ch = ' '
+        }
+        if (width === 0 && x > x0) {
+          const row = rowAt(y)
+          const at = row[x - 1]?.ch === '' ? x - 2 : x - 1
+          const base = row[at]
+          if (base !== undefined) {
+            row[at] = { ...base, ch: base.ch + ch }
+          }
+        }
+        if (width <= 0) {
+          continue
+        }
+        if (x + width > columns) {
+          return
+        }
+        put(x, y, ch, width, run.sgr, run.key)
+        x += width
+      }
+    }
+  }
+
+  /**
+   * Scrolls the least that brings a part into view
+   * @param {string} key - The part
+   * @returns {boolean} Whether it is drawn
+   */
+  const reveal = (key) => {
+    const box = boxes.get(key)
+    if (box === undefined) {
+      return false
+    }
+    const height = viewRows()
+    if (box.y1 >= scroll + height) {
+      scroll = box.y1 - height + 1
+    }
+    if (box.y0 < scroll) {
+      scroll = box.y0
+    }
+    return true
+  }
+
+  /**
+   * Draws a layer over the canvas, where it goes
+   * @param {Layer} layer - The layer
+   * @param {readonly (readonly Readonly<{ text: string, key: string, sgr: string, own: boolean }>[])[]} lines - Its
+   *   lines
+   * @param {string} roomSgr - The style of the room in it
+   */
+  const place = (layer, lines, roomSgr) => {
+    const { geometry, popup } = layer.part
+    const rect = geometry?.rect ?? null
+    const width =
+      rect === null
+        ? Math.min(columns, Math.max(1, ...lines.map((line) => lineWidth(line))))
+        : Math.max(0, Math.round(rect.width))
+    const height = rect === null ? lines.length : Math.max(0, Math.round(rect.height))
+    const top = scroll
+    const bottom = scroll + viewRows()
+    let x = Math.floor((columns - width) / 2)
+    let y = top + Math.max(0, Math.floor((bottom - top - height) / 2))
+    if (rect !== null) {
+      const origin = layer.parent === null ? undefined : boxes.get(layer.parent)
+      x = (origin?.x0 ?? 0) + Math.round(rect.x + (geometry?.translate?.x ?? 0))
+      y = (origin?.y0 ?? 0) + Math.round(rect.y + (geometry?.translate?.y ?? 0))
+    } else if (popup !== null && popup.anchor !== null) {
+      const anchor = boxes.get(keyOf(popup.anchor))
+      if (anchor !== undefined) {
+        let spot = spotOn(popup.side, anchor, width, height)
+        for (const side of [popup.side, ...popup.fallbacks]) {
+          const one = spotOn(side, anchor, width, height)
+          if (one.x >= 0 && one.x + width <= columns && one.y >= top && one.y + height <= bottom) {
+            spot = one
+            break
+          }
+        }
+        x = spot.x
+        y = spot.y
+      }
+    }
+    x = Math.max(0, Math.min(x, columns - width))
+    y = Math.max(0, y)
+    for (let at = 0; at < height; at += 1) {
+      const kept = clipLine(lines[at] ?? [], width)
+      paint([...kept, { key: layer.key, sgr: roomSgr, text: ' '.repeat(width - lineWidth(kept)) }], x, y + at)
+    }
+    if (popup?.modal === true) {
+      modal = layer.key
+    }
+  }
+
+  /**
+   * Lays the view out, and writes what changed
+   */
+  const render = () => {
+    if (view === null) {
+      return
+    }
+    entries = index(view.root)
+    /** @type {string[]} */
+    const lit = []
+    const focused = focusKey === null ? undefined : entries.get(focusKey)
+    if (focusKey !== null && focused !== undefined) {
+      lit.push(focusKey, ...refsOf(focused.part.aria['activedescendant']).map((ref) => keyOf(ref)))
+    }
+    const laying = layouter(entries, { columns, item, lit, styles })
+    canvas = []
+    boxes = new Map()
+    modal = null
+    for (const [y, line] of laying.lay(view.root, {}, 0).entries()) {
+      paint(line, 0, y)
+    }
+    if (revealFocus !== null && reveal(revealFocus)) {
+      revealFocus = null
+    }
+    const wanted = view.reveal === null ? null : keyOf(view.reveal)
+    if (wanted !== revealed || !revealedDrawn) {
+      revealed = wanted
+      revealedDrawn = wanted !== null && reveal(wanted)
+    }
+    scroll = Math.max(0, Math.min(scroll, canvas.length - viewRows()))
+    for (const layer of laying.layers) {
+      place(layer, laying.layLayer(layer), sgrOf(laying.styleOf(layer.part, layer.inherited)))
+    }
+    const blankRow = Array.from({ length: columns }, () => BLANK)
+    /** @type {(readonly Cell[])[]} */
+    const next = []
+    for (let y = 0; y < viewRows(); y += 1) {
+      next.push(canvas[scroll + y] ?? blankRow)
+    }
+    if (status && rows > 0) {
+      next.push(statusRow(said, columns))
+    }
+    let out = ''
+    for (const [y, row] of next.entries()) {
+      out += rowChanges(row, frame?.[y], y)
+    }
+    frame = next
+    if (out !== '') {
+      options.write(out)
+    }
+  }
+
+  /**
+   * Moves focus as the terminal does by itself, and reports it
+   * @param {string | null} key - The part, or `null` for none
+   */
+  const moveFocus = (key) => {
+    if (key === focusKey) {
+      return
+    }
+    focusKey = key
+    revealFocus = key
+    const before = draws
+    const entry = key === null ? undefined : entries.get(key)
+    report({ part: entry === undefined ? null : { item: entry.part.item, part: entry.part.id }, type: 'focused' })
+    if (draws === before) {
+      render()
+    }
+  }
+
+  /**
+   * The parts Tab moves through, in order: positive `tabindex` first, by it, then `tabindex` 0, in tree order; only
+   * shown parts, and only inside a shown modal popup
+   * @returns {string[]} Their keys
+   */
+  const tabOrder = () => {
+    /** @type {Readonly<{ key: string, tabindex: number }>[]} */
+    const positive = []
+    /** @type {string[]} */
+    const zero = []
+    for (const [key, { part, shown }] of entries) {
+      if (shown && part.tabindex !== null && !inert(key)) {
+        if (part.tabindex > 0) {
+          positive.push({ key, tabindex: part.tabindex })
+        } else if (part.tabindex === 0) {
+          zero.push(key)
+        }
+      }
+    }
+    return [...positive.toSorted((a, b) => a.tabindex - b.tabindex).map((one) => one.key), ...zero]
+  }
+
+  /** @param {1 | -1} direction - On, or back */
+  const focusNext = (direction) => {
+    const order = tabOrder()
+    if (order.length === 0) {
+      return
+    }
+    const at = focusKey === null ? -1 : order.indexOf(focusKey)
+    const next = at === -1 ? (direction > 0 ? 0 : order.length - 1) : (at + direction + order.length) % order.length
+    moveFocus(order[next] ?? null)
+  }
+
+  /**
+   * Focus for a primary press on a part: the focusable part pressed or around it, or none
+   * @param {string | null} part - The part pressed's id
+   * @param {ItemId | null} pressedItem - The item it is drawn for
+   * @returns {boolean} Whether the press did anything
+   */
+  const pressFocus = (part, pressedItem) => {
+    if (part === null) {
+      if (modal !== null) {
+        return false
+      }
+      moveFocus(null)
+      return true
+    }
+    for (
+      let at = /** @type {string | null} */ (keyOf({ item: pressedItem, part }));
+      at !== null;
+      at = entries.get(at)?.parent ?? null
+    ) {
+      if (entries.get(at)?.part.tabindex !== null) {
+        moveFocus(at)
+        return true
+      }
+    }
+    if (modal === null) {
+      moveFocus(null)
+      return true
+    }
+    return false
+  }
+
+  return {
+    announce(announcement) {
+      if (!status) {
+        return
+      }
+      said = messages[announcement.message]?.(announcement.values) ?? announcement.message
+      render()
+    },
+    cellAt(x, y) {
+      const cell = frame?.[y]?.[x]
+      return cell === undefined ? null : { ch: cell.ch, sgr: cell.sgr }
+    },
+    close() {
+      options.write(`${ESC}[0m${ESC}[?25h${ESC}[?1049l`)
+    },
+    defaultAction(input) {
+      if (input.type === 'keyDown') {
+        if (input.alt || input.ctrl || input.meta) {
+          return false
+        }
+        if (input.key === 'Tab') {
+          focusNext(input.shift ? -1 : 1)
+          return true
+        }
+        const role = focusKey === null ? null : (entries.get(focusKey)?.part.role ?? null)
+        if (/^.$/u.test(input.key) && (role === 'textbox' || role === 'searchbox')) {
+          report({ text: input.key, type: 'text' })
+          return true
+        }
+        return false
+      }
+      if (input.type === 'pointer') {
+        return input.phase === 'down' && input.button === 0 && pressFocus(input.part, input.item)
+      }
+      if (input.type === 'wheel') {
+        const before = scroll
+        scroll = Math.max(0, Math.min(scroll + input.dy, canvas.length - viewRows()))
+        if (scroll === before) {
+          return false
+        }
+        render()
+        return true
+      }
+      return false
+    },
+    draw(next) {
+      view = next
+      const key = next.focus === null ? null : keyOf(next.focus)
+      if (key !== focusKey) {
+        focusKey = key
+        revealFocus = key
+      }
+      draws += 1
+      render()
+    },
+    focusNext,
+    hit(x, y) {
+      if (x < 0 || x >= columns || y < 0 || y >= viewRows()) {
+        return null
+      }
+      const key = canvas[scroll + y]?.[x]?.key ?? null
+      const entry = key === null ? undefined : entries.get(key)
+      if (key === null || entry === undefined || inert(key)) {
+        return null
+      }
+      return { item: entry.part.item, part: entry.part.id }
+    },
+    open() {
+      options.write(`${ESC}[?1049h${ESC}[?25l${ESC}[H${ESC}[2J`)
+      frame = null
+      render()
+    },
+    resize(nextColumns, nextRows) {
+      columns = nextColumns
+      rows = nextRows
+      frame = null
+      render()
+    },
+    screen() {
+      return (frame ?? []).map((row) =>
+        row
+          .map((cell) => cell.ch)
+          .join('')
+          .trimEnd(),
+      )
+    },
+  }
+}
+
+export { terminalRenderer }
