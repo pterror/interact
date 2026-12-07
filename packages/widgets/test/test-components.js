@@ -71,6 +71,27 @@ import { PX, domDriver, hostTarget } from './test-targets.js'
 /** The implementations swapped in: every question about the collection leaves the widget */
 const LATE = { compare: null, find: null, itemsAt: null, locate: null, neighbor: null }
 
+/** @type {readonly Interval[]} */
+const NONE_SELECTED = []
+
+/**
+ * The props C1 gives the listbox that are data, which a server renders it from: C0's options and parameters, and the
+ * implementations it swaps so every question about the collection leaves the widget
+ */
+const C1_PROPS = {
+  id: 'fruit',
+  implementations: LATE,
+  items: ITEMS,
+  label: 'Fruit',
+  overscan: 1,
+  pause: 500,
+  rowHeight: PX.height,
+  rows: 5,
+  selected: NONE_SELECTED,
+  threshold: PX.height / 4,
+  width: PX.width,
+}
+
 /**
  * @param {unknown} one - An interval's endpoint, as a change holds it
  * @returns {ItemId | null} It
@@ -172,8 +193,8 @@ function byId(within, id) {
 /**
  * The listbox mounted by a framework, as C1 drives it
  * @param {Mount} mount - How the framework mounts it
- * @param {Readonly<{ shadow: boolean }>} how - Whether it is drawn in a shadow root (the framework's own, given as the
- *   element to mount into)
+ * @param {Readonly<{ shadow: boolean, layout?: boolean }>} how - Whether it is drawn in a shadow root (the framework's
+ *   own, given as the element to mount into), and whether the platform lays out (a browser)
  * @returns {Promise<ComponentTarget>} The target
  */
 async function componentTarget(mount, how) {
@@ -204,12 +225,9 @@ async function componentTarget(mount, how) {
     ]),
   )
   props = {
+    ...C1_PROPS,
     clock,
     hostImplementations: source.implementations,
-    id: 'fruit',
-    implementations: LATE,
-    items: ITEMS,
-    label: 'Fruit',
     messages,
     onItemsChange: (value) => {
       made.push({ told: 'items', value })
@@ -221,13 +239,6 @@ async function componentTarget(mount, how) {
       props = { ...props, selected: value }
       mounted?.update(props)
     },
-    overscan: 1,
-    pause: 500,
-    rowHeight: PX.height,
-    rows: 5,
-    selected: [],
-    threshold: PX.height / 4,
-    width: PX.width,
   }
   const running = await mount(into, props)
   mounted = running
@@ -237,7 +248,7 @@ async function componentTarget(mount, how) {
   const root = () => elementOf({ item: null, part: 'listbox' })
   const driver = domDriver({
     elementOf,
-    layout: false,
+    layout: how.layout === true,
     target: into,
     view: () => {
       throw new Error('read the DOM')
@@ -386,4 +397,4 @@ function firstDifference(run, script) {
   return shown === undefined ? null : { at, expected: run.expected[at], shown, step: script[at] }
 }
 
-export { componentTarget, expectedFor, firstDifference, runC1, runComponent }
+export { C1_PROPS, componentTarget, expectedFor, firstDifference, runC1, runComponent }

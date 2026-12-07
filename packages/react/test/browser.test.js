@@ -1,0 +1,112 @@
+/**
+ * C8 for React in real browsers: the ready listbox React renders on a server (Bun, no DOM) is loaded in Chrome,
+ * Firefox and WebKit and hydrated with no change to the DOM, and C1's script then shows after every step what it shows
+ * drawn on the client. (The platform measures the listbox in a browser, so its window follows the page's layout; C1's
+ * comparison with behavior's host alone runs in happy-dom, src/listbox.test.js.) The page's module is bundled for the browser here, since
+ * React ships CommonJS.
+ * @import { Page } from 'playwright-core'
+ * @import { Shown } from '@pterror/interact-widgets/test/test-components'
+ * @import { Step } from '@pterror/interact-widgets/test/test-script'
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+
+import { C1_PROPS } from '@pterror/interact-widgets/test/test-components'
+import { SCRIPT } from '@pterror/interact-widgets/test/test-script'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+
+import { BROWSERS, BROWSER_SETUP_MS, startBrowsers, stopBrowsers, withPage } from '../../../test/browser.js'
+import { Listbox } from '../src/listbox.js'
+
+const ROOT = new URL('../../..', import.meta.url).pathname
+const PAGES = `${ROOT}node_modules/.cache/interact-react-pages`
+/** The bundled page module, as the page imports it */
+const PAGE = `/${PAGES.slice(ROOT.length)}/page-listbox.js`
+/** How long two pages may take to run the script, each step a round trip to the browser */
+const PAGES_MS = 30_000
+
+beforeAll(async () => {
+  const built = await Bun.build({
+    define: { 'process.env.NODE_ENV': '"development"' },
+    entrypoints: [new URL('page-listbox.js', import.meta.url).pathname],
+    format: 'esm',
+    outdir: PAGES,
+    target: 'browser',
+  })
+  if (!built.success) {
+    throw new AggregateError(built.logs, 'the page did not bundle')
+  }
+  await startBrowsers()
+}, BROWSER_SETUP_MS)
+afterAll(stopBrowsers, BROWSER_SETUP_MS)
+
+/**
+ * Takes one step of the script in the page: keys with the browser's real keyboard, the rest in the page
+ * @param {Page} page - The page
+ * @param {Step} step - The step
+ * @returns {Promise<Shown>} What shows after it
+ */
+async function take(page, step) {
+  if (step.do === 'key') {
+    const { key } = step
+    const held = [key.ctrl ? 'Control+' : '', key.alt ? 'Alt+' : '', key.shift ? 'Shift+' : ''].join('')
+    await page.keyboard.press(`${held}${key.key === ' ' ? 'Space' : key.key}`)
+    return page.evaluate(async (module) => {
+      /** @type {typeof import('./page-listbox.js')} */
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-listbox.js, bundled
+      const listbox = await import(module)
+      return listbox.shown()
+    }, PAGE)
+  }
+  return page.evaluate(
+    async ([module, other]) => {
+      /** @type {typeof import('./page-listbox.js')} */
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-listbox.js, bundled
+      const listbox = await import(module)
+      return listbox.act(other)
+    },
+    /** @type {const} */ ([PAGE, step]),
+  )
+}
+
+/**
+ * Draws the listbox in a page and runs the script
+ * @param {Page} page - The page
+ * @param {string} [html] - Server HTML to hydrate; without it, it draws on the client
+ * @returns {Promise<Readonly<{ changes: readonly string[], shown: readonly Shown[] }>>} The changes hydrating made,
+ *   and what shows after each step
+ */
+async function run(page, html) {
+  const changes = await page.evaluate(
+    async ([module, given]) => {
+      /** @type {typeof import('./page-listbox.js')} */
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-listbox.js, bundled
+      const listbox = await import(module)
+      return listbox.start(given)
+    },
+    /** @type {const} */ ([PAGE, html]),
+  )
+  /** @type {Shown[]} */
+  const shown = []
+  for (const step of SCRIPT) {
+    // oxlint-disable-next-line no-await-in-loop -- each step lands before the next is taken
+    shown.push(await take(page, step))
+  }
+  return { changes, shown }
+}
+
+describe.each(BROWSERS)('C8: React’s server HTML in a browser (%s)', (engine) => {
+  test(
+    'hydrates with no change, and the script then runs as on the client',
+    async () => {
+      const html = renderToString(createElement(Listbox, C1_PROPS))
+      const moduleUrl = import.meta.url
+      const hydrated = await withPage({ engine, moduleUrl }, async (page) => run(page, html))
+      const client = await withPage({ engine, moduleUrl }, async (page) => run(page))
+      expect(hydrated.changes).toEqual([])
+      expect(hydrated.shown).toEqual(client.shown)
+    },
+    PAGES_MS,
+  )
+})
