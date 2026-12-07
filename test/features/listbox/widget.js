@@ -1,0 +1,125 @@
+/**
+ * C5's fixture (docs/architecture.md): a listbox composed by hand from behavior's modules, which starts without
+ * typeahead, range selection, windowing or reorder by drag. Each is added by a commit that adds files and changes only
+ * this file, the widget's wiring. Every question is answered in place, from the items.
+ */
+
+import { arrayNeighbor } from '../../../packages/behavior/src/array-neighbor.js'
+import { navigation } from '../../../packages/behavior/src/navigation.js'
+import { selection } from '../../../packages/behavior/src/selection.js'
+import { part } from '../../../packages/behavior/src/view.js'
+
+/** @import { NavigationEffect, NavigationInput, NavigationState } from '../../../packages/behavior/src/navigation.js' */
+/** @import { SelectionEffect, SelectionState } from '../../../packages/behavior/src/selection.js' */
+/** @import { Part, View } from '../../../packages/behavior/src/view.js' */
+
+/**
+ * @typedef {'next' | 'previous' | 'toggle'} FixtureCommand
+ */
+
+/**
+ * @typedef {Readonly<{ type: 'command', command: FixtureCommand, item: string | null, text: string, now: number }>}
+ *   FixtureInput
+ */
+
+/** @typedef {Readonly<{ items: readonly string[] }>} FixtureParams */
+
+/**
+ * @typedef {Readonly<{ items: readonly string[], navigation: NavigationState, selection: SelectionState }>} FixtureState
+ */
+
+/** @typedef {NavigationEffect | SelectionEffect} FixtureEffect */
+
+/** @typedef {readonly [FixtureState, readonly FixtureEffect[]]} FixtureResult */
+
+/**
+ * @param {FixtureParams} params - The items
+ * @returns {FixtureResult} The first state
+ */
+function init(params) {
+  return [
+    {
+      items: params.items,
+      navigation: navigation.init({ active: null })[0],
+      selection: selection.init({ multiple: true, selected: [] })[0],
+    },
+    [],
+  ]
+}
+
+/**
+ * Hands navigation an input, answering its questions from the items
+ * @param {FixtureState} state - The state
+ * @param {NavigationInput} input - The input
+ * @returns {FixtureResult} The state after
+ */
+function toNavigation(state, input) {
+  const [next, effects] = navigation.step(state.navigation, input)
+  return effects.reduce(
+    (/** @type {FixtureResult} */ done, effect) =>
+      'question' in effect
+        ? toNavigation(done[0], {
+            answer: effect.id,
+            more: false,
+            value: arrayNeighbor(done[0].items, effect.from, effect.by),
+          })
+        : done,
+    /** @type {FixtureResult} */ ([{ ...state, navigation: next }, []]),
+  )
+}
+
+/**
+ * @param {FixtureState} state - The state
+ * @param {FixtureInput} input - A command
+ * @returns {FixtureResult} The state after
+ */
+function step(state, input) {
+  const active = navigation.active(state.navigation)
+  switch (input.command) {
+    case 'next':
+    case 'previous': {
+      return toNavigation(state, { by: input.command === 'next' ? 1 : -1, type: 'by' })
+    }
+    case 'toggle': {
+      if (active === null) {
+        return [state, []]
+      }
+      const [next, effects] = selection.step(state.selection, { item: active, type: 'toggle' })
+      return [{ ...state, selection: next }, effects]
+    }
+    default: {
+      return [state, []]
+    }
+  }
+}
+
+/**
+ * @param {FixtureState} state - The state
+ * @returns {View} The listbox and its options
+ */
+function view(state) {
+  const active = navigation.active(state.navigation)
+  /** @type {readonly Part[]} */
+  const options = state.items.map((item) => ({
+    ...part('option', 'option', item),
+    aria: { selected: selection.isSelected(state.selection, item) },
+    content: [{ collection: 'options', item }],
+    role: 'option',
+    states: { active: item === active, selected: selection.isSelected(state.selection, item) },
+  }))
+  return {
+    focus: null,
+    reveal: active === null ? null : { item: active, part: 'option' },
+    root: {
+      ...part('listbox', 'listbox', null),
+      aria: { activedescendant: active === null ? null : { item: active, part: 'option' }, multiselectable: true },
+      content: options.map((option) => ({ part: option })),
+      role: 'listbox',
+      tabindex: 0,
+    },
+  }
+}
+
+const fixtureListbox = { init, step, view }
+
+export { fixtureListbox }
