@@ -112,6 +112,10 @@ function effectsOf(planned, checker) {
    */
   const kinds = (type, at) => {
     for (const member of membersOf(type)) {
+      // A type parameter stands for effects a part passes on whole: the widget's own, each made as a record elsewhere
+      if ((member.flags & ts.TypeFlags.TypeParameter) !== 0) {
+        continue
+      }
       const names = checker.getPropertiesOfType(member).map((one) => one.name)
       const tagName = TAGS.find((name) => names.includes(name))
       const fields = names.filter((name) => name !== tagName).toSorted()

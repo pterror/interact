@@ -443,13 +443,14 @@ function lower(source, index, root) {
   }
 
   /**
-   * The known value an expression whose type holds a function is: functions are not data, so a parameter or `const`
-   * given such a value stands for it
+   * The known value an expression whose type holds a function is, or that already stands for one (a name whose type is
+   * a type parameter, given a known value where it was bound): functions are not data, so a parameter or `const` given
+   * such a value stands for it
    * @param {ts.Expression} node - The expression
-   * @returns {Known | null} Its value, or `null` if its type holds no function or it has none (lowered, it is reported)
+   * @returns {Known | null} Its value, or `null` if it holds no function or it has none (lowered, it is reported)
    */
   const knownValue = (node) => {
-    if (!holdsFunction(checker, typeOf(node), new Set())) {
+    if (knownAt(node) === null && !holdsFunction(checker, typeOf(node), new Set())) {
       return null
     }
     const value = evaluate(node)

@@ -262,12 +262,12 @@ class Reader {
 
   /**
    * @param {Expr} expr - An expression
-   * @returns {boolean} Whether it reads effects held as pieces anywhere in it
+   * @returns {boolean} Whether it reads effects held as pieces, or a result held, anywhere in it
    */
   reads(expr) {
     let found = false
     eachExpr(expr, (one) => {
-      if (one.kind === 'local' && this.isThreaded(one.binding)) {
+      if (one.kind === 'local' && (this.isThreaded(one.binding) || this.results.has(one.binding))) {
         found = true
       }
     })
