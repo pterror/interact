@@ -5,30 +5,39 @@
  */
 
 import { arrayNeighbor } from '../../../packages/behavior/src/array-neighbor.js'
+import { idPrefixFind } from '../../../packages/behavior/src/id-prefix-find.js'
 import { navigation } from '../../../packages/behavior/src/navigation.js'
 import { selection } from '../../../packages/behavior/src/selection.js'
+import { typeahead } from '../../../packages/behavior/src/typeahead.js'
 import { part } from '../../../packages/behavior/src/view.js'
 
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '../../../packages/behavior/src/navigation.js' */
 /** @import { SelectionEffect, SelectionState } from '../../../packages/behavior/src/selection.js' */
+/** @import { TypeaheadEffect, TypeaheadInput, TypeaheadState } from '../../../packages/behavior/src/typeahead.js' */
 /** @import { Part, View } from '../../../packages/behavior/src/view.js' */
 
 /**
- * @typedef {'next' | 'previous' | 'toggle'} FixtureCommand
+ * @typedef {'next' | 'previous' | 'toggle' | 'type'} FixtureCommand
  */
 
 /**
- * @typedef {Readonly<{ type: 'command', command: FixtureCommand, item: string | null, text: string, now: number }>}
- *   FixtureInput
+ * @typedef {Readonly<{ type: 'command', command: FixtureCommand, item: string | null, text: string, now: number }>
+ *   | Readonly<{ type: 'time', now: number }>} FixtureInput
  */
 
 /** @typedef {Readonly<{ items: readonly string[] }>} FixtureParams */
 
 /**
- * @typedef {Readonly<{ items: readonly string[], navigation: NavigationState, selection: SelectionState }>} FixtureState
+ * @typedef {Readonly<{
+ *   items: readonly string[],
+ *   navigation: NavigationState,
+ *   selection: SelectionState,
+ *   typeahead: TypeaheadState,
+ *   now: number,
+ * }>} FixtureState
  */
 
-/** @typedef {NavigationEffect | SelectionEffect} FixtureEffect */
+/** @typedef {NavigationEffect | SelectionEffect | TypeaheadEffect} FixtureEffect */
 
 /** @typedef {readonly [FixtureState, readonly FixtureEffect[]]} FixtureResult */
 
@@ -41,7 +50,9 @@ function init(params) {
     {
       items: params.items,
       navigation: navigation.init({ active: null })[0],
+      now: 0,
       selection: selection.init({ multiple: true, selected: [] })[0],
+      typeahead: typeahead.init({ pause: 500 })[0],
     },
     [],
   ]
@@ -69,12 +80,40 @@ function toNavigation(state, input) {
 }
 
 /**
+ * Hands typeahead an input, answering its finds from the items; the item found becomes active
  * @param {FixtureState} state - The state
- * @param {FixtureInput} input - A command
+ * @param {TypeaheadInput} input - The input
+ * @returns {FixtureResult} The state after
+ */
+function toTypeahead(state, input) {
+  const [next, effects] = typeahead.step(state.typeahead, input)
+  return effects.reduce(
+    (/** @type {FixtureResult} */ done, effect) => {
+      if ('question' in effect) {
+        const value = idPrefixFind(done[0].items, effect.prefix, effect.from, effect.next)
+        const [found, made] = toTypeahead(done[0], { answer: effect.id, more: false, value })
+        return [found, [...done[1], ...made]]
+      }
+      if ('type' in effect && effect.type === 'found') {
+        const [moved, made] = toNavigation(done[0], { item: effect.item, type: 'toItem' })
+        return [moved, [...done[1], ...made]]
+      }
+      return 'cancel' in effect ? done : [done[0], [...done[1], effect]]
+    },
+    /** @type {FixtureResult} */ ([{ ...state, typeahead: next }, []]),
+  )
+}
+
+/**
+ * @param {FixtureState} state - The state
+ * @param {FixtureInput} input - A command, or the time
  * @returns {FixtureResult} The state after
  */
 function step(state, input) {
   const active = navigation.active(state.navigation)
+  if (input.type === 'time') {
+    return toTypeahead({ ...state, now: input.now }, { now: input.now, type: 'time' })
+  }
   switch (input.command) {
     case 'next':
     case 'previous': {
@@ -86,6 +125,9 @@ function step(state, input) {
       }
       const [next, effects] = selection.step(state.selection, { item: active, type: 'toggle' })
       return [{ ...state, selection: next }, effects]
+    }
+    case 'type': {
+      return toTypeahead({ ...state, now: input.now }, { from: active, now: input.now, text: input.text, type: 'type' })
     }
     default: {
       return [state, []]
@@ -115,6 +157,7 @@ function view(state) {
       aria: { activedescendant: active === null ? null : { item: active, part: 'option' }, multiselectable: true },
       content: options.map((option) => ({ part: option })),
       role: 'listbox',
+      states: { typing: typeahead.typing(state.typeahead, state.now) },
       tabindex: 0,
     },
   }
