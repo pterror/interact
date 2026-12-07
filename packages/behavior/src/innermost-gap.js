@@ -36,13 +36,13 @@
 /**
  * A local Gap implementation over a collection `C` whose containers are `containers`
  * @template C, L
- * @typedef {(collection: C, containers: readonly ContainerRect[], ask: GapAsk) => L | null} NestedGap
+ * @typedef {(collection: C, containers: readonly ContainerRect[], ask: GapAsk) => L | null} Gap
  */
 
 /**
  * @template C, L
  * @param {ContainerGap<C, L>} gapIn - Each container's Gap
- * @returns {NestedGap<C, L>} The Gap of the deepest container under the pointer (of two as deep, the one later in
+ * @returns {Gap<C, L>} The Gap of the deepest container under the pointer (of two as deep, the one later in
  *   `containers`, drawn over the other); `null` away from every container. The dragged item, when it is a container
  *   itself, is passed over
  */

@@ -16,6 +16,23 @@
  */
 
 /**
+ * A layout over its data `L`: the ranks whose places lie in some pixels (RanksIn), where a rank goes, and how far they
+ * all reach
+ * @template L
+ * @typedef {Readonly<{
+ *   ranksIn: RanksIn<L>,
+ *   place: (layout: L, rank: i53) => Rect,
+ *   extent: (layout: L, count: i53) => Readonly<{ height: number }>,
+ * }>} Layout
+ */
+
+/**
+ * A local RanksIn implementation over a layout's data `L`: the ranks of the places in view, from `from` up to `to`
+ * @template L
+ * @typedef {(layout: L, start: number, end: number, count: i53) => Readonly<{ from: i53, to: i53 }>} RanksIn
+ */
+
+/**
  * @param {Rows} layout - The rows
  * @param {number} start - The first pixel in view
  * @param {number} end - The pixel after the last in view

@@ -73,6 +73,12 @@ function origin(event) {
 }
 
 /**
+ * This input source (docs/architecture.md, Input): given what it listens on and where its normalized input goes, it
+ * reports the DOM's events as that input until it is stopped
+ * @typedef {(options: SourceOptions) => Readonly<{ stop: () => void }>} InputSource
+ */
+
+/**
  * Listens on a target, and reports its input
  * @param {SourceOptions} options - What it listens on and reports to
  * @returns {Readonly<{

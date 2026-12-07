@@ -8,6 +8,12 @@
  */
 
 /**
+ * An `apply` (docs/architecture.md, Pending values): a value `V` with one change `O` applied
+ * @template V, O
+ * @typedef {(value: V, op: O) => V} Apply
+ */
+
+/**
  * @template V
  * @param {V} _value - The value before
  * @param {ScalarOp<V>} op - The change

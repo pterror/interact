@@ -23,6 +23,11 @@
  */
 
 /**
+ * This Gap: a drag lands next to the item drawn topmost under the point, by `rects` and `axis`
+ * @typedef {(rects: readonly ItemRect[], axis: 'x' | 'y', point: Point) => ListLanding | null} Gap
+ */
+
+/**
  * @param {readonly ItemRect[]} rects - Where the items are, in the order they are drawn (a later one over an earlier)
  * @param {'x' | 'y'} axis - Which way the items run: across (`x`) or down (`y`)
  * @param {Point} point - The pointer

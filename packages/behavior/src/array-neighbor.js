@@ -10,6 +10,12 @@
  */
 
 /**
+ * A local Neighbor implementation over a collection `C`: the item `by` items on from `from`
+ * @template C
+ * @typedef {(collection: C, from: ItemId | null, by: i32) => ItemId | null} Neighbor
+ */
+
+/**
  * The item `by` items on from `from` in `items`, stopping at the ends. From `null`, going on starts before the first
  * item and going back after the last, so `by: 1` is the first and `by: -1` the last. An item not in the array counts
  * as `null`. `null` only for an empty array

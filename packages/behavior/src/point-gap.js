@@ -25,6 +25,11 @@
  */
 
 /**
+ * This Gap: a drag lands at the point, in the coordinates of the container `target`
+ * @typedef {(toLocal: ToLocal, target: ItemId, point: Point) => PointLanding} Gap
+ */
+
+/**
  * @param {ToLocal} toLocal - The container's coordinates
  * @param {ItemId} target - The container
  * @param {Point} point - The pointer

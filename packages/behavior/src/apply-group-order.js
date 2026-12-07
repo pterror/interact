@@ -19,6 +19,12 @@
  */
 
 /**
+ * An `apply` (docs/architecture.md, Pending values): a value `V` with one change `O` applied
+ * @template V, O
+ * @typedef {(value: V, op: O) => V} Apply
+ */
+
+/**
  * @param {readonly Group[]} value - The groups before, in order
  * @param {OrderOp} op - The change
  * @returns {readonly Group[]} The groups after. Unchanged when `item` or `target` isn't in any group, `item` is a

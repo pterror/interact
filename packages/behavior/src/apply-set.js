@@ -14,6 +14,12 @@
  */
 
 /**
+ * An `apply` (docs/architecture.md, Pending values): a value `V` with one change `O` applied
+ * @template V, O
+ * @typedef {(value: V, op: O) => V} Apply
+ */
+
+/**
  * @param {readonly ItemId[]} value - The set before, without repeats
  * @param {SetOp} op - The change
  * @returns {readonly ItemId[]} The set after, without repeats

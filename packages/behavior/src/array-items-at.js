@@ -10,6 +10,12 @@
  */
 
 /**
+ * A local ItemsAt implementation over a collection `C`: the items from rank `from` up to `to`
+ * @template C
+ * @typedef {(collection: C, from: i53, to: i53) => readonly ItemId[]} ItemsAt
+ */
+
+/**
  * @param {readonly ItemId[]} items - The items, in order
  * @param {i53} from - The first rank
  * @param {i53} to - The rank after the last

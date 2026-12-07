@@ -13,6 +13,13 @@
  */
 
 /**
+ * A local Find implementation over a collection `C`: the first item, going on and wrapping round, whose text matches
+ * `prefix`, looking from `from` (from the item after it when `next`); `null` when none matches
+ * @template C
+ * @typedef {(collection: C, prefix: string, from: ItemId | null, next: boolean) => ItemId | null} Find
+ */
+
+/**
  * The first item, going on and wrapping round, whose text starts with `prefix`, ignoring case: looking from `from`
  * (from the item after it when `next`), or from the first item when `from` is `null` or not in the array
  * @param {readonly TextItem[]} items - The items, in order

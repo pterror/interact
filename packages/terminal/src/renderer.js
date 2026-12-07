@@ -191,6 +191,12 @@ function statusRow(text, columns) {
 }
 
 /**
+ * A renderer (docs/architecture.md, Renderers): made with its options `O`, it draws each view it is given
+ * @template O
+ * @typedef {(options: O) => Readonly<{ draw: (view: View) => void }>} Renderer
+ */
+
+/**
  * Draws views in a terminal
  * @param {TerminalOptions} options - Where it writes, the terminal, and the app's styles, items and messages
  * @returns {TerminalRenderer} Drawing a view; showing an announcement; the part drawn at a cell (`null` for none, or

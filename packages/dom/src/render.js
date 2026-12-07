@@ -197,6 +197,12 @@ function findsById(root) {
 }
 
 /**
+ * A renderer (docs/architecture.md, Renderers): made with its options `O`, it draws each view it is given
+ * @template O
+ * @typedef {(options: O) => Readonly<{ draw: (view: View) => void }>} Renderer
+ */
+
+/**
  * Draws views into a target, and reports the platform's input
  * @param {RenderOptions} options - Where and how
  * @returns {Readonly<{

@@ -39,6 +39,12 @@ function trimmed(intervals) {
 }
 
 /**
+ * An `apply` (docs/architecture.md, Pending values): a value `V` with one change `O` applied
+ * @template V, O
+ * @typedef {(value: V, op: O) => V} Apply
+ */
+
+/**
  * @param {readonly Interval[]} value - The selection before
  * @param {IntervalOp} op - The change
  * @returns {readonly Interval[]} The selection after

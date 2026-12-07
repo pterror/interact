@@ -11,6 +11,13 @@
  */
 
 /**
+ * A local Compare implementation over a collection `C`: where `a` is relative to `b`, -1 before, 0 the same, 1
+ * after; `null` if the collection doesn't hold either
+ * @template C
+ * @typedef {(collection: C, a: ItemId, b: ItemId) => i32 | null} Compare
+ */
+
+/**
  * Where `a` is in `groups` relative to `b`
  * @param {readonly (readonly ItemId[])[]} groups - The groups in order, each its items in order
  * @param {ItemId} a - An item

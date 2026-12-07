@@ -66,6 +66,11 @@
  */
 
 /**
+ * This Gap: a drag of a `row` lands by its leading edge, remembering the drag from the last answer
+ * @typedef {(row: Row, memory: LeadingMemory | null, ask: GapAsk) => LeadingAnswer} Gap
+ */
+
+/**
  * The direction of travel once the pointer is `offset` from the press
  * @param {LeadingMemory} memory - The drag before
  * @param {number} offset - How far from the press, along the row

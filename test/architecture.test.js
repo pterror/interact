@@ -1,7 +1,7 @@
 /**
  * The architecture's checks (docs/architecture.md) that read the source or build it rather than run it: C2's subset and
- * platform rules, C3's import rules, C4's registry lint and bundles, C5's history of the feature fixtures, C6's key and
- * event grep and C13's hook lint, over the packages of the new stack.
+ * platform rules, C3's import and multiplicity rules, C4's registry lint and bundles, C5's history of the feature
+ * fixtures, C6's key and event grep and C13's hook lint, over the packages of the new stack.
  */
 
 import { describe, expect, test } from 'bun:test'
@@ -259,6 +259,274 @@ describe('C3: dependency inversion', () => {
           .map((from) => `${file}: ${from}`),
       )
       expect(outside).toEqual([])
+    })
+  }
+})
+
+/** The abstractions R2's rule names besides the questions modules ask (docs/architecture.md, C3) */
+const NAMED_ABSTRACTIONS = ['Apply', 'InputSource', 'Layout', 'Renderer']
+
+/** The packages that hold implementations: behavior's local ones, and the renderers with their input sources */
+const IMPLEMENTING = [...BEHAVIOR, ...RENDERERS]
+
+/**
+ * Abstractions that have no implementation, which the owner has been told of. Their checks are `failing` until each
+ * has two
+ */
+const UNIMPLEMENTED = new Set(['Drop', 'Place'])
+
+/** Where C3 puts the types it checks implementations against, which is in memory only */
+const C3_TYPES = `${ROOT}c3-types.js`
+
+/**
+ * @param {string} kind - A question's kind, as a module names it (`itemsAt`)
+ * @returns {string} Its abstraction's name (`ItemsAt`)
+ */
+function abstractionOf(kind) {
+  return `${kind.charAt(0).toUpperCase()}${kind.slice(1)}`
+}
+
+/**
+ * @param {string} abstraction - An abstraction's name (`RanksIn`)
+ * @returns {string} The member of a record that implements it (`ranksIn`)
+ */
+function memberOf(abstraction) {
+  return `${abstraction.charAt(0).toLowerCase()}${abstraction.slice(1)}`
+}
+
+/**
+ * The abstractions modules declare: the kind of each question a behavior module asks, and those R2's rule names
+ * @returns {Promise<string[]>} Their names, sorted
+ */
+async function abstractions() {
+  const files = await texts('behavior')
+  const kinds = files.flatMap(({ text }) =>
+    [...text.matchAll(/\bquestion: '(?<kind>[A-Za-z]+)'/gu)].map((match) => match.groups?.['kind'] ?? ''),
+  )
+  return [...new Set([...kinds.map((kind) => abstractionOf(kind)), ...NAMED_ABSTRACTIONS])].toSorted()
+}
+
+const ABSTRACTIONS = await abstractions()
+
+/**
+ * An implementation: its file, from the repo root, the name it is exported by, and the abstraction it implements
+ * @typedef {Readonly<{ file: string, name: string, abstraction: string }>} Implementation
+ */
+
+/**
+ * The implementations the stack holds. A file declares that it implements an abstraction with a typedef of the
+ * abstraction's name, and each value it exports that is of that type, makes one (a factory), or has one as the member
+ * named for it (a layout's `ranksIn`) is an implementation. Type parameters are taken as `any`
+ * @returns {Promise<Readonly<{ found: readonly Implementation[], none: readonly string[] }>>} The implementations; and
+ *   each file that declares an abstraction but exports none, as `file: abstraction`
+ */
+async function implementations() {
+  const each = await Promise.all(IMPLEMENTING.map(async (name) => sources(name)))
+  const files = each.flat()
+  const options = {
+    ...ts.getParsedCommandLineOfConfigFile(
+      `${ROOT}tsconfig.base.json`,
+      {},
+      { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+    )?.options,
+    types: [],
+  }
+  const known = new Set(ABSTRACTIONS)
+  /**
+   * @param {ts.Program} program - A program over the files
+   * @returns {{ file: string, abstraction: string, templates: number, values: ts.Symbol[] }[]} Each abstraction a file
+   *   declares, how many type parameters its typedef has, and the values the file exports
+   */
+  const declaredIn = (program) => {
+    const checker = program.getTypeChecker()
+    return files.flatMap((file) => {
+      const source = program.getSourceFile(`${ROOT}${file}`)
+      const module = source === undefined ? undefined : checker.getSymbolAtLocation(source)
+      if (module === undefined) {
+        return []
+      }
+      const exported = checker.getExportsOfModule(module)
+      const values = exported
+        .map((one) => ((one.flags & ts.SymbolFlags.Alias) === 0 ? one : checker.getAliasedSymbol(one)))
+        .filter((one) => (one.flags & ts.SymbolFlags.Value) !== 0)
+      return exported
+        .filter((one) => (one.flags & ts.SymbolFlags.TypeAlias) !== 0 && known.has(one.name))
+        .map((alias) => {
+          const [tag] = alias.declarations ?? []
+          const tags = tag !== undefined && ts.isJSDoc(tag.parent) ? (tag.parent.tags ?? []) : []
+          const templates = tags.flatMap((one) => (ts.isJSDocTemplateTag(one) ? [...one.typeParameters] : []))
+          return { abstraction: alias.name, file, templates: templates.length, values }
+        })
+    })
+  }
+  const declared = declaredIn(
+    ts.createProgram(
+      files.map((file) => `${ROOT}${file}`),
+      options,
+    ),
+  )
+  const typesText = declared
+    .map(({ abstraction, file, templates }, at) => {
+      const args = templates === 0 ? '' : `<${Array.from({ length: templates }, () => 'any').join(', ')}>`
+      return `/** @type {import('./${file}').${abstraction}${args}} */\nexport let type${at}\n`
+    })
+    .join('')
+  const base = ts.createCompilerHost(options)
+  /** @type {ts.CompilerHost} */
+  const host = {
+    ...base,
+    fileExists: (name) => name === C3_TYPES || base.fileExists(name),
+    getSourceFile: (name, ...rest) =>
+      name === C3_TYPES
+        ? ts.createSourceFile(name, typesText, ts.ScriptTarget.ESNext, true)
+        : base.getSourceFile(name, ...rest),
+  }
+  const program = ts.createProgram([...files.map((file) => `${ROOT}${file}`), C3_TYPES], options, host)
+  const checker = program.getTypeChecker()
+  const types = program.getSourceFile(C3_TYPES)
+  if (types === undefined) {
+    throw new Error("C3's types aren't in the program")
+  }
+  const problems = program.getSemanticDiagnostics(types)
+  if (problems.length > 0) {
+    throw new Error(problems.map((one) => ts.flattenDiagnosticMessageText(one.messageText, '\n')).join('\n'))
+  }
+  const targets = types.statements.flatMap((statement) =>
+    ts.isVariableStatement(statement)
+      ? statement.declarationList.declarations.map((one) => checker.getTypeAtLocation(one.name))
+      : [],
+  )
+  /** @type {Implementation[]} */
+  const found = []
+  /** @type {string[]} */
+  const none = []
+  for (const [at, { abstraction, file }] of declaredIn(program).entries()) {
+    const target = targets[at]
+    /**
+     * @param {ts.Type} type - A type
+     * @returns {boolean} Whether it is the abstraction's
+     */
+    const is = (type) => target !== undefined && checker.isTypeAssignableTo(type, target)
+    const implementing = declared[at]?.values.filter((value) => {
+      const type = checker.getTypeOfSymbol(value)
+      const member = type.getProperty(memberOf(abstraction))
+      return (
+        is(type) ||
+        type.getCallSignatures().some((signature) => is(checker.getReturnTypeOfSignature(signature))) ||
+        (member !== undefined && is(checker.getTypeOfSymbol(member)))
+      )
+    })
+    if (implementing === undefined || implementing.length === 0) {
+      none.push(`${file}: ${abstraction}`)
+    }
+    for (const value of implementing ?? []) {
+      found.push({ abstraction, file, name: value.name })
+    }
+  }
+  return { found, none }
+}
+
+/**
+ * Where a static import leads
+ * @param {string} from - The importing file, from the repo root
+ * @param {string} specifier - What it imports
+ * @returns {string | undefined} The file, from the repo root; `undefined` outside the repo's packages
+ */
+function resolved(from, specifier) {
+  if (specifier.startsWith('.')) {
+    return new URL(specifier, `file://${ROOT}${from}`).pathname.slice(ROOT.length)
+  }
+  const match = /^@pterror\/interact-(?<name>[a-z-]+)(?:\/(?<path>.+))?$/u.exec(specifier)
+  if (match?.groups === undefined) {
+    return undefined
+  }
+  return `packages/${match.groups['name'] ?? ''}/src/${match.groups['path'] ?? 'index'}.js`
+}
+
+/**
+ * The files the tests use: every file their static imports reach. Through a package's index, only the files of the
+ * names imported are reached
+ * @returns {Promise<Set<string>>} Each, from the repo root
+ */
+async function usedByTests() {
+  const tests = await Array.fromAsync(new Bun.Glob('{packages,test}/**/*.test.js').scan({ cwd: ROOT }))
+  const reached = new Set(tests.filter((file) => !file.includes('/node_modules/')))
+  const queue = [...reached]
+  for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
+    // oxlint-disable-next-line no-await-in-loop -- each file read adds the files it reaches to the queue
+    const text = await Bun.file(`${ROOT}${file}`)
+      .text()
+      .catch(() => '')
+    const statements = [
+      ...text.matchAll(/^\s*(?:import|export)\b(?<what>[^'"]*?)from\s+'(?<from>[^']+)'/gmu),
+      ...text.matchAll(/^\s*import\s+'(?<from>[^']+)'/gmu),
+    ]
+    for (const { groups } of statements) {
+      const target = resolved(file, groups?.['from'] ?? '')
+      if (target === undefined) {
+        continue
+      }
+      const names = /\{(?<names>[^}]*)\}/u.exec(groups?.['what'] ?? '')?.groups?.['names']
+      const reexporting = target.endsWith('/src/index.js') && names !== undefined
+      // oxlint-disable-next-line no-await-in-loop -- an index's re-exports say which files the names are in
+      const index = reexporting ? await Bun.file(`${ROOT}${target}`).text() : ''
+      const targets =
+        index === ''
+          ? [target]
+          : (names
+              ?.split(',')
+              .map((one) => one.trim().split(/\s+as\s+/u)[0] ?? '')
+              .filter((one) => one !== '')
+              .flatMap((name) =>
+                [...index.matchAll(/export\s*\{(?<names>[^}]*)\}\s*from\s*'(?<from>[^']+)'/gu)]
+                  .filter((match) => exportsOf(`export {${match.groups?.['names'] ?? ''}}`).includes(name))
+                  .map((match) => resolved(target, match.groups?.['from'] ?? '') ?? ''),
+              ) ?? [])
+      for (const one of targets) {
+        if (one !== '' && !reached.has(one)) {
+          reached.add(one)
+          queue.push(one)
+        }
+      }
+    }
+  }
+  return reached
+}
+
+/**
+ * The abstractions single-implementation.md lists: each one with only one implementation, with the reason that is the
+ * literal only possible way, which the owner signs off
+ * @returns {Promise<Set<string>>} Their names
+ */
+async function listedSingle() {
+  const file = Bun.file(`${ROOT}single-implementation.md`)
+  const text = (await file.exists()) ? await file.text() : ''
+  return new Set([...text.matchAll(/^#{2,}\s+`(?<name>[A-Za-z]+)`/gmu)].map((match) => match.groups?.['name'] ?? ''))
+}
+
+describe('C3: every abstraction has two implementations, each used by a test (R2)', () => {
+  const found = implementations()
+  const used = usedByTests()
+  const listed = listedSingle()
+
+  test('every file that declares an abstraction exports an implementation of it', async () => {
+    const { none } = await found
+    expect(none).toEqual([])
+  })
+
+  test('single-implementation.md lists only abstractions modules declare', async () => {
+    expect([...(await listed)].filter((name) => !ABSTRACTIONS.includes(name))).toEqual([])
+  })
+
+  for (const abstraction of ABSTRACTIONS) {
+    const run = UNIMPLEMENTED.has(abstraction) ? test.failing : test
+    run(`${abstraction} has two implementations used by tests, or is listed as the only possible way`, async () => {
+      const [{ found: all }, reached, single] = await Promise.all([found, used, listed])
+      const mine = all.filter((one) => one.abstraction === abstraction)
+      const tested = mine.filter((one) => reached.has(one.file)).map((one) => one.name)
+      const untested = mine.filter((one) => !reached.has(one.file)).map((one) => one.name)
+      const enough = tested.length >= (single.has(abstraction) ? 1 : 2)
+      expect({ enough, tested, untested }).toMatchObject({ enough: true })
     })
   }
 })

@@ -235,6 +235,13 @@ function finalOf(text, from) {
 }
 
 /**
+ * This input source (docs/architecture.md, Input): given the renderer's hit test and the host's clock, it turns the
+ * text a terminal sends into normalized input
+ * @typedef {(options: Readonly<{ hit: (x: number, y: number) => Ref | null, now: () => number }>) =>
+ *   Readonly<{ decode: (chunk: string) => TerminalInput[] }>} InputSource
+ */
+
+/**
  * A decoder of one terminal's input. It keeps what a chunk leaves unfinished, so it belongs to one stream
  * @param {Readonly<{ hit: (x: number, y: number) => Ref | null, now: () => number }>} options - The renderer's hit
  *   test: the part, and the item it is drawn for, drawn at a cell (from 0); and the host's clock

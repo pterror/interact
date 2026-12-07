@@ -15,6 +15,12 @@
  */
 
 /**
+ * An `apply` (docs/architecture.md, Pending values): a value `V` with one change `O` applied
+ * @template V, O
+ * @typedef {(value: V, op: O) => V} Apply
+ */
+
+/**
  * @param {string} value - The text before
  * @param {TextOp} op - The change
  * @returns {string} The text after
