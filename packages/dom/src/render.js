@@ -59,7 +59,8 @@ import { inputSource, isSourceEffect } from './source.js'
  * announcements; `states` is the shadow root host's custom states (from its `ElementInternals`), which carry the
  * states of the parts drawn once; `outside` finds an element outside the widget the naming has no id for, by name,
  * for ARIA's element references; `measure` reports each part's extent and the window's size; `hydrate` adopts the HTML
- * already in `target`
+ * already in `target`; `now` is the host's clock, which input from a device is stamped with (by default the platform's,
+ * `performance.now()`, the clock of DOM events' `timeStamp`)
  * @typedef {Readonly<{
  *   target: Element | ShadowRoot,
  *   naming: Naming,
@@ -70,6 +71,7 @@ import { inputSource, isSourceEffect } from './source.js'
  *   outside?: (name: string) => Element | null,
  *   measure?: boolean,
  *   hydrate?: boolean,
+ *   now?: () => number,
  * }>} RenderOptions
  */
 
@@ -298,6 +300,7 @@ function render(options) {
       }
     },
     measure: options.measure === true,
+    now: options.now ?? (() => performance.now()),
     origin: () => {
       const root = shown === null ? null : elementOf(refOf(shown.root))
       return root === null ? { x: 0, y: 0 } : originOf(root)

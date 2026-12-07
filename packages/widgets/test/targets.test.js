@@ -122,6 +122,28 @@ describe('C1: one listbox, every target', () => {
   })
 })
 
+describe('modifiers held with the pointer', () => {
+  test('Shift with a press selects from the anchor to the option pressed, the same on every target', () => {
+    /** @type {readonly Step[]} */
+    const script = [
+      { do: 'focus' },
+      ALL,
+      { do: 'press', item: 'apricot' },
+      ALL,
+      { do: 'press', held: { shift: true }, item: 'cherry' },
+      ALL,
+    ]
+    const runs = runEvery(script)
+    expectSame(runs, script)
+    const selected = runs[0]?.shown
+      .at(-1)
+      ?.view.root.content.flatMap((one) =>
+        typeof one === 'object' && one.aria['selected'] === 'true' ? [one.ref] : [],
+      )
+    expect(selected).toEqual(['option/apricot', 'option/banana', 'option/blueberry', 'option/cherry'])
+  })
+})
+
 /**
  * The listbox's table with `next` rebound to `j` in place of ArrowDown
  * @returns {typeof listboxBindings} The table

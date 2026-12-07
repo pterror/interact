@@ -8,13 +8,13 @@ import { canonical, refText } from './test-listbox.js'
 import { keyOf } from './test-targets.js'
 
 /** @import { Canonical } from './test-listbox.js' */
-/** @import { Key, Target } from './test-targets.js' */
+/** @import { Held, Key, Target } from './test-targets.js' */
 
 /**
  * A step of the script
  * @typedef {Readonly<{ do: 'focus' }>
  *   | Readonly<{ do: 'key', key: Key }>
- *   | Readonly<{ do: 'press', item: string }>
+ *   | Readonly<{ do: 'press', item: string, held?: Held }>
  *   | Readonly<{ do: 'drag', item: string, before: string }>
  *   | Readonly<{ do: 'deliver', kind: string | null }>
  *   | Readonly<{ do: 'settle' }>
@@ -93,7 +93,7 @@ function take(target, step) {
       return
     }
     case 'press': {
-      target.press(step.item)
+      target.press(step.item, step.held)
       return
     }
     case 'drag': {

@@ -1,21 +1,24 @@
 /**
  * The DOM's input source: listens on what a renderer draws into, and reports DOM events as normalized input with the
- * part they hit, and the platform's facts (focus moved, scrolled, measured, resized). It carries out the renderer
+ * part they hit, gamepad buttons while focus is in it, the keyboard lost when the window loses focus, and the
+ * platform's facts (focus moved, scrolled, measured, resized). It carries out the renderer
  * operations a widget asks for as effects: pointer capture, suppressing the activation (the click) of a pointer's
  * release that ends a drag, and keeping the platform's default for the event being handled.
  */
 
 import { keyInput, pointerInput, typedText, wheelInput } from './input.js'
 import { isShadowRoot } from './modality.js'
+import { padButtons } from './pads.js'
 
 /** @import { Ref } from '@pterror/interact-behavior/view' */
 /** @import { DomInput, PointerInput } from './input.js' */
 
 /**
  * What the source listens on and reports to. `partOf` hit-tests a node, and `elementOf` gives a part's element;
- * `origin` is where points are measured from, in the viewport; `focusChanged` hears that focus moved to somewhere other than another part (the renderer compares it
- * with its view); `revealed` says whether a part's scroll offset is where the renderer scrolled it to (else a person
- * scrolled it); `measure` reports parts' extents and the window's size
+ * `origin` is where points are measured from, in the viewport; `focusChanged` hears that focus moved to somewhere other
+ * than another part (the renderer compares it with its view); `revealed` says whether a part's scroll offset is where
+ * the renderer scrolled it to (else a person scrolled it); `measure` reports parts' extents and the window's size;
+ * `now` is the host's clock, which says when each input from a device happened
  * @typedef {Readonly<{
  *   target: Element | ShadowRoot,
  *   send: (input: DomInput) => void,
@@ -25,6 +28,7 @@ import { isShadowRoot } from './modality.js'
  *   focusChanged: () => void,
  *   revealed: (element: Element) => boolean,
  *   measure: boolean,
+ *   now: () => number,
  * }>} SourceOptions
  */
 
@@ -162,7 +166,7 @@ function inputSource(options) {
     if (phase === 'down' && event.target instanceof Element) {
       pressed.set(event.pointerId, event.target)
     }
-    send(pointerInput(event, phase, hit, options.origin()))
+    send(pointerInput(event, phase, hit, options.origin(), options.now()))
   }
 
   /**
@@ -173,7 +177,7 @@ function inputSource(options) {
   const outsidePress = (event) => {
     const host = isShadowRoot(target) ? target.host : target
     if (!stopped && !event.composedPath().includes(host)) {
-      send(pointerInput(event, 'down', null, options.origin()))
+      send(pointerInput(event, 'down', null, options.origin(), options.now()))
     }
   }
 
@@ -200,10 +204,11 @@ function inputSource(options) {
     if (!(event instanceof KeyboardEvent)) {
       return
     }
-    send(keyInput(event))
+    const now = options.now()
+    send(keyInput(event, now))
     const text = event.type === 'keydown' ? typedText(event) : null
     if (text !== null) {
-      send({ text, type: 'text' })
+      send({ now, text, type: 'text' })
     }
   }
 
@@ -232,7 +237,7 @@ function inputSource(options) {
     'wheel',
     (event) => {
       if (event instanceof WheelEvent) {
-        send(wheelInput(event, partOf(origin(event)), window?.innerHeight ?? 0))
+        send(wheelInput(event, partOf(origin(event)), window?.innerHeight ?? 0, options.now()))
       }
     },
     { passive: true },
@@ -275,6 +280,22 @@ function inputSource(options) {
   }
 
   if (window !== null) {
+    listen(window, 'blur', (event) => {
+      if (event.target === window) {
+        send({ now: options.now(), type: 'keyboardLost' })
+      }
+    })
+    stops.push(
+      padButtons({
+        now: options.now,
+        reporting: () => {
+          const focused = isShadowRoot(target) ? target.activeElement : document.activeElement
+          return focused !== null && (isShadowRoot(target) || target.contains(focused))
+        },
+        send,
+        window,
+      }),
+    )
     listen(
       window,
       'click',

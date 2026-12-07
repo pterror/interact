@@ -2,9 +2,12 @@ import { describe, expect, test } from 'bun:test'
 
 import { terminalInput } from '../src/input.js'
 
-/** @import { KeyDown } from '../src/input.js' */
+/** @import { KeyDown, PointerInput, TerminalInput } from '../src/input.js' */
 
 const ESC = '\u001B'
+
+/** No modifier held, at time 0 */
+const STILL = { alt: false, ctrl: false, meta: false, now: 0, shift: false }
 
 /**
  * @param {string} value - A key value
@@ -19,6 +22,7 @@ function key(value, code, held = {}) {
     ctrl: held.ctrl ?? false,
     key: value,
     meta: held.meta ?? false,
+    now: 0,
     repeat: false,
     shift: held.shift ?? false,
     type: 'keyDown',
@@ -42,7 +46,20 @@ function report(flags, column, row, release = false) {
  * @returns {ReturnType<typeof terminalInput>} The decoder
  */
 function decoder() {
-  return terminalInput({ hit: (x, y) => (y === 2 ? { item: `row ${String(x)}`, part: 'option' } : null) })
+  return terminalInput({
+    hit: (x, y) => (y === 2 ? { item: `row ${String(x)}`, part: 'option' } : null),
+    now: () => 0,
+  })
+}
+
+/**
+ * @param {TerminalInput | undefined} input - An input
+ * @returns {unknown} Its modifiers, time and type
+ */
+function heldOf(input) {
+  return input === undefined || !('alt' in input)
+    ? null
+    : { alt: input.alt, ctrl: input.ctrl, meta: input.meta, now: input.now, shift: input.shift, type: input.type }
 }
 
 describe('terminalInput', () => {
@@ -105,6 +122,7 @@ describe('terminalInput', () => {
     expect(decode(`${ESC}[<0;3`)).toEqual([])
     expect(decode(';3M')).toEqual([
       {
+        ...STILL,
         button: 0,
         item: 'row 2',
         kind: 'mouse',
@@ -120,7 +138,8 @@ describe('terminalInput', () => {
 
   test('decodes mouse reports as pointer input at the cell, with what is drawn there', () => {
     const { decode } = decoder()
-    const pointer = /** @type {const} */ ({ kind: 'mouse', pointer: 1, type: 'pointer' })
+    /** @type {Omit<PointerInput, 'button' | 'item' | 'part' | 'phase' | 'x' | 'y'>} */
+    const pointer = { ...STILL, kind: 'mouse', pointer: 1, type: 'pointer' }
     expect(
       decode(`${report(0, 5, 3)}${report(32, 6, 3)}${report(35, 7, 1)}${report(0, 6, 3, true)}${report(2, 1, 1)}`),
     ).toEqual([
@@ -135,17 +154,29 @@ describe('terminalInput', () => {
   test('decodes the wheel as cells to scroll', () => {
     const { decode } = decoder()
     expect(decode(`${report(64, 1, 3)}${report(65, 1, 1)}${report(66, 1, 1)}`)).toEqual([
-      { dx: 0, dy: -3, item: 'row 0', part: 'option', type: 'wheel' },
-      { dx: 0, dy: 3, item: null, part: null, type: 'wheel' },
-      { dx: -3, dy: 0, item: null, part: null, type: 'wheel' },
+      { ...STILL, dx: 0, dy: -3, item: 'row 0', part: 'option', type: 'wheel' },
+      { ...STILL, dx: 0, dy: 3, item: null, part: null, type: 'wheel' },
+      { ...STILL, dx: -3, dy: 0, item: null, part: null, type: 'wheel' },
     ])
   })
 
   test('decodes a bracketed paste as text, across chunks, with its line breaks as newlines', () => {
     const { decode } = decoder()
     expect(decode(`a${ESC}[200~one\r\ntwo${ESC}[20`)).toEqual([key('a', 'Unidentified')])
-    expect(decode(`1~b`)).toEqual([{ text: 'one\ntwo', type: 'text' }, key('b', 'Unidentified')])
-    expect(decode(`${ESC}[200~${ESC}[A${ESC}[201~`)).toEqual([{ text: `${ESC}[A`, type: 'text' }])
+    expect(decode(`1~b`)).toEqual([{ now: 0, text: 'one\ntwo', type: 'text' }, key('b', 'Unidentified')])
+    expect(decode(`${ESC}[200~${ESC}[A${ESC}[201~`)).toEqual([{ now: 0, text: `${ESC}[A`, type: 'text' }])
+  })
+
+  test('reads the modifiers held from mouse reports, and stamps each input with the host’s clock', () => {
+    let now = 5
+    const { decode } = terminalInput({ hit: () => null, now: () => now })
+    const [press] = decode(report(4 + 16, 1, 1))
+    now = 9
+    const [turn] = decode(report(64 + 8, 1, 1))
+    expect([heldOf(press), heldOf(turn)]).toEqual([
+      { alt: false, ctrl: true, meta: false, now: 5, shift: true, type: 'pointer' },
+      { alt: true, ctrl: false, meta: false, now: 9, shift: false, type: 'wheel' },
+    ])
   })
 
   test('drops what no key sends and replies it does not ask for', () => {

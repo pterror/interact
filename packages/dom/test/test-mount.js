@@ -52,6 +52,7 @@ function mountFruit(options) {
       }
     },
     messages: { active: (values) => `${String(values['item'])} active` },
+    now: () => 0,
     naming: NAMING,
     target: options.target,
     ...(options.states === undefined ? {} : { states: options.states }),

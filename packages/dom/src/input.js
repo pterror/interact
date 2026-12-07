@@ -1,9 +1,15 @@
 /**
  * The DOM's input source: DOM events as normalized input, the same shapes every platform's input source makes, and the
- * platform's facts the renderer reports. Points are CSS pixels from the root part's top left corner.
+ * platform's facts the renderer reports. Points are CSS pixels from the root part's top left corner. Every input from a
+ * device says when it happened (`now`), on the host's clock: the one the app runs its widgets and timers on.
  */
 
 /** @import { ItemId, Ref } from '@pterror/interact-behavior/view' */
+
+/**
+ * The modifiers held
+ * @typedef {Readonly<{ alt: boolean, ctrl: boolean, meta: boolean, shift: boolean }>} Modifiers
+ */
 
 /**
  * A key pressed or released: the key and the physical key as UI Events name them, the modifiers held, and whether it
@@ -17,13 +23,14 @@
  *   meta: boolean,
  *   shift: boolean,
  *   repeat: boolean,
+ *   now: number,
  * }>} KeyInput
  */
 
 /**
  * Pointer input: what happened (`lost`: the renderer no longer has it captured), which pointer and what kind (`mouse`,
- * `pen`, `touch`), the button that changed (-1 for none), where it is, and the part and item under it (`null` for
- * none, as for a press outside the widget while a popup is shown)
+ * `pen`, `touch`), the button that changed (-1 for none), where it is, the part and item under it (`null` for none, as
+ * for a press outside the widget while a popup is shown), and the modifiers held
  * @typedef {Readonly<{
  *   type: 'pointer',
  *   phase: 'down' | 'move' | 'up' | 'cancel' | 'lost',
@@ -34,17 +41,44 @@
  *   y: number,
  *   part: string | null,
  *   item: ItemId | null,
+ *   alt: boolean,
+ *   ctrl: boolean,
+ *   meta: boolean,
+ *   shift: boolean,
+ *   now: number,
  * }>} PointerInput
  */
 
 /**
- * A wheel step, in CSS pixels, over a part
- * @typedef {Readonly<{ type: 'wheel', dx: number, dy: number, part: string | null, item: ItemId | null }>} WheelInput
+ * A wheel step, in CSS pixels, over a part, with the modifiers held
+ * @typedef {Readonly<{
+ *   type: 'wheel',
+ *   dx: number,
+ *   dy: number,
+ *   part: string | null,
+ *   item: ItemId | null,
+ *   alt: boolean,
+ *   ctrl: boolean,
+ *   meta: boolean,
+ *   shift: boolean,
+ *   now: number,
+ * }>} WheelInput
+ */
+
+/**
+ * A gamepad's button going down or up: the pad's index, and the button's in the standard layout
+ * @typedef {Readonly<{ type: 'padButton', pad: number, button: number, pressed: boolean, now: number }>}
+ *   PadButtonInput
+ */
+
+/**
+ * The keyboard stopped reaching the page (the window lost focus): every key down has come up
+ * @typedef {Readonly<{ type: 'keyboardLost', now: number }>} KeyboardLost
  */
 
 /**
  * Text typed
- * @typedef {Readonly<{ type: 'text', text: string }>} TextInput
+ * @typedef {Readonly<{ type: 'text', text: string, now: number }>} TextInput
  */
 
 /**
@@ -80,6 +114,8 @@
  * @typedef {KeyInput
  *   | PointerInput
  *   | WheelInput
+ *   | PadButtonInput
+ *   | KeyboardLost
  *   | TextInput
  *   | FocusedInput
  *   | ScrolledInput
@@ -91,18 +127,25 @@
 const LINE_PX = 16
 
 /**
+ * @param {KeyboardEvent | MouseEvent} event - An event that says which modifiers are held
+ * @returns {Modifiers} They
+ */
+function modifiersOf(event) {
+  return { alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey }
+}
+
+/**
  * @param {KeyboardEvent} event - A key event
+ * @param {number} now - When, on the host's clock
  * @returns {KeyInput} It, normalized
  */
-function keyInput(event) {
+function keyInput(event, now) {
   return {
-    alt: event.altKey,
+    ...modifiersOf(event),
     code: event.code,
-    ctrl: event.ctrlKey,
     key: event.key,
-    meta: event.metaKey,
+    now,
     repeat: event.repeat,
-    shift: event.shiftKey,
     type: event.type === 'keyup' ? 'keyUp' : 'keyDown',
   }
 }
@@ -138,13 +181,16 @@ function originOf(element) {
  * @param {PointerInput['phase']} phase - What happened
  * @param {Ref | null} hit - The part under the pointer
  * @param {Readonly<{ x: number, y: number }>} origin - Where points are measured from, in the viewport
+ * @param {number} now - When, on the host's clock
  * @returns {PointerInput} It, normalized
  */
-function pointerInput(event, phase, hit, origin) {
+function pointerInput(event, phase, hit, origin, now) {
   return {
+    ...modifiersOf(event),
     button: event.button,
     item: hit?.item ?? null,
     kind: event.pointerType,
+    now,
     part: hit?.part ?? null,
     phase,
     pointer: event.pointerId,
@@ -158,15 +204,18 @@ function pointerInput(event, phase, hit, origin) {
  * @param {WheelEvent} event - A wheel event
  * @param {Ref | null} hit - The part under the pointer
  * @param {number} page - A page's height, in CSS pixels, for wheels that step by pages
+ * @param {number} now - When, on the host's clock
  * @returns {WheelInput} It, normalized to CSS pixels
  */
-function wheelInput(event, hit, page) {
+function wheelInput(event, hit, page, now) {
   const scale =
     event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_PX : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? page : 1
   return {
+    ...modifiersOf(event),
     dx: event.deltaX * scale,
     dy: event.deltaY * scale,
     item: hit?.item ?? null,
+    now,
     part: hit?.part ?? null,
     type: 'wheel',
   }

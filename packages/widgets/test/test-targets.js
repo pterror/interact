@@ -28,12 +28,17 @@ import { fakeApp, fakeClock, fakeSource, lateListbox, paramsFor } from './test-l
  */
 
 /**
+ * The modifiers a script holds with a key or a press
+ * @typedef {Partial<Readonly<{ alt: boolean, ctrl: boolean, shift: boolean }>>} Held
+ */
+
+/**
  * A target the script runs on
  * @typedef {Readonly<{
  *   name: string,
  *   focus: () => void,
  *   key: (key: Key) => void,
- *   press: (item: ItemId) => void,
+ *   press: (item: ItemId, held?: Held) => void,
  *   drag: (item: ItemId, before: ItemId) => void,
  *   deliver: (kind: string | null) => void,
  *   settle: () => void,
@@ -70,7 +75,7 @@ function isMade(effect) {
  * @template {Platform} P
  * @param {number} height - A row's height on the platform
  * @param {number} width - The listbox's width on the platform
- * @param {() => P} platform - The platform, made once the runner is
+ * @param {(now: () => number) => P} platform - The platform, made once the runner is, given the clock
  * @returns {Readonly<{
  *   platform: P,
  *   runner: Runner<ListboxInput<readonly ItemId[]>, ListboxCommand>,
@@ -80,6 +85,7 @@ function isMade(effect) {
  *   deliver: (kind: string | null) => void,
  *   settle: () => void,
  *   advance: (by: number) => void,
+ *   now: () => number,
  * }>} The run
  */
 function session(height, width, platform) {
@@ -117,7 +123,7 @@ function session(height, width, platform) {
     },
     widget: lateListbox,
   })
-  const built = platform()
+  const built = platform(clock.now)
   on = built
   const first = views.at(-1)
   if (first !== undefined) {
@@ -129,6 +135,7 @@ function session(height, width, platform) {
     asked: source.asked,
     deliver: source.deliver,
     made,
+    now: clock.now,
     runner,
     settle: () => {
       app.settle(runner.send)
@@ -165,6 +172,9 @@ function latest(run) {
   return view
 }
 
+/** No modifier held */
+const NONE = { alt: false, ctrl: false, meta: false, shift: false }
+
 /** A row's height and the listbox's width in CSS pixels, for the host alone and the DOM */
 const PX = { height: 24, width: 200 }
 
@@ -182,12 +192,16 @@ function hostTarget() {
    * @param {'down' | 'move' | 'up'} phase - What happens
    * @param {ItemId} item - The option under the pointer
    * @param {number} y - Where, from the listbox's top
+   * @param {Held} [held] - The modifiers held
    */
-  const pointer = (phase, item, y) => {
+  const pointer = (phase, item, y, held = {}) => {
     input({
+      ...NONE,
+      ...held,
       button: phase === 'move' ? -1 : 0,
       item,
       kind: 'mouse',
+      now: run.now(),
       part: 'option',
       phase,
       pointer: 1,
@@ -212,15 +226,15 @@ function hostTarget() {
       input({ part: { item: null, part: 'listbox' }, type: 'focused' })
     },
     key(key) {
-      input({ ...key, meta: false, repeat: false, type: 'keyDown' })
-      input({ ...key, meta: false, repeat: false, type: 'keyUp' })
+      input({ ...key, meta: false, now: run.now(), repeat: false, type: 'keyDown' })
+      input({ ...key, meta: false, now: run.now(), repeat: false, type: 'keyUp' })
     },
     made: run.made,
     name: 'host',
-    press(item) {
+    press(item, held) {
       const y = rankIn(latest(run), item) * PX.height + PX.height / 2
-      pointer('down', item, y)
-      pointer('up', item, y)
+      pointer('down', item, y, held)
+      pointer('up', item, y, held)
     },
     rebind: run.runner.tables,
     settle: run.settle,
@@ -258,8 +272,9 @@ function domTarget(how) {
   const target = how.shadow ? host.attachShadow({ mode: 'open' }) : host
   /** @type {Runner<ListboxInput<readonly ItemId[]>, ListboxCommand> | null} */
   let runner = null
-  const run = session(PX.height, PX.width, () => {
+  const run = session(PX.height, PX.width, (now) => {
     const made = render({
+      now,
       input: (input) => {
         if (runner?.input(input) === true) {
           made.effect({ type: 'preventDefault' })
@@ -316,8 +331,9 @@ function domTarget(how) {
    * @param {string} type - The event
    * @param {Element} on - Where it is dispatched
    * @param {number} y - Where the pointer is, from the listbox's top
+   * @param {Held} [held] - The modifiers held
    */
-  const pointer = (type, on, y) => {
+  const pointer = (type, on, y, held = {}) => {
     const box = root()?.getBoundingClientRect() ?? { left: 0, top: 0 }
     on.dispatchEvent(
       new PointerEvent(type, {
@@ -328,6 +344,9 @@ function domTarget(how) {
         composed: true,
         pointerId: 1,
         pointerType: 'mouse',
+        altKey: held.alt ?? false,
+        ctrlKey: held.ctrl ?? false,
+        shiftKey: held.shift ?? false,
       }),
     )
   }
@@ -355,11 +374,11 @@ function domTarget(how) {
     },
     made: run.made,
     name: how.shadow ? 'dom-shadow' : 'dom',
-    press(item) {
+    press(item, held) {
       const y = rankIn(latest(run), item) * PX.height + PX.height / 2
       const element = optionElement(item)
-      pointer('pointerdown', element, y)
-      pointer('pointerup', element, y)
+      pointer('pointerdown', element, y, held)
+      pointer('pointerup', element, y, held)
     },
     rebind: run.runner.tables,
     settle: run.settle,
@@ -467,7 +486,7 @@ function terminalTarget() {
   })
   ;({ runner } = run)
   const terminal = run.platform.screen
-  const source = terminalInput({ hit: terminal.hit })
+  const source = terminalInput({ hit: terminal.hit, now: run.now })
   /** @param {string} chunk - What the terminal sends */
   const feed = (chunk) => {
     for (const input of source.decode(chunk)) {
@@ -496,10 +515,11 @@ function terminalTarget() {
     },
     made: run.made,
     name: 'terminal',
-    press(item) {
+    press(item, held = {}) {
       const row = rankIn(latest(run), item)
-      feed(mouse(0, row, false))
-      feed(mouse(0, row, true))
+      const flags = (held.shift === true ? 4 : 0) + (held.alt === true ? 8 : 0) + (held.ctrl === true ? 16 : 0)
+      feed(mouse(flags, row, false))
+      feed(mouse(flags, row, true))
     },
     rebind: run.runner.tables,
     settle: run.settle,

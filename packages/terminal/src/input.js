@@ -4,7 +4,8 @@
  * auto-repeat, so `repeat` is always `false`. `code` is the UI Events code where the bytes name a physical key (arrows,
  * Enter, F1) and `Unidentified` where they name only a character. xterm's SGR mouse reports become `pointer` and
  * `wheel` input at a cell (from 0), with the part and item drawn there, which the renderer's hit test gives. Bracketed
- * paste becomes `text`.
+ * paste becomes `text`. Every input says when it came (`now`), on the host's clock the decoder is given: a terminal
+ * stamps nothing itself.
  *
  * A sequence split across chunks is kept until the rest arrives, except a lone ESC at a chunk's end, which is the
  * Escape key: terminals send each sequence in one write.
@@ -22,12 +23,13 @@
  *   meta: boolean,
  *   shift: boolean,
  *   repeat: boolean,
+ *   now: number,
  * }>} KeyDown
  */
 
 /**
- * A pointer's press, motion or release at a cell. `button` is the DOM's numbering (0 primary, 1 middle, 2 secondary,
- * 3 back, 4 forward), and -1 for motion
+ * A pointer's press, motion or release at a cell, with the modifiers held. `button` is the DOM's numbering (0 primary,
+ * 1 middle, 2 secondary, 3 back, 4 forward), and -1 for motion
  * @typedef {Readonly<{
  *   type: 'pointer',
  *   phase: 'down' | 'move' | 'up' | 'cancel' | 'lost',
@@ -38,17 +40,38 @@
  *   y: number,
  *   part: string | null,
  *   item: ItemId | null,
+ *   alt: boolean,
+ *   ctrl: boolean,
+ *   meta: boolean,
+ *   shift: boolean,
+ *   now: number,
  * }>} PointerInput
  */
 
 /**
- * A wheel's turn over a cell, in cells to scroll
- * @typedef {Readonly<{ type: 'wheel', dx: number, dy: number, part: string | null, item: ItemId | null }>} WheelInput
+ * A wheel's turn over a cell, in cells to scroll, with the modifiers held
+ * @typedef {Readonly<{
+ *   type: 'wheel',
+ *   dx: number,
+ *   dy: number,
+ *   part: string | null,
+ *   item: ItemId | null,
+ *   alt: boolean,
+ *   ctrl: boolean,
+ *   meta: boolean,
+ *   shift: boolean,
+ *   now: number,
+ * }>} WheelInput
  */
 
-/** @typedef {Readonly<{ type: 'text', text: string }>} TextInput */
+/** @typedef {Readonly<{ type: 'text', text: string, now: number }>} TextInput */
 
 /** @typedef {KeyDown | PointerInput | WheelInput | TextInput} TerminalInput */
+
+/**
+ * An input as decoded, before it is stamped with when it came
+ * @typedef {Omit<KeyDown, 'now'> | Omit<PointerInput, 'now'> | Omit<WheelInput, 'now'>} Decoded
+ */
 
 /**
  * @typedef {Readonly<{ alt: boolean, ctrl: boolean, meta: boolean, shift: boolean }>} Modifiers
@@ -119,7 +142,7 @@ const BY_NUMBER = {
  * @param {string} key - A UI Events key value
  * @param {string} code - Its code
  * @param {Modifiers} held - The modifiers held
- * @returns {KeyDown} The key press
+ * @returns {Omit<KeyDown, 'now'>} The key press
  */
 function keyDown(key, code, held) {
   return { ...held, code, key, repeat: false, type: 'keyDown' }
@@ -129,7 +152,7 @@ function keyDown(key, code, held) {
  * A named key: one whose bytes say which key it is
  * @param {string} key - Its key value, which is also its code
  * @param {Modifiers} held - The modifiers held
- * @returns {KeyDown} The key press
+ * @returns {Omit<KeyDown, 'now'>} The key press
  */
 function named(key, held) {
   return keyDown(key, key, held)
@@ -140,7 +163,7 @@ function named(key, held) {
  * letter 96 on, 28–31 Ctrl with the character 64 on (`\`, `]`, `^`, `_`); 128–159 are C1 controls no key sends
  * @param {number} code - The code point
  * @param {Modifiers} held - Modifiers known from around it (Alt, from a leading ESC)
- * @returns {KeyDown | null} The key press, or `null` for a code no key sends
+ * @returns {Omit<KeyDown, 'now'> | null} The key press, or `null` for a code no key sends
  */
 function plainKey(code, held) {
   if (!Number.isInteger(code) || code < 0 || code > 1_114_111) {
@@ -213,8 +236,8 @@ function finalOf(text, from) {
 
 /**
  * A decoder of one terminal's input. It keeps what a chunk leaves unfinished, so it belongs to one stream
- * @param {Readonly<{ hit: (x: number, y: number) => Ref | null }>} options - The renderer's hit test: the part, and
- *   the item it is drawn for, drawn at a cell (from 0)
+ * @param {Readonly<{ hit: (x: number, y: number) => Ref | null, now: () => number }>} options - The renderer's hit
+ *   test: the part, and the item it is drawn for, drawn at a cell (from 0); and the host's clock
  * @returns {Readonly<{ decode: (chunk: string) => TerminalInput[] }>} Decoding a chunk the terminal sent, as text
  */
 function terminalInput(options) {
@@ -237,20 +260,22 @@ function terminalInput(options) {
    * An SGR mouse report
    * @param {string} body - Its parameters, after `<`
    * @param {boolean} release - Whether it ends in `m`
-   * @returns {TerminalInput | null} The input, or `null` for a report that means nothing here
+   * @returns {Decoded | null} The input, or `null` for a report that means nothing here
    */
   const mouse = (body, release) => {
     const [flags = 0, column = 1, row = 1] = body.split(';').map((field) => Math.trunc(Number(field)))
     const x = column - 1
     const y = row - 1
     const low = flags & 3
+    // xterm's modifier bits: Shift 4, Meta 8 (the key most keyboards label Alt, as a leading ESC is for keys), Ctrl 16
+    const held = { alt: (flags & 8) !== 0, ctrl: (flags & 16) !== 0, meta: false, shift: (flags & 4) !== 0 }
     if ((flags & 64) !== 0) {
       const dy = low === 0 ? -WHEEL_STEP : low === 1 ? WHEEL_STEP : 0
       const dx = low === 2 ? -WHEEL_STEP : low === 3 ? WHEEL_STEP : 0
-      return { ...hitAt(x, y), dx, dy, type: 'wheel' }
+      return { ...hitAt(x, y), ...held, dx, dy, type: 'wheel' }
     }
-    /** @type {Omit<PointerInput, 'phase' | 'button'>} */
-    const pointer = { ...hitAt(x, y), kind: 'mouse', pointer: 1, type: 'pointer', x, y }
+    /** @type {Omit<PointerInput, 'phase' | 'button' | 'now'>} */
+    const pointer = { ...hitAt(x, y), ...held, kind: 'mouse', pointer: 1, type: 'pointer', x, y }
     if ((flags & 32) !== 0) {
       return { ...pointer, button: -1, phase: 'move' }
     }
@@ -265,7 +290,7 @@ function terminalInput(options) {
    * A CSI sequence
    * @param {string} body - Its parameter and intermediate bytes
    * @param {string} final - Its final byte
-   * @returns {TerminalInput | 'paste' | null} The input; `paste` for the start of a paste; `null` for one that means
+   * @returns {Decoded | 'paste' | null} The input; `paste` for the start of a paste; `null` for one that means
    *   nothing here (focus reports, replies)
    */
   const csi = (body, final) => {
@@ -299,7 +324,7 @@ function terminalInput(options) {
    * One sequence that starts with ESC
    * @param {string} text - The text
    * @param {number} from - Where the ESC is
-   * @returns {Readonly<{ input: TerminalInput | 'paste' | null, end: number }> | null} What it means and where it
+   * @returns {Readonly<{ input: Decoded | 'paste' | null, end: number }> | null} What it means and where it
    *   ends, or `null` if the text ends before the sequence does
    */
   const escape = (text, from) => {
@@ -339,6 +364,7 @@ function terminalInput(options) {
 
   return {
     decode(chunk) {
+      const now = options.now()
       const text = pending + chunk
       pending = ''
       /** @type {TerminalInput[]} */
@@ -358,7 +384,7 @@ function terminalInput(options) {
           }
           const pasted = (pasting + text.slice(at, end)).replaceAll(/\r\n?/gu, '\n')
           if (pasted !== '') {
-            inputs.push({ text: pasted, type: 'text' })
+            inputs.push({ now, text: pasted, type: 'text' })
           }
           pasting = null
           at = end + PASTE_END.length
@@ -373,7 +399,7 @@ function terminalInput(options) {
           if (sequence.input === 'paste') {
             pasting = ''
           } else if (sequence.input !== null) {
-            inputs.push(sequence.input)
+            inputs.push({ ...sequence.input, now })
           }
           at = sequence.end
           continue
@@ -381,7 +407,7 @@ function terminalInput(options) {
         const code = text.codePointAt(at) ?? 0
         const key = plainKey(code, NONE)
         if (key !== null) {
-          inputs.push(key)
+          inputs.push({ ...key, now })
         }
         at += String.fromCodePoint(code).length
       }

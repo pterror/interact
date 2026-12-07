@@ -154,7 +154,7 @@ function session() {
       },
     },
   )
-  const source = terminalInput({ hit: screen.hit })
+  const source = terminalInput({ hit: screen.hit, now: () => 0 })
   return {
     feed(chunk) {
       for (const input of source.decode(chunk)) {

@@ -5,6 +5,7 @@ import { part } from '@pterror/interact-behavior/view'
 import { terminalRenderer } from '../src/renderer.js'
 
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
+/** @import { KeyDown, PointerInput } from '../src/input.js' */
 /** @import { TerminalOptions } from '../src/renderer.js' */
 
 const ESC = '\u001B'
@@ -70,28 +71,43 @@ function setUp(options = {}) {
   return { r, reports, writes }
 }
 
-/** A pointer press at a cell on a part */
-const press = /** @type {const} */ ({
+/** No modifier held, at time 0 */
+const STILL = { alt: false, ctrl: false, meta: false, now: 0, shift: false }
+
+/**
+ * A pointer press at a cell on a part
+ * @type {Omit<PointerInput, 'item' | 'part'>}
+ */
+const press = {
+  alt: false,
   button: 0,
+  ctrl: false,
   kind: 'mouse',
+  meta: false,
+  now: 0,
   phase: 'down',
   pointer: 1,
+  shift: false,
   type: 'pointer',
   x: 0,
   y: 0,
-})
+}
 
-/** Tab pressed */
-const tab = /** @type {const} */ ({
+/**
+ * Tab pressed
+ * @type {KeyDown}
+ */
+const tab = {
   alt: false,
   code: 'Tab',
   ctrl: false,
   key: 'Tab',
   meta: false,
+  now: 0,
   repeat: false,
   shift: false,
   type: 'keyDown',
-})
+}
 
 /**
  * @param {string} name - The option that is active
@@ -380,7 +396,7 @@ describe('terminalRenderer: what the terminal does itself', () => {
     r.draw({ ...form, focus: { item: null, part: 'name' } })
     expect(r.defaultAction({ ...tab, code: 'Unidentified', key: 'é' })).toBe(true)
     expect(r.defaultAction({ ...tab, code: 'ArrowLeft', key: 'ArrowLeft' })).toBe(false)
-    expect(reports).toEqual([{ text: 'é', type: 'text' }])
+    expect(reports).toEqual([{ now: 0, text: 'é', type: 'text' }])
   })
 })
 
@@ -390,7 +406,7 @@ describe('terminalRenderer: reveal and scrolling', () => {
     r.draw(long(10))
     expect(r.screen()).toEqual(['line 7', 'line 8', 'line 9', 'line 10', ''])
     expect(r.hit(0, 3)).toEqual({ item: 10, part: 'line' })
-    expect(r.defaultAction({ dx: 0, dy: 3, item: null, part: null, type: 'wheel' })).toBe(true)
+    expect(r.defaultAction({ ...STILL, dx: 0, dy: 3, item: null, part: null, type: 'wheel' })).toBe(true)
     r.draw(long(10))
     expect(r.screen()[0]).toBe('line 10')
     r.draw(long(2))

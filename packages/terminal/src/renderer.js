@@ -545,7 +545,7 @@ function terminalRenderer(options) {
         }
         const role = focusKey === null ? null : (entries.get(focusKey)?.part.role ?? null)
         if (/^.$/u.test(input.key) && (role === 'textbox' || role === 'searchbox')) {
-          report({ text: input.key, type: 'text' })
+          report({ now: input.now, text: input.key, type: 'text' })
           return true
         }
         return false

@@ -3,8 +3,8 @@
  * goes through the bindings, and each command a binding gives reaches the widget as a `command` input. Pointer input
  * also goes to the widget as it is, for its gestures, before the bindings see it, and the renderer's facts (focus
  * moved, a part scrolled or measured) go to the widget alone. Where an input happened is read from the view: the parts
- * from the one that has focus (keys) or was hit (the pointer) outward, each a scope named by the part's name, with the
- * states that hold on it as its conditions, and whether it is a shown modal popup.
+ * from the one that has focus (keys, pads) or was hit (the pointer, the wheel) outward, each a scope named by the
+ * part's name, with the states that hold on it as its conditions, and whether it is a shown modal popup.
  *
  * Nothing here imports a renderer or the bindings: the app passes the bindings engine and its tables, hands this the
  * renderer's input, and carries out what comes back (views, and effects the widget makes for the renderer or the app).
@@ -18,7 +18,8 @@ import { host } from '@pterror/interact-behavior/host'
 /** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 
 /**
- * Normalized input, as input sources make it: keys, pointer, wheel and text, and a renderer's facts
+ * Input from a device, as every input source makes it and the bindings take it: a key, the pointer and the wheel with
+ * the modifiers held, a pad's button, the keyboard lost; each with when it happened, on the host's clock
  * @typedef {Readonly<{
  *   type: 'keyDown' | 'keyUp',
  *   key: string,
@@ -28,12 +29,23 @@ import { host } from '@pterror/interact-behavior/host'
  *   meta: boolean,
  *   shift: boolean,
  *   repeat: boolean,
+ *   now: number,
  * }>
  *   | PointerInput
- *   | Readonly<{ type: 'wheel', dx: number, dy: number, part: string | null, item: ItemId | null }>
- *   | Readonly<{ type: 'text', text: string }>
- *   | Fact
- *   | Readonly<{ type: 'resized', width: number, height: number }>} RendererInput
+ *   | Readonly<{
+ *     type: 'wheel',
+ *     dx: number,
+ *     dy: number,
+ *     part: string | null,
+ *     item: ItemId | null,
+ *     alt: boolean,
+ *     ctrl: boolean,
+ *     meta: boolean,
+ *     shift: boolean,
+ *     now: number,
+ *   }>
+ *   | Readonly<{ type: 'padButton', pad: number, button: number, pressed: boolean, now: number }>
+ *   | Readonly<{ type: 'keyboardLost', now: number }>} DeviceInput
  */
 
 /**
@@ -47,7 +59,20 @@ import { host } from '@pterror/interact-behavior/host'
  *   y: number,
  *   part: string | null,
  *   item: ItemId | null,
+ *   alt: boolean,
+ *   ctrl: boolean,
+ *   meta: boolean,
+ *   shift: boolean,
+ *   now: number,
  * }>} PointerInput
+ */
+
+/**
+ * Normalized input, as input sources make it: input from a device, text typed, and a renderer's facts
+ * @typedef {DeviceInput
+ *   | Readonly<{ type: 'text', text: string, now: number }>
+ *   | Fact
+ *   | Readonly<{ type: 'resized', width: number, height: number }>} RendererInput
  */
 
 /**
@@ -65,49 +90,6 @@ import { host } from '@pterror/interact-behavior/host'
  *   | Readonly<{ type: 'time', now: number }>
  *   | PointerInput
  *   | Fact} RunnerInput
- */
-
-/**
- * Input as the bindings take it: with modifiers and the time
- * @typedef {Readonly<{
- *   type: 'keyDown' | 'keyUp',
- *   key: string,
- *   code: string,
- *   alt: boolean,
- *   ctrl: boolean,
- *   meta: boolean,
- *   shift: boolean,
- *   repeat: boolean,
- *   now: number,
- * }>
- *   | Readonly<{
- *     type: 'pointer',
- *     phase: 'down' | 'move' | 'up' | 'cancel' | 'lost',
- *     pointer: number,
- *     kind: string,
- *     button: number,
- *     x: number,
- *     y: number,
- *     part: string | null,
- *     item: ItemId | null,
- *     alt: boolean,
- *     ctrl: boolean,
- *     meta: boolean,
- *     shift: boolean,
- *     now: number,
- *   }>
- *   | Readonly<{
- *     type: 'wheel',
- *     dx: number,
- *     dy: number,
- *     part: string | null,
- *     item: ItemId | null,
- *     alt: boolean,
- *     ctrl: boolean,
- *     meta: boolean,
- *     shift: boolean,
- *     now: number,
- *   }>} DeviceInput
  */
 
 /**
@@ -142,7 +124,7 @@ import { host } from '@pterror/interact-behavior/host'
 /**
  * What the bindings engine makes: a command that ran, with the input that ran it; the input taken; a timer
  * @template C
- * @typedef {Readonly<{ type: 'command', command: C, input: DeviceInput | Readonly<{ type: string }> }>
+ * @typedef {Readonly<{ type: 'command', command: C, input: DeviceInput }>
  *   | Readonly<{ type: 'consume' }>
  *   | Readonly<{ type: 'setTimer', at: number }>} BindingsEffect
  */
@@ -352,16 +334,15 @@ function runWithBindings(options) {
         timers.add(clear)
       } else {
         const from = effect.input
-        if (from.type === 'pointer' && 'phase' in from && from.phase === 'up' && suppressed.has(from.pointer)) {
+        if (from.type === 'pointer' && from.phase === 'up' && suppressed.has(from.pointer)) {
           continue
         }
-        const item = (from.type === 'pointer' || from.type === 'wheel') && 'item' in from ? from.item : null
-        const typed =
-          from.type === 'keyDown' && 'key' in from && /^.$/su.test(from.key) && !from.ctrl && !from.meta && !from.alt
+        const item = from.type === 'pointer' || from.type === 'wheel' ? from.item : null
+        const typed = from.type === 'keyDown' && /^.$/su.test(from.key) && !from.ctrl && !from.meta && !from.alt
         run.send({
           command: effect.command,
           item,
-          now: 'now' in from ? from.now : options.now(),
+          now: from.now,
           text: typed ? from.key : '',
           type: 'command',
         })
@@ -372,13 +353,12 @@ function runWithBindings(options) {
   return {
     input(input) {
       consumed = false
-      const now = options.now()
-      // The input sources report no modifiers with pointer and wheel input yet, so none count as held.
-      const none = { alt: false, ctrl: false, meta: false, shift: false }
       switch (input.type) {
         case 'keyDown':
-        case 'keyUp': {
-          feed({ input: { ...input, now }, type: 'input', where: whereOf(view, view?.focus ?? null) })
+        case 'keyUp':
+        case 'padButton':
+        case 'keyboardLost': {
+          feed({ input, type: 'input', where: whereOf(view, view?.focus ?? null) })
           break
         }
         case 'pointer': {
@@ -387,12 +367,12 @@ function runWithBindings(options) {
           }
           run.send(input)
           const hit = input.part === null ? null : { item: input.item, part: input.part }
-          feed({ input: { ...input, ...none, now }, type: 'input', where: whereOf(view, hit) })
+          feed({ input, type: 'input', where: whereOf(view, hit) })
           break
         }
         case 'wheel': {
           const hit = input.part === null ? null : { item: input.item, part: input.part }
-          feed({ input: { ...input, ...none, now }, type: 'input', where: whereOf(view, hit) })
+          feed({ input, type: 'input', where: whereOf(view, hit) })
           break
         }
         case 'focused':

@@ -175,6 +175,7 @@ describe('drawing', () => {
       ctrl: false,
       key: 'ArrowDown',
       meta: false,
+      now: 0,
       repeat: false,
       shift: false,
       type: 'keyDown',
@@ -254,20 +255,41 @@ describe('input', () => {
       }),
     )
     expect(it.inputs.filter((input) => input.type !== 'focused')).toEqual([
-      { alt: false, code: 'KeyB', ctrl: false, key: 'b', meta: false, repeat: false, shift: true, type: 'keyDown' },
-      { text: 'b', type: 'text' },
       {
+        alt: false,
+        code: 'KeyB',
+        ctrl: false,
+        key: 'b',
+        meta: false,
+        now: 0,
+        repeat: false,
+        shift: true,
+        type: 'keyDown',
+      },
+      { now: 0, text: 'b', type: 'text' },
+      {
+        alt: false,
         button: 0,
+        ctrl: false,
         item: 'banana',
         kind: 'mouse',
+        meta: false,
+        now: 0,
         part: 'option',
         phase: 'down',
         pointer: 7,
+        shift: false,
         type: 'pointer',
         x: 3,
         y: 4,
       },
     ])
+  })
+
+  test('the window losing focus is the keyboard lost', () => {
+    const it = mountFruit({ params: FRUIT, target: container() })
+    globalThis.dispatchEvent(new FocusEvent('blur'))
+    expect(it.inputs.filter((input) => input.type === 'keyboardLost')).toEqual([{ now: 0, type: 'keyboardLost' }])
   })
 
   test('no text for a key with a command modifier', () => {
