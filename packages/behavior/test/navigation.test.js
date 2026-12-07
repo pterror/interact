@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { arrayNeighbor } from '../src/array-neighbor.js'
 import { navigation } from '../src/navigation.js'
 import { wrapNeighbor } from '../src/wrap-neighbor.js'
+import { adversary } from './test-adversary.js'
 import { drive } from './test-driver.js'
 import { checkPure } from './test-purity.js'
 import { below, pick } from './test-random.js'
@@ -185,6 +186,38 @@ describe('navigation is pure (C2)', () => {
         moving: navigation.moving(state),
       }),
       { inputs: 40, runs: 50 },
+    )
+  })
+})
+
+describe('navigation against an adversary (C7)', () => {
+  test('late, partial, repeated, failed and reordered answers', () => {
+    adversary(
+      {
+        answer: (question) =>
+          arrayNeighbor(
+            ITEMS,
+            typeof question['from'] === 'string' ? question['from'] : null,
+            typeof question['by'] === 'number' ? question['by'] : 0,
+          ),
+        failure: (state) => navigation.failed(state),
+        init: () => navigation.init({ active: 'a' }),
+        module: navigation,
+        move: (draw) =>
+          pick(draw, [
+            { by: below(draw, 5) - 2, type: /** @type {const} */ ('by') },
+            { edge: draw() < 0.5 ? 1 : -1, type: /** @type {const} */ ('edge') },
+            { item: pick(draw, ITEMS), type: /** @type {const} */ ('toItem') },
+            { type: /** @type {const} */ ('stop') },
+          ]),
+        parts: (value, draw) => (draw() < 0.3 ? [pick(draw, ITEMS), value] : [value]),
+        reply: (reply) =>
+          'answer' in reply
+            ? { answer: reply.answer, more: reply.more, value: typeof reply.value === 'string' ? reply.value : null }
+            : reply,
+        shows: (state, _question, value) => navigation.active(state) === value,
+      },
+      { inputs: 60, runs: 100 },
     )
   })
 })
