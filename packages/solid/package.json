@@ -20,6 +20,10 @@
   "main": "src/index.js",
   "types": "dist/index.d.ts",
   "imports": {
+    "#test-listbox": {
+      "solid-2": "./src/2/listbox.js",
+      "default": "./src/listbox.js"
+    },
     "#test-solid": {
       "solid-2": "./src/solid-2/test-solid.js",
       "default": "./src/solid-1/test-solid.js"
@@ -33,6 +37,10 @@
     "./2": {
       "types": "./dist/index.d.ts",
       "default": "./src/2.js"
+    },
+    "./2/*": {
+      "types": "./dist/*.d.ts",
+      "default": "./src/2/*.js"
     },
     "./*": {
       "types": "./dist/*.d.ts",

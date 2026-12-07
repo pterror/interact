@@ -12,5 +12,5 @@
     }
   },
   "include": ["../**/*"],
-  "exclude": ["../index.js", "../solid-1/**"]
+  "exclude": ["../index.js", "../listbox.js", "../solid-1/**"]
 }

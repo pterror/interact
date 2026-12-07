@@ -2,5 +2,5 @@
   "extends": "../../tsconfig.base.json",
   "include": ["src/**/*"],
   // Solid 2's modules, checked against Solid 2 by src/solid-2/tsconfig.json
-  "exclude": ["src/2.js", "src/solid-2/**"]
+  "exclude": ["src/2.js", "src/2/**", "src/solid-2/**"]
 }

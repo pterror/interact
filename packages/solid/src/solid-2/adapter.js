@@ -53,6 +53,10 @@ function signal(value) {
 
 /** @type {Adapter} */
 const adapter = {
+  attributes: (attributes) =>
+    Object.fromEntries(
+      attributes.map(([name, value]) => [name, name === 'hidden' || name === 'autofocus' ? true : value]),
+    ),
   batch: (run) => {
     run()
   },
@@ -67,6 +71,7 @@ const adapter = {
     ),
   isServer,
   memo: (compute, equals) => createMemo(compute, { equals }),
+  merge: (...sources) => merge(...sources),
   part: (component, attributes, rest, part) => createComponent(component, merge(attributes, rest, { part })),
   renderEffect: (compute, apply, defer) => {
     createRenderEffect(compute, applying(apply), { defer })

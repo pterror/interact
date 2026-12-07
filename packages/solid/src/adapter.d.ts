@@ -65,6 +65,13 @@ export type Adapter = Readonly<{
    * (one given as an accessor followed as it changes)
    */
   element: (tag: string, ...sources: readonly (Props | Accessor<Props>)[]) => SolidElement
+  /**
+   * Attributes as the props an element takes to have exactly them, which a server renders and a client hydrates with no
+   * change; one left out of the next props is removed
+   */
+  attributes: (attributes: readonly (readonly [string, string])[]) => Props
+  /** Props: those of each source in turn, one given as an accessor followed as it changes */
+  merge: (...sources: readonly (Props | Accessor<Props>)[]) => Props
   /** A part drawn by the app's component, given its attributes, the rest of its props and which part it is */
   part: (component: Component<PartProps>, attributes: Accessor<Props>, rest: Props, part: PartOf) => SolidElement
 }>
