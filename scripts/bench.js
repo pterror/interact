@@ -172,7 +172,6 @@ function isView(value) {
 const made = await Bun.$`mktemp -d -t interact-bench-XXXXXX`.text()
 const dir = made.trim()
 const generation = generate({
-  contract: 'behavior',
   header: '// generated for the performance checks',
   index: `${ROOT}packages/widgets/src/index.js`,
   root: ROOT,
