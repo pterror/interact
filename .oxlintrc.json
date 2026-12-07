@@ -39,6 +39,7 @@
         "packages/bindings/**/*.js",
         "packages/widgets/**/*.js",
         "test/features/**/*.js",
+        "test/bundle/**/*.js",
         "packages/core/**/*.js",
         "packages/solid/src/interact*.js",
         "packages/codegen/**/*.js",

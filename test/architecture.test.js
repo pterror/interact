@@ -1,7 +1,7 @@
 /**
- * The architecture's checks (docs/architecture.md) that read the source rather than run it: C2's subset and platform
- * rules, C3's import rules, C4's registry lint, C5's history of the feature fixtures, C6's key and event grep and
- * C13's hook lint, over the packages of the new stack.
+ * The architecture's checks (docs/architecture.md) that read the source or build it rather than run it: C2's subset and
+ * platform rules, C3's import rules, C4's registry lint and bundles, C5's history of the feature fixtures, C6's key and
+ * event grep and C13's hook lint, over the packages of the new stack.
  */
 
 import { describe, expect, test } from 'bun:test'
@@ -287,6 +287,162 @@ describe('C4: no registry', () => {
       expect(found).toEqual([])
     })
   }
+})
+
+/** The modules an app that doesn't use them must not carry (C4), as files from the repo root */
+const OPTIONAL_MODULES = new Set([
+  'packages/behavior/src/typeahead.js',
+  'packages/behavior/src/windowing.js',
+  'packages/behavior/src/drag.js',
+  'packages/behavior/src/range-selection.js',
+  'packages/behavior/src/placement.js',
+])
+
+/** The terminal renderer's files, which an app for the DOM must not carry (C4) */
+const TERMINAL = 'packages/terminal/src/'
+
+/** The ready widgets, each with an app that uses it alone (test/bundle/), and the file the widget is made in */
+const READY = [{ app: 'test/bundle/listbox.js', name: 'listbox', source: 'packages/widgets/src/listbox.js' }]
+
+/** An app with a listbox that uses no typeahead, windowing or drag: one with the ready listbox, the only listbox */
+const PLAIN_LISTBOX_APP = 'test/bundle/listbox.js'
+
+/** Where C4 puts the entry of the app it bundles, which is in memory only */
+const ENTRY = '/c4/app.js'
+
+/**
+ * @param {string} text - Some text
+ * @returns {Promise<number>} Its size gzipped, in bytes
+ */
+async function gzipped(text) {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
+  const bytes = await new Response(stream).arrayBuffer()
+  return bytes.byteLength
+}
+
+/**
+ * An app bundled as C4 bundles it: with Bun's bundler, minified, for the browser, in production
+ * @param {string} app - The app's entry: a module that imports only absolute paths
+ * @returns {Promise<Readonly<{ size: number, files: readonly string[] }>>} Its size, minified and gzipped, in bytes;
+ *   and the files that put code in it, from the repo root
+ * @throws {Error} If it doesn't build
+ */
+async function bundle(app) {
+  const built = await Bun.build({
+    define: { 'process.env.NODE_ENV': '"production"' },
+    entrypoints: [ENTRY],
+    files: { [ENTRY]: app },
+    metafile: true,
+    minify: true,
+    target: 'browser',
+  })
+  const [output] = built.outputs
+  if (!built.success || output === undefined || built.metafile === undefined) {
+    throw new Error(`the app doesn't build: ${built.logs.map((log) => log.message).join('\n')}`)
+  }
+  // The metafile's paths are from the working directory.
+  const base = `file://${process.cwd()}/`
+  const files = Object.values(built.metafile.outputs).flatMap(({ inputs }) =>
+    Object.entries(inputs)
+      .filter(([, { bytesInOutput }]) => bytesInOutput > 0)
+      .map(([path]) => new URL(path, base).pathname)
+      .filter((path) => path.startsWith(ROOT))
+      .map((path) => path.slice(ROOT.length)),
+  )
+  return { files, size: await gzipped(await output.text()) }
+}
+
+/**
+ * @param {readonly string[]} apps - Apps, from the repo root
+ * @returns {string} An app that is all of them
+ */
+function together(apps) {
+  return apps.map((app) => `import '${ROOT}${app}'\n`).join('')
+}
+
+/**
+ * React's cost to an app, at the newest version the framework tests cover
+ * @returns {Promise<Readonly<{ version: string, size: number }>>} The version, and the least app React draws, bundled
+ *   as C4 bundles it: its size, minified and gzipped, in bytes
+ * @throws {Error} If test/frameworks/ has no React
+ */
+async function reactBaseline() {
+  const dirs = await Array.fromAsync(new Bun.Glob('test/frameworks/react-*').scan({ cwd: ROOT, onlyFiles: false }))
+  const [version] = dirs
+    .map((dir) => dir.slice(dir.lastIndexOf('react-') + 'react-'.length))
+    .toSorted((a, b) => Bun.semver.order(b, a))
+  if (version === undefined) {
+    throw new Error('test/frameworks/ has no React')
+  }
+  const from = `${ROOT}test/frameworks/react-${version}`
+  const [react, client] = await Promise.all([Bun.resolve('react', from), Bun.resolve('react-dom/client', from)])
+  const { size } = await bundle(`import { createElement } from '${react}'
+import { createRoot } from '${client}'
+createRoot(document.body).render(createElement('div'))
+`)
+  return { size, version }
+}
+
+/**
+ * The behavior modules a widget's file composes
+ * @param {string} source - The file, from the repo root
+ * @returns {Promise<Set<string>>} Each module's file, from the repo root
+ */
+async function composed(source) {
+  const text = await Bun.file(`${ROOT}${source}`).text()
+  return new Set(
+    importsOf(text)
+      .map((from) => /^@pterror\/interact-behavior\/(?<module>[a-z-]+)$/u.exec(from)?.groups?.['module'])
+      .filter((module) => module !== undefined)
+      .map((module) => `packages/behavior/src/${module}.js`),
+  )
+}
+
+/**
+ * What an app carries that it must not
+ * @param {readonly string[]} files - The files that put code in its bundle, from the repo root
+ * @param {ReadonlySet<string>} used - The optional modules its widgets compose, which it may carry
+ * @returns {string[]} The optional modules it doesn't use, and the terminal's files, that put code in it
+ */
+function unused(files, used) {
+  return files.filter((file) => file.startsWith(TERMINAL) || (OPTIONAL_MODULES.has(file) && !used.has(file)))
+}
+
+describe('C4: tree shaking', () => {
+  const react = reactBaseline()
+
+  // The ready listbox is the only listbox, and listbox.js imports and calls typeahead, windowing, drag and
+  // rangeSelection whatever it is wired with, so no app can show a listbox without them. `failing` until a listbox can
+  // be wired without those features.
+  test.failing('an app using only a plain listbox carries none of the optional modules nor the terminal', async () => {
+    const { files } = await bundle(together([PLAIN_LISTBOX_APP]))
+    expect(unused(files, new Set())).toEqual([])
+  })
+
+  for (const { app, name, source } of READY) {
+    test(`an app using the ready ${name} carries no module it doesn't compose, nor the terminal`, async () => {
+      const { files } = await bundle(together([app]))
+      expect(unused(files, await composed(source))).toEqual([])
+    })
+
+    test(`an app using the ready ${name} is smaller than React`, async () => {
+      const [{ size }, baseline] = await Promise.all([bundle(together([app])), react])
+      expect(size).toBeLessThan(baseline.size)
+    })
+  }
+
+  test('an app using every ready widget carries no module they compose none of, nor the terminal', async () => {
+    const [{ files }, used] = await Promise.all([
+      bundle(together(READY.map(({ app }) => app))),
+      Promise.all(READY.map(async ({ source }) => composed(source))),
+    ])
+    expect(unused(files, new Set(used.flatMap((one) => [...one])))).toEqual([])
+  })
+
+  test('an app using every ready widget is smaller than React', async () => {
+    const [{ size }, baseline] = await Promise.all([bundle(together(READY.map(({ app }) => app))), react])
+    expect(size).toBeLessThan(baseline.size)
+  })
 })
 
 describe('C13: styling hooks are written by one rule, in the renderer', () => {
