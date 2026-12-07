@@ -1,7 +1,7 @@
 /**
  * The architecture's checks (docs/architecture.md) that read the source rather than run it: C2's subset and platform
- * rules, C3's import rules, C4's registry lint, C6's key and event grep and C13's hook lint, over the packages of the
- * new stack.
+ * rules, C3's import rules, C4's registry lint, C5's history of the feature fixtures, C6's key and event grep and
+ * C13's hook lint, over the packages of the new stack.
  */
 
 import { describe, expect, test } from 'bun:test'
@@ -308,6 +308,50 @@ describe('C13: styling hooks are written by one rule, in the renderer', () => {
       .filter(({ file }) => !file.endsWith('/hooks.js'))
       .flatMap(({ file, text }) => hookLiterals(ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true)))
     expect(found).toEqual([])
+  })
+})
+
+/** A feature fixture's widget wiring (test/features/<fixture>/widget.js): the one file a feature may change */
+const WIRING = /^test\/features\/[^/]+\/widget\.js$/u
+
+/** The features C5 names that have fixtures here, as the commits adding them name them */
+const FEATURES = ['range selection', 'reorder by drag', 'typeahead', 'windowing']
+
+/**
+ * A git command's output, run at the repo's root
+ * @param {readonly string[]} args - Its arguments
+ * @returns {Promise<string>} What it printed
+ */
+async function git(args) {
+  return Bun.$`git ${args}`.cwd(ROOT).quiet().text()
+}
+
+describe('C5: a feature is a new module', () => {
+  test('each feature is added to its fixture by a commit that adds files and changes only the widget wiring', async () => {
+    const log = await git(['log', '--format=%H%x09%s', '--', 'test/features'])
+    const adds = log
+      .trim()
+      .split('\n')
+      .flatMap((line) => {
+        const [hash = '', subject = ''] = line.split('\t')
+        const feature = /^test\(features\): add (?<feature>.+) to the \S+$/u.exec(subject)?.groups?.['feature']
+        return feature === undefined ? [] : [{ feature, hash }]
+      })
+    expect(adds.map((one) => one.feature).toSorted()).toEqual(FEATURES)
+    const outside = await Promise.all(
+      adds.map(async ({ feature, hash }) => {
+        const status = await git(['diff-tree', '--no-commit-id', '--name-status', '-r', hash])
+        return status
+          .trim()
+          .split('\n')
+          .filter((line) => {
+            const [kind = '', path = ''] = line.split('\t')
+            return kind !== 'A' && !(kind === 'M' && WIRING.test(path))
+          })
+          .map((line) => `${feature}: ${line}`)
+      }),
+    )
+    expect(outside.flat()).toEqual([])
   })
 })
 
