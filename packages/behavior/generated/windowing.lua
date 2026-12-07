@@ -567,8 +567,6 @@ local function step(state, input, host)
   elseif input.type == "stop" then
     local state_asked = state.asked
     local state_tracked = state.tracked
-    local state_asked2 = state.asked
-    local state_tracked2 = state.tracked
     local held2 = window_of(state)
     state.asked = 0
     state.held = held2
@@ -582,15 +580,15 @@ local function step(state, input, host)
       mapped3[i4] = copy3
     end
     state.tracked = mapped3
-    if not (state_asked2 == 0) then
-      host.cancel(state_asked2)
+    if not (state_asked == 0) then
+      host.cancel(state_asked)
     end
     local kept, size = {}, 0
-    for i5 = 1, #state_tracked2 do
-      local one5 = state_tracked2[i5]
+    for i5 = 1, #state_tracked do
+      local one5 = state_tracked[i5]
       if one5.asked ~= 0 then
         size = size + 1
-        kept[size] = state_tracked2[i5]
+        kept[size] = state_tracked[i5]
       end
     end
     local mapped4 = {}

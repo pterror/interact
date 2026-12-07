@@ -7,38 +7,6 @@ const EFFECTS = {
 }
 
 /**
- * Calls the host for each effect of an array made whole
- * @param host - The host
- * @param effects - The effects
- */
-function eachEffect(host, effects) {
-  for (const effect of effects) {
-    oneEffect(host, effect)
-  }
-}
-
-/**
- * Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with
- * its fields as the method's parameters
- * @param host - The host
- * @param effect - The effect
- */
-function oneEffect(host, effect) {
-  for (const [method, { fields, tuples = {}, ...tag }] of Object.entries(EFFECTS)) {
-    const tags = Object.entries(tag)
-    const matches =
-      tags.length > 0
-        ? tags.every(([field, value]) => effect[field] === value)
-        : Object.keys(effect).every((field) => fields.includes(field))
-    if (matches) {
-      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))
-      return
-    }
-  }
-  throw new Error('An effect of no kind the module makes')
-}
-
-/**
  * @param params - The id of the last question asked before (0 for none): ids go on from it
  */
 function init(params, host) {
@@ -64,15 +32,12 @@ function ask(state, move, host) {
 /**
  * Runs the next queued move, if any
  * @param state - The state, with no question out
- * @param made - Effects made before it
  */
-function next(state, made, host) {
+function next(state, host) {
   const first = state.queue[0]
   if (first === undefined) {
-    eachEffect(host, made)
     return state
   }
-  eachEffect(host, made)
   state.queue = state.queue.slice(1)
   const asking = ask(state, first, host)
   return asking
@@ -89,10 +54,12 @@ function done(state, target, host) {
   state.move = null
   state.part = null
   if (move === null || target === null || target === move.item) {
-    return next(state, [], host)
+    return next(state, host)
   }
   const after = move.edge ? move.by < 0 : move.by > 0
-  return next(state, [{ after, item: move.item, target, type: 'reorder' }], host)
+  host.reorder(after, move.item, target)
+  const next2 = next(state, host)
+  return next2
 }
 
 /**

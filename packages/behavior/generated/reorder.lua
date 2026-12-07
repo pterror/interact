@@ -8,53 +8,6 @@ local EFFECTS = {
   reorder = { type = "reorder", fields = { "after", "item", "target" }, tuples = {  } },
 }
 
--- Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with
--- its fields as the method's parameters
-local function one_effect(host, effect)
-  for method, shape in pairs(EFFECTS) do
-    local tagged, matches = false, true
-    for k, v in pairs(shape) do
-      if k ~= "fields" and k ~= "tuples" then
-        tagged = true
-        if effect[k] ~= v then matches = false end
-      end
-    end
-    if not tagged then
-      for k in pairs(effect) do
-        local known = false
-        for i = 1, #shape.fields do
-          if shape.fields[i] == k then known = true end
-        end
-        if not known then matches = false end
-      end
-    end
-    if matches then
-      local args, n = {}, 0
-      for i = 1, #shape.fields do
-        local field = shape.fields[i]
-        local length = shape.tuples[field]
-        if length == nil then
-          n = n + 1
-          args[n] = effect[field]
-        else
-          for k = 1, length do
-            n = n + 1
-            args[n] = effect[field][k]
-          end
-        end
-      end
-      host[method](unpack(args, 1, n))
-      return
-    end
-  end
-  error("an effect of no kind the module makes")
-end
-
--- Calls the host for each effect of an array made whole
-local function each_effect(host, effects)
-  for i = 1, #effects do one_effect(host, effects[i]) end
-end
-
 -- An index as Array.prototype.slice takes it: truncated (NaN 0), from the end if negative, clamped to the list
 local function slice_index(index, count)
   if index ~= index then return 0 end
@@ -103,14 +56,11 @@ end
 
 --- Runs the next queued move, if any
 ---@param state any The state, with no question out
----@param made any Effects made before it
-local function next(state, made, host)
+local function next(state, host)
   local first = state.queue[1]
   if first == nil then
-    each_effect(host, made)
     return state
   end
-  each_effect(host, made)
   state.queue = slice(state.queue, 1)
   local asking = ask(state, first, host)
   return asking
@@ -125,7 +75,7 @@ local function done(state, target, host)
   state.move = nil
   state.part = nil
   if ((move == nil) or (target == nil)) or (target == move.item) then
-    return next(state, {}, host)
+    return next(state, host)
   end
   local chosen
   if move.edge then
@@ -134,7 +84,9 @@ local function done(state, target, host)
     chosen = move.by > 0
   end
   local after = chosen
-  return next(state, { { after = after, item = move.item, target = target, type = "reorder" } }, host)
+  host.reorder(after, move.item, target)
+  local next2 = next(state, host)
+  return next2
 end
 
 --- Makes a move, or queues it behind the question out

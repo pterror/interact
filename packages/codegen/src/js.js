@@ -900,6 +900,27 @@ function moduleNames(planned) {
 }
 
 /**
+ * The module-level functions and constants some statements read, by their names
+ * @param {readonly Stmt[]} stmts - The statements
+ * @param {(owner: Fn | Constant) => string} nameOf - Module-level names
+ * @returns {Set<string>} Their names
+ */
+function moduleNamesIn(stmts, nameOf) {
+  /** @type {Set<string>} */
+  const found = new Set()
+  for (const stmt of stmts) {
+    eachInStmt(stmt, (expr) => {
+      if (expr.kind === 'call' || expr.kind === 'function') {
+        found.add(nameOf(expr.fn))
+      } else if (expr.kind === 'constant') {
+        found.add(nameOf(expr.constant))
+      }
+    })
+  }
+  return found
+}
+
+/**
  * The name a module's functions take in another module's output: its file's base name
  * @param {string} module - The module's path
  * @returns {string} The prefix
@@ -991,6 +1012,10 @@ function makePrinter(nameOf, outer, effects, paths) {
   const printFn = (one, indent) => {
     locals = new Map(outer)
     used = new Set([...outer.values(), 'host'])
+    // A local never takes the name of a module-level function or constant the function reads
+    for (const name of moduleNamesIn(one.body, nameOf)) {
+      used.add(name)
+    }
     read = readBindings(one.body)
     const params = one.params.map((param) => patternText(param, localName))
     if (one.out !== null) {

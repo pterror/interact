@@ -18,6 +18,7 @@
 
 import ts from 'typescript'
 
+import { threadEffects } from './accumulators.js'
 import { splitDataUse } from './data.js'
 import { ownedFields } from './fields.js'
 import { local } from './ir.js'
@@ -151,6 +152,21 @@ function plan(widget, checker) {
     ...(widget.composite?.handlers.map((handler) => handler.fn) ?? []),
     ...(widget.composite?.props.map((props) => props.fn) ?? []),
   ]
+  threadEffects(
+    entries,
+    postOrder(entries, (one) => one),
+    {
+      checker,
+      fresh,
+      id: () => {
+        ids += 1
+        return ids
+      },
+      isResult,
+      prefix: prefixParam,
+      returnsResult: (fn) => resultKind(fn) !== null,
+    },
+  )
   dataForms = splitDataUse(
     postOrder(entries, (one) => one),
     {
@@ -210,50 +226,82 @@ function plan(widget, checker) {
     }
   }
   const cycles = cyclesOf(order, (one) => normalized.get(one) ?? one)
+  const tools = {
+    checker,
+    fresh,
+    infos,
+    isResult,
+    isResultOrNull,
+    normalized,
+    ownedFields: owns,
+    resultKind,
+  }
   for (const fn of order) {
     const cycle = cycles.get(fn)
-    if (cycle?.[0] === fn) {
-      // A cycle's parameters consumed are those its functions consume given each other's: the least set that holds
-      for (const one of cycle) {
-        infos.set(one, infoOf(one, new Set()))
+    if (cycle === undefined) {
+      const source = normalized.get(fn) ?? fn
+      const info = {
+        ...infoOf(fn, consumedParams(source, infos, checker)),
+        keepsOnNull: true,
+        returnsOwned: true,
+        returnsParam: true,
       }
-      for (let grown = true; grown;) {
-        grown = false
-        for (const one of cycle) {
-          const consumes = consumedParams(normalized.get(one) ?? one, infos, checker)
-          if ([...consumes].some((index) => !(infos.get(one)?.consumes.has(index) ?? false))) {
-            infos.set(one, infoOf(one, consumes))
-            grown = true
-          }
+      infos.set(fn, info)
+      planned.set(fn, rewrite(source, info, tools))
+      continue
+    }
+    if (cycle[0] !== fn) {
+      continue
+    }
+    // A cycle's parameters consumed are those its functions consume given each other's: the least set that holds
+    for (const one of cycle) {
+      infos.set(one, infoOf(one, new Set()))
+    }
+    for (let grown = true; grown;) {
+      grown = false
+      for (const one of cycle) {
+        const consumes = consumedParams(normalized.get(one) ?? one, infos, checker)
+        if ([...consumes].some((index) => !(infos.get(one)?.consumes.has(index) ?? false))) {
+          infos.set(one, infoOf(one, consumes))
+          grown = true
         }
       }
     }
-    const source = normalized.get(fn) ?? fn
-    const assumed = infos.get(fn)
-    // What a call of a function in its own cycle assumed of it stays its info until it is rewritten
-    const info = {
-      ...infoOf(fn, assumed?.consumes ?? consumedParams(source, infos, checker)),
-      keepsOnNull: true,
-      returnsOwned: true,
-      returnsParam: true,
+    // What its functions return is what holds of each given that it holds of the others: the greatest such, every
+    // call ending (an induction on how deep the calls go), so it is assumed of all, and taken back where one is
+    // rewritten without it, until it holds
+    for (const one of cycle) {
+      const assumed = infos.get(one)
+      if (assumed !== undefined) {
+        infos.set(one, { ...assumed, keepsOnNull: true, returnsOwned: true, returnsParam: true })
+      }
     }
-    if (assumed === undefined) {
-      infos.set(fn, info)
+    for (let shrunk = true; shrunk;) {
+      shrunk = false
+      /** @type {Map<Fn, Info>} */
+      const found = new Map()
+      for (const one of cycle) {
+        const assumed = infos.get(one)
+        if (assumed === undefined) {
+          continue
+        }
+        const info = { ...assumed, consumes: new Set(assumed.consumes), writes: new Map(assumed.writes) }
+        planned.set(one, rewrite(normalized.get(one) ?? one, info, tools))
+        found.set(one, info)
+      }
+      for (const [one, info] of found) {
+        const assumed = infos.get(one)
+        if (
+          assumed !== undefined &&
+          (assumed.keepsOnNull !== info.keepsOnNull ||
+            assumed.returnsOwned !== info.returnsOwned ||
+            assumed.returnsParam !== info.returnsParam)
+        ) {
+          shrunk = true
+        }
+        infos.set(one, info)
+      }
     }
-    planned.set(
-      fn,
-      rewrite(source, info, {
-        checker,
-        fresh,
-        infos,
-        isResult,
-        isResultOrNull,
-        normalized,
-        ownedFields: owns,
-        resultKind,
-      }),
-    )
-    infos.set(fn, info)
   }
   const constants = new Set()
   for (const fn of planned.values()) {
@@ -686,6 +734,22 @@ function rewrite(fn, info, tools) {
   }
 
   /**
+   * Whether a read was moved before an earlier change already, itself or the field read of it that was moved: it reads
+   * the record as it was then
+   * @param {Expr} expr - A read of a local
+   * @returns {boolean} Whether it was
+   */
+  const movedAlready = (expr) => {
+    const up = parents.get(expr)?.parent
+    const temp = up?.kind === 'field' && up.object === expr ? replaced.get(up) : undefined
+    return replaced.has(expr) || (temp?.kind === 'local' && movedInScope.has(temp.binding))
+  }
+
+  /** The locals reads were moved into that are in scope where the rewriting is: a block's go out of scope with it */
+  /** @type {Set<Binding>} */
+  const movedInScope = new Set()
+
+  /**
    * Every read of a group's locals in some statements
    * @param {readonly Stmt[]} stmts - The statements
    * @param {ReadonlySet<Binding>} stale - The locals
@@ -696,7 +760,7 @@ function rewrite(fn, info, tools) {
     const found = []
     for (const stmt of stmts) {
       eachInStmt(stmt, (expr) => {
-        if (expr.kind === 'local' && stale.has(expr.binding) && !replaced.has(expr)) {
+        if (expr.kind === 'local' && stale.has(expr.binding) && !movedAlready(expr)) {
           found.push(expr)
         }
       })
@@ -915,7 +979,7 @@ function rewrite(fn, info, tools) {
     const inStmt = order
       .slice(at + 1)
       .filter(
-        (expr) => expr.kind === 'local' && stale.has(expr.binding) && !replaced.has(expr) && !otherBranch.has(expr),
+        (expr) => expr.kind === 'local' && stale.has(expr.binding) && !movedAlready(expr) && !otherBranch.has(expr),
       )
     let after = rest
     const [guard] = rest
@@ -956,6 +1020,7 @@ function rewrite(fn, info, tools) {
         const binding = fresh(nameFor(expr), expr.type)
         hoisted.push({ at: expr.at, kind: 'const', pattern: { binding, kind: 'bind' }, value: asPlanned(expr) })
         defined.add(binding)
+        movedInScope.add(binding)
         temp = local(binding, expr.at)
         temps.set(key, temp)
       }
@@ -1075,6 +1140,7 @@ function rewrite(fn, info, tools) {
    * @returns {Stmt[]} The block
    */
   const block = (stmts, cont, emitted, changedOnPath) => {
+    const movedBefore = new Set(movedInScope)
     /** @type {Stmt[]} */
     const result = []
     let path = [...emitted]
@@ -1094,6 +1160,11 @@ function rewrite(fn, info, tools) {
         defined.add(one)
       }
     })
+    for (const one of movedInScope) {
+      if (!movedBefore.has(one)) {
+        movedInScope.delete(one)
+      }
+    }
     return result
   }
 

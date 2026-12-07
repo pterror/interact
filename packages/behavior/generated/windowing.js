@@ -312,19 +312,17 @@ function step(state, input, host) {
     case 'stop': {
       const stateAsked = state.asked
       const stateTracked = state.tracked
-      const stateAsked2 = state.asked
-      const stateTracked2 = state.tracked
       const held2 = windowOf(state)
       state.asked = 0
       state.held = held2
       state.parts = []
       state.tracked = state.tracked.map((one4) => ({ ...one4, asked: 0 }))
-      if (!(stateAsked2 === 0)) {
-        host.cancel(stateAsked2)
+      if (!(stateAsked === 0)) {
+        host.cancel(stateAsked)
       }
       eachEffect(
         host,
-        stateTracked2.filter((one5) => one5.asked !== 0).map((one6) => ({ cancel: one6.asked })),
+        stateTracked.filter((one5) => one5.asked !== 0).map((one6) => ({ cancel: one6.asked })),
       )
       return redrawn(state)
     }
