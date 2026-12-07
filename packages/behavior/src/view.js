@@ -53,8 +53,9 @@
  */
 
 /**
- * A rectangle in the renderer's units, measured from the start edges of the part that holds it
- * @typedef {Readonly<{ x: number, y: number, width: number, height: number }>} Rect
+ * A rectangle in the renderer's units, measured from the start edges of the part that holds it. A `null` width reaches
+ * the end edge of the part that holds it (a row as wide as its list); a `null` height is the part's content's
+ * @typedef {Readonly<{ x: number, y: number, width: number | null, height: number | null }>} Rect
  */
 
 /**

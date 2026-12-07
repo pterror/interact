@@ -48,10 +48,11 @@ const TARGETS = [
  * Runs a script on every target, one after another, each stopped after
  * @param {readonly Step[]} script - The script
  * @param {(target: Target) => void} [prepare] - What to do to each target first
+ * @param {readonly (() => Target)[]} [targets] - The targets
  * @returns {readonly Readonly<{ target: string, shown: readonly Shown[] }>[]} What each showed
  */
-function runEvery(script, prepare = () => {}) {
-  return TARGETS.map((make) => {
+function runEvery(script, prepare = () => {}, targets = TARGETS) {
+  return targets.map((make) => {
     const target = make()
     try {
       prepare(target)
@@ -119,6 +120,23 @@ describe('C1: one listbox, every target', () => {
     } finally {
       target.stop()
     }
+  })
+})
+
+describe('scrolling', () => {
+  test('windowing follows the listbox scrolled by a person, the same on every target', () => {
+    /** @type {readonly Step[]} */
+    const script = [{ do: 'focus' }, ALL, { do: 'scroll', rows: 12 }, ALL]
+    // The terminal shows five rows of options, as the listbox's parameters say, so it scrolls
+    const runs = runEvery(script, () => {}, [...TARGETS.slice(0, -1), () => terminalTarget(6)])
+    expectSame(runs, script)
+    const drawn = (/** @type {number} */ at) =>
+      runs[0]?.shown[at]?.view.root.content.flatMap((one) =>
+        typeof one === 'object' && one.role === 'option' ? [one.ref] : [],
+      )
+    expect(drawn(1)).toContain('option/apple')
+    expect(drawn(3)).not.toContain('option/apple')
+    expect(drawn(3)).toContain('option/honeydew')
   })
 })
 

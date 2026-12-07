@@ -7,7 +7,9 @@
  * appears, draws popups over the rest, placed against their anchor on the first side that fits, and makes everything
  * outside a shown modal popup inert (no hits, no focus). Focus is the view's: each view puts it where the view says.
  * Focus the terminal moves itself, as a platform does (Tab, a press), is reported as `focused` input so the widget's
- * state stays true; so is text typed into a focused text box. Nothing here knows a widget or a module.
+ * state stays true; so is text typed into a focused text box. Its scrolling is reported as `scrolled` input, and, when
+ * it measures, each part's extent and its own size, in the shapes the DOM renderer reports them. Nothing here knows a
+ * widget or a module.
  *
  * Each draw writes only the rows that changed since the last, each from its first changed cell to its last.
  */
@@ -27,6 +29,22 @@ import { cellWidth } from './width.js'
  */
 
 /**
+ * The platform's facts, in the shapes the DOM renderer reports them, in cells: a part scrolled (the root, which is what
+ * scrolls in a terminal; whether a person scrolled it rather than the renderer bringing a part into view), a part's
+ * extent (the root's is the room it has on the screen), and the terminal's new size
+ * @typedef {Readonly<{
+ *   type: 'scrolled',
+ *   part: string,
+ *   item: ItemId | null,
+ *   x: number,
+ *   y: number,
+ *   byPerson: boolean,
+ * }>
+ *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>
+ *   | Readonly<{ type: 'resized', width: number, height: number }>} Fact
+ */
+
+/**
  * An announcement: a message id and the values it is about, as a widget makes it
  * @typedef {Readonly<{ message: string, values: Readonly<{ [field: string]: unknown }> }>} Announcement
  */
@@ -39,7 +57,8 @@ import { cellWidth } from './width.js'
 /**
  * Where the renderer writes, the terminal's size, and optionally: the app's style table, its text for an item, the
  * words for announcements (a message nothing words is shown as its id), whether announcements are shown on the
- * terminal's last row (by default they are; without it they are ignored), and where input the terminal makes goes
+ * terminal's last row (by default they are; without it they are ignored), whether each part's extent and the
+ * terminal's size are reported (`measure`), and where input and facts the terminal makes go
  * @typedef {Readonly<{
  *   write: (text: string) => void,
  *   columns: number,
@@ -48,7 +67,8 @@ import { cellWidth } from './width.js'
  *   item?: (item: ItemId, collection: string) => string,
  *   messages?: Messages,
  *   status?: boolean,
- *   report?: (input: Focused | TextInput) => void,
+ *   measure?: boolean,
+ *   report?: (input: Focused | TextInput | Fact) => void,
  * }>} TerminalOptions
  */
 
@@ -186,6 +206,7 @@ function terminalRenderer(options) {
   const messages = options.messages ?? {}
   const status = options.status ?? true
   const report = options.report ?? (() => {})
+  const measure = options.measure ?? false
   let { columns, rows } = options
   /** @type {View | null} */
   let view = null
@@ -209,6 +230,13 @@ function terminalRenderer(options) {
   let modal = null
   /** @type {readonly (readonly Cell[])[] | null} */
   let frame = null
+  /** @type {Fact[]} */
+  const facts = []
+  let flushing = false
+  let reportedScroll = 0
+  let scrolledByPerson = false
+  /** @type {ReadonlyMap<string, Readonly<{ width: number, height: number }>>} */
+  let measured = new Map()
 
   const viewRows = () => Math.max(0, rows - (status ? 1 : 0))
 
@@ -338,7 +366,8 @@ function terminalRenderer(options) {
   }
 
   /**
-   * Draws a layer over the canvas, where it goes
+   * Draws a layer over the canvas, where it goes. A part placed by its geometry takes up its whole rect, drawn or not,
+   * so it is in the canvas's extent and can be revealed
    * @param {Layer} layer - The layer
    * @param {readonly (readonly Readonly<{ text: string, key: string, sgr: string, own: boolean }>[])[]} lines - Its
    *   lines
@@ -347,17 +376,19 @@ function terminalRenderer(options) {
   const place = (layer, lines, roomSgr) => {
     const { geometry, popup } = layer.part
     const rect = geometry?.rect ?? null
-    const width =
-      rect === null
-        ? Math.min(columns, Math.max(1, ...lines.map((line) => lineWidth(line))))
-        : Math.max(0, Math.round(rect.width))
-    const height = rect === null ? lines.length : Math.max(0, Math.round(rect.height))
+    const origin = layer.parent === null ? undefined : boxes.get(layer.parent)
+    const room = origin === undefined ? columns : origin.x1 - origin.x0 + 1
+    let width = Math.min(columns, Math.max(1, ...lines.map((line) => lineWidth(line))))
+    let height = lines.length
+    if (rect !== null) {
+      width = Math.max(0, rect.width === null ? room - Math.round(rect.x) : Math.round(rect.width))
+      height = rect.height === null ? lines.length : Math.max(0, Math.round(rect.height))
+    }
     const top = scroll
     const bottom = scroll + viewRows()
     let x = Math.floor((columns - width) / 2)
     let y = top + Math.max(0, Math.floor((bottom - top - height) / 2))
     if (rect !== null) {
-      const origin = layer.parent === null ? undefined : boxes.get(layer.parent)
       x = (origin?.x0 ?? 0) + Math.round(rect.x + (geometry?.translate?.x ?? 0))
       y = (origin?.y0 ?? 0) + Math.round(rect.y + (geometry?.translate?.y ?? 0))
     } else if (popup !== null && popup.anchor !== null) {
@@ -381,19 +412,99 @@ function terminalRenderer(options) {
       const kept = clipLine(lines[at] ?? [], width)
       paint([...kept, { key: layer.key, sgr: roomSgr, text: ' '.repeat(width - lineWidth(kept)) }], x, y + at)
     }
+    if (rect !== null && height > 0) {
+      rowAt(y + height - 1)
+      const box = boxes.get(layer.key)
+      boxes.set(layer.key, {
+        x0: Math.min(box?.x0 ?? x, x),
+        x1: Math.max(box?.x1 ?? x + width - 1, x + width - 1),
+        y0: Math.min(box?.y0 ?? y, y),
+        y1: Math.max(box?.y1 ?? y + height - 1, y + height - 1),
+      })
+    }
     if (popup?.modal === true) {
       modal = layer.key
     }
   }
 
   /**
-   * Lays the view out, and writes what changed
+   * Lays the view out into the canvas: the flow, then the layers over it, where they go with the terminal scrolled as
+   * it is
+   * @param {View} drawing - The view
+   * @param {ReturnType<typeof layouter>} laying - Its layout
+   */
+  const lay = (drawing, laying) => {
+    canvas = []
+    boxes = new Map()
+    modal = null
+    for (const [y, line] of laying.lay(drawing.root, {}, 0).entries()) {
+      paint(line, 0, y)
+    }
+    for (const layer of laying.layers) {
+      place(layer, laying.layLayer(layer), sgrOf(laying.styleOf(layer.part, layer.inherited)))
+    }
+  }
+
+  /**
+   * Notes the facts a draw changed, to report once it is done: the root part's scroll position (the terminal scrolls
+   * the whole view, so the root is the part that scrolls) and, when measuring, each part's extent (the root's is the
+   * room it has on the screen)
+   * @param {View} drawing - The view drawn
+   */
+  const noteFacts = (drawing) => {
+    const { root } = drawing
+    if (scroll !== reportedScroll) {
+      reportedScroll = scroll
+      facts.push({ byPerson: scrolledByPerson, item: root.item, part: root.id, type: 'scrolled', x: 0, y: scroll })
+    }
+    scrolledByPerson = false
+    if (!measure) {
+      return
+    }
+    const rootKey = keyOf({ item: root.item, part: root.id })
+    /** @type {Map<string, Readonly<{ width: number, height: number }>>} */
+    const sizes = new Map([[rootKey, { height: viewRows(), width: columns }]])
+    for (const [key, box] of boxes) {
+      if (key !== rootKey) {
+        sizes.set(key, { height: box.y1 - box.y0 + 1, width: box.x1 - box.x0 + 1 })
+      }
+    }
+    for (const [key, size] of sizes) {
+      const before = measured.get(key)
+      const entry = entries.get(key)
+      if (entry !== undefined && (before?.width !== size.width || before.height !== size.height)) {
+        facts.push({ ...size, item: entry.part.item, part: entry.part.id, type: 'measured' })
+      }
+    }
+    measured = sizes
+  }
+
+  /**
+   * Reports the facts noted, in order. A report can draw again, which notes more; those are reported in turn
+   */
+  const flush = () => {
+    if (flushing) {
+      return
+    }
+    flushing = true
+    try {
+      for (let fact = facts.shift(); fact !== undefined; fact = facts.shift()) {
+        report(fact)
+      }
+    } finally {
+      flushing = false
+    }
+  }
+
+  /**
+   * Lays the view out, brings what it reveals into view, writes what changed, and reports the facts that changed
    */
   const render = () => {
     if (view === null) {
       return
     }
-    entries = index(view.root)
+    const drawing = view
+    entries = index(drawing.root)
     /** @type {string[]} */
     const lit = []
     const focused = focusKey === null ? undefined : entries.get(focusKey)
@@ -401,23 +512,19 @@ function terminalRenderer(options) {
       lit.push(focusKey, ...refsOf(focused.part.aria['activedescendant']).map((ref) => keyOf(ref)))
     }
     const laying = layouter(entries, { columns, item, lit, styles })
-    canvas = []
-    boxes = new Map()
-    modal = null
-    for (const [y, line] of laying.lay(view.root, {}, 0).entries()) {
-      paint(line, 0, y)
-    }
+    const before = scroll
+    lay(drawing, laying)
     if (revealFocus !== null && reveal(revealFocus)) {
       revealFocus = null
     }
-    const wanted = view.reveal === null ? null : keyOf(view.reveal)
+    const wanted = drawing.reveal === null ? null : keyOf(drawing.reveal)
     if (wanted !== revealed || !revealedDrawn) {
       revealed = wanted
       revealedDrawn = wanted !== null && reveal(wanted)
     }
     scroll = Math.max(0, Math.min(scroll, canvas.length - viewRows()))
-    for (const layer of laying.layers) {
-      place(layer, laying.layLayer(layer), sgrOf(laying.styleOf(layer.part, layer.inherited)))
+    if (scroll !== before) {
+      lay(drawing, laying)
     }
     const blankRow = Array.from({ length: columns }, () => BLANK)
     /** @type {(readonly Cell[])[]} */
@@ -436,6 +543,8 @@ function terminalRenderer(options) {
     if (out !== '') {
       options.write(out)
     }
+    noteFacts(drawing)
+    flush()
   }
 
   /**
@@ -559,6 +668,7 @@ function terminalRenderer(options) {
         if (scroll === before) {
           return false
         }
+        scrolledByPerson = true
         render()
         return true
       }
@@ -595,6 +705,9 @@ function terminalRenderer(options) {
       columns = nextColumns
       rows = nextRows
       frame = null
+      if (measure) {
+        facts.push({ height: rows, type: 'resized', width: columns })
+      }
       render()
     },
     screen() {

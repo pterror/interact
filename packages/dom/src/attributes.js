@@ -167,7 +167,8 @@ function placement(popup, naming) {
 /**
  * A part's inline style: its anchor name when a popup is placed against it, the layout's place for it and its shift,
  * and its placement when it is a popup. Lengths are CSS pixels, the DOM's units; the place is measured from the start
- * edges of what holds the part, and the shift is physical (as pointer input is)
+ * edges of what holds the part, and the shift is physical (as pointer input is). A place with no width reaches the end
+ * edge of what holds it, and one with no height is as tall as its content
  * @param {Part} part - The part
  * @param {AttributeContext} context - The naming, and whether it is an anchor
  * @returns {string | null} The style, or `null` for none
@@ -184,9 +185,11 @@ function styleOf(part, context) {
       'position: absolute',
       `inset-inline-start: ${String(rect.x)}px`,
       `inset-block-start: ${String(rect.y)}px`,
-      `inline-size: ${String(rect.width)}px`,
-      `block-size: ${String(rect.height)}px`,
+      rect.width === null ? 'inset-inline-end: 0' : `inline-size: ${String(rect.width)}px`,
     )
+    if (rect.height !== null) {
+      declarations.push(`block-size: ${String(rect.height)}px`)
+    }
   }
   const translate = part.geometry?.translate ?? null
   if (translate !== null) {

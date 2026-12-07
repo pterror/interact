@@ -43,7 +43,7 @@ import { windowing } from '@pterror/interact-behavior/windowing'
  */
 /** @import { ReorderEffect, ReorderInput, ReorderState } from '@pterror/interact-behavior/reorder' */
 /** @import { TypeaheadEffect, TypeaheadInput, TypeaheadState } from '@pterror/interact-behavior/typeahead' */
-/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, Rect, Ref, View } from '@pterror/interact-behavior/view' */
 /**
  * @import { VisibleRanksEffect, VisibleRanksInput, VisibleRanksState } from '@pterror/interact-behavior/visible-ranks'
  */
@@ -61,18 +61,12 @@ import { windowing } from '@pterror/interact-behavior/windowing'
  */
 
 /**
- * Where a layout puts a rank, in pixels (the renderer's units) from the list's first rank's edge; a `null` width is the
- * container's, a `null` height the content's
- * @typedef {Readonly<{ x: number, y: number, width: number | null, height: number | null }>} LayoutRect
- */
-
-/**
  * A layout of the options, over its data `L`: the ranks whose places lie in some pixels (RanksIn), where a rank goes
- * (Place), and how far they all reach (Extent). `rows` and `measuredRows` are layouts
+ * (Place, its option's rect in the view), and how far they all reach (Extent). `rows` and `measuredRows` are layouts
  * @template L
  * @typedef {Readonly<{
  *   ranksIn: (layout: L, start: number, end: number, count: i53) => Ranks,
- *   place: (layout: L, rank: i53) => LayoutRect,
+ *   place: (layout: L, rank: i53) => Rect,
  *   extent: (layout: L, count: i53) => Readonly<{ height: number }>,
  * }>} Layout
  */
@@ -1342,13 +1336,7 @@ function optionOf(impl, state, placed) {
     ...part(OPTION, 'option', item),
     aria: { posinset: rank + 1, selected, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
-    geometry: {
-      rect:
-        place.height === null
-          ? null
-          : { height: place.height, width: place.width ?? state.width, x: place.x, y: place.y },
-      translate,
-    },
+    geometry: { rect: place, translate },
     role: 'option',
     states: {
       active: item === navigation.active(state.navigation),

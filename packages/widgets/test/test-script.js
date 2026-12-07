@@ -18,7 +18,8 @@ import { keyOf } from './test-targets.js'
  *   | Readonly<{ do: 'drag', item: string, before: string }>
  *   | Readonly<{ do: 'deliver', kind: string | null }>
  *   | Readonly<{ do: 'settle' }>
- *   | Readonly<{ do: 'advance', by: number }>} Step
+ *   | Readonly<{ do: 'advance', by: number }>
+ *   | Readonly<{ do: 'scroll', rows: number }>} Step
  */
 
 /**
@@ -110,6 +111,10 @@ function take(target, step) {
     }
     case 'advance': {
       target.advance(step.by)
+      return
+    }
+    case 'scroll': {
+      target.scroll(step.rows)
     }
   }
 }

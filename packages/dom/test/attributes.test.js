@@ -91,6 +91,17 @@ describe('attributesOf', () => {
     ])
   })
 
+  test('a place with no width reaches the end edge of what holds it, and one with no height is its content’s', () => {
+    const placed = {
+      ...part('row', 'row', 'a'),
+      geometry: { rect: { height: null, width: null, x: 0, y: 30 }, translate: null },
+    }
+    expect(attributesOf(placed, CONTEXT).at(-1)).toEqual([
+      'style',
+      'position: absolute; inset-inline-start: 0px; inset-block-start: 30px; inset-inline-end: 0',
+    ])
+  })
+
   test('a popup is a manual popover placed against its anchor, which is named for it', () => {
     /** @type {Part} */
     const popup = {

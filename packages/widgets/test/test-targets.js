@@ -16,7 +16,7 @@ import { terminalRenderer } from '@pterror/interact-terminal/renderer'
 import { listboxBindings, listboxSyntax } from '../src/listbox-bindings.js'
 import { listboxMessages } from '../src/listbox-messages.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
-import { fakeApp, fakeClock, fakeSource, lateListbox, paramsFor } from './test-listbox.js'
+import { ITEMS, fakeApp, fakeClock, fakeSource, lateListbox, paramsFor } from './test-listbox.js'
 
 /** @import { ItemId, View } from '@pterror/interact-behavior/view' */
 /** @import { RendererInput, Runner, Table } from '../src/run-with-bindings.js' */
@@ -40,6 +40,7 @@ import { fakeApp, fakeClock, fakeSource, lateListbox, paramsFor } from './test-l
  *   key: (key: Key) => void,
  *   press: (item: ItemId, held?: Held) => void,
  *   drag: (item: ItemId, before: ItemId) => void,
+ *   scroll: (rows: number) => void,
  *   deliver: (kind: string | null) => void,
  *   settle: () => void,
  *   advance: (by: number) => void,
@@ -237,6 +238,9 @@ function hostTarget() {
       pointer('up', item, y, held)
     },
     rebind: run.runner.tables,
+    scroll(rows) {
+      input({ byPerson: true, item: null, part: 'listbox', type: 'scrolled', x: 0, y: rows * PX.height })
+    },
     settle: run.settle,
     stop: run.runner.stop,
     view: () => latest(run),
@@ -381,6 +385,13 @@ function domTarget(how) {
       pointer('pointerup', element, y, held)
     },
     rebind: run.runner.tables,
+    scroll(rows) {
+      const list = root()
+      if (list !== null) {
+        list.scrollTop = rows * PX.height
+        list.dispatchEvent(new Event('scroll'))
+      }
+    },
     settle: run.settle,
     stop() {
       run.runner.stop()
@@ -442,15 +453,20 @@ function mouse(button, row, release) {
   return `${ESC}[<${String(button)};3;${String(row + 1)}${release ? 'm' : 'M'}`
 }
 
+/** The rows one notch of a terminal's wheel scrolls */
+const WHEEL_STEP = 3
+
 /** A row's height and the listbox's width in cells */
 const CELLS = { height: 1, width: 20 }
 
 /**
- * The terminal renderer, 20 columns by 6 rows (the last for announcements), driven by a raw-mode byte stream; what no
- * binding takes gets the terminal's default action
+ * The terminal renderer, 20 columns wide, driven by a raw-mode byte stream; what no binding takes gets the terminal's
+ * default action. By default it has a row for every option and one for announcements, so, as the DOM targets' listbox
+ * does, it shows the whole list and never scrolls by itself
+ * @param {number} [rows] - How many rows it has, the last for announcements
  * @returns {Target} The target
  */
-function terminalTarget() {
+function terminalTarget(rows = ITEMS.length + 1) {
   /** @type {Runner<ListboxInput<readonly ItemId[]>, ListboxCommand> | null} */
   let runner = null
   const run = session(CELLS.height, CELLS.width, () => {
@@ -461,7 +477,7 @@ function terminalTarget() {
       report: (input) => {
         runner?.input(input)
       },
-      rows: 6,
+      rows,
       write: () => {},
     })
     return {
@@ -522,6 +538,11 @@ function terminalTarget() {
       feed(mouse(flags, row, true))
     },
     rebind: run.runner.tables,
+    scroll(by) {
+      for (let turned = 0; turned < by; turned += WHEEL_STEP) {
+        feed(mouse(65, 0, false))
+      }
+    },
     settle: run.settle,
     stop: run.runner.stop,
     view: () => latest(run),

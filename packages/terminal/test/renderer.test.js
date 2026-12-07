@@ -162,6 +162,35 @@ function long(revealed) {
   )
 }
 
+/**
+ * A list whose rows are placed by their rects, with room for 30 though only those given are drawn
+ * @param {readonly number[]} shown - The rows drawn
+ * @param {number | null} revealed - The row to reveal
+ * @returns {View} The view
+ */
+function placed(shown, revealed) {
+  return view(
+    p('list', {
+      content: [
+        c(p('sizer', { geometry: { rect: { height: 30, width: 0, x: 0, y: 0 }, translate: null } })),
+        ...shown.map((at) =>
+          c(
+            p(
+              'row',
+              {
+                content: [t(`row ${String(at)}`)],
+                geometry: { rect: { height: 1, width: null, x: 0, y: at }, translate: null },
+              },
+              at,
+            ),
+          ),
+        ),
+      ],
+    }),
+    { reveal: revealed === null ? null : { item: revealed, part: 'row' } },
+  )
+}
+
 describe('terminalRenderer: drawing by role', () => {
   test('draws controls with their marks, text inline, and containers line by line', () => {
     const { r } = setUp({ columns: 40, rows: 12, status: false })
@@ -440,6 +469,54 @@ describe('terminalRenderer: placed parts', () => {
       ),
     )
     expect(r.screen().slice(0, 3)).toEqual(['board', '', '   card'])
+  })
+
+  test('a rect with no width reaches the end of what holds it, and one with no height is its content’s', () => {
+    const { r } = setUp({ columns: 10, status: false })
+    r.draw(
+      view(
+        p('root', {
+          content: [
+            c(
+              p('row', {
+                content: [t('row')],
+                geometry: { rect: { height: null, width: null, x: 2, y: 0 }, translate: null },
+                states: { active: true },
+              }),
+            ),
+          ],
+        }),
+      ),
+    )
+    expect(r.hit(9, 0)).toEqual({ item: null, part: 'row' })
+    expect(r.hit(1, 0)).toBeNull()
+    expect(r.hit(2, 1)).toBeNull()
+  })
+
+  test('reveals a placed part, and reports scrolling: by the renderer, then by a person', () => {
+    const { r, reports } = setUp({ rows: 5, status: false })
+    r.draw(placed([0, 1, 2, 20], 20))
+    expect(r.screen()).toEqual(['', '', '', '', 'row 20'])
+    expect(r.defaultAction({ ...STILL, dx: 0, dy: 3, item: null, part: null, type: 'wheel' })).toBe(true)
+    expect(reports).toEqual([
+      { byPerson: false, item: null, part: 'list', type: 'scrolled', x: 0, y: 16 },
+      { byPerson: true, item: null, part: 'list', type: 'scrolled', x: 0, y: 19 },
+    ])
+  })
+
+  test('when measuring, reports the root’s room on the screen, each part’s extent, and the terminal’s size', () => {
+    const { r, reports } = setUp({ columns: 12, measure: true, rows: 5, status: false })
+    r.draw(placed([0], null))
+    r.draw(placed([0], null))
+    r.resize(14, 6)
+    expect(reports).toEqual([
+      { height: 5, item: null, part: 'list', type: 'measured', width: 12 },
+      { height: 30, item: null, part: 'sizer', type: 'measured', width: 0 },
+      { height: 1, item: 0, part: 'row', type: 'measured', width: 12 },
+      { height: 6, type: 'resized', width: 14 },
+      { height: 6, item: null, part: 'list', type: 'measured', width: 14 },
+      { height: 1, item: 0, part: 'row', type: 'measured', width: 14 },
+    ])
   })
 })
 
