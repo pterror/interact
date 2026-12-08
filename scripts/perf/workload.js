@@ -1,27 +1,42 @@
 /**
- * C11's step workload (docs/architecture.md): a fixed input script for the array listbox over `count` named options,
- * every question answered by the arrays in place. It moves the active option (by one, by pages, to the edges, by
- * scrolling and picking what is in view), types prefixes of names for typeahead with time passing, and selects
- * (toggles, extends, picks, all, cleared by the app); the app takes each selection change, sends its value back and
- * confirms it. With `reorders`, it also moves options, by commands and by dragging, and the app applies each move to
- * its array and confirms it: the equivalence runs use that to reach the order's paths, which the timed script leaves
- * out.
+ * C11's step workloads (docs/architecture.md): a fixed input script for each ready widget over `count` named options,
+ * indexed as the ready components index them (behavior's indexed-items.js), every question answered in place.
  *
- * The script is the same in every runtime: names come from a seed, choices from another, and the app's answers follow
+ * The full listbox's moves the active option (by one, by pages, to the edges, by scrolling and picking what is in
+ * view), types prefixes of names for typeahead with time passing, and selects (toggles, extends, picks, all, cleared by
+ * the app); the app takes each selection change, sends its value back and confirms it. With `reorders`, it also moves
+ * options, by commands and by dragging, and the app applies each move to its array, indexes it and sends it back, and
+ * confirms it, or with `batch` holds that many moves before it takes them: the equivalence runs use that to reach the
+ * order's paths, which the timed script leaves out.
+ *
+ * The plain listbox's, with any number of options selectable, moves the active option (by one, to the edges), toggles
+ * and picks options, selects all and cancels; the app takes each selection change as the ready component does (with
+ * applyIndexedSet), sends its value back and confirms it, clears the selection now and then, and sends its collection
+ * again as it draws.
+ *
+ * Each script is the same in every runtime: names come from a seed, choices from another, and the app's answers follow
  * the changes the listbox makes, which the equivalence check holds the same in every implementation (the script is made
- * by running the handwritten reference).
+ * by running the handwritten reference). Making a script costs the app's side of it, not the listbox's: nothing in it
+ * goes over every option for each input, but what selecting all makes the app hold.
  */
 
+import { applyIndexedSet } from '../../packages/behavior/src/apply-indexed-set.js'
 import { applyIntervals } from '../../packages/behavior/src/apply-intervals.js'
 import { applyOrder } from '../../packages/behavior/src/apply-order.js'
+import { indexItems } from '../../packages/behavior/src/indexed-items.js'
 import { random } from '../../packages/codegen/src/test-data.js'
+import { fullListboxReference } from './full-listbox-reference.js'
 import { listboxReference } from './listbox-reference.js'
 
 /** @import { OrderOp } from '../../packages/behavior/src/apply-order.js' */
+/** @import { IndexedItems } from '../../packages/behavior/src/indexed-items.js' */
 /** @import { Interval, IntervalOp } from '../../packages/behavior/src/range-selection.js' */
-/** @import { FullListboxCommand } from '../../packages/widgets/src/full-listbox.js' */
+/** @import { SetOp } from '../../packages/behavior/src/selection.js' */
 /** @import { ItemId } from '../../packages/behavior/src/view.js' */
-/** @import { ReferenceInput, ReferenceParams } from './listbox-reference.js' */
+/** @import { FullListboxCommand } from '../../packages/widgets/src/full-listbox.js' */
+/** @import { ListboxCommand } from '../../packages/widgets/src/listbox.js' */
+/** @import { ReferenceInput as FullInput, ReferenceParams as FullParams } from './full-listbox-reference.js' */
+/** @import { ReferenceInput as PlainInput, ReferenceParams as PlainParams } from './listbox-reference.js' */
 
 const SYLLABLES = ['ka', 'lo', 'mi', 'ra', 've', 'to', 'su', 'ne', 'pa', 'di', 'go', 'fe', 'bu', 'zi', 'ho', 'ja']
 /** Each row's height, and the rows in view */
@@ -50,14 +65,30 @@ function names(count, seed) {
 }
 
 /**
- * @param {string[]} collection - The options' names
- * @returns {ReferenceParams} What the listbox starts from: rows of 20 pixels, 20 in view, a screen drawn each way
+ * A script for a widget: what it starts from, and its inputs
+ * @template P, I
+ * @typedef {Readonly<{ params: P, inputs: readonly I[] }>} Script
  */
-function paramsOf(collection) {
+
+/** @typedef {Script<FullParams, FullInput>} FullWorkload */
+/** @typedef {Script<PlainParams, PlainInput>} PlainWorkload */
+/** @typedef {FullWorkload | PlainWorkload} Workload */
+
+/**
+ * The choices of a script
+ * @typedef {Readonly<{ seed?: number, reorders?: boolean, batch?: number }>} WorkloadOptions
+ */
+
+/**
+ * @param {IndexedItems} collection - The options, indexed
+ * @param {number} count - How many
+ * @returns {FullParams} What the full listbox starts from: rows of 20 pixels, 20 in view, a screen drawn each way
+ */
+function fullParams(collection, count) {
   return {
     active: null,
     collection,
-    count: collection.length,
+    count,
     end: ROW * ROWS,
     label: 'Names',
     layout: { height: ROW },
@@ -71,21 +102,18 @@ function paramsOf(collection) {
 }
 
 /**
- * A script for the listbox
- * @typedef {Readonly<{ params: ReferenceParams, inputs: readonly ReferenceInput[] }>} Workload
- */
-
-/**
+ * The full listbox's script
  * @param {number} count - How many options
  * @param {number} length - About how many inputs (the app's answers come on top)
- * @param {Readonly<{ seed?: number, reorders?: boolean }>} [options] - The choices' seed; whether to move options
- * @returns {Workload} The script
+ * @param {WorkloadOptions} [options] - The choices' seed; whether to move options, and how many moves the app takes at
+ *   once
+ * @returns {FullWorkload} The script
  */
-function workload(count, length, options = {}) {
+function fullListboxWorkload(count, length, options = {}) {
   const pick = random(options.seed ?? 7)
   const collection = names(count, 11)
-  const params = paramsOf(collection)
-  /** @type {ReferenceInput[]} */
+  const params = fullParams(indexItems(collection), count)
+  /** @type {FullInput[]} */
   const inputs = []
   /** @type {{ id: number, op: IntervalOp }[]} */
   const chosen = []
@@ -104,27 +132,32 @@ function workload(count, length, options = {}) {
     setTimer: () => {},
     suppressActivation: () => {},
   }
-  let state = listboxReference.init(params, host)
+  let state = fullListboxReference.init(params, host)
   /** @type {readonly Interval[]} */
   let selected = []
   /** @type {readonly ItemId[]} */
   let order = collection
   let now = 0
   /**
-   * @param {ReferenceInput} input - An input, which the listbox takes, and then the app's answers to what it changed
+   * @param {FullInput} input - An input, which the listbox takes, and then the app's answers to what it changed
    */
   const give = (input) => {
     inputs.push(input)
-    state = listboxReference.step(state, input, host)
+    state = fullListboxReference.step(state, input, host)
     for (let change = chosen.shift(); change !== undefined; change = chosen.shift()) {
       selected = applyIntervals(selected, change.op)
       give({ intervals: selected, type: 'selected' })
       give({ id: change.id, type: 'confirmed', value: 'selection' })
     }
-    for (let change = ordered.shift(); change !== undefined; change = ordered.shift()) {
-      order = applyOrder(order, change.op)
-      give({ collection: order, count: order.length, type: 'collection' })
-      give({ id: change.id, type: 'confirmed', value: 'order' })
+    if (ordered.length >= (options.batch ?? 1)) {
+      const taken = ordered.splice(0)
+      for (const change of taken) {
+        order = applyOrder(order, change.op)
+      }
+      give({ collection: indexItems(order), count: order.length, type: 'collection' })
+      for (const change of taken) {
+        give({ id: change.id, type: 'confirmed', value: 'order' })
+      }
     }
   }
   /**
@@ -195,4 +228,99 @@ function workload(count, length, options = {}) {
   return { inputs, params }
 }
 
-export { names, paramsOf, workload }
+/**
+ * The plain listbox's script
+ * @param {number} count - How many options
+ * @param {number} length - About how many inputs (the app's answers come on top)
+ * @param {WorkloadOptions} [options] - The choices' seed
+ * @returns {PlainWorkload} The script
+ */
+function listboxWorkload(count, length, options = {}) {
+  const pick = random(options.seed ?? 7)
+  const collection = names(count, 11)
+  const indexed = indexItems(collection)
+  /** @type {PlainParams} */
+  const params = { active: null, collection: indexed, count, label: 'Names', multiple: true, selected: [] }
+  /** @type {PlainInput[]} */
+  const inputs = []
+  /** @type {{ id: number, op: SetOp }[]} */
+  const chosen = []
+  const host = {
+    announceSelectedAll: () => {},
+    changeSelection: (/** @type {number} */ id, /** @type {SetOp} */ op) => {
+      chosen.push({ id, op })
+    },
+  }
+  let state = listboxReference.init(params, host)
+  /** @type {readonly ItemId[]} */
+  let selected = []
+  /**
+   * @param {PlainInput} input - An input, which the listbox takes, and then the app's answers to what it changed
+   */
+  const give = (input) => {
+    inputs.push(input)
+    state = listboxReference.step(state, input, host)
+    for (let change = chosen.shift(); change !== undefined; change = chosen.shift()) {
+      selected = applyIndexedSet(selected, change.op)
+      give({ items: selected, type: 'selected' })
+      give({ id: change.id, type: 'confirmed', value: 'selection' })
+    }
+  }
+  /**
+   * @param {ListboxCommand} name - A command
+   * @param {ItemId | null} [item] - The option it hits
+   */
+  const command = (name, item = null) => {
+    give({ command: name, item, now: 0, text: '', type: 'command' })
+  }
+  while (inputs.length < length) {
+    const roll = pick.int(200)
+    if (roll < 70) {
+      command('next')
+    } else if (roll < 90) {
+      command('previous')
+    } else if (roll < 94) {
+      command(pick.chance(50) ? 'first' : 'last')
+    } else if (roll < 124) {
+      command('toggle')
+    } else if (roll < 154) {
+      command('pick', collection[pick.int(count)] ?? null)
+    } else if (roll < 155) {
+      command('selectAll')
+    } else if (roll < 165) {
+      give({ items: [], type: 'selected' })
+      selected = []
+    } else if (roll < 180) {
+      give({ collection: indexed, count, type: 'collection' })
+    } else if (roll < 185) {
+      command('cancel')
+    } else if (roll < 190) {
+      give({ part: pick.chance(50) ? null : { item: null, part: 'listbox' }, type: 'focused' })
+    } else {
+      command('next')
+    }
+  }
+  return { inputs, params }
+}
+
+/**
+ * Each ready widget's script, by the widget's name
+ * @type {Readonly<Record<string, (count: number, length: number, options?: WorkloadOptions) => Workload>>}
+ */
+const WORKLOADS = { indexedFullListbox: fullListboxWorkload, indexedListbox: listboxWorkload }
+
+/**
+ * @param {string} widget - A ready widget's name
+ * @param {number} count - How many options
+ * @param {number} length - About how many inputs
+ * @returns {Workload} Its script, with the timed choices
+ */
+function workloadOf(widget, count, length) {
+  const made = WORKLOADS[widget]
+  if (made === undefined) {
+    throw new Error(`No workload for ${widget}`)
+  }
+  return made(count, length)
+}
+
+export { fullListboxWorkload, listboxWorkload, names, WORKLOADS, workloadOf }
