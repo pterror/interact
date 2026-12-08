@@ -84,11 +84,10 @@ const COUNTING = new Map([
     '      list[#list + 1] = effect',
     '      list[#list + 1] = effect\n      if COUNTED[method] then counted = counted - 1 end',
   ],
-  [
-    '      host[method](unpack(args, 1, n))',
-    '      host[method](unpack(args, 1, n))\n      if COUNTED[method] then counted = counted + 1 end',
-  ],
 ])
+
+/** Where a module's `one_effect`, which is made from its effects, goes among the helpers */
+const ONE_EFFECT = '-- one_effect'
 
 /** Helpers a module defines when it uses them: where JavaScript's operation is not Lua's */
 const HELPERS = {
@@ -235,47 +234,19 @@ const HELPERS = {
     'end',
   ],
   eachEffect: [
-    '-- Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with',
-    "-- its fields as the method's parameters",
-    'local function one_effect(host, effect)',
-    '  for method, shape in pairs(EFFECTS) do',
-    '    local tagged, matches = false, true',
-    '    for k, v in pairs(shape) do',
-    '      if k ~= "fields" and k ~= "tuples" then',
-    '        tagged = true',
-    '        if effect[k] ~= v then matches = false end',
-    '      end',
+    '-- Whether a record has no field but some',
+    'local function only_fields(effect, fields)',
+    '  for k in pairs(effect) do',
+    '    local known = false',
+    '    for i = 1, #fields do',
+    '      if fields[i] == k then known = true end',
     '    end',
-    '    if not tagged then',
-    '      for k in pairs(effect) do',
-    '        local known = false',
-    '        for i = 1, #shape.fields do',
-    '          if shape.fields[i] == k then known = true end',
-    '        end',
-    '        if not known then matches = false end',
-    '      end',
-    '    end',
-    '    if matches then',
-    '      local args, n = {}, 0',
-    '      for i = 1, #shape.fields do',
-    '        local field = shape.fields[i]',
-    '        local length = shape.tuples[field]',
-    '        if length == nil then',
-    '          n = n + 1',
-    '          args[n] = effect[field]',
-    '        else',
-    '          for k = 1, length do',
-    '            n = n + 1',
-    '            args[n] = effect[field][k]',
-    '          end',
-    '        end',
-    '      end',
-    '      host[method](unpack(args, 1, n))',
-    '      return',
-    '    end',
+    '    if not known then return false end',
     '  end',
-    '  error("an effect of no kind the module makes")',
+    '  return true',
     'end',
+    '',
+    ONE_EFFECT,
     '',
     '-- Calls the host for each effect of an array made whole',
     'local function each_effect(host, effects)',
@@ -550,6 +521,12 @@ function luaModule(planned, checker, imports) {
     'EFFECTS',
     'each_effect',
     'one_effect',
+    'only_fields',
+    'held',
+    'unnull',
+    'with_key',
+    'NULL',
+    'COUNTED',
     'item_at',
     'number_string',
     'TRIMMED',
@@ -2282,7 +2259,12 @@ function luaModule(planned, checker, imports) {
   // In HELPERS' order: a helper comes before one that calls it
   const helperLines = Object.entries(HELPERS).flatMap(([name, lines]) =>
     [...helpers].some((one) => one === name)
-      ? [...(effects.counted.size > 0 ? lines.map((line) => COUNTING.get(line) ?? line) : lines), '']
+      ? [
+          ...(effects.counted.size > 0 ? lines.map((line) => COUNTING.get(line) ?? line) : lines).flatMap((line) =>
+            line === ONE_EFFECT ? oneEffectLines(effects) : [line],
+          ),
+          '',
+        ]
       : [],
   )
   const all = [
@@ -2306,6 +2288,41 @@ function luaModule(planned, checker, imports) {
       : []),
   ]
   return `${[imports.header, '', ...requires, 'local M = {}', '', ...head, all].join('\n')}\n`
+}
+
+/**
+ * The function calling the host for an effect made whole: the method of its kind (its tag, or no tag and only its
+ * fields), with its fields as the method's parameters, counted where a test counts them
+ * @param {Effects} effects - The module's effects, as host methods
+ * @returns {string[]} Its lines
+ */
+function oneEffectLines(effects) {
+  const branches = effects.methods.map((one) => {
+    const test =
+      one.tag === null
+        ? `only_fields(effect, EFFECTS${member(one.method)}.fields)`
+        : `effect${member(one.tag.field)} == ${quote(one.tag.value)}`
+    const args = one.fields.flatMap((field) => {
+      const length = one.tuples[field]
+      const read = `effect${member(field)}`
+      return length === undefined ? [read] : Array.from({ length }, (_, at) => `${read}[${String(at + 1)}]`)
+    })
+    return [
+      `if ${test} then`,
+      `    host${member(one.method)}(${args.join(', ')})`,
+      ...(effects.counted.has(one.method) ? ['    counted = counted + 1'] : []),
+    ]
+  })
+  return [
+    '-- Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with',
+    "-- its fields as the method's parameters",
+    'local function one_effect(host, effect)',
+    ...branches.flatMap(([test = '', ...body], at) => [`  ${at === 0 ? '' : 'else'}${test}`, ...body]),
+    ...(branches.length === 0 ? [] : ['  else']),
+    '    error("an effect of no kind the module makes")',
+    ...(branches.length === 0 ? [] : ['  end']),
+    'end',
+  ]
 }
 
 /**

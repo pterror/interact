@@ -105,18 +105,18 @@ local function restored(state, starts)
     state.anchor = { item = prefer, offset = preferred - state.start }
     return state
   end
-  local held = state.anchor
+  local held2 = state.anchor
   local chosen2
-  if held == nil then
+  if held2 == nil then
     chosen2 = nil
   else
-    chosen2 = start_of(state, held.item, starts)
+    chosen2 = start_of(state, held2.item, starts)
   end
   local at = chosen2
-  if (held == nil) or (at == nil) then
+  if (held2 == nil) or (at == nil) then
     return state
   end
-  local target = at - held.offset
+  local target = at - held2.offset
   state["end"] = (state["end"] + target) - state.start
   state.start = target
   return state
@@ -175,20 +175,20 @@ local function restore(state, host)
       break
     end
   end
-  local held = found
-  if held == nil then
+  local held2 = found
+  if held2 == nil then
     return ask(state, "pick", state.drawn, host)
   end
   local found2 = nil
   for i2 = 1, #state.drawn do
     local one2 = state.drawn[i2]
-    if (one2.item == prefer) and (one2.item ~= held.item) then
+    if (one2.item == prefer) and (one2.item ~= held2.item) then
       found2 = state.drawn[i2]
       break
     end
   end
   local preferred = found2
-  return ask(state, "restore", (preferred == nil) and ({ held }) or ({ held, preferred }), host)
+  return ask(state, "restore", (preferred == nil) and ({ held2 }) or ({ held2, preferred }), host)
 end
 
 ---@param state any The state

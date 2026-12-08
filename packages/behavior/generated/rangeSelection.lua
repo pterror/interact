@@ -39,46 +39,30 @@ local function recorder(list)
   return host
 end
 
+-- Whether a record has no field but some
+local function only_fields(effect, fields)
+  for k in pairs(effect) do
+    local known = false
+    for i = 1, #fields do
+      if fields[i] == k then known = true end
+    end
+    if not known then return false end
+  end
+  return true
+end
+
 -- Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with
 -- its fields as the method's parameters
 local function one_effect(host, effect)
-  for method, shape in pairs(EFFECTS) do
-    local tagged, matches = false, true
-    for k, v in pairs(shape) do
-      if k ~= "fields" and k ~= "tuples" then
-        tagged = true
-        if effect[k] ~= v then matches = false end
-      end
-    end
-    if not tagged then
-      for k in pairs(effect) do
-        local known = false
-        for i = 1, #shape.fields do
-          if shape.fields[i] == k then known = true end
-        end
-        if not known then matches = false end
-      end
-    end
-    if matches then
-      local args, n = {}, 0
-      for i = 1, #shape.fields do
-        local field = shape.fields[i]
-        local length = shape.tuples[field]
-        if length == nil then
-          n = n + 1
-          args[n] = effect[field]
-        else
-          for k = 1, length do
-            n = n + 1
-            args[n] = effect[field][k]
-          end
-        end
-      end
-      host[method](unpack(args, 1, n))
-      return
-    end
+  if only_fields(effect, EFFECTS.cancel.fields) then
+    host.cancel(effect.cancel)
+  elseif effect.type == "change" then
+    host.change(effect.op)
+  elseif effect.question == "compare" then
+    host.compare(effect.id, effect.items, effect.others)
+  else
+    error("an effect of no kind the module makes")
   end
-  error("an effect of no kind the module makes")
 end
 
 -- Calls the host for each effect of an array made whole

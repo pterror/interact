@@ -7,6 +7,7 @@
 import ts from 'typescript'
 
 import { effectsOf } from './effects.js'
+import { dropGivenBack } from './given.js'
 import { liftSearches } from './lift.js'
 import { capital } from './normalize.js'
 import { blocksOf, eachInStmt, isLengthOf } from './walk.js'
@@ -22,6 +23,8 @@ const TEMPLATE_NAMES = [
   'putKey',
   'EFFECTS',
   'eachEffect',
+  'onlyFields',
+  'COUNTED',
   'oneEffect',
   'recorder',
   'counted',
@@ -37,10 +40,6 @@ const TEMPLATE_NAMES = [
  */
 const COUNTING = new Map([
   ['      list.push(effect)', '      list.push(effect)\n      counted -= COUNTED.has(method) ? 1 : 0'],
-  [
-    '      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))',
-    '      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))\n      counted += COUNTED.has(method) ? 1 : 0',
-  ],
 ])
 
 /** Functions a module defines when it uses them: JavaScript's operations without the arrays they would make */
@@ -95,24 +94,17 @@ const HELPERS = {
     '}',
     '',
     '/**',
-    ' * Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with',
-    " * its fields as the method's parameters",
-    ' * @param host - The host',
-    ' * @param effect - The effect',
+    ' * Whether a record has no field but some',
+    ' * @param effect - The record',
+    ' * @param fields - The fields',
     ' */',
-    'function oneEffect(host, effect) {',
-    '  for (const [method, { fields, tuples = {}, ...tag }] of Object.entries(EFFECTS)) {',
-    '    const tags = Object.entries(tag)',
-    '    const matches =',
-    '      tags.length > 0',
-    '        ? tags.every(([field, value]) => effect[field] === value)',
-    '        : Object.keys(effect).every((field) => fields.includes(field))',
-    '    if (matches) {',
-    '      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))',
-    '      return',
+    'function onlyFields(effect, fields) {',
+    '  for (const field in effect) {',
+    '    if (!fields.includes(field)) {',
+    '      return false',
     '    }',
     '  }',
-    "  throw new Error('An effect of no kind the module makes')",
+    '  return true',
     '}',
   ],
   includesIn: [
@@ -203,20 +195,27 @@ const RESERVED = new Set([
 function printJs(plan, imports) {
   const { widget } = plan
   let ids = 2_000_000
-  const lifted = plan.fns.map((fn) =>
-    liftSearches(fn, {
-      booleanType: imports.checker.getBooleanType(),
-      fresh: (name, type) => {
-        ids += 1
-        return { id: ids, mutable: false, name, type }
-      },
-      nextId: () => {
-        ids += 1
-        return ids
-      },
-      numberType: imports.checker.getNumberType(),
-    }),
-  )
+  /** @type {(name: string, type: ts.Type) => Binding} */
+  const fresh = (name, type) => {
+    ids += 1
+    return { id: ids, mutable: false, name, type }
+  }
+  const forms = new Map(plan.planned)
+  const sources = new Map([...plan.planned].map(([source, one]) => [one, source]))
+  dropGivenBack(forms, plan.infos, fresh)
+  const lifted = plan.fns
+    .map((one) => forms.get(sources.get(one) ?? one) ?? one)
+    .map((fn) =>
+      liftSearches(fn, {
+        booleanType: imports.checker.getBooleanType(),
+        fresh,
+        nextId: () => {
+          ids += 1
+          return ids
+        },
+        numberType: imports.checker.getNumberType(),
+      }),
+    )
   /** @type {Plan} */
   const planned = { ...plan, fns: lifted.flatMap((one) => [...one.made, one.fn]) }
   const nameOf = moduleNames(planned)
@@ -397,6 +396,45 @@ function typeParametersOf(fn) {
  * @type {ts.TypeFormatFlags}
  */
 const TYPE_FORMAT = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseFullyQualifiedType
+
+/**
+ * The function calling the host for an effect made whole: the method of its kind (its tag, or no tag and only its
+ * fields), with its fields as the method's parameters, counted where a test counts them
+ * @param {Effects} effects - The module's effects, as host methods
+ * @returns {string[]} Its lines
+ */
+function oneEffectLines(effects) {
+  const branches = effects.methods.map((one) => {
+    const test =
+      one.tag === null
+        ? `onlyFields(effect, EFFECTS${member(one.method, false)}.fields)`
+        : `effect${member(one.tag.field, false)} === ${quote(one.tag.value)}`
+    const args = one.fields.flatMap((field) => {
+      const length = one.tuples[field]
+      const read = `effect${member(field, false)}`
+      return length === undefined ? [read] : Array.from({ length }, (_, at) => `${read}[${String(at)}]`)
+    })
+    return [
+      `if (${test}) {`,
+      `    host${member(one.method, false)}(${args.join(', ')})`,
+      ...(effects.counted.has(one.method) ? ['    counted += 1'] : []),
+    ]
+  })
+  return [
+    '/**',
+    ' * Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with',
+    " * its fields as the method's parameters",
+    ' * @param host - The host',
+    ' * @param effect - The effect',
+    ' */',
+    'function oneEffect(host, effect) {',
+    ...branches.flatMap(([test = '', ...body], at) => [`  ${at === 0 ? '' : '} else '}${test}`, ...body]),
+    ...(branches.length === 0 ? [] : ['  } else {']),
+    "    throw new Error('An effect of no kind the module makes')",
+    ...(branches.length === 0 ? [] : ['  }']),
+    '}',
+  ]
+}
 
 /**
  * Where a field's parameters start among a host method's
@@ -842,7 +880,10 @@ function makePrinter(nameOf, effects) {
   return {
     expr: printExpr,
     fn: printFn,
-    helpers: () => [...helpers].flatMap((name) => [...HELPERS[name], '']),
+    helpers: () =>
+      [...helpers].flatMap((name) =>
+        name === 'eachEffect' ? [...HELPERS[name], '', ...oneEffectLines(effects), ''] : [...HELPERS[name], ''],
+      ),
   }
 }
 

@@ -18,24 +18,35 @@ function eachEffect(host, effects) {
 }
 
 /**
+ * Whether a record has no field but some
+ * @param effect - The record
+ * @param fields - The fields
+ */
+function onlyFields(effect, fields) {
+  for (const field in effect) {
+    if (!fields.includes(field)) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
  * Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with
  * its fields as the method's parameters
  * @param host - The host
  * @param effect - The effect
  */
 function oneEffect(host, effect) {
-  for (const [method, { fields, tuples = {}, ...tag }] of Object.entries(EFFECTS)) {
-    const tags = Object.entries(tag)
-    const matches =
-      tags.length > 0
-        ? tags.every(([field, value]) => effect[field] === value)
-        : Object.keys(effect).every((field) => fields.includes(field))
-    if (matches) {
-      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))
-      return
-    }
+  if (onlyFields(effect, EFFECTS.cancel.fields)) {
+    host.cancel(effect.cancel)
+  } else if (effect.type === 'change') {
+    host.change(effect.op)
+  } else if (effect.question === 'compare') {
+    host.compare(effect.id, effect.items, effect.others)
+  } else {
+    throw new Error('An effect of no kind the module makes')
   }
-  throw new Error('An effect of no kind the module makes')
 }
 
 /**

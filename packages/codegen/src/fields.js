@@ -673,4 +673,4 @@ function outsideNames(widget, checker) {
   return names
 }
 
-export { ownedFields }
+export { ownedFields, returnsOf }

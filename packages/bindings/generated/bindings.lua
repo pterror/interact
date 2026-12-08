@@ -82,46 +82,30 @@ local function item_at(list, index)
   return list[index + 1]
 end
 
+-- Whether a record has no field but some
+local function only_fields(effect, fields)
+  for k in pairs(effect) do
+    local known = false
+    for i = 1, #fields do
+      if fields[i] == k then known = true end
+    end
+    if not known then return false end
+  end
+  return true
+end
+
 -- Calls the host for an effect made whole: the method of its kind (its tag, or no tag and only its fields), with
 -- its fields as the method's parameters
 local function one_effect(host, effect)
-  for method, shape in pairs(EFFECTS) do
-    local tagged, matches = false, true
-    for k, v in pairs(shape) do
-      if k ~= "fields" and k ~= "tuples" then
-        tagged = true
-        if effect[k] ~= v then matches = false end
-      end
-    end
-    if not tagged then
-      for k in pairs(effect) do
-        local known = false
-        for i = 1, #shape.fields do
-          if shape.fields[i] == k then known = true end
-        end
-        if not known then matches = false end
-      end
-    end
-    if matches then
-      local args, n = {}, 0
-      for i = 1, #shape.fields do
-        local field = shape.fields[i]
-        local length = shape.tuples[field]
-        if length == nil then
-          n = n + 1
-          args[n] = effect[field]
-        else
-          for k = 1, length do
-            n = n + 1
-            args[n] = effect[field][k]
-          end
-        end
-      end
-      host[method](unpack(args, 1, n))
-      return
-    end
+  if effect.type == "command" then
+    host.command(effect.binding, effect.command, effect.input, effect.phase, effect.scope, effect.where)
+  elseif effect.type == "consume" then
+    host.consume()
+  elseif effect.type == "setTimer" then
+    host.setTimer(effect.at)
+  else
+    error("an effect of no kind the module makes")
   end
-  error("an effect of no kind the module makes")
 end
 
 -- Calls the host for each effect of an array made whole
@@ -972,9 +956,9 @@ end
 
 --- Whether every modifier a binding needs is held
 ---@param required any What the binding needs
----@param held2 any What is held
-local function modifiers_holds_all(required, held2)
-  return ((((not required.ctrl) or held2.ctrl) and ((not required.alt) or held2.alt)) and ((not required.shift) or held2.shift)) and ((not required.meta) or held2.meta)
+---@param held3 any What is held
+local function modifiers_holds_all(required, held3)
+  return ((((not required.ctrl) or held3.ctrl) and ((not required.alt) or held3.alt)) and ((not required.shift) or held3.shift)) and ((not required.meta) or held3.meta)
 end
 
 ---@param binding any A binding
@@ -1653,8 +1637,8 @@ end
 ---@param press any The press
 ---@param syntax any The syntax on
 local function key_parse_key_query(press, syntax)
-  local held2 = { alt = press.alt, ctrl = press.ctrl, meta = press.meta, shift = press.shift }
-  return { bare = key_parse_lookups_of(press, modifiers_no_modifiers, syntax), exact = key_parse_lookups_of(press, held2, syntax), mods = held2 }
+  local held3 = { alt = press.alt, ctrl = press.ctrl, meta = press.meta, shift = press.shift }
+  return { bare = key_parse_lookups_of(press, modifiers_no_modifiers, syntax), exact = key_parse_lookups_of(press, held3, syntax), mods = held3 }
 end
 
 ---@param state any The state
@@ -2321,7 +2305,7 @@ end
 ---@param state any The state
 ---@param scope any A table's scope
 ---@param id any A binding in it
-local function held(state, scope, id)
+local function held2(state, scope, id)
   local all = false
   for i = 1, #state.downs do
     local down = state.downs[i]
@@ -2363,7 +2347,7 @@ M.bindings = {
   init = init,
   step = step2,
   errors = errors,
-  held = held,
+  held = held2,
   pendingSequence = pending_sequence,
 }
 
