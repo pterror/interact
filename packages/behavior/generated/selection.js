@@ -5,37 +5,53 @@ const EFFECTS = {
 }
 
 /**
- * @param items - Items
+ * Sets a key of a dictionary as `{ ...dictionary, [key]: value }` holds it: `__proto__` as a key of its own
+ * @param dictionary - The dictionary
+ * @param key - The key
+ * @param value - Its value
  */
-function ranksOf(items) {
-  const last = items.length - 1
-  return Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+function putKey(dictionary, key, value) {
+  if (key === '__proto__') {
+    Object.defineProperty(dictionary, key, { configurable: true, enumerable: true, value, writable: true })
+  } else {
+    dictionary[key] = value
+  }
+}
+
+/**
+ * `every` of withMembers's, as a loop
+ */
+function withMembersEvery(list, members) {
+  let at = 0
+  while (at < list.length) {
+    const item = list[at]
+    if (!(Object.hasOwn(members, item) && (members[item] ?? null) === item)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
 }
 
 /**
  * @param multiple - Whether any number of items can be selected
  * @param items - The items selected, without repeats
  */
-function withRanks(multiple, items) {
-  return { multiple, ranks: ranksOf(items), selected: items }
-}
-
-/**
- * @param ranks - Items' first ranks, by text
- * @param item - An item
- */
-function firstOf(ranks, item) {
-  return Object.hasOwn(ranks, item) ? (ranks[item] ?? -1) : -1
+function withMembers(multiple, items) {
+  const members = Object.fromEntries(items.map((item) => [item, item]))
+  const mixed = !withMembersEvery(items, members)
+  return { members, mixed, multiple, selected: items }
 }
 
 /**
  * @param items - Items
  */
 function once(items) {
-  const ranks = ranksOf(items)
-  return items.filter((item, at) => {
-    const first = firstOf(ranks, item)
-    return (items[first] ?? null) === item ? first === at : items.indexOf(item) === at
+  const last = items.length - 1
+  const ranks = Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+  return items.filter((item2, at2) => {
+    const first = Object.hasOwn(ranks, item2) ? (ranks[item2] ?? -1) : -1
+    return (items[first] ?? null) === item2 ? first === at2 : items.indexOf(item2) === at2
   })
 }
 
@@ -43,27 +59,29 @@ function once(items) {
  * @param params - Whether any number of items can be selected (or one at most), and the items selected at first
  */
 function init(params, host) {
-  return withRanks(params.multiple, once(params.selected))
+  return withMembers(params.multiple, once(params.selected))
 }
 
 /**
- * @param items - Items
- * @param ranks - Their first ranks, by text
+ * @param state - The state
  * @param item - An item
  */
-function has(items, ranks, item) {
-  const first = firstOf(ranks, item)
-  return first !== -1 && ((items[first] ?? null) === item || items.includes(item))
+function has(state, item) {
+  if (state.mixed) {
+    return state.selected.includes(item)
+  }
+  const { members } = state
+  return Object.hasOwn(members, item) && (members[item] ?? null) === item
 }
 
 /**
  * `every` of changed's, as a loop
  */
-function changedEvery(list, after, ranks) {
+function changedEvery(list, after) {
   let at = 0
   while (at < list.length) {
     const item = list[at]
-    if (!has(after, ranks, item)) {
+    if (!has(after, item)) {
       return false
     }
     at = at + 1
@@ -74,18 +92,16 @@ function changedEvery(list, after, ranks) {
 /**
  * Makes a change, if it changes anything
  * @param state - The state
- * @param after - The selection after
+ * @param items - The selection after, without repeats
  * @param op - The change, as an operation on the selection before
  */
-function changed(state, after, op, host) {
-  const ranks = ranksOf(after)
-  if (state.selected.length === after.length && changedEvery(state.selected, after, ranks)) {
+function changed(state, items, op, host) {
+  const after = withMembers(state.multiple, items)
+  if (state.selected.length === items.length && changedEvery(state.selected, after)) {
     return state
   }
-  state.ranks = ranks
-  state.selected = after
   host.change(op)
-  return state
+  return after
 }
 
 /**
@@ -93,18 +109,67 @@ function changed(state, after, op, host) {
  * @param item - The item toggled
  */
 function toggled(state, item, host) {
-  if (has(state.selected, state.ranks, item)) {
+  if (state.mixed) {
+    if (state.selected.includes(item)) {
+      return changed(
+        state,
+        state.selected.filter((one) => one !== item),
+        { items: [item], type: 'remove' },
+        host,
+      )
+    }
     return changed(
       state,
-      state.selected.filter((one) => one !== item),
-      { items: [item], type: 'remove' },
+      state.multiple ? [...state.selected, item] : [item],
+      { items: [item], type: state.multiple ? 'add' : 'replace' },
       host,
     )
   }
-  if (state.multiple) {
-    return changed(state, [...state.selected, item], { items: [item], type: 'add' }, host)
+  const { members } = state
+  if (has(state, item)) {
+    putKey(members, item, null)
+    state.members = members
+    state.selected = state.selected.filter((one2) => one2 !== item)
+    host.change({ items: [item], type: 'remove' })
+    return state
   }
-  return changed(state, [item], { items: [item], type: 'replace' }, host)
+  if (!state.multiple) {
+    host.change({ items: [item], type: 'replace' })
+    return withMembers(false, [item])
+  }
+  const shared = item !== item || (Object.hasOwn(members, item) && (members[item] ?? null) !== null)
+  if (!shared) {
+    putKey(members, item, item)
+  }
+  state.members = members
+  state.mixed = shared
+  state.selected = [...state.selected, item]
+  host.change({ items: [item], type: 'add' })
+  return state
+}
+
+/**
+ * `every` of sameItems's, as a loop
+ */
+function sameItemsEvery(list, other) {
+  let at = 0
+  while (at < list.length) {
+    const item = list[at]
+    const at2 = at
+    if (!((other[at2] ?? null) === item)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
+ * @param one - Items
+ * @param other - Items
+ */
+function sameItems(one, other) {
+  return one.length === other.length && sameItemsEvery(one, other)
 }
 
 /**
@@ -139,12 +204,16 @@ function step(state, input, host) {
       return changed(state, [], { items: [], type: 'replace' }, host)
     }
     case 'value': {
-      return withRanks(state.multiple, once(input.items))
+      if (sameItems(state.selected, input.items)) {
+        state.selected = input.items
+        return state
+      }
+      return withMembers(state.multiple, once(input.items))
     }
     case 'removed': {
       const { removals } = input
       const kept = state.selected.filter((item) => !stepSome(removals, item))
-      return withRanks(state.multiple, kept)
+      return withMembers(state.multiple, kept)
     }
     default: {
       return state
@@ -157,7 +226,7 @@ function step(state, input, host) {
  * @param item - An item
  */
 function isSelected(state, item) {
-  return has(state.selected, state.ranks, item)
+  return has(state, item)
 }
 
 /**

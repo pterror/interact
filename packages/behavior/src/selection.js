@@ -51,10 +51,15 @@
 /** @typedef {SelectionChange} SelectionEffect */
 
 /**
- * `selected` is in the order items joined it, without repeats; `ranks` is each item's rank there, by the item's text
- * (`3` and `'3'` share it, and `selected` tells them apart), the first where two share a text
- * @typedef {Readonly<{ multiple: boolean, selected: readonly ItemId[], ranks: Readonly<Record<string, i53>> }>}
- *   SelectionState
+ * `selected` is in the order items joined it, without repeats. `members` holds, by an item's text (`3` and `'3'`
+ * share it), the item selected with that text, or `null` once none is. `mixed` is whether `members` can't tell: two
+ * items selected share a text, or `NaN` is selected; then the items are looked for in `selected`
+ * @typedef {Readonly<{
+ *   multiple: boolean,
+ *   selected: readonly ItemId[],
+ *   members: Readonly<Record<string, ItemId | null>>,
+ *   mixed: boolean,
+ * }>} SelectionState
  */
 
 /** @typedef {readonly [SelectionState, readonly SelectionEffect[]]} SelectionResult */
@@ -65,45 +70,7 @@
  * @returns {SelectionResult} The first state
  */
 function init(params) {
-  return [withRanks(params.multiple, once(params.selected)), []]
-}
-
-/**
- * @param {readonly ItemId[]} items - Items
- * @returns {Readonly<Record<string, i53>>} Each item's first rank, by its text
- */
-function ranksOf(items) {
-  const last = items.length - 1
-  return Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
-}
-
-/**
- * @param {boolean} multiple - Whether any number of items can be selected
- * @param {readonly ItemId[]} items - The items selected, without repeats
- * @returns {SelectionState} The state
- */
-function withRanks(multiple, items) {
-  return { multiple, ranks: ranksOf(items), selected: items }
-}
-
-/**
- * @param {Readonly<Record<string, i53>>} ranks - Items' first ranks, by text
- * @param {ItemId} item - An item
- * @returns {i53} The rank of the first item with its text, or -1
- */
-function firstOf(ranks, item) {
-  return Object.hasOwn(ranks, item) ? (ranks[item] ?? -1) : -1
-}
-
-/**
- * @param {readonly ItemId[]} items - Items
- * @param {Readonly<Record<string, i53>>} ranks - Their first ranks, by text
- * @param {ItemId} item - An item
- * @returns {boolean} Whether it is one of them, as `includes` tells
- */
-function has(items, ranks, item) {
-  const first = firstOf(ranks, item)
-  return first !== -1 && ((items[first] ?? null) === item || items.includes(item))
+  return [withMembers(params.multiple, once(params.selected)), []]
 }
 
 /**
@@ -111,26 +78,52 @@ function has(items, ranks, item) {
  * @returns {readonly ItemId[]} The items, each only where it first is, as `indexOf` finds it
  */
 function once(items) {
-  const ranks = ranksOf(items)
+  const last = items.length - 1
+  const ranks = Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
   return items.filter((item, at) => {
-    const first = firstOf(ranks, item)
+    const first = Object.hasOwn(ranks, item) ? (ranks[item] ?? -1) : -1
     return (items[first] ?? null) === item ? first === at : items.indexOf(item) === at
   })
 }
 
 /**
+ * @param {boolean} multiple - Whether any number of items can be selected
+ * @param {readonly ItemId[]} items - The items selected, without repeats
+ * @returns {SelectionState} The state
+ */
+function withMembers(multiple, items) {
+  /** @type {Readonly<Record<string, ItemId | null>>} */
+  const members = Object.fromEntries(items.map((item) => [item, item]))
+  const mixed = !items.every((item) => Object.hasOwn(members, item) && (members[item] ?? null) === item)
+  return { members, mixed, multiple, selected: items }
+}
+
+/**
+ * @param {SelectionState} state - The state
+ * @param {ItemId} item - An item
+ * @returns {boolean} Whether it is selected, as `includes` tells
+ */
+function has(state, item) {
+  if (state.mixed) {
+    return state.selected.includes(item)
+  }
+  const { members } = state
+  return Object.hasOwn(members, item) && (members[item] ?? null) === item
+}
+
+/**
  * Makes a change, if it changes anything
  * @param {SelectionState} state - The state
- * @param {readonly ItemId[]} after - The selection after
+ * @param {readonly ItemId[]} items - The selection after, without repeats
  * @param {SetOp} op - The change, as an operation on the selection before
  * @returns {SelectionResult} The state after, and the change
  */
-function changed(state, after, op) {
-  const ranks = ranksOf(after)
-  if (state.selected.length === after.length && state.selected.every((item) => has(after, ranks, item))) {
+function changed(state, items, op) {
+  const after = withMembers(state.multiple, items)
+  if (state.selected.length === items.length && state.selected.every((item) => has(after, item))) {
     return [state, []]
   }
-  return [{ ...state, ranks, selected: after }, [{ op, type: 'change' }]]
+  return [after, [{ op, type: 'change' }]]
 }
 
 /**
@@ -139,17 +132,49 @@ function changed(state, after, op) {
  * @returns {SelectionResult} The state after, and the change
  */
 function toggled(state, item) {
-  if (has(state.selected, state.ranks, item)) {
-    return changed(
-      state,
-      state.selected.filter((one) => one !== item),
-      { items: [item], type: 'remove' },
-    )
+  if (state.mixed) {
+    if (state.selected.includes(item)) {
+      return changed(
+        state,
+        state.selected.filter((one) => one !== item),
+        { items: [item], type: 'remove' },
+      )
+    }
+    return changed(state, state.multiple ? [...state.selected, item] : [item], {
+      items: [item],
+      type: state.multiple ? 'add' : 'replace',
+    })
   }
-  if (state.multiple) {
-    return changed(state, [...state.selected, item], { items: [item], type: 'add' })
+  const { members } = state
+  if (has(state, item)) {
+    return [
+      { ...state, members: { ...members, [item]: null }, selected: state.selected.filter((one) => one !== item) },
+      [{ op: { items: [item], type: 'remove' }, type: 'change' }],
+    ]
   }
-  return changed(state, [item], { items: [item], type: 'replace' })
+  if (!state.multiple) {
+    return [withMembers(false, [item]), [{ op: { items: [item], type: 'replace' }, type: 'change' }]]
+  }
+  // oxlint-disable-next-line no-self-compare -- `NaN` is the one item not equal to itself
+  const shared = item !== item || (Object.hasOwn(members, item) && (members[item] ?? null) !== null)
+  return [
+    {
+      ...state,
+      members: shared ? members : { ...members, [item]: item },
+      mixed: shared,
+      selected: [...state.selected, item],
+    },
+    [{ op: { items: [item], type: 'add' }, type: 'change' }],
+  ]
+}
+
+/**
+ * @param {readonly ItemId[]} one - Items
+ * @param {readonly ItemId[]} other - Items
+ * @returns {boolean} Whether they are the same items in the same order
+ */
+function sameItems(one, other) {
+  return one.length === other.length && one.every((item, at) => (other[at] ?? null) === item)
 }
 
 /**
@@ -170,12 +195,15 @@ function step(state, input) {
       return changed(state, [], { items: [], type: 'replace' })
     }
     case 'value': {
-      return [withRanks(state.multiple, once(input.items)), []]
+      if (sameItems(state.selected, input.items)) {
+        return [{ ...state, selected: input.items }, []]
+      }
+      return [withMembers(state.multiple, once(input.items)), []]
     }
     case 'removed': {
       const { removals } = input
       const kept = state.selected.filter((item) => !removals.some((one) => one.item === item))
-      return [withRanks(state.multiple, kept), []]
+      return [withMembers(state.multiple, kept), []]
     }
     default: {
       return [state, []]
@@ -189,7 +217,7 @@ function step(state, input) {
  * @returns {boolean} Whether it is selected
  */
 function isSelected(state, item) {
-  return has(state.selected, state.ranks, item)
+  return has(state, item)
 }
 
 /**

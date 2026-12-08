@@ -1,28 +1,13 @@
--- C10's handwritten LuaJIT reference (docs/architecture.md): the array listbox (packages/widgets/src/array-listbox.js)
--- written by hand for speed, from the listbox's source and its modules' sources, without reading the generated code.
--- It is listbox-reference.js in Lua, the same state and the same steps: see that file for how it works.
+-- C10's handwritten LuaJIT reference (docs/architecture.md) for the listbox ready to use
+-- (packages/widgets/src/indexed-listbox.js), written by hand for speed from the listbox's source, its modules' and its
+-- implementations' sources, without reading the generated code. It is listbox-reference.js in Lua, the same state and
+-- the same steps: see that file for how it works.
 --
--- Data is as the generated Lua has it: `nil` for null, arrays from 1, ranks (which are data) from 0. Typeahead folds
--- case for ASCII only, as string.lower does; JavaScript's toLowerCase folds all of Unicode, so the two differ for
--- names with other letters.
+-- Data is as the generated Lua has it: `nil` for null, arrays from 1, ranks (which are data) from 0, and a record keyed
+-- by data keyed by the key's text as JavaScript writes it. Lua data holds no `NaN`, so nothing here looks for it.
 
-local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
-local byte = string.byte
-
--- Below this many items, a rank is found by scanning rather than by the map
-local SMALL = 32
-
-local IDLE, PRESSED, MOVING, DROPPING = 0, 1, 2, 3
-local NO_MOVE, TOGGLE, EXTEND = 0, 1, 2
-
-local EMPTY = {}
-
-local function includes(items, item)
-  for i = 1, #items do
-    if items[i] == item then return true end
-  end
-  return false
-end
+local floor, max, min, abs, huge = math.floor, math.max, math.min, math.abs, math.huge
+local format, rep = string.format, string.rep
 
 local function index_of(items, item)
   for i = 1, #items do
@@ -31,914 +16,344 @@ local function index_of(items, item)
   return 0
 end
 
-local function copy(items)
+-- A number's text as JavaScript writes it (Number::toString): the shortest digits that read back as the number, in
+-- decimal from 1e-6 up to 1e21 and with an exponent outside that
+local function number_text(n)
+  if n ~= n then return "NaN" end
+  if n == huge then return "Infinity" end
+  if n == -huge then return "-Infinity" end
+  if n == 0 then return "0" end
+  if n == floor(n) and abs(n) < 2 ^ 53 then return format("%.0f", n) end
+  local text
+  for precision = 0, 16 do
+    text = format("%." .. precision .. "e", n)
+    if tonumber(text) == n then break end
+  end
+  local sign, lead, rest, power = text:match("^(-?)(%d)%.?(%d*)e([-+]%d+)$")
+  local digits = (lead .. rest):gsub("0+$", "")
+  local k, at = #digits, tonumber(power) + 1
+  if k <= at and at <= 21 then return sign .. digits .. rep("0", at - k) end
+  if 0 < at and at <= 21 then return sign .. digits:sub(1, at) .. "." .. digits:sub(at + 1) end
+  if -6 < at and at <= 0 then return sign .. "0." .. rep("0", -at) .. digits end
+  local exponent = at - 1
+  local written = "+" .. exponent
+  if exponent < 0 then written = "-" .. -exponent end
+  if k == 1 then return sign .. digits .. "e" .. written end
+  return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. "e" .. written
+end
+
+-- An item's first rank in the order indexed, as `indexOf` finds it, or -1
+local function rank_of(indexed, item)
+  local key = item
+  if type(item) ~= "string" then key = number_text(item) end
+  local at = indexed.ranks[key]
+  if at == nil then return -1 end
+  local items = indexed.items
+  if items[at + 1] == item then return at end
+  return index_of(items, item) - 1
+end
+
+-- The rank the item at `rank` before the moves has after them
+local function rank_after(moves, rank)
+  local at = rank
+  for step = 1, #moves do
+    local move = moves[step]
+    local from, to = move.from, move.to
+    if at == from then
+      at = to
+    elseif from < to then
+      if at > from and at <= to then at = at - 1 end
+    elseif at >= to and at < from then
+      at = at + 1
+    end
+  end
+  return at
+end
+
+-- The item at a rank in the order now, as the last move putting it there gave it; nil past the ends
+local function item_at(indexed, rank)
+  local moves = indexed.moves
+  local at = rank
+  for step = #moves, 1, -1 do
+    local move = moves[step]
+    local from, to = move.from, move.to
+    if at == to then return move.item end
+    if from < to then
+      if at >= from and at < to then at = at + 1 end
+    elseif at > to and at <= from then
+      at = at - 1
+    end
+  end
+  return indexed.items[at + 1]
+end
+
+local function neighbor(shown, from, by)
+  local items, moves = shown.items, shown.moves
+  local n = #items
+  local at = -1
+  if from ~= nil then at = rank_of(shown, from) end
+  local start
+  if at ~= -1 then
+    start = at
+    if #moves > 0 then start = rank_after(moves, at) end
+  elseif by < 0 then
+    start = n
+  else
+    start = -1
+  end
+  local rank = min(max(start + by, 0), n - 1)
+  if #moves == 0 then return items[rank + 1] end
+  return item_at(shown, rank)
+end
+
+-- The options of ranks 0 up to `count`; fewer where the items end
+local function all_items(shown, count)
+  local items, moved = shown.items, #shown.moves > 0
   local out = {}
-  for i = 1, #items do out[i] = items[i] end
+  for rank = 0, min(count, #items) - 1 do
+    if moved then out[rank + 1] = item_at(shown, rank) else out[rank + 1] = items[rank + 1] end
+  end
   return out
 end
 
-local function indexed(s)
-  local index, unique = {}, true
-  local shown = s.shown
-  for i = 1, #shown do
-    local item = shown[i]
-    if index[item] ~= nil then
-      unique = false
-    else
-      index[item] = i - 1
-    end
-  end
-  s.index = index
-  s.unique = unique
-  return index
-end
-
--- An item's rank in the order as it shows, or -1
-local function rank_in(s, item)
-  local shown = s.shown
-  if #shown <= SMALL then return index_of(shown, item) - 1 end
-  local rank = (s.index or indexed(s))[item]
-  if rank == nil then return -1 end
-  return rank
-end
-
-local function neighbor(s, from, by)
-  local shown = s.shown
-  local n = #shown
-  local at = -1
-  if from ~= nil then at = rank_in(s, from) end
-  local start = at
-  if at == -1 then
-    if by < 0 then start = n else start = -1 end
-  end
-  return shown[min(max(start + by, 0), n - 1) + 1]
-end
-
--- Whether the text starts with the prefix (already lowercase), ASCII letters' case ignored
-local function starts_folded(text, wanted)
-  local length = #wanted
-  if #text < length then return false end
-  for i = 1, length do
-    local c = byte(text, i)
-    if c >= 65 and c <= 90 then c = c + 32 end
-    if c ~= byte(wanted, i) then return false end
-  end
-  return true
-end
-
-local function find(s, prefix, from, next)
-  local shown = s.shown
-  local n = #shown
-  local wanted = prefix:lower()
-  local at = -1
-  if from ~= nil then at = rank_in(s, from) end
-  local start = 0
-  if at ~= -1 then
-    if next then start = at + 1 else start = at end
-  end
-  for rank = start, n - 1 do
-    local item = shown[rank + 1]
-    if starts_folded(tostring(item), wanted) then return item end
-  end
-  for rank = 0, min(start, n) - 1 do
-    local item = shown[rank + 1]
-    if starts_folded(tostring(item), wanted) then return item end
-  end
-  return nil
-end
-
-local function apply_order(s, op)
-  local item, target = op.item, op.target
-  if item == target then return end
-  local shown = s.shown
-  if #shown > SMALL then
-    local index = s.index or indexed(s)
-    if s.unique then
-      local from, at = index[item], index[target]
-      if from == nil or at == nil then return end
-      local to = at
-      if at > from then to = at - 1 end
-      if op.after then to = to + 1 end
-      local own = s.owned or copy(shown)
-      if from < to then
-        for rank = from, to - 1 do own[rank + 1] = own[rank + 2] end
-      else
-        for rank = from, to + 1, -1 do own[rank + 1] = own[rank] end
-      end
-      own[to + 1] = item
-      for rank = min(from, to), max(from, to) do index[own[rank + 1]] = rank end
-      s.owned = own
-      s.shown = own
-      return
-    end
-  end
-  if not includes(shown, item) or not includes(shown, target) then return end
-  local rest = {}
-  for i = 1, #shown do
-    if shown[i] ~= item then rest[#rest + 1] = shown[i] end
-  end
-  local at = index_of(rest, target) - 1
-  if op.after then at = at + 1 end
-  table.insert(rest, at + 1, item)
-  s.owned = rest
-  s.shown = rest
-  s.index = nil
-end
-
-local function reshow(s)
-  s.shown = s.collection
-  s.owned = nil
-  s.index = nil
-  local changes = s.order_changes
-  for i = 1, #changes do apply_order(s, changes[i].op) end
-end
-
-local function ask_ranks(s)
-  local height = s.layout.height
-  if not (height > 0) then
-    s.ranks_from, s.ranks_to = 0, 0
-    return
-  end
-  local first, last = s.start / height, s["end"] / height
-  if first >= 0 then s.ranks_from = min(floor(first), s.count) else s.ranks_from = 0 end
-  if last >= 0 then s.ranks_to = min(ceil(last), s.count) else s.ranks_to = 0 end
-end
-
-local function redraw(s)
-  local drawn = {}
-  local held = s.held
-  for i = 1, #held do
-    local one = held[i]
-    if one.rank >= s.wanted_from and one.rank < s.wanted_to then drawn[#drawn + 1] = one end
-  end
-  local tracked = s.tracked
-  for i = 1, #tracked do
-    local item, rank = tracked[i].item, tracked[i].rank
-    if rank ~= nil then
-      local there, at = false, #drawn + 1
-      for k = 1, #drawn do
-        local placed = drawn[k]
-        if placed.rank == rank or placed.item == item then there = true break end
-      end
-      if not there then
-        for k = 1, #drawn do
-          if drawn[k].rank > rank then at = k break end
-        end
-        table.insert(drawn, at, { item = item, rank = rank })
-      end
-    end
-  end
-  s.drawn = drawn
-end
-
-local function ask_window(s)
-  local shown = s.shown
-  local held = {}
-  local stop = min(max(s.wanted_to, 0), #shown)
-  for rank = max(s.wanted_from, 0), stop - 1 do
-    held[#held + 1] = { item = shown[rank + 1], rank = rank }
-  end
-  s.held = held
-end
-
-local function window_changed(s)
-  ask_window(s)
-  local tracked = s.tracked
-  for i = 1, #tracked do
-    local rank = rank_in(s, tracked[i].item)
-    if rank == -1 then tracked[i].rank = nil else tracked[i].rank = rank end
-  end
-  redraw(s)
-end
-
-local function track(s, items)
-  local tracked = {}
+-- Items without repeats, each where it first is, added to a selection
+local function add_once(items, into, members)
   for i = 1, #items do
     local item = items[i]
-    local there = false
-    for k = 1, #tracked do
-      if tracked[k].item == item then there = true break end
-    end
-    if not there then
-      local before
-      for k = 1, #s.tracked do
-        if s.tracked[k].item == item then before = s.tracked[k] break end
-      end
-      if before == nil then
-        local rank = rank_in(s, item)
-        if rank == -1 then rank = nil end
-        before = { item = item, rank = rank }
-      end
-      tracked[#tracked + 1] = before
+    if not members[item] then
+      members[item] = true
+      into[#into + 1] = item
     end
   end
-  s.tracked = tracked
-  redraw(s)
 end
 
-local function in_view(s, from, to)
-  local screen = max(to - from, 0)
-  local wanted_from = max(from - screen * s.overscan, 0)
-  local wanted_to = max(to + screen * s.overscan, 0)
-  if wanted_from == s.wanted_from and wanted_to == s.wanted_to then return end
-  s.wanted_from, s.wanted_to = wanted_from, wanted_to
-  ask_window(s)
-  redraw(s)
+local function selection_of(s, items)
+  local selection, members = {}, {}
+  add_once(items, selection, members)
+  s.selection = selection
+  s.members = members
+  s.shared = false
 end
 
-local function drawn_rank(s, item)
-  local drawn = s.drawn
-  for i = 1, #drawn do
-    if drawn[i].item == item then return drawn[i].rank end
-  end
-  return nil
-end
-
-local function trimmed(given)
-  local all = 0
-  for at = #given, 1, -1 do
-    local one = given[at]
-    if one.from == nil and one.to == nil then
-      all = at
-      break
+-- Whether a change not yet settled changes nothing applied to the selection as it shows
+local function changes_nothing(s, op)
+  local items, members = op.items, s.members
+  if op.type == "add" then
+    for i = 1, #items do
+      if not members[items[i]] then return false end
     end
+    return true
   end
-  local kept = {}
-  for at = max(all, 1), #given do
-    local one = given[at]
-    local overridden = false
-    for later = at + 1, #given do
-      local that = given[later]
-      if that.from == one.from and that.to == one.to then
-        overridden = true
-        break
-      end
+  if op.type == "remove" then
+    for i = 1, #items do
+      if members[items[i]] then return false end
     end
-    if not overridden and (#kept > 0 or one.selected) then kept[#kept + 1] = one end
-  end
-  return kept
-end
-
-local function with_interval(intervals, from, selected, to)
-  local out = copy(intervals)
-  out[#out + 1] = { from = from, selected = selected, to = to }
-  return out
-end
-
-local function same_intervals(one, other)
-  if #one ~= #other then return false end
-  for at = 1, #one do
-    local a, b = one[at], other[at]
-    if a.selected ~= b.selected or a.from ~= b.from or a.to ~= b.to then return false end
-  end
-  return true
-end
-
-local function order_of(known, a, b)
-  if a == b then return 0 end
-  for i = 1, #known do
-    local one = known[i]
-    if one.item == a then
-      local at = index_of(one.others, b)
-      if at ~= 0 then return one.orders[at] end
-    end
-  end
-  for i = 1, #known do
-    local one = known[i]
-    if one.item == b then
-      local at = index_of(one.others, a)
-      if at ~= 0 then return -one.orders[at] end
-    end
-  end
-  return nil
-end
-
-local function holds(known, interval, item)
-  local from, to = interval.from, interval.to
-  if from == item or to == item then return true end
-  if from ~= nil and from == to then return false end
-  local lower, upper = 0, 0
-  if from ~= nil then lower = order_of(known, from, item) end
-  if to ~= nil then upper = order_of(known, item, to) end
-  if (lower ~= nil and lower > 0) or (upper ~= nil and upper > 0) then return false end
-  if lower == nil or upper == nil then return nil end
-  return true
-end
-
--- Whether the item is selected: true, false, or nil while the comparisons that tell are missing
-local function membership(intervals, known, item)
-  for at = #intervals, 1, -1 do
-    local one = intervals[at]
-    local held = holds(known, one, item)
-    if held ~= false then
-      if held == nil then return nil end
-      return one.selected
-    end
+    return true
   end
   return false
 end
 
-local function changed(s, after, op, host)
-  if same_intervals(s.intervals, after) then return end
-  s.intervals = after
-  local id = s.chosen_last + 1
-  s.chosen_last = id
-  s.chosen_changes[#s.chosen_changes + 1] = { id = id, op = op }
+-- Whether two items are the same as written: `-0` isn't `0`
+local function same_item(a, b)
+  return a == b and (a ~= 0 or 1 / a == 1 / b)
+end
+
+local function selection_shown(s)
+  local changes, selected, selection = s.changes, s.selected, s.selection
+  local same = #selected == #selection
+  for at = 1, #selected do
+    if not same then break end
+    same = same_item(selected[at], selection[at])
+  end
+  for at = 1, #changes do
+    if not same then break end
+    same = changes_nothing(s, changes[at].op)
+  end
+  if same then return end
+  selection_of(s, selected)
+  for i = 1, #changes do
+    local op = changes[i].op
+    if op.type == "add" then
+      add_once(op.items, s.selection, s.members)
+    elseif op.type == "remove" then
+      local gone, kept, before = {}, {}, s.selection
+      for k = 1, #op.items do gone[op.items[k]] = true end
+      for k = 1, #before do
+        if not gone[before[k]] then kept[#kept + 1] = before[k] end
+      end
+      if #kept ~= #before then selection_of(s, kept) end
+    elseif op.type == "replace" then
+      selection_of(s, op.items)
+    end
+  end
+end
+
+local function changed(s, op, host)
+  local id = s.last + 1
+  s.last = id
+  s.changes[#s.changes + 1] = { id = id, op = op }
   host.changeSelection(id, op)
 end
 
-local function run_move(s, move, item, anchor, host)
-  if move == TOGGLE or anchor == nil then
-    local selected = membership(s.intervals, s.known, item) == true
-    s.extending = nil
-    local kind = "add"
-    if selected then kind = "remove" end
-    changed(s, trimmed(with_interval(s.intervals, item, not selected, item)), { from = item, to = item, type = kind }, host)
-    return
-  end
-  local from, to = anchor, item
-  if (order_of(s.known, anchor, item) or 0) > 0 then from, to = item, anchor end
-  if s.extending == anchor then
-    local after = trimmed(with_interval(s.before_extending, from, true, to))
-    changed(s, after, { intervals = after, type = "replace" }, host)
-    return
-  end
-  s.before_extending = s.intervals
-  s.extending = anchor
-  changed(s, trimmed(with_interval(s.intervals, from, true, to)), { from = from, to = to, type = "add" }, host)
-end
-
-local function against_of(s, anchor)
-  local against = {}
-  local intervals = s.intervals
-  for i = 1, #intervals do
-    local one = intervals[i]
-    if (one.from == nil or one.from ~= one.to) and one.from ~= nil and not includes(against, one.from) then
-      against[#against + 1] = one.from
-    end
-  end
-  for i = 1, #intervals do
-    local one = intervals[i]
-    if (one.from == nil or one.from ~= one.to) and one.to ~= nil and not includes(against, one.to) then
-      against[#against + 1] = one.to
-    end
-  end
-  if anchor ~= nil and not includes(against, anchor) then against[#against + 1] = anchor end
-  return against
-end
-
-local function unplaced(known, against, item)
-  for i = 1, #against do
-    local other = against[i]
-    if other ~= item and order_of(known, other, item) == nil then return true end
-  end
-  return false
-end
-
-local function settle(s, move, item, anchor, host)
-  local waiting = move
-  if item == nil then waiting = NO_MOVE end
-  while true do
-    if waiting ~= NO_MOVE then
-      local ready
-      if waiting == TOGGLE or anchor == nil then
-        ready = membership(s.intervals, s.known, item) ~= nil
-      else
-        ready = order_of(s.known, anchor, item) ~= nil
-      end
-      if ready then
-        run_move(s, waiting, item, anchor, host)
-        waiting = NO_MOVE
-      elseif includes(s.unanswered, item) then
-        waiting = NO_MOVE
-      end
-    end
-    local items = s.seen
-    if waiting ~= NO_MOVE and not includes(items, item) then
-      items = copy(items)
-      items[#items + 1] = item
-    end
-    local against
-    if waiting == EXTEND then against = against_of(s, anchor) else against = against_of(s, nil) end
-    local known = {}
-    for i = 1, #s.known do
-      local one = s.known[i]
-      if includes(items, one.item) then
-        for k = 1, #one.others do
-          if includes(against, one.others[k]) then
-            known[#known + 1] = one
-            break
-          end
-        end
-      end
-    end
-    s.known = known
-    local missing = {}
-    for i = 1, #items do
-      local one = items[i]
-      if not includes(s.unanswered, one) and unplaced(known, against, one) then missing[#missing + 1] = one end
-    end
-    if #missing == 0 then return end
-    local ranks, comparable = {}, true
-    for i = 1, #against do
-      ranks[i] = rank_in(s, against[i])
-      if ranks[i] == -1 then comparable = false end
-    end
-    for i = 1, #missing do
-      local rank = rank_in(s, missing[i])
-      if comparable and rank ~= -1 then
-        local orders = {}
-        for k = 1, #ranks do
-          local d = rank - ranks[k]
-          if d > 0 then orders[k] = 1 elseif d < 0 then orders[k] = -1 else orders[k] = 0 end
-        end
-        known[#known + 1] = { item = missing[i], orders = orders, others = against }
-      end
-    end
-    local unanswered = {}
-    for i = 1, #missing do
-      if unplaced(known, against, missing[i]) then unanswered[#unanswered + 1] = missing[i] end
-    end
-    s.unanswered = unanswered
-  end
-end
-
-local function selection_shown(s, host)
-  local value = s.selected
-  local changes = s.chosen_changes
-  for i = 1, #changes do
-    local op = changes[i].op
-    if op.type == "replace" then
-      value = trimmed(op.intervals)
-    else
-      value = trimmed(with_interval(value, op.from, op.type == "add", op.to))
-    end
-  end
-  s.unanswered = EMPTY
-  s.extending = nil
-  s.intervals = trimmed(value)
-  settle(s, NO_MOVE, nil, nil, host)
-end
-
-local function extend_to_active(s, host)
-  local active = s.active
-  if active == nil then return end
-  local anchor = s.anchor
-  if anchor == nil then anchor = active end
-  s.anchor = anchor
-  s.unanswered = EMPTY
-  settle(s, EXTEND, active, anchor, host)
-end
-
 local function toggle(s, item, host)
-  if item == nil then return end
-  s.anchor = item
-  s.unanswered = EMPTY
-  settle(s, TOGGLE, item, nil, host)
+  if s.shared then
+    local own, before = {}, s.selection
+    for i = 1, #before do own[i] = before[i] end
+    s.selection = own
+    s.shared = false
+  end
+  local members, selection = s.members, s.selection
+  if members[item] then
+    table.remove(selection, index_of(selection, item))
+    members[item] = nil
+    changed(s, { items = { item }, type = "remove" }, host)
+    return
+  end
+  if s.multiple then
+    selection[#selection + 1] = item
+    members[item] = true
+    changed(s, { items = { item }, type = "add" }, host)
+    return
+  end
+  s.selection = { item }
+  s.members = { [item] = true }
+  changed(s, { items = { item }, type = "replace" }, host)
 end
 
-local function aim(s)
-  if s.phase ~= MOVING then return end
-  local height = s.layout.height
-  local x, y = s.point_x, s.point_y
-  if not (x >= 0 and x < s.width) then return end
-  local drawn = s.drawn
-  for at = #drawn, 1, -1 do
-    local one = drawn[at]
-    local top = one.rank * height - s.start
-    if y >= top and y < top + height then
-      if one.item == s.pressed then
-        s.landed = false
-      else
-        s.landed = true
-        s.landing_target = one.item
-        s.landing_after = y > top + height / 2
+local function select_all(s, host)
+  host.announceSelectedAll({ count = s.count })
+  local after, members = {}, {}
+  add_once(all_items(s.shown, s.count), after, members)
+  local selection = s.selection
+  if #selection == #after then
+    local every = true
+    for i = 1, #selection do
+      if not members[selection[i]] then
+        every = false
+        break
       end
-      return
     end
+    if every then return end
   end
-end
-
-local function order_changed(s, host)
-  window_changed(s)
-  s.unanswered = EMPTY
-  s.known = {}
-  settle(s, NO_MOVE, nil, nil, host)
-  aim(s)
-end
-
-local function reordered(s, op, host)
-  local id = s.order_last + 1
-  s.order_last = id
-  s.order_changes[#s.order_changes + 1] = { id = id, op = op }
-  host.changeOrder(id, op)
-  host.announceMoved({ after = op.after, item = op.item, target = op.target })
-  apply_order(s, op)
-  order_changed(s, host)
-end
-
-local function move_active(s, edge, by, host)
-  local item = s.active
-  if item == nil then return end
-  local from = item
-  if edge then from = nil end
-  local target = neighbor(s, from, by)
-  if target == nil or target == item then return end
-  local after
-  if edge then after = by < 0 else after = by > 0 end
-  reordered(s, { after = after, item = item, target = target, type = "reorder" }, host)
-end
-
-local function let_go(s, host)
-  if s.phase == MOVING then host.suppressActivation(s.pointer) end
-  s.phase = IDLE
-  s.pressed = nil
-  s.landed = false
-end
-
-local function typing_at(s, now)
-  return s.prefix ~= "" and now < s["until"]
-end
-
-local function typed(s, text, now, host)
-  if text == "" then return end
-  local prefix = text
-  if typing_at(s, now) then prefix = s.prefix .. text end
-  local length = #text
-  local repeated = #prefix % length == 0
-  local at = 1
-  while repeated and at <= #prefix do
-    repeated = prefix:sub(at, at + length - 1) == text
-    at = at + length
-  end
-  s.prefix = prefix
-  s["until"] = now + s.pause
-  local found
-  if repeated then found = find(s, text, s.active, true) else found = find(s, prefix, s.active, false) end
-  if found ~= nil then s.active = found end
-  host.setTimer(s["until"])
+  s.selection = after
+  s.members = members
+  s.shared = true
+  changed(s, { items = after, type = "replace" }, host)
 end
 
 local function commanded(s, input, host)
   local command = input.command
   if command == "next" then
-    s.active = neighbor(s, s.active, 1)
+    s.active = neighbor(s.shown, s.active, 1)
   elseif command == "previous" then
-    s.active = neighbor(s, s.active, -1)
+    s.active = neighbor(s.shown, s.active, -1)
   elseif command == "first" then
-    s.active = neighbor(s, nil, 1)
+    s.active = neighbor(s.shown, nil, 1)
   elseif command == "last" then
-    s.active = neighbor(s, nil, -1)
-  elseif command == "pageNext" or command == "pagePrevious" then
-    local page = min(max(s.ranks_to - s.ranks_from, 1), 2147483647)
-    if command == "pagePrevious" then page = -page end
-    s.active = neighbor(s, s.active, page)
+    s.active = neighbor(s.shown, nil, -1)
   elseif command == "toggle" then
-    toggle(s, s.active, host)
-  elseif command == "extendNext" or command == "extendPrevious" then
-    if s.anchor == nil then s.anchor = s.active end
-    if command == "extendNext" then s.active = neighbor(s, s.active, 1) else s.active = neighbor(s, s.active, -1) end
-    extend_to_active(s, host)
-  elseif command == "extendFirst" or command == "extendLast" then
-    if s.anchor == nil then s.anchor = s.active end
-    if command == "extendFirst" then s.active = neighbor(s, nil, 1) else s.active = neighbor(s, nil, -1) end
-    extend_to_active(s, host)
-  elseif command == "extendToActive" then
-    extend_to_active(s, host)
+    if s.active ~= nil then toggle(s, s.active, host) end
   elseif command == "selectAll" then
-    host.announceSelectedAll({ count = s.count })
-    s.unanswered = EMPTY
-    s.extending = nil
-    local after = { { selected = true } }
-    changed(s, after, { intervals = after, type = "replace" }, host)
-    settle(s, NO_MOVE, nil, nil, host)
-  elseif command == "moveNext" then
-    move_active(s, false, 1, host)
-  elseif command == "movePrevious" then
-    move_active(s, false, -1, host)
-  elseif command == "moveFirst" then
-    move_active(s, true, 1, host)
-  elseif command == "moveLast" then
-    move_active(s, true, -1, host)
-  elseif command == "type" then
-    typed(s, input.text, input.now, host)
+    if s.multiple then select_all(s, host) end
   elseif command == "pick" then
     if input.item ~= nil then
       s.active = input.item
       toggle(s, input.item, host)
     end
-  elseif command == "extendPick" then
-    if input.item ~= nil then
-      s.active = input.item
-      extend_to_active(s, host)
-    end
-  elseif command == "cancel" then
-    let_go(s, host)
-    s.prefix = ""
-  elseif command == "retry" then
-    ask_ranks(s)
-    window_changed(s)
   end
 end
 
-local function pointed(s, input, host)
-  local phase = input.phase
-  if phase == "down" then
-    s.press_start = s.start
-    if input.button ~= 0 or input.item == nil then return end
-    if (s.phase == PRESSED or s.phase == MOVING) and input.pointer ~= s.pointer then return end
-    let_go(s, host)
-    s.phase = PRESSED
-    s.pointer = input.pointer
-    s.pressed = input.item
-    s.from_x, s.from_y = input.x, input.y
-    s.point_x, s.point_y = input.x, input.y
-    host.setPointerCapture(input.pointer)
-    return
-  end
-  if (s.phase ~= PRESSED and s.phase ~= MOVING) or input.pointer ~= s.pointer then return end
-  if phase == "move" then
-    if s.phase == PRESSED then
-      local dx, dy = input.x - s.from_x, input.y - s.from_y
-      if dx * dx + dy * dy < s.threshold * s.threshold then return end
-      s.phase = MOVING
-      s.landed = false
-    end
-    s.point_x, s.point_y = input.x, input.y
-    aim(s)
-  elseif phase == "up" then
-    local item, target = s.pressed, s.landing_target
-    if s.phase ~= MOVING or item == nil or not s.landed or target == nil then
-      let_go(s, host)
-      return
-    end
-    host.suppressActivation(s.pointer)
-    s.phase = DROPPING
-    if rank_in(s, item) ~= -1 and rank_in(s, target) ~= -1 then
-      reordered(s, { after = s.landing_after, item = item, target = target, type = "reorder" }, host)
-    end
-    s.phase = IDLE
-    s.pressed = nil
-    s.landed = false
-  elseif phase == "cancel" or phase == "lost" then
-    let_go(s, host)
-  end
-end
-
-local function view_moved(s, start, stop)
-  if start ~= s.start or stop ~= s["end"] then
-    s.start = start
-    s["end"] = stop
-    ask_ranks(s)
-  end
-  aim(s)
-end
-
-local function same_drawn(drawn, told)
-  if #drawn ~= #told then return false end
-  for at = 1, #drawn do
-    if drawn[at].item ~= told[at] then return false end
-  end
-  return true
-end
-
-local function follow(s, host)
-  while true do
-    local active = s.active
-    local dragged
-    if s.phase == MOVING or s.phase == DROPPING then dragged = s.pressed end
-    local first, second = active, nil
-    if first == nil then first = dragged end
-    if active ~= nil and dragged ~= nil and dragged ~= active then second = dragged end
-    local told = s.told_tracked
-    local length = 0
-    if first ~= nil then length = length + 1 end
-    if second ~= nil then length = length + 1 end
-    if length ~= #told or (first ~= nil and told[1] ~= first) or (second ~= nil and told[2] ~= second) then
-      local items
-      if first == nil then items = EMPTY elseif second == nil then items = { first } else items = { first, second } end
-      s.told_tracked = items
-      track(s, items)
-    elseif s.ranks_from ~= s.told_from or s.ranks_to ~= s.told_to then
-      s.told_from, s.told_to = s.ranks_from, s.ranks_to
-      in_view(s, s.ranks_from, s.ranks_to)
-    elseif same_drawn(s.drawn, s.told_drawn) then
-      return
-    else
-      local drawn = s.drawn
-      local items, seen = {}, {}
-      for i = 1, #drawn do
-        local item = drawn[i].item
-        items[i] = item
-        if not includes(seen, item) then seen[#seen + 1] = item end
-      end
-      s.told_drawn = items
-      s.seen = seen
-      s.unanswered = EMPTY
-      settle(s, NO_MOVE, nil, nil, host)
-    end
-  end
-end
-
-local function init(params, host)
+local function init(params, _host)
   local s = {
-    chosen_changes = {},
-    chosen_last = 0,
-    collection = params.collection,
+    changes = {},
     count = params.count,
-    drawn = {},
-    ["end"] = params["end"],
-    from_x = 0,
-    from_y = 0,
-    held = {},
-    intervals = trimmed(params.selected),
-    known = {},
-    landed = false,
-    landing_after = false,
-    layout = params.layout,
-    now = 0,
-    order_changes = {},
-    order_last = 0,
-    overscan = params.overscan,
-    pause = params.pause,
-    phase = IDLE,
-    point_x = 0,
-    point_y = 0,
-    pointer = 0,
-    prefix = "",
-    press_start = params.start,
-    ranks_from = 0,
-    ranks_to = 0,
-    seen = EMPTY,
+    last = 0,
+    multiple = params.multiple,
     selected = params.selected,
+    shared = false,
     shown = params.collection,
-    start = params.start,
-    threshold = params.threshold,
-    told_drawn = EMPTY,
-    told_from = 0,
-    told_to = 0,
-    told_tracked = EMPTY,
-    tracked = {},
-    unanswered = EMPTY,
-    unique = false,
-    ["until"] = 0,
-    wanted_from = 0,
-    wanted_to = 0,
-    width = params.width,
   }
   s.active = params.active
-  ask_ranks(s)
-  follow(s, host)
+  selection_of(s, params.selected)
   return s
-end
-
-local function remove_id(changes, id)
-  for i = 1, #changes do
-    if changes[i].id == id then
-      table.remove(changes, i)
-      return
-    end
-  end
 end
 
 local function step(s, input, host)
   local kind = input.type
-  if kind == nil then return s end
   if kind == "command" then
-    s.now = max(s.now, input.now)
     commanded(s, input, host)
-  elseif kind == "pointer" then
-    pointed(s, input, host)
   elseif kind == "focused" then
     s.focus = input.part
-  elseif kind == "scrolled" then
-    if input.part == "listbox" and input.item == nil then view_moved(s, input.y, input.y + s["end"] - s.start) end
-  elseif kind == "measured" then
-    if input.part == "listbox" and input.item == nil then
-      s.width = input.width
-      view_moved(s, s.start, s.start + input.height)
-    end
-  elseif kind == "time" then
-    s.now = max(s.now, input.now)
-    if not typing_at(s, input.now) then s.prefix = "" end
   elseif kind == "collection" then
-    s.collection = input.collection
-    if input.count ~= s.count then
-      s.count = input.count
-      ask_ranks(s)
-    end
-    reshow(s)
-    order_changed(s, host)
+    s.count = input.count
+    s.shown = input.collection
   elseif kind == "selected" then
-    s.selected = input.intervals
-    selection_shown(s, host)
+    s.selected = input.items
+    selection_shown(s)
   elseif kind == "confirmed" or kind == "rejected" then
-    if input.value == "order" then
-      remove_id(s.order_changes, input.id)
-      reshow(s)
-      order_changed(s, host)
-    else
-      remove_id(s.chosen_changes, input.id)
-      selection_shown(s, host)
-    end
-  elseif kind == "stop" then
-    s.prefix = ""
-    let_go(s, host)
-  end
-  follow(s, host)
-  return s
-end
-
-local function part(id, name, item)
-  return { aria = {}, content = {}, hidden = false, id = id, item = item, name = name, states = {} }
-end
-
-local function shift_of(s, item, rank)
-  if s.phase ~= MOVING and s.phase ~= DROPPING then return nil end
-  local dragged = s.pressed
-  if dragged == nil then return nil end
-  if item == dragged then
-    return { x = s.point_x - s.from_x, y = s.point_y - s.from_y + s.start - s.press_start }
-  end
-  local target = s.landing_target
-  if not s.landed or target == nil then return nil end
-  local from, to = drawn_rank(s, dragged), drawn_rank(s, target)
-  if from == nil or to == nil then return nil end
-  local lands = to
-  if s.landing_after then lands = to + 1 end
-  if to > from then lands = lands - 1 end
-  local by = 0
-  if from < rank and rank <= lands then by = -1 elseif lands <= rank and rank < from then by = 1 end
-  if by == 0 then return nil end
-  local height = s.layout.height
-  local there = rank - 1
-  if by > 0 then there = rank + 1 end
-  return { x = 0, y = there * height - rank * height }
-end
-
-local function view(s, params)
-  local active, drawn = s.active, s.drawn
-  local height = s.layout.height
-  local dragged
-  if s.phase == MOVING or s.phase == DROPPING then dragged = s.pressed end
-  local active_ref
-  if active ~= nil then
-    for i = 1, #drawn do
-      if drawn[i].item == active then
-        active_ref = { item = active, part = "option" }
+    local changes, id = s.changes, input.id
+    for i = 1, #changes do
+      if changes[i].id == id then
+        table.remove(changes, i)
         break
       end
     end
+    selection_shown(s)
   end
-  local sizer = part("sizer", "sizer", nil)
-  sizer.geometry = { rect = { height = s.count * height, width = 0, x = 0, y = 0 } }
-  sizer.role = "none"
-  local content = { { part = sizer } }
-  for i = 1, #drawn do
-    local item, rank = drawn[i].item, drawn[i].rank
-    local translate = shift_of(s, item, rank)
-    local selected = membership(s.intervals, s.known, item)
-    local option = part("option", "option", item)
-    option.aria = { posinset = rank + 1, selected = selected, setsize = s.count }
-    option.content = { { collection = "options", item = item } }
-    option.geometry = { rect = { height = height, x = 0, y = rank * height }, translate = translate }
-    option.role = "option"
-    option.states = {
-      active = item == active,
-      displaced = translate ~= nil and item ~= dragged,
-      dragging = item == dragged,
-      selected = selected,
+  return s
+end
+
+local function view(s, params)
+  local active, count, members = s.active, s.count, s.members
+  local items = all_items(s.shown, count)
+  local content, shown = {}, false
+  for rank = 1, #items do
+    local item = items[rank]
+    local is_active = item == active
+    if is_active then shown = true end
+    local selected = members[item] == true
+    content[rank] = {
+      part = {
+        aria = { posinset = rank, selected = selected, setsize = count },
+        content = { { collection = "options", item = item } },
+        hidden = false,
+        id = "option",
+        item = item,
+        name = "option",
+        role = "option",
+        states = { active = is_active, selected = selected },
+      },
     }
-    content[i + 1] = { part = option }
   end
-  local root = part("listbox", "listbox", nil)
-  root.aria = { activedescendant = active_ref, label = params.label, multiselectable = true }
-  root.content = content
-  root.role = "listbox"
-  root.states = { dragging = s.phase == MOVING, failed = false, typing = typing_at(s, s.now) }
-  root.tabindex = 0
-  return { focus = s.focus, reveal = active_ref, root = root }
+  local active_ref
+  if shown then active_ref = { item = active, part = "option" } end
+  return {
+    focus = s.focus,
+    reveal = active_ref,
+    root = {
+      aria = { activedescendant = active_ref, label = params.label, multiselectable = s.multiple },
+      content = content,
+      hidden = false,
+      id = "listbox",
+      name = "listbox",
+      role = "listbox",
+      states = { failed = false },
+      tabindex = 0,
+    },
+  }
 end
 
 local listbox_reference = {
   active = function(s) return s.active end,
-  drawn = function(s) return s.drawn end,
   effects = {
-    announceMoved = { fields = { "values" }, tuples = {}, message = "moved", type = "announce" },
     announceSelectedAll = { fields = { "values" }, tuples = {}, message = "selectedAll", type = "announce" },
-    changeOrder = { fields = { "id", "op" }, tuples = {}, type = "change", value = "order" },
     changeSelection = { fields = { "id", "op" }, tuples = {}, type = "change", value = "selection" },
-    setPointerCapture = { fields = { "pointer" }, tuples = {}, type = "setPointerCapture" },
-    setTimer = { fields = { "at" }, tuples = {}, type = "setTimer" },
-    suppressActivation = { fields = { "pointer" }, tuples = {}, type = "suppressActivation" },
   },
   failed = function() return nil end,
   init = init,
-  isSelected = function(s, item) return membership(s.intervals, s.known, item) end,
-  order = function(s) return s.shown end,
-  selection = function(s) return s.intervals end,
+  isSelected = function(s, item) return s.members[item] == true end,
+  selection = function(s) return s.selection end,
   step = step,
-  typing = function(s) return typing_at(s, s.now) end,
   view = view,
 }
 

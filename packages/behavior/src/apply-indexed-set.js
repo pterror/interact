@@ -1,7 +1,8 @@
 /**
  * The `apply` of a set of items held as an array in the order items joined it, as `applySet` makes each change, with
  * the items looked up in an index of their ranks rather than looked for: a change costs a step for each item in the
- * set and in the change, rather than for each pair of them.
+ * set and in the change, rather than for each pair of them. A change of a few items is looked for instead, which
+ * makes nothing, and a change that changes nothing gives the set it is given.
  */
 
 /** @typedef {number} i53 */
@@ -16,6 +17,9 @@
  * `replace` makes it exactly the items
  * @typedef {Readonly<{ type: 'add' | 'remove' | 'replace', items: readonly ItemId[] }>} SetOp
  */
+
+/** Up to this many items, a change's items are looked for in the set rather than indexed */
+const FEW = 8
 
 /**
  * @param {readonly ItemId[]} items - Items
@@ -66,6 +70,9 @@ function firstHere(items, ranks, item, at) {
 function applyIndexedSet(value, op) {
   switch (op.type) {
     case 'add': {
+      if (op.items.length <= FEW && op.items.every((item) => value.includes(item))) {
+        return value
+      }
       const ranks = ranksOf(value)
       const given = ranksOf(op.items)
       return [
@@ -76,6 +83,9 @@ function applyIndexedSet(value, op) {
       ]
     }
     case 'remove': {
+      if (op.items.length <= FEW && !value.some((item) => op.items.includes(item))) {
+        return value
+      }
       const given = ranksOf(op.items)
       return value.filter((item) => !has(op.items, given, item))
     }
