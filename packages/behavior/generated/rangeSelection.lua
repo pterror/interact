@@ -838,8 +838,7 @@ local function removed(state, removals)
       kept[size] = state.drawn[i]
     end
   end
-  state.drawn = kept
-  state.extending = nil
+  local value = kept
   local kept2, size2 = {}, 0
   for i2 = 1, #state.intervals do
     local one = state.intervals[i2]
@@ -853,16 +852,20 @@ local function removed(state, removals)
     local one2 = kept2[i3]
     mapped[i3] = moved_in(removals, one2)
   end
-  state.intervals = trimmed(mapped)
-  local kept3, size3 = {}, 0
-  for i4 = 1, #state.queue do
-    local move = state.queue[i4]
+  local value2 = trimmed(mapped)
+  local state_queue = state.queue
+  local kept3 = 0
+  for rank = 1, #state_queue do
+    local move = state_queue[rank]
     if (not is_removed(removals, move.item)) and ((move.type == "toggle") or (not is_removed(removals, move.anchor))) then
-      size3 = size3 + 1
-      kept3[size3] = state.queue[i4]
+      kept3 = kept3 + 1
+      state_queue[kept3] = move
     end
   end
-  state.queue = kept3
+  for rank = #state_queue, kept3 + 1, -1 do state_queue[rank] = nil end
+  state.drawn = value
+  state.extending = nil
+  state.intervals = value2
   return state
 end
 

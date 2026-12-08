@@ -1545,15 +1545,16 @@ local function press_down(state, press)
   local pending = state.sequence
   local mine = (pending ~= nil) and (pending.device == press.device)
   local before = (((pending ~= nil) and mine) and ((press.now - pending.at) <= state.sequenceTimeout)) and pending.steps or ""
-  local kept, size = {}, 0
-  for i2 = 1, #state.downs do
-    local down2 = state.downs[i2]
+  local state_downs = state.downs
+  local kept = 0
+  for rank = 1, #state_downs do
+    local down2 = state_downs[rank]
     if down2.id ~= press.id then
-      size = size + 1
-      kept[size] = state.downs[i2]
+      kept = kept + 1
+      state_downs[kept] = down2
     end
   end
-  state.downs = kept
+  for rank = #state_downs, kept + 1, -1 do state_downs[rank] = nil end
   local chosen
   if mine then
     chosen = nil
@@ -1566,22 +1567,22 @@ local function press_down(state, press)
     chosen2 = { press.query.exact }
   else
     local mapped = {}
-    for i3 = 1, #press.query.exact do
-      local lookup = press.query.exact[i3]
-      mapped[i3] = before .. " " .. lookup
+    for i2 = 1, #press.query.exact do
+      local lookup = press.query.exact[i2]
+      mapped[i2] = before .. " " .. lookup
     end
     chosen2 = { mapped, press.query.exact }
   end
   local mapped2 = {}
-  for i4 = 1, #chosen2 do
-    local lookups = chosen2[i4]
-    mapped2[i4] = sequence_step(state, lookups, press, scopes)
+  for i3 = 1, #chosen2 do
+    local lookups = chosen2[i3]
+    mapped2[i3] = sequence_step(state, lookups, press, scopes)
   end
   local found2 = nil
-  for i5 = 1, #mapped2 do
-    local each = mapped2[i5]
+  for i4 = 1, #mapped2 do
+    local each = mapped2[i4]
     if each.kind == "step" then
-      found2 = mapped2[i5]
+      found2 = mapped2[i4]
       break
     end
   end
@@ -1714,15 +1715,16 @@ local function release(state, id, input, where)
   if down == nil then
     return state, {}
   end
-  local kept, size = {}, 0
-  for i2 = 1, #state.downs do
-    local each2 = state.downs[i2]
+  local state_downs = state.downs
+  local kept = 0
+  for rank = 1, #state_downs do
+    local each2 = state_downs[rank]
     if each2.id ~= id then
-      size = size + 1
-      kept[size] = state.downs[i2]
+      kept = kept + 1
+      state_downs[kept] = each2
     end
   end
-  state.downs = kept
+  for rank = #state_downs, kept + 1, -1 do state_downs[rank] = nil end
   if down.sequenced then
     return state, {}
   end
@@ -1733,81 +1735,81 @@ local function release(state, id, input, where)
   if down.holding == nil then
     chosen = down.took
   else
-    local list, size2 = {}, 0
+    local list, size = {}, 0
     for i = 1, #down.took do
-      size2 = size2 + 1
-      list[size2] = down.took[i]
+      size = size + 1
+      list[size] = down.took[i]
     end
-    size2 = size2 + 1
-    list[size2] = down.holding
+    size = size + 1
+    list[size] = down.holding
     chosen = list
   end
   local took = chosen
-  local kept2, size3 = {}, 0
-  for i3 = 1, #took do
-    local ref = took[i3]
-    local index = i3 - 1
+  local kept2, size2 = {}, 0
+  for i2 = 1, #took do
+    local ref = took[i2]
+    local index = i2 - 1
     local found2 = -1
-    for i4 = 1, #took do
-      local other = took[i4]
+    for i3 = 1, #took do
+      local other = took[i3]
       if (other.scope == ref.scope) and (other.id == ref.id) then
-        found2 = i4 - 1
+        found2 = i3 - 1
         break
       end
     end
     if (found2) == index then
-      size3 = size3 + 1
-      kept2[size3] = took[i3]
+      size2 = size2 + 1
+      kept2[size2] = took[i2]
     end
   end
   local owed = kept2
   local open = scopes_of(where)
-  local kept3, size4 = {}, 0
-  for i5 = 1, #owed do
-    local ref2 = owed[i5]
+  local kept3, size3 = {}, 0
+  for i4 = 1, #owed do
+    local ref2 = owed[i4]
     local item = ref2.scope
     local scope = item
     if not includes(open, scope) then
-      size4 = size4 + 1
-      kept3[size4] = item
+      size3 = size3 + 1
+      kept3[size3] = item
     end
   end
   local owed_scopes = kept3
-  local list2, size5 = {}, 0
+  local list2, size4 = {}, 0
   for i = 1, #open do
-    size5 = size5 + 1
-    list2[size5] = open[i]
+    size4 = size4 + 1
+    list2[size4] = open[i]
   end
   for i = 1, #owed_scopes do
-    size5 = size5 + 1
-    list2[size5] = owed_scopes[i]
+    size4 = size4 + 1
+    list2[size4] = owed_scopes[i]
   end
   local leader = first_running(state, "up", down.device, down.query, { open = open, owed = owed, scopes = list2, where = where })
-  local kept4, size6 = {}, 0
-  for i6 = 1, #owed do
-    local ref3 = owed[i6]
+  local kept4, size5 = {}, 0
+  for i5 = 1, #owed do
+    local ref3 = owed[i5]
     local item2 = binding_of(state, ref3)
     local binding = item2
     if binding ~= nil then
-      size6 = size6 + 1
-      kept4[size6] = item2
+      size5 = size5 + 1
+      kept4[size5] = item2
     end
   end
-  local kept5, size7 = {}, 0
-  for i7 = 1, #kept4 do
-    local binding2 = kept4[i7]
+  local kept5, size6 = {}, 0
+  for i6 = 1, #kept4 do
+    local binding2 = kept4[i6]
     local list3 = binding2.loose and down.query.bare or down.query.exact
     local all = false
-    for i8 = 1, #list3 do
-      local lookup = list3[i8]
+    for i7 = 1, #list3 do
+      local lookup = list3[i7]
       if is_bound(binding2, "up", down.device, lookup, down.query.mods) then
         all = true
         break
       end
     end
     if all then
-      size7 = size7 + 1
-      kept5[size7] = kept4[i7]
+      size6 = size6 + 1
+      kept5[size6] = kept4[i6]
     end
   end
   local releasing = kept5
@@ -1818,38 +1820,38 @@ local function release(state, id, input, where)
     chosen2 = nil
   end
   local tap = chosen2
-  local list4, size8 = {}, 0
+  local list4, size7 = {}, 0
   local list5 = ((leader == nil) or is_among(leader, owed)) and ({}) or ({ command_of(leader, "up", input, where) })
   for i = 1, #list5 do
-    size8 = size8 + 1
-    list4[size8] = list5[i]
+    size7 = size7 + 1
+    list4[size7] = list5[i]
   end
   local mapped = {}
-  for i9 = 1, #releasing do
-    local binding3 = releasing[i9]
-    mapped[i9] = command_of(binding3, "up", input, where)
+  for i8 = 1, #releasing do
+    local binding3 = releasing[i8]
+    mapped[i8] = command_of(binding3, "up", input, where)
   end
   for i = 1, #mapped do
-    size8 = size8 + 1
-    list4[size8] = mapped[i]
+    size7 = size7 + 1
+    list4[size7] = mapped[i]
   end
   local list6 = (tap == nil) and ({}) or ({ command_of(tap, "tap", input, where) })
   for i = 1, #list6 do
-    size8 = size8 + 1
-    list4[size8] = list6[i]
+    size7 = size7 + 1
+    list4[size7] = list6[i]
   end
   local ran = list4
   local chosen3
   if (#ran) == 0 then
     chosen3 = {}
   else
-    local list7, size9 = {}, 0
+    local list7, size8 = {}, 0
     for i = 1, #ran do
-      size9 = size9 + 1
-      list7[size9] = ran[i]
+      size8 = size8 + 1
+      list7[size8] = ran[i]
     end
-    size9 = size9 + 1
-    list7[size9] = consume
+    size8 = size8 + 1
+    list7[size8] = consume
     chosen3 = list7
   end
   return state, chosen3

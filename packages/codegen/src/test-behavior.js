@@ -1233,12 +1233,14 @@ const LISTED = {
       return [{ key, type: 'drop' }, { key, type: 'set', value: pick.pick(['x', 'y', 'z']) }, { type: 'keep' }]
     },
     params: (pick) => ({ first: pick.pick(['a', '2', 'constructor']) }),
-    reads: () =>
-      ['a', 'b', 1, '1', 3, '__proto__', 'toString', 'constructor'].flatMap((key) => [
+    reads: () => [
+      { args: [], reader: 'log' },
+      ...['a', 'b', 1, '1', 3, '__proto__', 'toString', 'constructor'].flatMap((key) => [
         { args: [key], reader: 'value' },
         { args: [key], reader: 'keptHas' },
         { args: [key], reader: 'own' },
       ]),
+    ],
   },
   count: {
     inputs: (pick) => [{ by: pick.int(7) - 3, type: 'add' }],

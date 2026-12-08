@@ -292,7 +292,8 @@ function renameStmt(stmt, renamed, context) {
     case 'insert':
     case 'scan':
     case 'splice':
-    case 'put': {
+    case 'put':
+    case 'compact': {
       throw new Error(`A ${stmt.kind} is not in a source function`)
     }
     default: {
