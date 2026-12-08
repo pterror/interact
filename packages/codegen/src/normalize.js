@@ -706,7 +706,9 @@ function readCount(expr, binding) {
  */
 function inlineReaders(stmts, context, fn) {
   return rewriteBlocks(stmts, (stmt) => [
-    mapStmtExprs(stmt, (expr) => deepMap(expr, (one) => (one.kind === 'call' ? readerInPlace(one, context, fn) : one))),
+    mapStmtExprs(stmt, (expr) =>
+      deepMap(expr, (one) => (one.kind === 'call' ? readerInPlace(one, context, fn) : folded(one))),
+    ),
   ])
 }
 
@@ -821,7 +823,8 @@ function returnedValue(callee) {
 }
 
 /**
- * An expression over literals the inlining left, worked out: a comparison of two, and `&&` or `||` after one
+ * An expression over literals the inlining left, worked out: a comparison of two, `&&` or `||` after one, and an
+ * element of an array written out
  * @param {Expr} expr - The expression
  * @returns {Expr} It, worked out where it can be
  */
@@ -838,6 +841,15 @@ function folded(expr) {
       type: expr.type,
       value: (expr.left.value === expr.right.value) === (expr.op === '==='),
     }
+  }
+  if (
+    expr.kind === 'index' &&
+    expr.object.kind === 'array' &&
+    expr.index.kind === 'literal' &&
+    typeof expr.index.value === 'number' &&
+    expr.object.items.every((item) => !item.spread)
+  ) {
+    return expr.object.items[expr.index.value]?.value ?? expr
   }
   if (
     expr.kind === 'logical' &&
