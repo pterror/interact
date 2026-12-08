@@ -6,6 +6,47 @@ local EFFECTS = {
   change = { type = "change", fields = { "op" }, tuples = {  } },
 }
 
+-- Number::toString, as JavaScript's String writes a number: the fewest significant digits that read back as it (the
+-- closest, as correctly rounded %e gives them), then plain from 1e-6 to below 1e21 and in exponent form outside
+local function number_string(x)
+  if x ~= x then return "NaN" end
+  if x == math.huge then return "Infinity" end
+  if x == -math.huge then return "-Infinity" end
+  if x == 0 then return "0" end
+  local sign = ""
+  if x < 0 then
+    sign, x = "-", -x
+  end
+  local digits, e
+  for p = 1, 17 do
+    local s = string.format("%." .. (p - 1) .. "e", x)
+    if tonumber(s) == x then
+      local mantissa, exponent = s:match("^([%d.]+)e([-+]%d+)$")
+      digits, e = mantissa:gsub("%.", ""):gsub("0+$", ""), tonumber(exponent)
+      break
+    end
+  end
+  local k, n = #digits, e + 1
+  if k <= n and n <= 21 then return sign .. digits .. string.rep("0", n - k) end
+  if 0 < n and n <= 21 then return sign .. digits:sub(1, n) .. "." .. digits:sub(n + 1) end
+  if -6 < n and n <= 0 then return sign .. "0." .. string.rep("0", -n) .. digits end
+  local written = n - 1 < 0 and "e-" .. (1 - n) or "e+" .. (n - 1)
+  if k == 1 then return sign .. digits .. written end
+  return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. written
+end
+
+-- Object.fromEntries: a later pair for a key takes its place; a number key is its text, as JavaScript makes it
+local function from_entries(entries)
+  local made = {}
+  for i = 1, #entries do
+    local entry = entries[i]
+    local key = entry[1]
+    if type(key) == "number" then key = number_string(key) end
+    made[key] = entry[2]
+  end
+  return made
+end
+
 -- Array.prototype.includes: SameValueZero, so NaN is found
 local function includes(list, value)
   for i = 1, #list do
@@ -45,12 +86,54 @@ local function slice(list, from, to)
 end
 
 ---@param items any Items
+local function ranks_of(items)
+  local last = (#items) - 1
+  local mapped = {}
+  for i = 1, #items do
+    local item = items[i]
+    local at = i - 1
+    mapped[i] = { ((((last - at) >= 0 and items[(last - at) + 1] or nil)) ~= nil and (((last - at) >= 0 and items[(last - at) + 1] or nil)) or item), last - at }
+  end
+  return from_entries(mapped)
+end
+
+---@param multiple any Whether any number of items can be selected
+---@param items any The items selected, without repeats
+local function with_ranks(multiple, items)
+  return { multiple = multiple, ranks = ranks_of(items), selected = items }
+end
+
+---@param ranks any Items' first ranks, by text
+---@param item any An item
+local function first_of(ranks, item)
+  local chosen2
+  if (ranks[(type(item) == "number" and number_string(item) or item)] ~= nil) then
+    local chosen = (ranks[(type(item) == "number" and number_string(item) or item)])
+    if chosen == nil then
+      chosen = (-1)
+    end
+    chosen2 = chosen
+  else
+    chosen2 = -1
+  end
+  return chosen2
+end
+
+---@param items any Items
 local function once(items)
+  local ranks = ranks_of(items)
   local kept, size = {}, 0
   for i = 1, #items do
     local item = items[i]
     local at = i - 1
-    if (index_of(items, item)) == at then
+    local first = first_of(ranks, item)
+    local chosen
+    if (((first >= 0 and items[first + 1] or nil))) == item then
+      chosen = first == at
+    else
+      chosen = (index_of(items, item)) == at
+    end
+    if chosen then
       size = size + 1
       kept[size] = items[i]
     end
@@ -60,25 +143,15 @@ end
 
 ---@param params any Whether any number of items can be selected (or one at most), and the items selected at first
 local function init(params, host)
-  return { multiple = params.multiple, selected = once(params.selected) }
+  return with_ranks(params.multiple, once(params.selected))
 end
 
----@param one any Items without repeats
----@param other any Items without repeats
-local function same_set(one, other)
-  local test = ((#one) == (#other))
-  if test then
-    local all = true
-    for i = 1, #one do
-      local item = one[i]
-      if not (includes(other, item)) then
-        all = false
-        break
-      end
-    end
-    test = all
-  end
-  return test
+---@param items any Items
+---@param ranks any Their first ranks, by text
+---@param item any An item
+local function has(items, ranks, item)
+  local first = first_of(ranks, item)
+  return (first ~= (-1)) and (((((first >= 0 and items[first + 1] or nil))) == item) or includes(items, item))
 end
 
 --- Makes a change, if it changes anything
@@ -86,9 +159,23 @@ end
 ---@param after any The selection after
 ---@param op any The change, as an operation on the selection before
 local function changed(state, after, op, host)
-  if same_set(state.selected, after) then
+  local ranks = ranks_of(after)
+  local test = ((#state.selected) == (#after))
+  if test then
+    local all = true
+    for i = 1, #state.selected do
+      local item = state.selected[i]
+      if not (has(after, ranks, item)) then
+        all = false
+        break
+      end
+    end
+    test = all
+  end
+  if test then
     return state
   end
+  state.ranks = ranks
   state.selected = after
   host.change(op)
   return state
@@ -97,7 +184,7 @@ end
 ---@param state any The state
 ---@param item any The item toggled
 local function toggled(state, item, host)
-  if includes(state.selected, item) then
+  if has(state.selected, state.ranks, item) then
     local kept, size = {}, 0
     for i = 1, #state.selected do
       local one = state.selected[i]
@@ -132,8 +219,7 @@ local function step(state, input, host)
   elseif input.type == "clear" then
     return changed(state, {}, { items = {}, type = "replace" }, host)
   elseif input.type == "value" then
-    state.selected = once(input.items)
-    return state
+    return with_ranks(state.multiple, once(input.items))
   elseif input.type == "removed" then
     local removals = input.removals
     local kept, size = {}, 0
@@ -152,8 +238,8 @@ local function step(state, input, host)
         kept[size] = state.selected[i]
       end
     end
-    state.selected = kept
-    return state
+    local kept2 = kept
+    return with_ranks(state.multiple, kept2)
   else
     return state
   end
@@ -162,7 +248,7 @@ end
 ---@param state any The state
 ---@param item any An item
 local function is_selected(state, item)
-  return includes(state.selected, item)
+  return has(state.selected, state.ranks, item)
 end
 
 ---@param state any The state

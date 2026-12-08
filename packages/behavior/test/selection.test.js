@@ -100,6 +100,40 @@ describe('selection, any number', () => {
   })
 })
 
+describe('selection over identities a record keyed by them could confuse', () => {
+  const pool = [3, '3', 0, -0, Number.NaN, 'NaN', 'toString', '__proto__', 'constructor', 'a']
+  test('tells what is selected as the array does, with no item in it twice', () => {
+    for (const seed of [11, 12, 13, 14, 15, 16]) {
+      const draw = random(seed)
+      const it = run(
+        draw() < 0.7,
+        pool.filter(() => draw() < 0.4),
+      )
+      for (let made = 0; made < 80; made += 1) {
+        const before = selection.selected(it.state())
+        /** @type {readonly SelectionInput[]} */
+        const inputs = [
+          { item: pick(draw, pool), type: 'toggle' },
+          { items: pool.filter(() => draw() < 0.4), type: 'replace' },
+          { items: pool.filter(() => draw() < 0.4), type: 'value' },
+          { removals: [{ item: pick(draw, pool), next: null, previous: null }], type: 'removed' },
+        ]
+        for (const effect of it.send(pick(draw, inputs))) {
+          // applySet drops NaN, which is never `indexOf` its own rank; toggling it in keeps it
+          if (![...before, ...effect.op.items].some((item) => Number.isNaN(item))) {
+            expect(applySet(before, effect.op)).toEqual(selection.selected(it.state()))
+          }
+        }
+        const after = selection.selected(it.state())
+        expect(after.every((item, at) => after.indexOf(item) === at || Number.isNaN(item))).toBe(true)
+        for (const item of pool) {
+          expect(selection.isSelected(it.state(), item)).toBe(after.includes(item))
+        }
+      }
+    }
+  })
+})
+
 describe('selection as an optimistic value', () => {
   test('a widget hands each change to the optimistic value, and tells the selection what shows', () => {
     /** @type {readonly ItemId[]} */

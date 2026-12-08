@@ -6,11 +6,15 @@
  * the app, which settles it), and the component's own otherwise, starting from `defaultItems` or `defaultSelected`.
  */
 
-import { arrayFullListboxImplementations } from './array-full-listbox.js'
+import { applyOrder } from '@pterror/interact-behavior/apply-order'
+import { indexItems } from '@pterror/interact-behavior/indexed-items'
+
 import { fullListboxMessages } from './full-listbox-messages.js'
 import { fullListbox } from './full-listbox.js'
+import { indexedFullListboxImplementations } from './indexed-full-listbox.js'
 
 /** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
+/** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { Interval, IntervalOp } from '@pterror/interact-behavior/range-selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /**
@@ -41,7 +45,7 @@ import { fullListbox } from './full-listbox.js'
  *   overscan?: number | undefined,
  *   pause?: number | undefined,
  *   threshold?: number | undefined,
- *   implementations?: Partial<FullListboxImplementations<readonly ItemId[], Readonly<{ height: number }>>> | undefined,
+ *   implementations?: Partial<FullListboxImplementations<IndexedItems, Readonly<{ height: number }>>> | undefined,
  * }>} FullListboxProps
  */
 
@@ -64,15 +68,15 @@ function itemsOf(props) {
 
 /**
  * @param {FullListboxProps} props - The props
- * @returns {FullListboxParams<readonly ItemId[], Readonly<{ height: number }>>} The listbox's parameters
+ * @returns {FullListboxParams<IndexedItems, Readonly<{ height: number }>>} The listbox's parameters
  */
 function paramsOf(props) {
   const height = props.rowHeight ?? ROW_HEIGHT
-  const collection = itemsOf(props)
+  const items = itemsOf(props)
   return {
     active: props.active ?? null,
-    collection,
-    count: collection.length,
+    collection: indexItems(items),
+    count: items.length,
     end: (props.rows ?? ROWS) * height,
     label: props.label ?? null,
     layout: { height },
@@ -120,17 +124,17 @@ function isSelectionChange(effect) {
   return isChangeTo(effect, 'selection')
 }
 
-/** @typedef {FullListboxImplementations<readonly ItemId[], Readonly<{ height: number }>>} Implementations */
-/** @typedef {FullListboxInput<readonly ItemId[]>} Input */
+/** @typedef {FullListboxImplementations<IndexedItems, Readonly<{ height: number }>>} Implementations */
+/** @typedef {FullListboxInput<IndexedItems>} Input */
 
 /**
- * @param {Implementations} implementations - The implementations the listbox is wired with
+ * @param {Implementations} _implementations - The implementations the listbox is wired with, over the options indexed
  * @param {readonly ItemId[]} value - The options, in order
  * @param {OrderOp} op - A reorder
  * @returns {readonly ItemId[]} The options after it
  */
-function applyItems(implementations, value, op) {
-  return implementations.applyOrder(value, op)
+function applyItems(_implementations, value, op) {
+  return applyOrder(value, op)
 }
 
 /**
@@ -148,7 +152,7 @@ function applySelected(implementations, value, op) {
  * @returns {Input} The listbox told them
  */
 function itemsInput(value) {
-  return { collection: value, count: value.length, type: 'collection' }
+  return { collection: indexItems(value), count: value.length, type: 'collection' }
 }
 
 /**
@@ -193,7 +197,7 @@ function selectedRead(props) {
 
 /**
  * @param {Implementations} implementations - The implementations
- * @returns {FullListbox<readonly ItemId[], Readonly<{ height: number }>>} The full listbox wired with them
+ * @returns {FullListbox<IndexedItems, Readonly<{ height: number }>>} The full listbox wired with them
  */
 function wired(implementations) {
   return fullListbox(implementations)
@@ -202,7 +206,7 @@ function wired(implementations) {
 /** The full listbox as a ready component */
 const fullListboxComponent = {
   collection: 'options',
-  implementations: arrayFullListboxImplementations,
+  implementations: indexedFullListboxImplementations,
   messages: fullListboxMessages,
   params: paramsOf,
   values: {

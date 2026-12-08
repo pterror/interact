@@ -34,7 +34,7 @@ import { PX, domDriver, hostTarget } from './test-targets.js'
  *   id: string,
  *   items: readonly ItemId[],
  *   selected: readonly Interval[],
- *   hostImplementations: Readonly<{ [question: string]: Implementation<FullListboxInput<readonly ItemId[]>> }>,
+ *   hostImplementations: Readonly<{ [question: string]: Implementation<FullListboxInput<never>> }>,
  *   clock: Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }>,
  *   messages: Readonly<{ [message: string]: (values: Readonly<{ [field: string]: unknown }>) => string }>,
  *   onItemsChange: (value: readonly ItemId[]) => void,

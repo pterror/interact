@@ -6,12 +6,15 @@
  * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  */
 
-import { arrayListboxImplementations } from './array-listbox.js'
+import { indexItems } from '@pterror/interact-behavior/indexed-items'
+
+import { indexedListboxImplementations } from './indexed-listbox.js'
 import { listboxMessages } from './listbox-messages.js'
 import { listbox } from './listbox.js'
 
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
+/** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { Listbox, ListboxImplementations, ListboxInput, ListboxParams } from './listbox.js' */
 
 /** @typedef {number} i53 */
@@ -30,12 +33,12 @@ import { listbox } from './listbox.js'
  *   active?: ItemId | null | undefined,
  *   multiple?: boolean | undefined,
  *   label?: string | null | undefined,
- *   implementations?: Partial<ListboxImplementations<readonly ItemId[]>> | undefined,
+ *   implementations?: Partial<ListboxImplementations<IndexedItems>> | undefined,
  * }>} ListboxProps
  */
 
-/** @typedef {ListboxImplementations<readonly ItemId[]>} Implementations */
-/** @typedef {ListboxInput<readonly ItemId[]>} Input */
+/** @typedef {ListboxImplementations<IndexedItems>} Implementations */
+/** @typedef {ListboxInput<IndexedItems>} Input */
 
 /**
  * @param {ListboxProps} props - The props
@@ -55,14 +58,14 @@ function selectedOf(props) {
 
 /**
  * @param {ListboxProps} props - The props
- * @returns {ListboxParams<readonly ItemId[]>} The listbox's parameters
+ * @returns {ListboxParams<IndexedItems>} The listbox's parameters
  */
 function paramsOf(props) {
-  const collection = itemsOf(props)
+  const items = itemsOf(props)
   return {
     active: props.active ?? null,
-    collection,
-    count: collection.length,
+    collection: indexItems(items),
+    count: items.length,
     label: props.label ?? null,
     multiple: props.multiple ?? false,
     selected: selectedOf(props),
@@ -119,7 +122,7 @@ function applySelected(implementations, value, op) {
  * @returns {Input} The listbox told them
  */
 function itemsInput(value) {
-  return { collection: value, count: value.length, type: 'collection' }
+  return { collection: indexItems(value), count: value.length, type: 'collection' }
 }
 
 /**
@@ -167,7 +170,7 @@ function selectedRead(props) {
 
 /**
  * @param {Implementations} implementations - The implementations
- * @returns {Listbox<readonly ItemId[]>} The listbox wired with them
+ * @returns {Listbox<IndexedItems>} The listbox wired with them
  */
 function wired(implementations) {
   return listbox(implementations)
@@ -176,7 +179,7 @@ function wired(implementations) {
 /** The listbox as a ready component */
 const listboxComponent = {
   collection: 'options',
-  implementations: arrayListboxImplementations,
+  implementations: indexedListboxImplementations,
   messages: listboxMessages,
   params: paramsOf,
   values: {

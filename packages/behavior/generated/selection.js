@@ -7,23 +7,53 @@ const EFFECTS = {
 /**
  * @param items - Items
  */
+function ranksOf(items) {
+  const last = items.length - 1
+  return Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+}
+
+/**
+ * @param multiple - Whether any number of items can be selected
+ * @param items - The items selected, without repeats
+ */
+function withRanks(multiple, items) {
+  return { multiple, ranks: ranksOf(items), selected: items }
+}
+
+/**
+ * @param ranks - Items' first ranks, by text
+ * @param item - An item
+ */
+function firstOf(ranks, item) {
+  return Object.hasOwn(ranks, item) ? (ranks[item] ?? -1) : -1
+}
+
+/**
+ * @param items - Items
+ */
 function once(items) {
-  return items.filter((item, at) => items.indexOf(item) === at)
+  const ranks = ranksOf(items)
+  return items.filter((item, at) => {
+    const first = firstOf(ranks, item)
+    return (items[first] ?? null) === item ? first === at : items.indexOf(item) === at
+  })
 }
 
 /**
  * @param params - Whether any number of items can be selected (or one at most), and the items selected at first
  */
 function init(params, host) {
-  return { multiple: params.multiple, selected: once(params.selected) }
+  return withRanks(params.multiple, once(params.selected))
 }
 
 /**
- * @param one - Items without repeats
- * @param other - Items without repeats
+ * @param items - Items
+ * @param ranks - Their first ranks, by text
+ * @param item - An item
  */
-function sameSet(one, other) {
-  return one.length === other.length && one.every((item) => other.includes(item))
+function has(items, ranks, item) {
+  const first = firstOf(ranks, item)
+  return first !== -1 && ((items[first] ?? null) === item || items.includes(item))
 }
 
 /**
@@ -33,9 +63,11 @@ function sameSet(one, other) {
  * @param op - The change, as an operation on the selection before
  */
 function changed(state, after, op, host) {
-  if (sameSet(state.selected, after)) {
+  const ranks = ranksOf(after)
+  if (state.selected.length === after.length && state.selected.every((item) => has(after, ranks, item))) {
     return state
   }
+  state.ranks = ranks
   state.selected = after
   host.change(op)
   return state
@@ -46,7 +78,7 @@ function changed(state, after, op, host) {
  * @param item - The item toggled
  */
 function toggled(state, item, host) {
-  if (state.selected.includes(item)) {
+  if (has(state.selected, state.ranks, item)) {
     return changed(
       state,
       state.selected.filter((one) => one !== item),
@@ -77,13 +109,12 @@ function step(state, input, host) {
       return changed(state, [], { items: [], type: 'replace' }, host)
     }
     case 'value': {
-      state.selected = once(input.items)
-      return state
+      return withRanks(state.multiple, once(input.items))
     }
     case 'removed': {
       const { removals } = input
-      state.selected = state.selected.filter((item) => !removals.some((one) => one.item === item))
-      return state
+      const kept = state.selected.filter((item) => !removals.some((one) => one.item === item))
+      return withRanks(state.multiple, kept)
     }
     default: {
       return state
@@ -96,7 +127,7 @@ function step(state, input, host) {
  * @param item - An item
  */
 function isSelected(state, item) {
-  return state.selected.includes(item)
+  return has(state.selected, state.ranks, item)
 }
 
 /**

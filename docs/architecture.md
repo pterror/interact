@@ -911,6 +911,10 @@ engineering sense, and the reason is given. None changes a requirement or decisi
   unless it has a `light` attribute, and dispatches cancelable `itemschange` and `selectedchange` with the value in
   `detail.value`.
 - In shadow DOM, a state's hook is its name only: a `part` token and `:state()` can't carry a value.
+- A ready component runs its widget wired with the indexed implementations (`indexedListbox`, `indexedFullListbox`), so
+  a move, a search or a reorder costs the same at any size (R6). The app's `items` stay an array: the component indexes
+  them at its edge when they change, as it turns a controlled value into ids there. The array wirings (`arrayListbox`,
+  `arrayFullListbox`) stay as another implementation (R2).
 - Svelte 3 and 4 (soft supported) hydrate with changes C8 doesn't allow, and these come from Svelte 4 itself. Spread
   attributes aren't claimed, so `claim_element` removes and re-sets every attribute. An `{#if}`, `{#each}` or
   `<svelte:element>` that isn't followed by an element gets an anchor text node that is inserted, never claimed. A

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { applyIndexedOrder } from '../src/apply-indexed-order.js'
+import { applyIndexedSet } from '../src/apply-indexed-set.js'
 import { applyOrder } from '../src/apply-order.js'
+import { applySet } from '../src/apply-set.js'
 import { arrayCompare } from '../src/array-compare.js'
 import { arrayDrop } from '../src/array-drop.js'
 import { arrayItemsAt } from '../src/array-items-at.js'
@@ -182,6 +184,20 @@ describe('the indexed implementations give what the array ones give', () => {
     expect(indexedItemsAt(moved, 0, 10)).toEqual(['b', 'c', 'a'])
     expect(indexedPrefixFind(moved, 'al', null, false)).toBe('a')
     expect(indexedPrefixFind(moved, 'ag', null, false)).toBeNull()
+  })
+})
+
+describe('applyIndexedSet', () => {
+  test('makes each change as applySet does', () => {
+    const draw = random(44)
+    for (let run = 0; run < RUNS; run += 1) {
+      const value = itemsOf(draw, below(draw, 3) === 0)
+      const op = {
+        items: itemsOf(draw, below(draw, 2) === 0),
+        type: pick(draw, /** @type {const} */ (['add', 'remove', 'replace'])),
+      }
+      expect(applyIndexedSet(value, op)).toEqual(applySet(value, op))
+    }
   })
 })
 

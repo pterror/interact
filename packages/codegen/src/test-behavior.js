@@ -5,6 +5,8 @@
  * three ways: the source, the generated JavaScript, and the generated Lua under LuaJIT, each giving one line per point.
  */
 
+import { indexItems } from '@pterror/interact-behavior/indexed-items'
+
 import { canon, LUA_CANON, random, toLua } from './test-data.js'
 
 /** @import { Random } from './test-data.js' */
@@ -789,7 +791,7 @@ const DEFAULTS = [
 
 /** How each module's runs are made, after its own purity test's inputs */
 /** @type {Readonly<Record<string, Inputs>>} */
-const INPUTS = {
+const LISTED = {
   arrayFullListbox: {
     inputs: (pick, state) => {
       const now = count(state, 'now') + pick.int(800)
@@ -1250,6 +1252,42 @@ const INPUTS = {
     },
     reads: () => [],
   },
+}
+
+/**
+ * An input or parameters with the collection indexed, as an indexed listbox takes it
+ * @param {unknown} value - An input or parameters
+ * @returns {unknown} The same, with `collection` indexed if it is a list
+ */
+function indexedCollection(value) {
+  return isRecord(value) && Array.isArray(value['collection'])
+    ? { ...value, collection: indexItems(value['collection'].flatMap((item) => itemOrNull(item) ?? [])) }
+    : value
+}
+
+/**
+ * The runs of a listbox wired with the indexed implementations: those of the one wired with the array ones, each
+ * collection indexed
+ * @param {Inputs | undefined} inputs - How the array listbox's runs are made
+ * @returns {Inputs} How the indexed listbox's are
+ */
+function indexedRuns(inputs) {
+  if (inputs === undefined) {
+    throw new Error('No inputs to index')
+  }
+  return {
+    inputs: (pick, state) => inputs.inputs(pick, state).map((input) => indexedCollection(input)),
+    params: (pick) => indexedCollection(inputs.params(pick)),
+    reads: inputs.reads,
+  }
+}
+
+/** How each module's runs are made, the indexed listboxes' too */
+/** @type {Readonly<Record<string, Inputs>>} */
+const INPUTS = {
+  ...LISTED,
+  indexedFullListbox: indexedRuns(LISTED['arrayFullListbox']),
+  indexedListbox: indexedRuns(LISTED['arrayListbox']),
 }
 
 /**

@@ -176,7 +176,7 @@ function answerOf(question, items) {
  * then; a canceled question is never answered
  * @param {() => readonly ItemId[]} collection - The app's collection now
  * @returns {Readonly<{
- *   implementations: Readonly<{ [question: string]: Implementation<FullListboxInput<readonly ItemId[]>> }>,
+ *   implementations: Readonly<{ [question: string]: Implementation<FullListboxInput<never>> }>,
  *   deliver: (kind: string | null) => void,
  *   asked: readonly string[],
  * }>} The implementations by question; answering the questions out of one kind, in the order asked, or (`null`)
@@ -186,13 +186,13 @@ function fakeSource(collection) {
   /**
    * @type {Readonly<{
    *   question: Readonly<{ question: string, id: number, [field: string]: unknown }>,
-   *   reply: (input: FullListboxInput<readonly ItemId[]>) => void,
+   *   reply: (input: FullListboxInput<never>) => void,
    * }>[]}
    */
   const out = []
   /** @type {string[]} */
   const asked = []
-  /** @type {Implementation<FullListboxInput<readonly ItemId[]>>} */
+  /** @type {Implementation<FullListboxInput<never>>} */
   const later = (question, reply) => {
     const entry = { question, reply }
     out.push(entry)

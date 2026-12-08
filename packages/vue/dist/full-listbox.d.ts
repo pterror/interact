@@ -21,20 +21,56 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
     overscan?: number | undefined;
     pause?: number | undefined;
     threshold?: number | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<readonly import("@pterror/interact-behavior/view").ItemId[], Readonly<{
+    implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, Readonly<{
         height: number;
     }>>> | undefined;
 }>, Readonly<{
-    neighbor: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/full-listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    find: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    compare: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i32 | null) | null;
-    itemsAt: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-widgets/full-listbox").i53, to: import("@pterror/interact-widgets/full-listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
-    locate: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
+    neighbor: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/full-listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    find: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    compare: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i32 | null) | null;
+    itemsAt: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-widgets/full-listbox").i53, to: import("@pterror/interact-widgets/full-listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
+    locate: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
     gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
         x: number;
         y: number;
     }>) => import("@pterror/interact-behavior/half-gap").ListLanding | null) | null;
-    drop: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], item: import("@pterror/interact-behavior/view").ItemId, landing: Readonly<{
+    drop: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId, landing: Readonly<{
         target: import("@pterror/interact-behavior/half-gap").ItemId;
         after: boolean;
     }>) => import("@pterror/interact-behavior/apply-order").OrderOp | null) | null;
@@ -59,12 +95,24 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
             height: number;
         }>;
     }>;
-    applyOrder: (collection: readonly import("@pterror/interact-behavior/view").ItemId[], op: Readonly<{
+    applyOrder: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, op: Readonly<{
         type: 'reorder';
         item: import("@pterror/interact-behavior/apply-order").ItemId;
         target: import("@pterror/interact-behavior/apply-order").ItemId;
         after: boolean;
-    }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+    }>) => Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>;
     applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
 }>, import("@pterror/interact-widgets/full-listbox-component").Input, Readonly<{
     scope: string;
@@ -94,20 +142,56 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
     overscan?: number | undefined;
     pause?: number | undefined;
     threshold?: number | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<readonly import("@pterror/interact-behavior/view").ItemId[], Readonly<{
+    implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, Readonly<{
         height: number;
     }>>> | undefined;
 }>, Readonly<{
-    neighbor: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/full-listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    find: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    compare: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i32 | null) | null;
-    itemsAt: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-widgets/full-listbox").i53, to: import("@pterror/interact-widgets/full-listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
-    locate: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
+    neighbor: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/full-listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    find: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    compare: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i32 | null) | null;
+    itemsAt: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-widgets/full-listbox").i53, to: import("@pterror/interact-widgets/full-listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
+    locate: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
     gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
         x: number;
         y: number;
     }>) => import("@pterror/interact-behavior/half-gap").ListLanding | null) | null;
-    drop: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], item: import("@pterror/interact-behavior/view").ItemId, landing: Readonly<{
+    drop: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId, landing: Readonly<{
         target: import("@pterror/interact-behavior/half-gap").ItemId;
         after: boolean;
     }>) => import("@pterror/interact-behavior/apply-order").OrderOp | null) | null;
@@ -132,12 +216,24 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
             height: number;
         }>;
     }>;
-    applyOrder: (collection: readonly import("@pterror/interact-behavior/view").ItemId[], op: Readonly<{
+    applyOrder: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, op: Readonly<{
         type: 'reorder';
         item: import("@pterror/interact-behavior/apply-order").ItemId;
         target: import("@pterror/interact-behavior/apply-order").ItemId;
         after: boolean;
-    }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+    }>) => Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>;
     applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
 }>, import("@pterror/interact-widgets/full-listbox-component").Input, Readonly<{
     scope: string;

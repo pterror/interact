@@ -6,6 +6,8 @@
 
 export { arrayFullListbox } from './array-full-listbox.js'
 export { arrayListbox } from './array-listbox.js'
+export { indexedFullListbox } from './indexed-full-listbox.js'
+export { indexedListbox } from './indexed-listbox.js'
 export { fullListbox } from './full-listbox.js'
 export { fullListboxBindings, fullListboxSyntax } from './full-listbox-bindings.js'
 export { fullListboxMessages } from './full-listbox-messages.js'

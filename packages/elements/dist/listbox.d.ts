@@ -3,12 +3,30 @@ import type { ElementOf, PropsOf, ServerOptions } from './ready.js';
 declare const ready: Readonly<{
     description: Readonly<{
         widget: (implementations: Readonly<{
-            neighbor: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-            itemsAt: (collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            neighbor: ((collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            itemsAt: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
             applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>) => Readonly<{
             init: (params: Readonly<{
-                collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -25,6 +43,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -36,7 +55,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -59,6 +84,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -70,7 +96,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -81,7 +113,13 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/listbox").i53;
-            }>, input: import("@pterror/interact-widgets/listbox").ListboxInput<readonly import("@pterror/interact-behavior/view").ItemId[]>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
+            }>, input: import("@pterror/interact-widgets/listbox").ListboxInput<Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
                     asked: import("@pterror/interact-behavior/navigation").i53;
@@ -92,6 +130,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -103,7 +142,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -126,6 +171,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -137,7 +183,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -149,7 +201,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/listbox").i53;
             }>, params: Readonly<{
-                collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -171,6 +229,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -182,7 +241,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -205,6 +270,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -216,7 +282,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -239,6 +311,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -250,7 +323,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -273,6 +352,7 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -284,7 +364,13 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    texts: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 count: import("@pterror/interact-widgets/listbox").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -298,8 +384,20 @@ declare const ready: Readonly<{
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>;
         implementations: Readonly<{
-            neighbor: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-            itemsAt: (collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            neighbor: ((collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            itemsAt: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
             applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>;
         params: (props: Readonly<{
@@ -310,9 +408,15 @@ declare const ready: Readonly<{
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             multiple?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<readonly import("@pterror/interact-behavior/view").ItemId[]>> | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => Readonly<{
-            collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -333,7 +437,7 @@ declare const ready: Readonly<{
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             multiple?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<readonly import("@pterror/interact-behavior/view").ItemId[]>> | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => unknown;
         start: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
@@ -343,10 +447,22 @@ declare const ready: Readonly<{
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             multiple?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<readonly import("@pterror/interact-behavior/view").ItemId[]>> | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, implementations: Readonly<{
-            neighbor: ((collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-            itemsAt: (collection: readonly import("@pterror/interact-behavior/view").ItemId[], from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            neighbor: ((collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            itemsAt: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
             applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/listbox-component").Input) => void;
@@ -362,7 +478,7 @@ declare const ready: Readonly<{
                 active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 multiple?: boolean | undefined;
                 label?: string | null | undefined;
-                implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<readonly import("@pterror/interact-behavior/view").ItemId[]>> | undefined;
+                implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
             }>) => void;
         }>;
     }>[];
@@ -372,7 +488,13 @@ declare const ready: Readonly<{
     }>;
     first: (widget: Readonly<{
         init: (params: Readonly<{
-            collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -389,6 +511,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -400,7 +523,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -423,6 +552,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -434,7 +564,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -445,7 +581,13 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/listbox").i53;
-        }>, input: import("@pterror/interact-widgets/listbox").ListboxInput<readonly import("@pterror/interact-behavior/view").ItemId[]>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
+        }>, input: import("@pterror/interact-widgets/listbox").ListboxInput<Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            texts: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
                 asked: import("@pterror/interact-behavior/navigation").i53;
@@ -456,6 +598,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -467,7 +610,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -490,6 +639,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -501,7 +651,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -513,7 +669,13 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/listbox").i53;
         }>, params: Readonly<{
-            collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -535,6 +697,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -546,7 +709,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -569,6 +738,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -580,7 +750,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -603,6 +779,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -614,7 +791,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -637,6 +820,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -648,7 +832,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -661,7 +851,13 @@ declare const ready: Readonly<{
             last: import("@pterror/interact-widgets/listbox").i53;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
     }>, params: Readonly<{
-        collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+        collection: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            texts: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>;
         count: import("@pterror/interact-widgets/listbox").i53;
         selected: readonly import("@pterror/interact-behavior/view").ItemId[];
         active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -674,7 +870,13 @@ declare const ready: Readonly<{
     }>;
     run: (widget: Readonly<{
         init: (params: Readonly<{
-            collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -691,6 +893,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -702,7 +905,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -725,6 +934,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -736,7 +946,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -747,7 +963,13 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/listbox").i53;
-        }>, input: import("@pterror/interact-widgets/listbox").ListboxInput<readonly import("@pterror/interact-behavior/view").ItemId[]>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
+        }>, input: import("@pterror/interact-widgets/listbox").ListboxInput<Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            texts: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
                 asked: import("@pterror/interact-behavior/navigation").i53;
@@ -758,6 +980,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -769,7 +992,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -792,6 +1021,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -803,7 +1033,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -815,7 +1051,13 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/listbox").i53;
         }>, params: Readonly<{
-            collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -837,6 +1079,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -848,7 +1091,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -871,6 +1120,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -882,7 +1132,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -905,6 +1161,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -916,7 +1173,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -939,6 +1202,7 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -950,7 +1214,13 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            shown: readonly import("@pterror/interact-behavior/view").ItemId[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/listbox").ListboxCommand>[];
@@ -963,7 +1233,13 @@ declare const ready: Readonly<{
             last: import("@pterror/interact-widgets/listbox").i53;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
     }>, params: Readonly<{
-        collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+        collection: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            texts: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>;
         count: import("@pterror/interact-widgets/listbox").i53;
         selected: readonly import("@pterror/interact-behavior/view").ItemId[];
         active: import("@pterror/interact-behavior/view").ItemId | null;
@@ -986,7 +1262,13 @@ declare const ready: Readonly<{
         input: (input: import("@pterror/interact-dom/input").DomInput) => boolean;
         send: (input: import("@pterror/interact-widgets/listbox-component").Input) => void;
         params: (params: Readonly<{
-            collection: readonly import("@pterror/interact-behavior/view").ItemId[];
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             count: import("@pterror/interact-widgets/listbox").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
