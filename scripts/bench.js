@@ -1011,6 +1011,5 @@ if (CHILD) {
 
 await Bun.$`rm -rf ${dir}`
 console.log(`\nSummary\n${summary.join('\n')}`)
-if (summary.some((line) => line.startsWith('FAIL'))) {
-  process.exitCode = 1
-}
+// Exits now: a browser's timeout, still pending after its measurement, would keep the process up until it fires
+process.exit(summary.some((line) => line.startsWith('FAIL')) ? 1 : 0)
