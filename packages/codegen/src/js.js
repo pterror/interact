@@ -7,6 +7,7 @@
 import ts from 'typescript'
 
 import { effectsOf } from './effects.js'
+import { liftSearches } from './lift.js'
 import { capital } from './normalize.js'
 import { blocksOf, eachInStmt, isLengthOf } from './walk.js'
 
@@ -179,12 +180,29 @@ const RESERVED = new Set([
 /**
  * Prints a planned behavior module or widget: its functions, and its record of `init`, `step` and readers, with the
  * host methods its effects are calls of
- * @param {Plan} planned - The plan
+ * @param {Plan} plan - The plan
  * @param {Imports} imports - Where its source is, and its header
  * @returns {Readonly<{ js: string, dts: string }>} The module and its declarations
  */
-function printJs(planned, imports) {
-  const { widget } = planned
+function printJs(plan, imports) {
+  const { widget } = plan
+  let ids = 2_000_000
+  const lifted = plan.fns.map((fn) =>
+    liftSearches(fn, {
+      booleanType: imports.checker.getBooleanType(),
+      fresh: (name, type) => {
+        ids += 1
+        return { id: ids, mutable: false, name, type }
+      },
+      nextId: () => {
+        ids += 1
+        return ids
+      },
+      numberType: imports.checker.getNumberType(),
+    }),
+  )
+  /** @type {Plan} */
+  const planned = { ...plan, fns: lifted.flatMap((one) => [...one.made, one.fn]) }
   const nameOf = moduleNames(planned)
   const effects = effectsOf(planned, imports.checker)
   const printer = makePrinter(nameOf, effects)

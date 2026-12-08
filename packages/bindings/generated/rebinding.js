@@ -153,6 +153,21 @@ function init(params, host) {
 }
 
 /**
+ * `find` of current's, as a loop
+ */
+function currentFind(list, id, field) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === id && each.field === field) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * A binding's field as a person has it now
  * @param kept - The overrides
  * @param id - The binding
@@ -160,7 +175,7 @@ function init(params, host) {
  * @param defaults - The field's defaults
  */
 function current2(kept, id, field, defaults) {
-  const override = kept.find((each) => each.id === id && each.field === field)
+  const override = currentFind(kept, id, field)
   return override === undefined ? defaults : override.bindings
 }
 
@@ -322,6 +337,66 @@ function modifiersModifierOf(part, mac) {
 }
 
 /**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'alt') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome2(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'ctrl') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome3(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'meta') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome4(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'shift') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * The modifiers among a binding's parts, and the parts that aren't modifiers
  * @param parts - A binding split at "+", lowercase
  * @param mac - Whether `$mod` is Meta
@@ -329,13 +404,28 @@ function modifiersModifierOf(part, mac) {
 function modifiersParseModifiers(parts, mac) {
   return {
     mods: {
-      alt: parts.some((part) => modifiersModifierOf(part, mac) === 'alt'),
-      ctrl: parts.some((part2) => modifiersModifierOf(part2, mac) === 'ctrl'),
-      meta: parts.some((part3) => modifiersModifierOf(part3, mac) === 'meta'),
-      shift: parts.some((part4) => modifiersModifierOf(part4, mac) === 'shift'),
+      alt: modifiersParseModifiersSome(parts, mac),
+      ctrl: modifiersParseModifiersSome2(parts, mac),
+      meta: modifiersParseModifiersSome3(parts, mac),
+      shift: modifiersParseModifiersSome4(parts, mac),
     },
-    rest: parts.filter((part5) => modifiersModifierOf(part5, mac) === ''),
+    rest: parts.filter((part) => modifiersModifierOf(part, mac) === ''),
   }
+}
+
+/**
+ * `find` of aliasOf's, as a loop
+ */
+function keyParseAliasOfFind(list, name) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === name) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -343,7 +433,7 @@ function modifiersParseModifiers(parts, mac) {
  * @param syntax - The syntax on
  */
 function keyParseAliasOf(name, syntax) {
-  const alias = keyParseKEY_ALIASES.find((each) => each.name === name)
+  const alias = keyParseAliasOfFind(keyParseKEY_ALIASES, name)
   return !syntax.aliases || alias === undefined ? name : alias.key
 }
 
@@ -374,6 +464,21 @@ function keyParseIsSymbol(key) {
 }
 
 /**
+ * `some` of missingSyntax's, as a loop
+ */
+function keyParseMissingSyntaxSome(list, raw) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === raw) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * The piece of syntax a key needs, for an error that names it
  * @param raw - The key as written
  * @param key - The key after aliases
@@ -385,7 +490,7 @@ function keyParseMissingSyntax(raw, key) {
   if (keyParseIsOneCharacter(key)) {
     return ' (needs the symbols syntax)'
   }
-  return keyParseKEY_ALIASES.some((each) => each.name === raw) ? ' (needs the aliases syntax)' : ''
+  return keyParseMissingSyntaxSome(keyParseKEY_ALIASES, raw) ? ' (needs the aliases syntax)' : ''
 }
 
 /**
@@ -396,10 +501,25 @@ function keyParseIsDigit(key) {
 }
 
 /**
+ * `find` of physicalOf's, as a loop
+ */
+function keyParsePhysicalOfFind(list, key) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.typed === key) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param key - A key, lowercase
  */
 function keyParsePhysicalOf(key) {
-  const punctuation = keyParsePUNCTUATION.find((each) => each.typed === key)
+  const punctuation = keyParsePhysicalOfFind(keyParsePUNCTUATION, key)
   return punctuation === undefined ? key : punctuation.code
 }
 
@@ -459,11 +579,26 @@ function mouseParseFailed(error) {
 }
 
 /**
+ * `find` of mouseButtonOf's, as a loop
+ */
+function mouseParseMouseButtonOfFind(list, name) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === name) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * The name lookups use for a button a binding names
  * @param name - The name, lowercase
  */
 function mouseParseMouseButtonOf(name) {
-  const known = mouseParseMOUSE_NAMES.find((each) => each.name === name)
+  const known = mouseParseMouseButtonOfFind(mouseParseMOUSE_NAMES, name)
   return known === undefined ? '' : known.button
 }
 
@@ -498,11 +633,26 @@ function mouseParseMouseParse(step, suffix, mac) {
 }
 
 /**
+ * `find` of padButtonOf's, as a loop
+ */
+function padParsePadButtonOfFind(list, name) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === name) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * The standard name of a button a binding names
  * @param name - The name, trimmed and lowercase
  */
 function padParsePadButtonOf(name) {
-  const alias = padParsePAD_ALIASES.find((each) => each.name === name)
+  const alias = padParsePadButtonOfFind(padParsePAD_ALIASES, name)
   return alias === undefined ? name : alias.button
 }
 
@@ -539,6 +689,21 @@ function bindingParseStepParse(field, step, suffix, syntax) {
 }
 
 /**
+ * `find` of parseBinding's, as a loop
+ */
+function bindingParseParseBindingFind(list) {
+  let at = 0
+  while (at < list.length) {
+    const step = list[at]
+    if (step.error !== null) {
+      return step
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * Parses a binding
  * @param field - The field it is written for
  * @param binding - The binding: "ctrl+k", "g i", "k:up"
@@ -551,7 +716,7 @@ function bindingParseParseBinding(field, binding, syntax) {
     return { error: `"${binding}": a sequence can't end in "${suffix}"`, phase, steps: [] }
   }
   const parsed = (steps.length === 0 ? [''] : steps).map((step) => bindingParseStepParse(field, step, suffix, syntax))
-  const broken = parsed.find((step2) => step2.error !== null)
+  const broken = bindingParseParseBindingFind(parsed)
   return { error: broken === undefined ? null : broken.error, phase, steps: parsed }
 }
 
@@ -571,6 +736,66 @@ function bindingParseBindingLookup(field, binding, syntax) {
 }
 
 /**
+ * `find` of editedBy's, as a loop
+ */
+function editedByFind(list, input) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === input.id) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of editedBy's, as a loop
+ */
+function editedByFind2(list, input) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === input.id) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of editedBy's, as a loop
+ */
+function editedByFind3(list, input) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === input.id) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of editedBy's, as a loop
+ */
+function editedByFind4(list, input) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === input.from) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * The overrides after an edit
  * @param state - The state
  * @param input - The edit
@@ -578,13 +803,13 @@ function bindingParseBindingLookup(field, binding, syntax) {
 function editedBy(state, input) {
   switch (input.type) {
     case 'put': {
-      const defaults = state.defaults.find((each) => each.id === input.id)
+      const defaults = editedByFind(state.defaults, input)
       return defaults === undefined
         ? state.overrides
         : putting(state.overrides, defaults, input.field, input.index, input.binding)
     }
     case 'remove': {
-      const defaults2 = state.defaults.find((each2) => each2.id === input.id)
+      const defaults2 = editedByFind2(state.defaults, input)
       if (defaults2 === undefined) {
         return state.overrides
       }
@@ -597,8 +822,8 @@ function editedBy(state, input) {
       )
     }
     case 'replace': {
-      const defaults3 = state.defaults.find((each3) => each3.id === input.id)
-      const from = state.defaults.find((each4) => each4.id === input.from)
+      const defaults3 = editedByFind3(state.defaults, input)
+      const from = editedByFind4(state.defaults, input)
       if (defaults3 === undefined) {
         return state.overrides
       }
@@ -611,7 +836,7 @@ function editedBy(state, input) {
               from,
               input.field,
               current2(state.overrides, from.id, input.field, fieldOf(from, input.field)).filter(
-                (each5) => bindingParseBindingLookup(input.field, each5, state.syntax) !== wanted,
+                (each) => bindingParseBindingLookup(input.field, each, state.syntax) !== wanted,
               ),
             )
       return putting(taken, defaults3, input.field, input.index, input.binding)
@@ -692,17 +917,72 @@ function bindings(state) {
 }
 
 /**
+ * `find` of changed's, as a loop
+ */
+function changedFind(list, id) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === id) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of changed's, as a loop
+ */
+function changedSome(list, id, defaults) {
+  let at = 0
+  while (at < list.length) {
+    const override = list[at]
+    if (override.id === id && !sameList(override.bindings, fieldOf(defaults, override.field))) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param id - A binding
  */
 function changed(state, id) {
-  const defaults = state.defaults.find((each) => each.id === id)
-  return (
-    defaults !== undefined &&
-    state.overrides.some(
-      (override) => override.id === id && !sameList(override.bindings, fieldOf(defaults, override.field)),
-    )
-  )
+  const defaults = changedFind(state.defaults, id)
+  return defaults !== undefined && changedSome(state.overrides, id, defaults)
+}
+
+/**
+ * `some` of conflict's, as a loop
+ */
+function conflictSome(list, field, state, wanted) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (bindingParseBindingLookup(field, other, state.syntax) === wanted) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of conflict's, as a loop
+ */
+function conflictFind(list, except, wanted, field, state) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id !== except && wanted !== null && conflictSome(fieldOf(each, field), field, state, wanted)) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -715,14 +995,13 @@ function changed(state, id) {
  */
 function conflict(state, field, binding, except) {
   const wanted = bindingParseBindingLookup(field, binding, state.syntax)
-  const found = state.defaults
-    .map((each) => overridden(each, state.overrides))
-    .find(
-      (each2) =>
-        each2.id !== except &&
-        wanted !== null &&
-        fieldOf(each2, field).some((other) => bindingParseBindingLookup(field, other, state.syntax) === wanted),
-    )
+  const found = conflictFind(
+    state.defaults.map((each) => overridden(each, state.overrides)),
+    except,
+    wanted,
+    field,
+    state,
+  )
   return found === undefined ? null : found.id
 }
 

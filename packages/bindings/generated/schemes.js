@@ -43,11 +43,26 @@ function power(base, exponent) {
 }
 
 /**
+ * `find` of clockOf's, as a loop
+ */
+function clockOfFind(list, context) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.context === context) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param kept - The evidence
  * @param context - A context
  */
 function clockOf(kept, context) {
-  const found = kept.clocks.find((each) => each.context === context)
+  const found = clockOfFind(kept.clocks, context)
   return found === undefined ? 0 : found.clock
 }
 
@@ -60,6 +75,21 @@ function weightOf(state, record) {
 }
 
 /**
+ * `find` of score's, as a loop
+ */
+function scoreFind(list, input) {
+  let at = 0
+  while (at < list.length) {
+    const record = list[at]
+    if (record.input === input) {
+      return record
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * How strongly the person means a scheme's meaning of an input in a context
  * @param state - The state
  * @param scheme - The scheme
@@ -68,11 +98,11 @@ function weightOf(state, record) {
  */
 function score(state, scheme, input, context) {
   const records = state.evidence.records.filter((record) => record.context === context && record.scheme === scheme)
-  const own = records.find((record2) => record2.input === input)
+  const own = scoreFind(records, input)
   return (
     (scheme === state.native ? state.margin : 0) +
     (own === undefined ? 0 : weightOf(state, own)) +
-    state.cohesion * records.reduce((sum, record3) => sum + weightOf(state, record3), 0)
+    state.cohesion * records.reduce((sum, record2) => sum + weightOf(state, record2), 0)
   )
 }
 
@@ -93,6 +123,21 @@ function best(state, choices, first, input, context) {
 }
 
 /**
+ * `find` of conclude's, as a loop
+ */
+function concludeFind(list, last) {
+  let at = 0
+  while (at < list.length) {
+    const record = list[at]
+    if (record.context === last.context && record.scheme === last.scheme && record.input === last.input) {
+      return record
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * Counts what ran last, for or against
  * @param state - The state
  * @param weight - 1 carried on, -1 reverted
@@ -105,15 +150,13 @@ function conclude(state, weight, host) {
   }
   const kept = state.evidence
   const clock = clockOf(kept, last.context) + 1
-  const old = kept.records.find(
-    (record) => record.context === last.context && record.scheme === last.scheme && record.input === last.input,
-  )
+  const old = concludeFind(kept.records, last)
   const before = old === undefined ? 0 : old.weight * power(state.keep, clock - old.at)
   const after = {
     clocks: [...kept.clocks.filter((each) => each.context !== last.context), { clock, context: last.context }],
     records: [
       ...kept.records.filter(
-        (record2) => record2.context !== last.context || record2.scheme !== last.scheme || record2.input !== last.input,
+        (record) => record.context !== last.context || record.scheme !== last.scheme || record.input !== last.input,
       ),
       { at: clock, context: last.context, input: last.input, scheme: last.scheme, weight: before + weight },
     ],
@@ -126,6 +169,51 @@ function conclude(state, weight, host) {
 }
 
 /**
+ * `find` of choose's, as a loop
+ */
+function chooseFind(list, input) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.scope === input.scope) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `every` of choose's, as a loop
+ */
+function chooseEvery(list, conditions) {
+  let at = 0
+  while (at < list.length) {
+    const condition = list[at]
+    if (!conditions.includes(condition)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
+ * `some` of choose's, as a loop
+ */
+function chooseSome(list, conditions) {
+  let at = 0
+  while (at < list.length) {
+    const condition = list[at]
+    if (conditions.includes(condition)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * Chooses a meaning for a scheme binding that ran. A meaning that doesn't revert what ran before carries on from it,
  * which may change what this one means, so it is chosen again after counting
  * @param state - The state
@@ -133,13 +221,13 @@ function conclude(state, weight, host) {
  */
 function choose(state, input, host) {
   const { command, context, where } = input
-  const scope = where.path.find((each) => each.scope === input.scope)
+  const scope = chooseFind(where.path, input)
   const conditions = scope === undefined ? [] : scope.conditions
   const choices = command.meanings.filter(
     (meaning) =>
       (!where.text || meaning.typing) &&
-      meaning.when.every((condition) => conditions.includes(condition)) &&
-      !meaning.unless.some((condition2) => conditions.includes(condition2)),
+      chooseEvery(meaning.when, conditions) &&
+      !chooseSome(meaning.unless, conditions),
   )
   const first = choices.at(0)
   if (first === undefined) {

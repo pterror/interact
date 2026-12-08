@@ -23,6 +23,21 @@ function typing(state, now) {
 }
 
 /**
+ * `every` of typed's, as a loop
+ */
+function typedEvery(list) {
+  let at = 0
+  while (at < list.length) {
+    const between = list[at]
+    if (!(between === '')) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
  * Text typed: the prefix after it, and the find it asks
  * @param state - The state
  * @param move - The text
@@ -32,7 +47,7 @@ function typed(state, move, host) {
     return state
   }
   const prefix = typing(state, move.now) ? `${state.prefix}${move.text}` : move.text
-  const repeated = prefix.split(move.text).every((between) => between === '')
+  const repeated = typedEvery(prefix.split(move.text))
   const id = state.last + 1
   const until = move.now + state.pause
   const stateAsked = state.asked

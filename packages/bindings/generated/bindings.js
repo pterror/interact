@@ -287,6 +287,66 @@ function modifiersModifierOf(part, mac) {
 }
 
 /**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'alt') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome2(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'ctrl') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome3(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'meta') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of parseModifiers's, as a loop
+ */
+function modifiersParseModifiersSome4(list, mac) {
+  let at = 0
+  while (at < list.length) {
+    const part = list[at]
+    if (modifiersModifierOf(part, mac) === 'shift') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * The modifiers among a binding's parts, and the parts that aren't modifiers
  * @param parts - A binding split at "+", lowercase
  * @param mac - Whether `$mod` is Meta
@@ -294,13 +354,28 @@ function modifiersModifierOf(part, mac) {
 function modifiersParseModifiers(parts, mac) {
   return {
     mods: {
-      alt: parts.some((part) => modifiersModifierOf(part, mac) === 'alt'),
-      ctrl: parts.some((part2) => modifiersModifierOf(part2, mac) === 'ctrl'),
-      meta: parts.some((part3) => modifiersModifierOf(part3, mac) === 'meta'),
-      shift: parts.some((part4) => modifiersModifierOf(part4, mac) === 'shift'),
+      alt: modifiersParseModifiersSome(parts, mac),
+      ctrl: modifiersParseModifiersSome2(parts, mac),
+      meta: modifiersParseModifiersSome3(parts, mac),
+      shift: modifiersParseModifiersSome4(parts, mac),
     },
-    rest: parts.filter((part5) => modifiersModifierOf(part5, mac) === ''),
+    rest: parts.filter((part) => modifiersModifierOf(part, mac) === ''),
   }
+}
+
+/**
+ * `find` of aliasOf's, as a loop
+ */
+function keyParseAliasOfFind(list, name) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === name) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -308,7 +383,7 @@ function modifiersParseModifiers(parts, mac) {
  * @param syntax - The syntax on
  */
 function keyParseAliasOf(name, syntax) {
-  const alias = keyParseKEY_ALIASES.find((each) => each.name === name)
+  const alias = keyParseAliasOfFind(keyParseKEY_ALIASES, name)
   return !syntax.aliases || alias === undefined ? name : alias.key
 }
 
@@ -339,6 +414,21 @@ function keyParseIsSymbol(key) {
 }
 
 /**
+ * `some` of missingSyntax's, as a loop
+ */
+function keyParseMissingSyntaxSome(list, raw) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === raw) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * The piece of syntax a key needs, for an error that names it
  * @param raw - The key as written
  * @param key - The key after aliases
@@ -350,7 +440,7 @@ function keyParseMissingSyntax(raw, key) {
   if (keyParseIsOneCharacter(key)) {
     return ' (needs the symbols syntax)'
   }
-  return keyParseKEY_ALIASES.some((each) => each.name === raw) ? ' (needs the aliases syntax)' : ''
+  return keyParseMissingSyntaxSome(keyParseKEY_ALIASES, raw) ? ' (needs the aliases syntax)' : ''
 }
 
 /**
@@ -361,10 +451,25 @@ function keyParseIsDigit(key) {
 }
 
 /**
+ * `find` of physicalOf's, as a loop
+ */
+function keyParsePhysicalOfFind(list, key) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.typed === key) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param key - A key, lowercase
  */
 function keyParsePhysicalOf(key) {
-  const punctuation = keyParsePUNCTUATION.find((each) => each.typed === key)
+  const punctuation = keyParsePhysicalOfFind(keyParsePUNCTUATION, key)
   return punctuation === undefined ? key : punctuation.code
 }
 
@@ -424,11 +529,26 @@ function mouseParseFailed(error) {
 }
 
 /**
+ * `find` of mouseButtonOf's, as a loop
+ */
+function mouseParseMouseButtonOfFind(list, name) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === name) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * The name lookups use for a button a binding names
  * @param name - The name, lowercase
  */
 function mouseParseMouseButtonOf(name) {
-  const known = mouseParseMOUSE_NAMES.find((each) => each.name === name)
+  const known = mouseParseMouseButtonOfFind(mouseParseMOUSE_NAMES, name)
   return known === undefined ? '' : known.button
 }
 
@@ -463,11 +583,26 @@ function mouseParseMouseParse(step, suffix, mac) {
 }
 
 /**
+ * `find` of padButtonOf's, as a loop
+ */
+function padParsePadButtonOfFind(list, name) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.name === name) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * The standard name of a button a binding names
  * @param name - The name, trimmed and lowercase
  */
 function padParsePadButtonOf(name) {
-  const alias = padParsePAD_ALIASES.find((each) => each.name === name)
+  const alias = padParsePadButtonOfFind(padParsePAD_ALIASES, name)
   return alias === undefined ? name : alias.button
 }
 
@@ -504,6 +639,21 @@ function bindingParseStepParse(field, step, suffix, syntax) {
 }
 
 /**
+ * `find` of parseBinding's, as a loop
+ */
+function bindingParseParseBindingFind(list) {
+  let at = 0
+  while (at < list.length) {
+    const step = list[at]
+    if (step.error !== null) {
+      return step
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * Parses a binding
  * @param field - The field it is written for
  * @param binding - The binding: "ctrl+k", "g i", "k:up"
@@ -516,7 +666,7 @@ function bindingParseParseBinding(field, binding, syntax) {
     return { error: `"${binding}": a sequence can't end in "${suffix}"`, phase, steps: [] }
   }
   const parsed = (steps.length === 0 ? [''] : steps).map((step) => bindingParseStepParse(field, step, suffix, syntax))
-  const broken = parsed.find((step2) => step2.error !== null)
+  const broken = bindingParseParseBindingFind(parsed)
   return { error: broken === undefined ? null : broken.error, phase, steps: parsed }
 }
 
@@ -590,6 +740,51 @@ function isSingle(entry, phase, device) {
 }
 
 /**
+ * `some` of withClash's, as a loop
+ */
+function withClashSome(list, entry, prefix) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (isSingle(other, 'press', entry.device) && other.lookup === prefix) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of withClash's, as a loop
+ */
+function withClashSome2(list, entry, prefix) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (!binding.loose && withClashSome(binding.entries, entry, prefix)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of withClash's, as a loop
+ */
+function withClashFind(list, bindings, entry) {
+  let at = 0
+  while (at < list.length) {
+    const prefix = list[at]
+    if (withClashSome2(bindings, entry, prefix)) {
+      return prefix
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * A sequence whose start is also a press binding of its own in its table is left out: neither could be told apart
  * @param entry - An entry
  * @param bindings - Its table's bindings
@@ -598,13 +793,7 @@ function withClash(entry, bindings) {
   if (!isSequence(entry, entry.device)) {
     return entry
   }
-  const clash = entry.prefixes.find((prefix) =>
-    bindings.some(
-      (binding) =>
-        !binding.loose &&
-        binding.entries.some((other) => isSingle(other, 'press', entry.device) && other.lookup === prefix),
-    ),
-  )
+  const clash = withClashFind(entry.prefixes, bindings, entry)
   if (!(clash === undefined)) {
     entry.error = `"${clash}" is both a binding and the start of a sequence`
   }
@@ -648,13 +837,28 @@ function init(params, host) {
 }
 
 /**
+ * `findIndex` of scopesOf's, as a loop
+ */
+function scopesOfFindIndex(list) {
+  let at = 0
+  while (at < list.length) {
+    const scope = list[at]
+    if (scope.modal) {
+      return at
+    }
+    at = at + 1
+  }
+  return -1
+}
+
+/**
  * The scopes whose bindings may run for an input: from where it happened outward, up to and including the innermost
  * modal one
  * @param where - Where it happened
  */
 function scopesOf(where) {
-  const modal = where.path.findIndex((scope) => scope.modal)
-  return (modal === -1 ? where.path : where.path.slice(0, modal + 1)).map((scope2) => scope2.scope)
+  const modal = scopesOfFindIndex(where.path)
+  return (modal === -1 ? where.path : where.path.slice(0, modal + 1)).map((scope) => scope.scope)
 }
 
 /**
@@ -672,6 +876,25 @@ function modifiersHoldsAll(required, held) {
 }
 
 /**
+ * `some` of isBound's, as a loop
+ */
+function isBoundSome(list, phase, device, lookup, binding, mods) {
+  let at = 0
+  while (at < list.length) {
+    const entry = list[at]
+    if (
+      isSingle(entry, phase, device) &&
+      entry.lookup === lookup &&
+      (!binding.loose || modifiersHoldsAll(entry.mods, mods))
+    ) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param binding - A binding
  * @param phase - A phase
  * @param device - A press's field
@@ -679,12 +902,22 @@ function modifiersHoldsAll(required, held) {
  * @param mods - The modifiers held
  */
 function isBound(binding, phase, device, lookup, mods) {
-  return binding.entries.some(
-    (entry) =>
-      isSingle(entry, phase, device) &&
-      entry.lookup === lookup &&
-      (!binding.loose || modifiersHoldsAll(entry.mods, mods)),
-  )
+  return isBoundSome(binding.entries, phase, device, lookup, binding, mods)
+}
+
+/**
+ * `some` of isAmong's, as a loop
+ */
+function isAmongSome(list, binding) {
+  let at = 0
+  while (at < list.length) {
+    const ref = list[at]
+    if (ref.scope === binding.scope && ref.id === binding.id) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
 }
 
 /**
@@ -692,7 +925,52 @@ function isBound(binding, phase, device, lookup, mods) {
  * @param refs - Some bindings
  */
 function isAmong(binding, refs) {
-  return refs.some((ref) => ref.scope === binding.scope && ref.id === binding.id)
+  return isAmongSome(refs, binding)
+}
+
+/**
+ * `find` of applies's, as a loop
+ */
+function appliesFind(list, binding) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.scope === binding.scope) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `every` of applies's, as a loop
+ */
+function appliesEvery(list, conditions) {
+  let at = 0
+  while (at < list.length) {
+    const condition = list[at]
+    if (!conditions.includes(condition)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
+ * `some` of applies's, as a loop
+ */
+function appliesSome(list, conditions) {
+  let at = 0
+  while (at < list.length) {
+    const condition = list[at]
+    if (conditions.includes(condition)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
 }
 
 /**
@@ -702,12 +980,12 @@ function isAmong(binding, refs) {
  * @param where - Where
  */
 function applies(binding, where) {
-  const scope = where.path.find((each) => each.scope === binding.scope)
+  const scope = appliesFind(where.path, binding)
   const conditions = scope === undefined ? [] : scope.conditions
   return (
     (!where.text || binding.typing) &&
-    binding.when.every((condition) => conditions.includes(condition)) &&
-    !binding.unless.some((condition2) => conditions.includes(condition2))
+    appliesEvery(binding.when, conditions) &&
+    !appliesSome(binding.unless, conditions)
   )
 }
 
@@ -720,6 +998,96 @@ function mayRun(binding, runnable) {
 }
 
 /**
+ * `some` of firstInTable's, as a loop
+ */
+function firstInTableSome(list, phase, device, lookup, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (!binding.loose && isBound(binding, phase, device, lookup, query.mods) && mayRun(binding, runnable)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of firstInTable's, as a loop
+ */
+function firstInTableFind(list, table, phase, device, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const lookup = list[at]
+    if (firstInTableSome(table.bindings, phase, device, lookup, query, runnable)) {
+      return lookup
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of firstInTable's, as a loop
+ */
+function firstInTableSome2(list, phase, device, lookup, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (binding.loose && isBound(binding, phase, device, lookup, query.mods) && mayRun(binding, runnable)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of firstInTable's, as a loop
+ */
+function firstInTableFind2(list, table, phase, device, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const lookup = list[at]
+    if (firstInTableSome2(table.bindings, phase, device, lookup, query, runnable)) {
+      return lookup
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of firstInTable's, as a loop
+ */
+function firstInTableFind3(list, phase, device, exact, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (!binding.loose && isBound(binding, phase, device, exact, query.mods) && mayRun(binding, runnable)) {
+      return binding
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of firstInTable's, as a loop
+ */
+function firstInTableFind4(list, phase, device, loose, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (binding.loose && isBound(binding, phase, device, loose, query.mods) && mayRun(binding, runnable)) {
+      return binding
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * The first binding of a table that a press runs: exact bindings by the press's lookups best first, then bindings
  * with `anyModifiers` whose own modifiers are held, each in the table's order
  * @param table - The table
@@ -729,31 +1097,62 @@ function mayRun(binding, runnable) {
  * @param runnable - Which bindings may run
  */
 function firstInTable(table, phase, device, query, runnable) {
-  const exact = query.exact.find((lookup) =>
-    table.bindings.some(
-      (binding) => !binding.loose && isBound(binding, phase, device, lookup, query.mods) && mayRun(binding, runnable),
-    ),
-  )
-  const loose = query.bare.find((lookup2) =>
-    table.bindings.some(
-      (binding2) =>
-        binding2.loose && isBound(binding2, phase, device, lookup2, query.mods) && mayRun(binding2, runnable),
-    ),
-  )
+  const exact = firstInTableFind(query.exact, table, phase, device, query, runnable)
+  const loose = firstInTableFind2(query.bare, table, phase, device, query, runnable)
   if (exact !== undefined) {
-    const found = table.bindings.find(
-      (binding3) =>
-        !binding3.loose && isBound(binding3, phase, device, exact, query.mods) && mayRun(binding3, runnable),
-    )
+    const found = firstInTableFind3(table.bindings, phase, device, exact, query, runnable)
     return found ?? null
   }
   if (loose === undefined) {
     return null
   }
-  const found2 = table.bindings.find(
-    (binding4) => binding4.loose && isBound(binding4, phase, device, loose, query.mods) && mayRun(binding4, runnable),
-  )
+  const found2 = firstInTableFind4(table.bindings, phase, device, loose, query, runnable)
   return found2 ?? null
+}
+
+/**
+ * `some` of firstRunning's, as a loop
+ */
+function firstRunningSome(list, name, phase, device, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const table = list[at]
+    if (table.scope === name && firstInTable(table, phase, device, query, runnable) !== null) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of firstRunning's, as a loop
+ */
+function firstRunningFind(list, state, phase, device, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const name = list[at]
+    if (firstRunningSome(state.tables, name, phase, device, query, runnable)) {
+      return name
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of firstRunning's, as a loop
+ */
+function firstRunningFind2(list, scope, phase, device, query, runnable) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.scope === scope && firstInTable(each, phase, device, query, runnable) !== null) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -765,16 +1164,12 @@ function firstInTable(table, phase, device, query, runnable) {
  * @param runnable - Which bindings may run
  */
 function firstRunning(state, phase, device, query, runnable) {
-  const scope = runnable.scopes.find((name) =>
-    state.tables.some((table) => table.scope === name && firstInTable(table, phase, device, query, runnable) !== null),
-  )
+  const scope = firstRunningFind(runnable.scopes, state, phase, device, query, runnable)
   if (scope === undefined) {
     return null
   }
-  const table2 = state.tables.find(
-    (each) => each.scope === scope && firstInTable(each, phase, device, query, runnable) !== null,
-  )
-  return table2 === undefined ? null : firstInTable(table2, phase, device, query, runnable)
+  const table = firstRunningFind2(state.tables, scope, phase, device, query, runnable)
+  return table === undefined ? null : firstInTable(table, phase, device, query, runnable)
 }
 
 /**
@@ -863,12 +1258,42 @@ function repeated(state, down, press) {
 }
 
 /**
+ * `some` of startsWith's, as a loop
+ */
+function startsWithSome(list, device, lookup) {
+  let at = 0
+  while (at < list.length) {
+    const entry = list[at]
+    if (isSequence(entry, device) && entry.prefixes.includes(lookup)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param binding - A binding
  * @param device - A press's field
  * @param lookup - The press's lookup, after the steps so far
  */
 function startsWith(binding, device, lookup) {
-  return binding.entries.some((entry) => isSequence(entry, device) && entry.prefixes.includes(lookup))
+  return startsWithSome(binding.entries, device, lookup)
+}
+
+/**
+ * `some` of completes's, as a loop
+ */
+function completesSome(list, device, lookup) {
+  let at = 0
+  while (at < list.length) {
+    const entry = list[at]
+    if (isSequence(entry, device) && entry.whole === lookup) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
 }
 
 /**
@@ -877,7 +1302,187 @@ function startsWith(binding, device, lookup) {
  * @param lookup - The press's lookup, after the steps so far
  */
 function completes(binding, device, lookup) {
-  return binding.entries.some((entry) => isSequence(entry, device) && entry.whole === lookup)
+  return completesSome(binding.entries, device, lookup)
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome(list, device, lookup, where) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (startsWith(binding, device, lookup) && applies(binding, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome2(list, scopes, device, lookup, where) {
+  let at = 0
+  while (at < list.length) {
+    const table = list[at]
+    if (scopes.includes(table.scope) && sequenceStepSome(table.bindings, device, lookup, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of sequenceStep's, as a loop
+ */
+function sequenceStepFind(list, state, scopes, device, where) {
+  let at = 0
+  while (at < list.length) {
+    const lookup = list[at]
+    if (sequenceStepSome2(state.tables, scopes, device, lookup, where)) {
+      return lookup
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome3(list, device, lookup, where) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (completes(binding, device, lookup) && applies(binding, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome4(list, scopes, device, lookup, where) {
+  let at = 0
+  while (at < list.length) {
+    const table = list[at]
+    if (scopes.includes(table.scope) && sequenceStepSome3(table.bindings, device, lookup, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of sequenceStep's, as a loop
+ */
+function sequenceStepFind2(list, state, scopes, device, where) {
+  let at = 0
+  while (at < list.length) {
+    const lookup = list[at]
+    if (sequenceStepSome4(state.tables, scopes, device, lookup, where)) {
+      return lookup
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome5(list, device, whole, where) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (completes(binding, device, whole) && applies(binding, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome6(list, name, device, whole, where) {
+  let at = 0
+  while (at < list.length) {
+    const table = list[at]
+    if (table.scope === name && sequenceStepSome5(table.bindings, device, whole, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of sequenceStep's, as a loop
+ */
+function sequenceStepFind3(list, state, device, whole, where) {
+  let at = 0
+  while (at < list.length) {
+    const name = list[at]
+    if (sequenceStepSome6(state.tables, name, device, whole, where)) {
+      return name
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of sequenceStep's, as a loop
+ */
+function sequenceStepSome7(list, device, whole, where) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (completes(binding, device, whole) && applies(binding, where)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of sequenceStep's, as a loop
+ */
+function sequenceStepFind4(list, scope, device, whole, where) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.scope === scope && sequenceStepSome7(each.bindings, device, whole, where)) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of sequenceStep's, as a loop
+ */
+function sequenceStepFind5(list, device, whole, where) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (completes(binding, device, whole) && applies(binding, where)) {
+      return binding
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -889,45 +1494,23 @@ function completes(binding, device, lookup) {
  */
 function sequenceStep(state, lookups, press, scopes) {
   const { device, where } = press
-  const started = lookups.find((lookup) =>
-    state.tables.some(
-      (table) =>
-        scopes.includes(table.scope) &&
-        table.bindings.some((binding) => startsWith(binding, device, lookup) && applies(binding, where)),
-    ),
-  )
+  const started = sequenceStepFind(lookups, state, scopes, device, where)
   if (started !== undefined) {
     return { binding: null, kind: 'step', steps: started }
   }
-  const whole = lookups.find((lookup2) =>
-    state.tables.some(
-      (table2) =>
-        scopes.includes(table2.scope) &&
-        table2.bindings.some((binding2) => completes(binding2, device, lookup2) && applies(binding2, where)),
-    ),
-  )
+  const whole = sequenceStepFind2(lookups, state, scopes, device, where)
   if (whole === undefined) {
     return none
   }
-  const scope = scopes.find((name) =>
-    state.tables.some(
-      (table3) =>
-        table3.scope === name &&
-        table3.bindings.some((binding3) => completes(binding3, device, whole) && applies(binding3, where)),
-    ),
-  )
+  const scope = sequenceStepFind3(scopes, state, device, whole, where)
   if (scope === undefined) {
     return none
   }
-  const table4 = state.tables.find(
-    (each) =>
-      each.scope === scope &&
-      each.bindings.some((binding4) => completes(binding4, device, whole) && applies(binding4, where)),
-  )
-  if (table4 === undefined) {
+  const table = sequenceStepFind4(state.tables, scope, device, whole, where)
+  if (table === undefined) {
     return none
   }
-  const completed = table4.bindings.find((binding5) => completes(binding5, device, whole) && applies(binding5, where))
+  const completed = sequenceStepFind5(table.bindings, device, whole, where)
   return completed === undefined ? none : { binding: completed, kind: 'step', steps: whole }
 }
 
@@ -954,6 +1537,51 @@ function downOf(press, sequenced, timing, took) {
 }
 
 /**
+ * `some` of anyBound's, as a loop
+ */
+function anyBoundSome(list, binding, phase, device, query) {
+  let at = 0
+  while (at < list.length) {
+    const lookup = list[at]
+    if (isBound(binding, phase, device, lookup, query.mods)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of anyBound's, as a loop
+ */
+function anyBoundSome2(list, query, phase, device) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (anyBoundSome(binding.loose ? query.bare : query.exact, binding, phase, device, query)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of anyBound's, as a loop
+ */
+function anyBoundSome3(list, scopes, query, phase, device) {
+  let at = 0
+  while (at < list.length) {
+    const table = list[at]
+    if (scopes.includes(table.scope) && anyBoundSome2(table.bindings, query, phase, device)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param phase - A phase
  * @param device - A press's field
@@ -961,15 +1589,37 @@ function downOf(press, sequenced, timing, took) {
  * @param scopes - Some scopes
  */
 function anyBound(state, phase, device, query, scopes) {
-  return state.tables.some(
-    (table) =>
-      scopes.includes(table.scope) &&
-      table.bindings.some((binding) =>
-        (binding.loose ? query.bare : query.exact).some((lookup) =>
-          isBound(binding, phase, device, lookup, query.mods),
-        ),
-      ),
-  )
+  return anyBoundSome3(state.tables, scopes, query, phase, device)
+}
+
+/**
+ * `find` of pressDown's, as a loop
+ */
+function pressDownFind(list, press) {
+  let at = 0
+  while (at < list.length) {
+    const down = list[at]
+    if (down.id === press.id) {
+      return down
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of pressDown's, as a loop
+ */
+function pressDownFind2(list) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.kind === 'step') {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -978,7 +1628,7 @@ function anyBound(state, phase, device, query, scopes) {
  * @param press - The press
  */
 function pressDown(state, press) {
-  const known = state.downs.find((down) => down.id === press.id)
+  const known = pressDownFind(state.downs, press)
   if (press.repeat && known !== undefined) {
     return repeated(state, known, press)
   }
@@ -986,13 +1636,14 @@ function pressDown(state, press) {
   const pending = state.sequence
   const mine = pending !== null && pending.device === press.device
   const before = pending !== null && mine && press.now - pending.at <= state.sequenceTimeout ? pending.steps : ''
-  state.downs = state.downs.filter((down2) => down2.id !== press.id)
+  state.downs = state.downs.filter((down) => down.id !== press.id)
   state.sequence = mine ? null : pending
-  const stepped = (
-    before === '' ? [press.query.exact] : [press.query.exact.map((lookup) => `${before} ${lookup}`), press.query.exact]
+  const stepped = pressDownFind2(
+    (before === ''
+      ? [press.query.exact]
+      : [press.query.exact.map((lookup) => `${before} ${lookup}`), press.query.exact]
+    ).map((lookups) => sequenceStep(state, lookups, press, scopes)),
   )
-    .map((lookups) => sequenceStep(state, lookups, press, scopes))
-    .find((each) => each.kind === 'step')
   if (stepped !== undefined) {
     if (stepped.binding === null) {
       const clearedDowns = state.downs
@@ -1008,9 +1659,9 @@ function pressDown(state, press) {
     anyBound(state, 'hold', press.device, press.query, scopes) ||
     anyBound(state, 'tap', press.device, press.query, scopes)
   const chosen = firstThere(state, 'press', press.device, press.query, press.where)
-  const down3 = downOf(press, false, timing, chosen === null ? [] : [refOf(chosen)])
+  const down2 = downOf(press, false, timing, chosen === null ? [] : [refOf(chosen)])
   const clearedDowns3 = state.downs
-  clearedDowns3.push(down3)
+  clearedDowns3.push(down2)
   return [state, chosen === null ? [] : [commandOf(chosen, 'press', press.input, press.where), CONSUME]]
 }
 
@@ -1062,18 +1713,106 @@ function keyParseKeyQuery(press, syntax) {
 }
 
 /**
+ * `some` of bindingOf's, as a loop
+ */
+function bindingOfSome(list, ref) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (binding.id === ref.id) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `find` of bindingOf's, as a loop
+ */
+function bindingOfFind(list, ref) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.scope === ref.scope && bindingOfSome(each.bindings, ref)) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of bindingOf's, as a loop
+ */
+function bindingOfFind2(list, ref) {
+  let at = 0
+  while (at < list.length) {
+    const binding = list[at]
+    if (binding.id === ref.id) {
+      return binding
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param state - The state
  * @param ref - A binding
  */
 function bindingOf(state, ref) {
-  const table = state.tables.find(
-    (each) => each.scope === ref.scope && each.bindings.some((binding) => binding.id === ref.id),
-  )
+  const table = bindingOfFind(state.tables, ref)
   if (table === undefined) {
     return null
   }
-  const found = table.bindings.find((binding2) => binding2.id === ref.id)
+  const found = bindingOfFind2(table.bindings, ref)
   return found ?? null
+}
+
+/**
+ * `find` of release's, as a loop
+ */
+function releaseFind(list, id) {
+  let at = 0
+  while (at < list.length) {
+    const each = list[at]
+    if (each.id === id) {
+      return each
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `findIndex` of release's, as a loop
+ */
+function releaseFindIndex(list, ref) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (other.scope === ref.scope && other.id === ref.id) {
+      return at
+    }
+    at = at + 1
+  }
+  return -1
+}
+
+/**
+ * `some` of release's, as a loop
+ */
+function releaseSome(list, binding, down) {
+  let at = 0
+  while (at < list.length) {
+    const lookup = list[at]
+    if (isBound(binding, 'up', down.device, lookup, down.query.mods)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
 }
 
 /**
@@ -1085,11 +1824,11 @@ function bindingOf(state, ref) {
  * @param where - Where it came up
  */
 function release(state, id, input, where) {
-  const down = state.downs.find((each) => each.id === id)
+  const down = releaseFind(state.downs, id)
   if (down === undefined) {
     return [state, []]
   }
-  state.downs = state.downs.filter((each2) => each2.id !== id)
+  state.downs = state.downs.filter((each) => each.id !== id)
   if (down.sequenced) {
     return [state, []]
   }
@@ -1097,9 +1836,7 @@ function release(state, id, input, where) {
     where.text = false
   }
   const took = down.holding === null ? down.took : [...down.took, down.holding]
-  const owed = took.filter(
-    (ref, index) => took.findIndex((other) => other.scope === ref.scope && other.id === ref.id) === index,
-  )
+  const owed = took.filter((ref, index) => releaseFindIndex(took, ref) === index)
   const open = scopesOf(where)
   const owedScopes = owed.map((ref2) => ref2.scope).filter((scope) => !open.includes(scope))
   const leader = firstRunning(state, 'up', down.device, down.query, {
@@ -1111,11 +1848,7 @@ function release(state, id, input, where) {
   const releasing = owed
     .map((ref3) => bindingOf(state, ref3))
     .filter((binding) => binding !== null)
-    .filter((binding2) =>
-      (binding2.loose ? down.query.bare : down.query.exact).some((lookup) =>
-        isBound(binding2, 'up', down.device, lookup, down.query.mods),
-      ),
-    )
+    .filter((binding2) => releaseSome(binding2.loose ? down.query.bare : down.query.exact, binding2, down))
   const tap = down.timing ? firstThere(state, 'tap', down.device, down.query, where) : null
   const ran = [
     ...(leader === null || isAmong(leader, owed) ? [] : [commandOf(leader, 'up', input, where)]),
@@ -1236,6 +1969,36 @@ function mouseParseWheelDirection(dx, dy) {
 }
 
 /**
+ * `find` of wheel's, as a loop
+ */
+function wheelFind(list, lookup) {
+  let at = 0
+  while (at < list.length) {
+    const gesture = list[at]
+    if (gesture.lookup === lookup) {
+      return gesture
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of wheel's, as a loop
+ */
+function wheelSome(list) {
+  let at = 0
+  while (at < list.length) {
+    const effect = list[at]
+    if (effect.type === 'consume') {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * The wheel as steps: a press and release for each `wheelStep` turned, one per input so a flick doesn't make a burst.
  * The platform holds still during a gesture a binding applies to, and a pause of `wheelIdle` ends it
  * @param state - The state
@@ -1254,20 +2017,20 @@ function wheel(state, input, where) {
   if (firstThere(state, 'press', 'mouse', query, where) === null) {
     return [state, []]
   }
-  const going = state.wheels.find((gesture) => gesture.lookup === lookup)
-  const gesture2 =
+  const going = wheelFind(state.wheels, lookup)
+  const gesture =
     going === undefined || input.now - going.last > state.wheelIdle
       ? { amount: 0, last: input.now, lookup, ours: true }
       : { ...going, last: input.now }
   const others = state.wheels.filter((each) => each.lookup !== lookup)
-  if (!gesture2.ours) {
-    state.wheels = [...others, gesture2]
+  if (!gesture.ours) {
+    state.wheels = [...others, gesture]
     return [state, []]
   }
-  const scrolled = gesture2.amount + Math.abs(input.dy === 0 ? input.dx : input.dy)
+  const scrolled = gesture.amount + Math.abs(input.dy === 0 ? input.dx : input.dy)
   const amount = scrolled < state.wheelStep ? scrolled : Math.min(scrolled - state.wheelStep, state.wheelStep)
   if (scrolled < state.wheelStep) {
-    state.wheels = [...others, { ...gesture2, amount }]
+    state.wheels = [...others, { ...gesture, amount }]
     return [state, [CONSUME]]
   }
   const id = `wheel:${lookup}`
@@ -1282,9 +2045,9 @@ function wheel(state, input, where) {
     where,
   })
   const [released, up] = release(pressed, id, input, where)
-  const ours = down.some((effect) => effect.type === 'consume')
-  released.wheels = [...others, { ...gesture2, amount, ours }]
-  return [released, [...[...down, ...up].filter((effect2) => effect2.type !== 'consume'), CONSUME]]
+  const ours = wheelSome(down)
+  released.wheels = [...others, { ...gesture, amount, ours }]
+  return [released, [...[...down, ...up].filter((effect) => effect.type !== 'consume'), CONSUME]]
 }
 
 /**
@@ -1432,16 +2195,42 @@ function errors(state, scope, id) {
 }
 
 /**
+ * `some` of held's, as a loop
+ */
+function heldSome(list, scope, id) {
+  let at = 0
+  while (at < list.length) {
+    const ref = list[at]
+    if (ref.scope === scope && ref.id === id) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of held's, as a loop
+ */
+function heldSome2(list, scope, id) {
+  let at = 0
+  while (at < list.length) {
+    const down = list[at]
+    if (heldSome([...down.took, ...(down.holding === null ? [] : [down.holding])], scope, id)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param scope - A table's scope
  * @param id - A binding in it
  */
 function held(state, scope, id) {
-  return state.downs.some((down) =>
-    [...down.took, ...(down.holding === null ? [] : [down.holding])].some(
-      (ref) => ref.scope === scope && ref.id === id,
-    ),
-  )
+  return heldSome2(state.downs, scope, id)
 }
 
 /**

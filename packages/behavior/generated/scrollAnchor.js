@@ -26,16 +26,46 @@ function init(params, host) {
 }
 
 /**
+ * `find` of startOf's, as a loop
+ */
+function startOfFind(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === item) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of startOf's, as a loop
+ */
+function startOfFind2(list, placed) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.rank === placed.rank) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param state - The state
  * @param item - An item asked about
  * @param starts - The answer
  */
 function startOf(state, item, starts) {
-  const placed = state.about.find((one) => one.item === item)
+  const placed = startOfFind(state.about, item)
   if (placed === undefined) {
     return null
   }
-  const found = starts.find((one2) => one2.rank === placed.rank)
+  const found = startOfFind2(starts, placed)
   return found === undefined ? null : found.start
 }
 
@@ -128,17 +158,47 @@ function ask(state, purpose, about, host) {
 }
 
 /**
+ * `find` of restore's, as a loop
+ */
+function restoreFind(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (item !== null && one.item === item) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of restore's, as a loop
+ */
+function restoreFind2(list, prefer, held) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === prefer && one.item !== held.item) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * Asks for the view to be put back around the item held, or picks one if none is held or it isn't drawn
  * @param state - The state
  */
 function restore(state, host) {
   const { prefer } = state
   const item = state.anchor === null ? null : state.anchor.item
-  const held = state.drawn.find((one) => item !== null && one.item === item)
+  const held = restoreFind(state.drawn, item)
   if (held === undefined) {
     return ask(state, 'pick', state.drawn, host)
   }
-  const preferred = state.drawn.find((one2) => one2.item === prefer && one2.item !== held.item)
+  const preferred = restoreFind2(state.drawn, prefer, held)
   return ask(state, 'restore', preferred === undefined ? [held] : [held, preferred], host)
 }
 

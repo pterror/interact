@@ -58,16 +58,46 @@ function init(params, host) {
 }
 
 /**
+ * `some` of addTracked's, as a loop
+ */
+function addTrackedSome(list, rank, tracked) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.rank === rank || one.item === tracked.item) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `findIndex` of addTracked's, as a loop
+ */
+function addTrackedFindIndex(list, rank) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.rank > rank) {
+      return at
+    }
+    at = at + 1
+  }
+  return -1
+}
+
+/**
  * Adds a tracked item at its rank, unless its rank or the item is drawn already
  * @param placed - Items, in rank order
  * @param tracked - The tracked item
  */
 function addTracked(placed, tracked) {
   const { rank } = tracked
-  if (rank === null || placed.some((one) => one.rank === rank || one.item === tracked.item)) {
+  if (rank === null || addTrackedSome(placed, rank, tracked)) {
     return placed
   }
-  const at = placed.findIndex((one2) => one2.rank > rank)
+  const at = addTrackedFindIndex(placed, rank)
   const entryItem = tracked.item
   return at === -1
     ? [...placed, { item: entryItem, rank }]
@@ -226,6 +256,36 @@ function askRanks(state, items, host) {
 }
 
 /**
+ * `find` of track's, as a loop
+ */
+function trackFind(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === item) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `some` of track's, as a loop
+ */
+function trackSome(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === item) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param items - The items to track now
  */
@@ -235,14 +295,14 @@ function track(state, items, host) {
     .filter((one) => one.asked !== 0 && !unique.includes(one.item))
     .map((one2) => ({ cancel: one2.asked }))
   const tracked = unique.map(
-    (item2) => state.tracked.find((one3) => one3.item === item2) ?? { asked: 0, failed: null, item: item2, rank: null },
+    (item2) => trackFind(state.tracked, item2) ?? { asked: 0, failed: null, item: item2, rank: null },
   )
   const stateTracked = state.tracked
   eachEffect(host, cancels)
   state.tracked = tracked
   const asked = askRanks(
     state,
-    unique.filter((item3) => !stateTracked.some((one4) => one4.item === item3)),
+    unique.filter((item3) => !trackSome(stateTracked, item3)),
     host,
   )
   return redrawn(asked)
@@ -263,6 +323,21 @@ function askAll(state, host) {
 }
 
 /**
+ * `some` of step's, as a loop
+ */
+function stepSome(list, id) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.asked === id) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param input - A move, or an answer
  */
@@ -280,10 +355,10 @@ function step(state, input, host) {
       state.parts = []
       return redrawn(state)
     }
-    if (!state.tracked.some((one) => one.asked === id)) {
+    if (!stepSome(state.tracked, id)) {
       return state
     }
-    const tracked = state.tracked.map((one2) => (one2.asked === id ? { ...one2, asked: 0, failed: input.error } : one2))
+    const tracked = state.tracked.map((one) => (one.asked === id ? { ...one, asked: 0, failed: input.error } : one))
     state.tracked = tracked
     return state
   }
@@ -295,7 +370,7 @@ function step(state, input, host) {
       state.parts = []
       return redrawn(state)
     }
-    state.tracked = state.tracked.map((one3) => (one3.asked === id2 ? { ...one3, asked: 0 } : one3))
+    state.tracked = state.tracked.map((one2) => (one2.asked === id2 ? { ...one2, asked: 0 } : one2))
     return state
   }
   switch (input.type) {
@@ -316,13 +391,13 @@ function step(state, input, host) {
       state.asked = 0
       state.held = held2
       state.parts = []
-      state.tracked = state.tracked.map((one4) => ({ ...one4, asked: 0 }))
+      state.tracked = state.tracked.map((one3) => ({ ...one3, asked: 0 }))
       if (!(stateAsked === 0)) {
         host.cancel(stateAsked)
       }
       eachEffect(
         host,
-        stateTracked.filter((one5) => one5.asked !== 0).map((one6) => ({ cancel: one6.asked })),
+        stateTracked.filter((one4) => one4.asked !== 0).map((one5) => ({ cancel: one5.asked })),
       )
       return redrawn(state)
     }
@@ -333,10 +408,25 @@ function step(state, input, host) {
 }
 
 /**
+ * `some` of asking's, as a loop
+ */
+function askingSome(list) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.asked !== 0) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  */
 function asking(state) {
-  return state.asked !== 0 || state.tracked.some((one) => one.asked !== 0)
+  return state.asked !== 0 || askingSome(state.tracked)
 }
 
 /**
@@ -347,11 +437,41 @@ function drawn(state) {
 }
 
 /**
+ * `find` of failed's, as a loop
+ */
+function failedFind(list) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.failed !== null) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param state - The state
  */
 function failed(state) {
-  const tracked = state.tracked.find((one) => one.failed !== null)
+  const tracked = failedFind(state.tracked)
   return state.failed ?? (tracked === undefined ? null : tracked.failed)
+}
+
+/**
+ * `find` of rankOf's, as a loop
+ */
+function rankOfFind(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === item) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
 }
 
 /**
@@ -359,7 +479,7 @@ function failed(state) {
  * @param item - An item
  */
 function rankOf(state, item) {
-  const found = state.drawn.find((one) => one.item === item)
+  const found = rankOfFind(state.drawn, item)
   return found === undefined ? null : found.rank
 }
 

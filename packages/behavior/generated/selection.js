@@ -57,6 +57,21 @@ function has(items, ranks, item) {
 }
 
 /**
+ * `every` of changed's, as a loop
+ */
+function changedEvery(list, after, ranks) {
+  let at = 0
+  while (at < list.length) {
+    const item = list[at]
+    if (!has(after, ranks, item)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
  * Makes a change, if it changes anything
  * @param state - The state
  * @param after - The selection after
@@ -64,7 +79,7 @@ function has(items, ranks, item) {
  */
 function changed(state, after, op, host) {
   const ranks = ranksOf(after)
-  if (state.selected.length === after.length && state.selected.every((item) => has(after, ranks, item))) {
+  if (state.selected.length === after.length && changedEvery(state.selected, after, ranks)) {
     return state
   }
   state.ranks = ranks
@@ -93,6 +108,21 @@ function toggled(state, item, host) {
 }
 
 /**
+ * `some` of step's, as a loop
+ */
+function stepSome(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === item) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param input - A move, what shows, or removals
  */
@@ -113,7 +143,7 @@ function step(state, input, host) {
     }
     case 'removed': {
       const { removals } = input
-      const kept = state.selected.filter((item) => !removals.some((one) => one.item === item))
+      const kept = state.selected.filter((item) => !stepSome(removals, item))
       return withRanks(state.multiple, kept)
     }
     default: {

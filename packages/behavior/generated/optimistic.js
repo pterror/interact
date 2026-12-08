@@ -40,11 +40,26 @@ function step(state, input, host) {
 }
 
 /**
+ * `some` of isUnsettled's, as a loop
+ */
+function isUnsettledSome(list, id) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.id === id) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param state - The state
  * @param id - A change
  */
 function isUnsettled(state, id) {
-  return state.changes.some((one) => one.id === id)
+  return isUnsettledSome(state.changes, id)
 }
 
 /**

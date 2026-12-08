@@ -60,17 +60,45 @@ function recorder(list) {
 }
 
 /**
+ * `some` of trimmed's, as a loop
+ */
+function trimmedSome(list, at, one) {
+  let at2 = 0
+  while (at2 < list.length) {
+    const later = list[at2]
+    const after = at2
+    if (after > at && later.from === one.from && later.to === one.to) {
+      return true
+    }
+    at2 = at2 + 1
+  }
+  return false
+}
+
+/**
+ * `findIndex` of trimmed's, as a loop
+ */
+function trimmedFindIndex(list) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.selected) {
+      return at
+    }
+    at = at + 1
+  }
+  return -1
+}
+
+/**
  * The same selection without intervals that select nothing of their own: one that a later interval with the same
  * endpoints overrides, one before an interval of every item, and unselecting intervals with nothing selected under them
  * @param given - Intervals, latest last
  */
 function trimmed(given) {
   const all = given.findLastIndex((one) => one.from === null && one.to === null)
-  const kept = given.filter(
-    (one2, at) =>
-      at >= all && !given.some((later, after) => after > at && later.from === one2.from && later.to === one2.to),
-  )
-  const first = kept.findIndex((one3) => one3.selected)
+  const kept = given.filter((one2, at) => at >= all && !trimmedSome(given, at, one2))
+  const first = trimmedFindIndex(kept)
   return first === -1 ? [] : kept.slice(first)
 }
 
@@ -95,6 +123,36 @@ function init(params, host) {
 }
 
 /**
+ * `find` of orderOf's, as a loop
+ */
+function orderOfFind(list, a, b) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === a && one.others.includes(b)) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
+ * `find` of orderOf's, as a loop
+ */
+function orderOfFind2(list, b, a) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === b && one.others.includes(a)) {
+      return one
+    }
+    at = at + 1
+  }
+  return undefined
+}
+
+/**
  * @param known - Placements
  * @param a - An item
  * @param b - An item
@@ -103,12 +161,12 @@ function orderOf(known, a, b) {
   if (a === b) {
     return 0
   }
-  const own = known.find((one) => one.item === a && one.others.includes(b))
+  const own = orderOfFind(known, a, b)
   if (own !== undefined) {
     const order = own.orders[own.others.indexOf(b)]
     return order === undefined ? null : order | 0
   }
-  const theirs = known.find((one2) => one2.item === b && one2.others.includes(a))
+  const theirs = orderOfFind2(known, b, a)
   if (theirs === undefined) {
     return null
   }
@@ -275,6 +333,66 @@ function cancelOut(state) {
 }
 
 /**
+ * `some` of settle's, as a loop
+ */
+function settleSome(list, against) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (against.includes(other)) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `some` of settle's, as a loop
+ */
+function settleSome2(list, item, known) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (other !== item && orderOf(known, other, item) === null) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * `every` of settle's, as a loop
+ */
+function settleEvery(list, kept) {
+  let at = 0
+  while (at < list.length) {
+    const item = list[at]
+    if (!kept.askedItems.includes(item)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
+ * `every` of settle's, as a loop
+ */
+function settleEvery2(list, kept) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (!kept.askedOthers.includes(other)) {
+      return false
+    }
+    at = at + 1
+  }
+  return true
+}
+
+/**
  * Makes the waiting moves whose comparisons are known, in order, and drops the rest if what the first needs won't
  * come; then asks for the placements still missing, keeping the question out if it already asks for them all
  * @param state - The state
@@ -292,15 +410,9 @@ function settle(state, effects) {
   const settled = stuck ? { ...ready, queue: [], known: [...ready.known] } : ready
   const items = placed(settled)
   const against = others(settled)
-  const known = settled.known.filter(
-    (one) => items.includes(one.item) && one.others.some((other) => against.includes(other)),
-  )
+  const known = settled.known.filter((one) => items.includes(one.item) && settleSome(one.others, against))
   const kept = { ...settled, known, queue: [...settled.queue] }
-  const missing = items.filter(
-    (item) =>
-      !kept.unanswered.includes(item) &&
-      against.some((other2) => other2 !== item && orderOf(known, other2, item) === null),
-  )
+  const missing = items.filter((item) => !kept.unanswered.includes(item) && settleSome2(against, item, known))
   if (missing.length === 0) {
     const keptCancelOut = cancelOut(kept)
     kept.asked = 0
@@ -308,11 +420,7 @@ function settle(state, effects) {
     kept.askedOthers = []
     return [kept, [...made, ...keptCancelOut]]
   }
-  if (
-    kept.asked !== 0 &&
-    missing.every((item2) => kept.askedItems.includes(item2)) &&
-    against.every((other3) => kept.askedOthers.includes(other3))
-  ) {
+  if (kept.asked !== 0 && settleEvery(missing, kept) && settleEvery2(against, kept)) {
     return [kept, made]
   }
   const id = kept.last + 1
@@ -338,13 +446,26 @@ function settle2(state, effects, host) {
 }
 
 /**
+ * `some` of finished's, as a loop
+ */
+function finishedSome(list, item, state) {
+  let at = 0
+  while (at < list.length) {
+    const other = list[at]
+    if (other !== item && orderOf(state.known, other, item) === null) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * Ends the question out: the items it left unplaced aren't asked about again until the next input
  * @param state - The state, with the question's answers taken in
  */
 function finished(state, host) {
-  const unanswered = state.askedItems.filter((item) =>
-    state.askedOthers.some((other) => other !== item && orderOf(state.known, other, item) === null),
-  )
+  const unanswered = state.askedItems.filter((item) => finishedSome(state.askedOthers, item, state))
   state.asked = 0
   state.askedItems = []
   state.askedOthers = []
@@ -383,11 +504,41 @@ function replaced(state, after, host) {
 }
 
 /**
+ * `some` of isRemoved's, as a loop
+ */
+function isRemovedSome(list, item) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === item) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
  * @param removals - An edit's removals
  * @param item - An item, or none
  */
 function isRemoved(removals, item) {
-  return item !== null && removals.some((one) => one.item === item)
+  return item !== null && isRemovedSome(removals, item)
+}
+
+/**
+ * `find` of removedThrough's, as a loop
+ */
+function removedThroughFind(list, at) {
+  let at2 = 0
+  while (at2 < list.length) {
+    const one = list[at2]
+    if (one.item === at) {
+      return one
+    }
+    at2 = at2 + 1
+  }
+  return undefined
 }
 
 /**
@@ -404,7 +555,7 @@ function removedThrough(removals, from, to) {
       return true
     }
     const at = item
-    const removal = removals.find((one) => one.item === at)
+    const removal = removedThroughFind(removals, at)
     if (removal === undefined) {
       return false
     }
@@ -412,6 +563,21 @@ function removedThrough(removals, from, to) {
     steps = steps + 1
   }
   return false
+}
+
+/**
+ * `find` of keptFrom's, as a loop
+ */
+function keptFromFind(list, at) {
+  let at2 = 0
+  while (at2 < list.length) {
+    const one = list[at2]
+    if (one.item === at) {
+      return one
+    }
+    at2 = at2 + 1
+  }
+  return undefined
 }
 
 /**
@@ -425,7 +591,7 @@ function keptFrom(removals, start, side) {
   let steps = 0
   while (item !== null && steps <= removals.length) {
     const at = item
-    const removal = removals.find((one) => one.item === at)
+    const removal = keptFromFind(removals, at)
     if (removal === undefined) {
       return item
     }
