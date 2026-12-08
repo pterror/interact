@@ -638,6 +638,23 @@ function makePrinter(nameOf, effects) {
       case 'scan': {
         return [`${indent}const ${localName(one.target)} = ${printExpr(one.to)} !== ${printExpr(one.from)}`]
       }
+      case 'compact': {
+        const array = localName(one.array)
+        const kept = localName(one.kept)
+        const at = localName(one.rank)
+        return [
+          `${indent}let ${kept} = 0`,
+          `${indent}for (let ${at} = 0; ${at} < ${array}.length; ${at} += 1) {`,
+          `${indent}  const ${patternText(one.item, localName)} = ${array}[${at}]`,
+          ...(one.index === null ? [] : [`${indent}  const ${patternText(one.index, localName)} = ${at}`]),
+          `${indent}  if (${printExpr(one.test)}) {`,
+          `${indent}    ${array}[${kept}] = ${array}[${at}]`,
+          `${indent}    ${kept} += 1`,
+          `${indent}  }`,
+          `${indent}}`,
+          `${indent}${array}.length = ${kept}`,
+        ]
+      }
       case 'put': {
         helpers.add('putKey')
         return [`${indent}putKey(${localName(one.object)}, ${printExpr(one.key)}, ${printExpr(one.value)})`]

@@ -2103,6 +2103,35 @@ function luaModule(planned, checker, imports) {
           `${indent}local ${localName(one.target)} = ${expr(one.to, pre, indent)} ~= ${expr(one.from, pre, indent)}`,
         ]
       }
+      case 'compact': {
+        const list = localName(one.array)
+        const kept = localName(one.kept)
+        const at = localName(one.rank)
+        const item = one.item.kind === 'bind' ? localName(one.item.binding) : temp('item')
+        const index = one.index === null ? null : one.index.kind === 'bind' ? localName(one.index.binding) : null
+        if (one.index !== null && index === null) {
+          refuse(one.test, 'a filter in place whose rank is destructured')
+        }
+        const body = `${indent}  `
+        /** @type {string[]} */
+        const testPre = []
+        const unpack = one.item.kind === 'bind' ? [] : bindPattern(one.item, item, body)
+        const test = expr(one.test, testPre, body)
+        return [
+          `${indent}local ${kept} = 0`,
+          `${indent}for ${at} = 1, #${list} do`,
+          `${body}local ${item} = ${list}[${at}]`,
+          ...unpack,
+          ...(index === null ? [] : [`${body}local ${index} = ${at} - 1`]),
+          ...testPre,
+          `${body}if ${test} then`,
+          `${body}  ${kept} = ${kept} + 1`,
+          `${body}  ${list}[${kept}] = ${item}`,
+          `${body}end`,
+          `${indent}end`,
+          `${indent}for ${at} = #${list}, ${kept} + 1, -1 do ${list}[${at}] = nil end`,
+        ]
+      }
       case 'put': {
         const keyed = keyText(one.key.type, expr(one.key, pre, indent), pre, indent)
         const text = nullable(one.value, expr(one.value, pre, indent))

@@ -632,14 +632,23 @@ function movedIn(removals, interval) {
  * @param removals - An edit's removals
  */
 function removed(state, removals) {
-  state.drawn = state.drawn.filter((item) => !isRemoved(removals, item))
-  state.extending = null
-  state.intervals = trimmed(
+  const value = state.drawn.filter((item) => !isRemoved(removals, item))
+  const value2 = trimmed(
     state.intervals.filter((one) => !emptied(removals, one)).map((one2) => movedIn(removals, one2)),
   )
-  state.queue = state.queue.filter(
-    (move) => !isRemoved(removals, move.item) && (move.type === 'toggle' || !isRemoved(removals, move.anchor)),
-  )
+  const stateQueue = state.queue
+  let kept = 0
+  for (let rank = 0; rank < stateQueue.length; rank += 1) {
+    const move = stateQueue[rank]
+    if (!isRemoved(removals, move.item) && (move.type === 'toggle' || !isRemoved(removals, move.anchor))) {
+      stateQueue[kept] = stateQueue[rank]
+      kept += 1
+    }
+  }
+  stateQueue.length = kept
+  state.drawn = value
+  state.extending = null
+  state.intervals = value2
   return state
 }
 

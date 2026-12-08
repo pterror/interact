@@ -67,7 +67,17 @@
  *   | Readonly<{ kind: 'insert', out: Binding, index: Expr, items: readonly Item[], at: ts.Node }>
  *   | Readonly<{ kind: 'scan', target: Binding, out: Binding, from: Expr, to: Expr, param: Binding, test: Expr, at: ts.Node }>
  *   | Readonly<{ kind: 'splice', array: Binding, index: Expr, items: readonly Expr[], at: ts.Node }>
- *   | Readonly<{ kind: 'put', object: Binding, key: Expr, value: Expr, at: ts.Node }>} Stmt
+ *   | Readonly<{ kind: 'put', object: Binding, key: Expr, value: Expr, at: ts.Node }>
+ *   | Readonly<{
+ *       kind: 'compact',
+ *       array: Binding,
+ *       item: Pattern,
+ *       index: Pattern | null,
+ *       test: Expr,
+ *       kept: Binding,
+ *       rank: Binding,
+ *       at: ts.Node,
+ *     }>} Stmt
  */
 
 /*
@@ -77,6 +87,8 @@
  * `out[to - 1]`, each bound to `param`. `splice` puts `items` into an array the function just made, before `index`
  * as `slice` takes it: what `[...array.slice(0, index), ...items, ...array.slice(index)]` holds, in `array`. `put`
  * sets `key` of a dictionary the function owns to `value`: what `{ ...object, [key]: value }` holds, in `object`.
+ * `compact` keeps in an array the function owns only the elements `test` holds for, each bound to `item` (and its rank
+ * to `index`), counting them in `kept` as `rank` goes over them: what `array.filter((item, index) => test)` holds, in `array`.
  */
 
 /** @typedef {Readonly<{ tests: readonly Expr[], body: readonly Stmt[] }>} Case */

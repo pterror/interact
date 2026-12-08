@@ -212,6 +212,9 @@ function exprsOf(stmt) {
     case 'put': {
       return [stmt.key, stmt.value]
     }
+    case 'compact': {
+      return [stmt.test]
+    }
     default: {
       throw new TypeError('Not a statement')
     }
@@ -325,6 +328,9 @@ function mapExprs(stmt, map) {
     }
     case 'put': {
       return { ...stmt, key: map(stmt.key), value: map(stmt.value) }
+    }
+    case 'compact': {
+      return { ...stmt, test: map(stmt.test) }
     }
     default: {
       throw new TypeError('Not a statement')

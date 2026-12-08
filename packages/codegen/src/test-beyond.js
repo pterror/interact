@@ -313,6 +313,7 @@ const count = { init: countInit, step: countStep }
  *   index: Readonly<Record<string, string | null>>,
  *   before: Readonly<Record<string, string | null>>,
  *   own: Readonly<Record<string, string | null>>,
+ *   log: readonly string[],
  *   sets: i32,
  * }>} KeysState
  */
@@ -335,20 +336,26 @@ function valueAt(index, key) {
 
 /**
  * Keys set and dropped (set to `null`) in a dictionary the state owns (`own`), and in one it shares with a copy kept
- * beside it (`index`)
+ * beside it (`index`); the values set, logged, and all but the first and the `x`s kept when the keys are
  * @param {KeysState} state - The keys
  * @param {KeysInput} input - A key set or dropped, or the keys kept as they are
  * @returns {Result<KeysState, Had>} The keys; what a key held before it was set
  */
 function keysStep(state, input) {
   if (input.type === 'keep') {
-    return [{ ...state, before: state.index }, []]
+    return [{ ...state, before: state.index, log: state.log.filter((one, at) => at > 0 && one !== 'x') }, []]
   }
   const old = valueAt(state.index, input.key)
   const value = input.type === 'set' ? input.value : null
   const index = { ...state.index, [input.key]: value }
   return [
-    { ...state, index, own: { ...state.own, [input.key]: value }, sets: (state.sets + 1) | 0 },
+    {
+      ...state,
+      index,
+      log: [...state.log, value ?? '-'],
+      own: { ...state.own, [input.key]: value },
+      sets: (state.sets + 1) | 0,
+    },
     old === null ? [] : [{ key: input.key, type: 'had', value: old }],
   ]
 }
@@ -363,6 +370,7 @@ function keysInit(params) {
     {
       before: {},
       index: Object.fromEntries([[params.first, params.first]]),
+      log: [],
       own: Object.fromEntries([[params.first, params.first]]),
       sets: 0,
     },
@@ -397,6 +405,14 @@ function keptHas(state, key) {
   return Object.hasOwn(state.before, key)
 }
 
-const keys = { init: keysInit, keptHas, own: ownValue, step: keysStep, value: keyValue }
+/**
+ * @param {KeysState} state - The keys
+ * @returns {readonly string[]} The values logged
+ */
+function logged(state) {
+  return state.log
+}
+
+const keys = { init: keysInit, keptHas, log: logged, own: ownValue, step: keysStep, value: keyValue }
 
 export { bits, count, keys, nest, route, search, tally }

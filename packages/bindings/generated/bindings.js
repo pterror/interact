@@ -1636,7 +1636,16 @@ function pressDown(state, press) {
   const pending = state.sequence
   const mine = pending !== null && pending.device === press.device
   const before = pending !== null && mine && press.now - pending.at <= state.sequenceTimeout ? pending.steps : ''
-  state.downs = state.downs.filter((down) => down.id !== press.id)
+  const stateDowns = state.downs
+  let kept = 0
+  for (let rank = 0; rank < stateDowns.length; rank += 1) {
+    const down = stateDowns[rank]
+    if (down.id !== press.id) {
+      stateDowns[kept] = stateDowns[rank]
+      kept += 1
+    }
+  }
+  stateDowns.length = kept
   state.sequence = mine ? null : pending
   const stepped = pressDownFind2(
     (before === ''
@@ -1828,7 +1837,16 @@ function release(state, id, input, where) {
   if (down === undefined) {
     return [state, []]
   }
-  state.downs = state.downs.filter((each) => each.id !== id)
+  const stateDowns = state.downs
+  let kept = 0
+  for (let rank = 0; rank < stateDowns.length; rank += 1) {
+    const each = stateDowns[rank]
+    if (each.id !== id) {
+      stateDowns[kept] = stateDowns[rank]
+      kept += 1
+    }
+  }
+  stateDowns.length = kept
   if (down.sequenced) {
     return [state, []]
   }

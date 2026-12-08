@@ -1248,7 +1248,8 @@ function rewrite(fn, info, tools) {
       case 'insert':
       case 'scan':
       case 'splice':
-      case 'put': {
+      case 'put':
+      case 'compact': {
         return [stmt]
       }
       default: {
@@ -1904,7 +1905,7 @@ function rewrite(fn, info, tools) {
             local(found, value.at),
           ]
         }
-        return children1(value, scope, state)
+        return value.name === 'filter' ? filtered(value, scope, state) : children1(value, scope, state)
       }
       case 'conditional': {
         const [testPre, test] = expr(value.test, scope, state)
@@ -2026,6 +2027,79 @@ function rewrite(fn, info, tools) {
         { array: binding, at: value.at, index: length, items: items.map((item) => item.value), kind: 'splice' },
       ],
       { ...array, type: value.type },
+    ]
+  }
+
+  /**
+   * Rewrites `array.filter(test)`: the array an owned field holds, no one reading it afterwards, kept in place with only
+   * the elements `test` holds for
+   * @param {Expr & { kind: 'method' }} value - The filter
+   * @param {Scope} scope - The statement it is in
+   * @param {{ path: Binding[], changed: boolean }} state - The path so far
+   * @returns {readonly [Stmt[], Expr]} What goes before, and the array
+   */
+  const filtered = (value, scope, state) => {
+    const done = children1(value, scope, state)
+    const [pre, made] = done
+    const [callback] = made.kind === 'method' ? made.args : []
+    const [only] = callback?.kind === 'lambda' ? callback.body : []
+    if (
+      made.kind !== 'method' ||
+      callback?.kind !== 'lambda' ||
+      callback.body.length !== 1 ||
+      only?.kind !== 'return' ||
+      callback.params.length === 0 ||
+      callback.params.length > 2 ||
+      value.object.kind !== 'field' ||
+      !isStable(value.object.object)
+    ) {
+      return done
+    }
+    const group = groupOf(value.object)
+    const holder = group === null ? undefined : holderOf.get(group)
+    if (group === null || holder === undefined) {
+      return done
+    }
+    // The test sees the array as it was: one reading it, or what holds it, can't run over it as it is compacted
+    /** @type {Expr[]} */
+    const reads = []
+    eachExpr(only.value, (one) => {
+      if (one.kind === 'local' && (groupOf(one) === group || groupOf(one) === holder.parent)) {
+        reads.push(one)
+      }
+    })
+    if (reads.length > 0) {
+      return done
+    }
+    const moved = claim(group, value, scope.stmt, scope.rest, scope.cont, new Set(['length']), null)
+    if (moved === null) {
+      return done
+    }
+    pending.push(...moved)
+    const binding = fresh(nameFor(value.object), value.object.type)
+    join(binding, group, false)
+    defined.add(binding)
+    takenFrom.set(binding, group)
+    const [item, index = null] = callback.params
+    if (item === undefined) {
+      return done
+    }
+    return [
+      [
+        ...pre,
+        { at: value.at, kind: 'const', pattern: bindPattern(binding), value: made.object },
+        {
+          array: binding,
+          at: value.at,
+          index,
+          item,
+          kept: { ...fresh('kept', numberType), mutable: true },
+          kind: 'compact',
+          rank: { ...fresh('rank', numberType), mutable: true },
+          test: only.value,
+        },
+      ],
+      { ...local(binding, value.at), type: value.type },
     ]
   }
 
