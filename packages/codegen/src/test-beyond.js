@@ -1,7 +1,8 @@
 /**
  * Modules for the generator's tests, not library modules: what the packages' modules don't use (a `let` changed in a
  * loop, bitwise operators over any number, records a state owns nested in it and changed by spreads, a test over the
- * effects a call made, `??` over a result or `null`, `includes` over a slice)
+ * effects a call made, `??` over a result or `null`, `includes` over a slice, an `init` taking nothing, the length of a call's
+ * effects, a step's result held whole)
  */
 
 /** @typedef {number} i32 */
@@ -244,4 +245,67 @@ function routeInit(params) {
 
 const route = { init: routeInit, step: routeStep }
 
-export { bits, nest, route, search, tally }
+/** @typedef {Readonly<{ n: i32, calls: i32 }>} CountState */
+/** @typedef {Readonly<{ type: 'add', by: i32 }>} CountInput */
+/** @typedef {Readonly<{ type: 'counted', n: i32 }>} Counted */
+
+/**
+ * Adds to the count, saying so unless it lands on a multiple of three
+ * @param {CountState} state - The count
+ * @param {i32} by - What is added
+ * @returns {Result<CountState, Counted>} The count; what it came to
+ */
+function counted(state, by) {
+  const n = (state.n + by) | 0
+  return [{ ...state, n }, n % 3 === 0 ? [] : [{ n, type: 'counted' }]]
+}
+
+/**
+ * Adds, after the effects so far
+ * @param {CountState} state - The count
+ * @param {i32} by - What is added
+ * @param {readonly Counted[]} out - Effects so far
+ * @returns {Result<CountState, Counted>} The count; what it came to
+ */
+function bump(state, by, out) {
+  const n = (state.n + by) | 0
+  return [{ ...state, n }, n % 2 === 0 ? out : [...out, { n, type: 'counted' }]]
+}
+
+/**
+ * Adds twice, the result held whole
+ * @param {CountState} state - The count
+ * @param {i32} by - What is added
+ * @param {readonly Counted[]} out - Effects so far
+ * @returns {Result<CountState, Counted>} The count; what it came to
+ */
+function twice(state, by, out) {
+  const result = bump(state, by, out)
+  const [mid, made] = result
+  return made.length > 2 ? result : bump(mid, made.length | 0, made)
+}
+
+/**
+ * Adds, then as many as the first addition said, then twice more after what the second said
+ * @param {CountState} state - The count
+ * @param {CountInput} input - What is added
+ * @returns {Result<CountState, Counted>} The count; what it came to, each time
+ */
+function countStep(state, input) {
+  const [next, made] = counted(state, input.by)
+  const result = counted(next, made.length | 0)
+  const [last, more] = twice(result[0], input.by, result[1])
+  return [{ ...last, calls: (last.calls + 1) | 0 }, [...made, ...more]]
+}
+
+/**
+ * A count from nothing: `init` takes no parameters
+ * @returns {Result<CountState, Counted>} The state
+ */
+function countInit() {
+  return [{ calls: 0, n: 0 }, []]
+}
+
+const count = { init: countInit, step: countStep }
+
+export { bits, count, nest, route, search, tally }

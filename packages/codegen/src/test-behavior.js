@@ -1227,6 +1227,11 @@ const LISTED = {
     params: (pick) => ({ n: pick.int(10) }),
     reads: () => [],
   },
+  count: {
+    inputs: (pick) => [{ by: pick.int(7) - 3, type: 'add' }],
+    params: () => ({}),
+    reads: () => [],
+  },
   route: {
     inputs: (pick) => [
       { type: 'see', value: pick.int(8) },

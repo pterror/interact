@@ -18,7 +18,7 @@
 import ts from 'typescript'
 
 import { lowerHelper, upperHelper } from './case.js'
-import { effectsOf, typeOf } from './effects.js'
+import { effectsOf } from './effects.js'
 import { capital } from './normalize.js'
 import {
   dictionaryOf,
@@ -74,6 +74,21 @@ const MODULE_LOCALS = 12
 
 /** The table holding a module's functions, when they are too many to be locals */
 const FUNCTIONS = 'F'
+
+/**
+ * Lines of the helpers that, where the module counts effects, count those that reach the host: a recorder takes back
+ * the count of an effect it records, and an effect made whole is counted when it reaches a host
+ */
+const COUNTING = new Map([
+  [
+    '      list[#list + 1] = effect',
+    '      list[#list + 1] = effect\n      if COUNTED[method] then counted = counted - 1 end',
+  ],
+  [
+    '      host[method](unpack(args, 1, n))',
+    '      host[method](unpack(args, 1, n))\n      if COUNTED[method] then counted = counted + 1 end',
+  ],
+])
 
 /** Helpers a module defines when it uses them: where JavaScript's operation is not Lua's */
 const HELPERS = {
@@ -2083,7 +2098,7 @@ function luaModule(planned, checker, imports) {
       if (call.kind === 'call') {
         const texts = ordered(call.args, lines, indent)
         const given = texts.join(', ')
-        const count = effects.counted.has(typeOf(call.method) ?? '') ? [`${indent}counted = counted + 1`] : []
+        const count = effects.counted.has(call.method.method) ? [`${indent}counted = counted + 1`] : []
         return [...lines, ...count, `${indent}${host}${member(call.method.method)}(${given})`]
       }
       const test = expr(call.test, lines, indent)
@@ -2183,7 +2198,9 @@ function luaModule(planned, checker, imports) {
   const tail = [`M.${widget.name} = {`, ...fields.map((one) => `  ${one},`), '}', '', 'return M']
   // In HELPERS' order: a helper comes before one that calls it
   const helperLines = Object.entries(HELPERS).flatMap(([name, lines]) =>
-    [...helpers].some((one) => one === name) ? [...lines, ''] : [],
+    [...helpers].some((one) => one === name)
+      ? [...(effects.counted.size > 0 ? lines.map((line) => COUNTING.get(line) ?? line) : lines), '']
+      : [],
   )
   const all = [
     ...helperLines,
@@ -2197,7 +2214,12 @@ function luaModule(planned, checker, imports) {
     `local EFFECTS = ${luaEffects(effects)}`,
     '',
     ...(effects.counted.size > 0
-      ? ['-- How many of the effects a test reads the module has made', 'local counted = 0', '']
+      ? [
+          '-- How many of the effects a test reads the module has made, and the methods they are made by',
+          'local counted = 0',
+          `local COUNTED = { ${[...effects.counted].map((one) => `[${quote(one)}] = true`).join(', ')} }`,
+          '',
+        ]
       : []),
   ]
   return `${[imports.header, '', ...requires, 'local M = {}', '', ...head, all].join('\n')}\n`

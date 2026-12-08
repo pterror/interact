@@ -6,7 +6,7 @@
 
 import ts from 'typescript'
 
-import { effectsOf, typeOf } from './effects.js'
+import { effectsOf } from './effects.js'
 import { capital } from './normalize.js'
 import { blocksOf, eachInStmt, isLengthOf } from './walk.js'
 
@@ -28,6 +28,18 @@ const TEMPLATE_NAMES = [
   'sliceIndex',
   'start',
 ]
+
+/**
+ * Lines of the helpers that, where the module counts effects, count those that reach the host: a recorder takes back
+ * the count of an effect it records, and an effect made whole is counted when it reaches a host
+ */
+const COUNTING = new Map([
+  ['      list.push(effect)', '      list.push(effect)\n      counted -= COUNTED.has(method) ? 1 : 0'],
+  [
+    '      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))',
+    '      host[method](...fields.flatMap((field) => (tuples[field] === undefined ? [effect[field]] : effect[field])))\n      counted += COUNTED.has(method) ? 1 : 0',
+  ],
+])
 
 /** Functions a module defines when it uses them: JavaScript's operations without the arrays they would make */
 const HELPERS = {
@@ -200,9 +212,14 @@ function printJs(planned, imports) {
     `const EFFECTS = ${effectsText(effects)}`,
     '',
     ...(effects.counted.size > 0
-      ? ['/** How many of the effects a test reads the module has made */', 'let counted = 0', '']
+      ? [
+          '/** How many of the effects a test reads the module has made, and the methods they are made by */',
+          'let counted = 0',
+          `const COUNTED = new Set([${[...effects.counted].map((one) => quote(one)).join(', ')}])`,
+          '',
+        ]
       : []),
-    ...printer.helpers(),
+    ...(effects.counted.size > 0 ? printer.helpers().map((line) => COUNTING.get(line) ?? line) : printer.helpers()),
     ...body,
     `export const ${widget.name} = {\n${fields.map((field) => `  ${field},`).join('\n')}\n}`,
   ]
@@ -305,7 +322,9 @@ function declarations(planned, effects, imports) {
    */
   const entry = (key, fn, names) => {
     const sourceType = `typeof source.${key}${passed(fn, false)}`
-    const params = names.map((one, at) => `${one}: Parameters<${sourceType}>[${String(at)}]`)
+    const params = names.map((one, at) =>
+      at < fn.params.length ? `${one}: Parameters<${sourceType}>[${String(at)}]` : `_${one}: unknown`,
+    )
     return `  ${key}${declared(fn)}(${[...params, `host: ${hostName}${passed(fn, true)}`].join(', ')}): ReturnType<${sourceType}>[0]`
   }
   return [
@@ -613,7 +632,7 @@ function makePrinter(nameOf, effects) {
       }
       if (call.kind === 'call') {
         const args = call.args.map((arg) => printExpr(arg)).join(', ')
-        const count = effects.counted.has(typeOf(call.method) ?? '') ? [`${indent}counted += 1`] : []
+        const count = effects.counted.has(call.method.method) ? [`${indent}counted += 1`] : []
         return [...count, `${indent}${host}${member(call.method.method, false)}(${args})`]
       }
       const whenTrue = callLines(host, call.whenTrue, `${indent}  `)

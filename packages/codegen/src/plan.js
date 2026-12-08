@@ -294,6 +294,27 @@ function plan(widget, checker) {
       }
     }
   }
+  // The runtime calls `init(params, host)` and `step(state, input, host)`: an entry taking fewer is given unused ones
+  /** @type {readonly (readonly [Fn, readonly string[]])[]} */
+  const contract = [
+    [widget.init, ['params']],
+    [widget.step, ['state', 'input']],
+  ]
+  for (const [entry, names] of contract) {
+    const one = planned.get(entry)
+    if (one !== undefined && one.params.length < names.length) {
+      const anyType = checker.getAnyType()
+      /** @type {Pattern[]} */
+      const unused = names
+        .slice(one.params.length)
+        .map((name) => ({ binding: fresh(`_${name}`, anyType), kind: 'bind' }))
+      planned.set(entry, {
+        ...one,
+        paramDocs: [...one.paramDocs, ...unused.map(() => 'Not read')],
+        params: [...one.params, ...unused],
+      })
+    }
+  }
   const constants = new Set()
   for (const fn of planned.values()) {
     for (const stmt of fn.body) {
@@ -1526,7 +1547,10 @@ function rewrite(fn, info, tools) {
       segments.set(effects, { direct: true, end, mark })
       state.path = [...state.path, effects]
     } else {
-      const own = effectsBinding ?? fresh('dropped', effects.type)
+      const own =
+        pattern.kind === 'bind'
+          ? fresh(pattern.binding.name, effectsTypeOf(value.type))
+          : (effectsBinding ?? fresh('dropped', effectsTypeOf(value.type)))
       before.push({
         at: stmt.at,
         kind: 'const',
@@ -1580,6 +1604,17 @@ function rewrite(fn, info, tools) {
     const result = members.find((member) => tupleOf(checker, member) !== null)
     const [first] = result === undefined ? [] : (tupleOf(checker, result) ?? [])
     return first ?? type
+  }
+
+  /**
+   * @param {ts.Type} type - A step's result type, or one or `null`
+   * @returns {ts.Type} Its effects' type
+   */
+  const effectsTypeOf = (type) => {
+    const members = type.isUnion() ? type.types : [type]
+    const result = members.find((member) => tupleOf(checker, member) !== null)
+    const [, second] = result === undefined ? [] : (tupleOf(checker, result) ?? [])
+    return second ?? type
   }
 
   /**
@@ -1772,6 +1807,10 @@ function rewrite(fn, info, tools) {
     }
     switch (value.kind) {
       case 'local': {
+        const segment = segments.get(value.binding)
+        if (segment?.direct === false) {
+          return [[], segment.value]
+        }
         const renamed = renamedLocals.get(value.binding) ?? resultStates.get(value.binding)
         return [[], renamed === undefined ? value : { ...value, binding: renamed, type: renamed.type }]
       }
@@ -1812,7 +1851,8 @@ function rewrite(fn, info, tools) {
           if (value.index.value === 0 && stateLocal !== undefined) {
             return [[], local(stateLocal, value.at)]
           }
-          return [[], { ...value.object, type: value.type }]
+          const segment = segments.get(value.object.binding)
+          return [[], segment?.direct === false ? segment.value : { ...value.object, type: value.type }]
         }
         return children1(value, scope, state)
       }

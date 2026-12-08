@@ -15,7 +15,7 @@ import ts from 'typescript'
 
 import { capital } from './normalize.js'
 import { membersOf } from './types.js'
-import { blocksOf } from './walk.js'
+import { blocksOf, eachExpr, exprsOf } from './walk.js'
 
 /** @import { Binding, Expr, Item, Stmt } from './ir.js' */
 /** @import { Plan } from './plan.js' */
@@ -56,6 +56,7 @@ const TAGS = ['type', 'question']
  *   methods: readonly Method[],
  *   calls: (items: readonly Item[]) => Call[],
  *   counted: ReadonlySet<string>,
+ *   countsAll: boolean,
  * }>} Effects
  */
 
@@ -185,25 +186,57 @@ function effectsOf(planned, checker) {
     return { fields: sorted, key: shapeKey, kind: 'record' }
   }
   /** @type {Set<string>} */
-  const counted = new Set()
-  const visit = (/** @type {readonly Stmt[]} */ stmts) => {
+  const scanned = new Set()
+  // A count of the buffer read other than by a scan's bounds counts every effect
+  /** @type {Set<Binding>} */
+  const counts = new Set()
+  /** @type {Set<Binding | null>} */
+  const countsRead = new Set()
+  const visit = (/** @type {readonly Stmt[]} */ stmts, /** @type {Binding | null} */ out) => {
     for (const stmt of stmts) {
+      if (
+        stmt.kind === 'const' &&
+        stmt.pattern.kind === 'bind' &&
+        stmt.value.kind === 'field' &&
+        stmt.value.name === 'length' &&
+        stmt.value.object.kind === 'local' &&
+        stmt.value.object.binding === out
+      ) {
+        counts.add(stmt.pattern.binding)
+      } else if (stmt.kind !== 'scan') {
+        for (const one of exprsOf(stmt)) {
+          eachExpr(one, (expr) => {
+            if (expr.kind === 'local') {
+              countsRead.add(expr.binding)
+            }
+            if (
+              expr.kind === 'field' &&
+              expr.name === 'length' &&
+              expr.object.kind === 'local' &&
+              expr.object.binding === out
+            ) {
+              countsRead.add(null)
+            }
+          })
+        }
+      }
       if (stmt.kind === 'emit' || stmt.kind === 'insert') {
         flatten(stmt.items)
       }
       if (stmt.kind === 'scan') {
         for (const type of scannedTypes(stmt.test, stmt.param)) {
-          counted.add(type)
+          scanned.add(type)
         }
       }
       for (const inner of blocksOf(stmt)) {
-        visit(inner)
+        visit(inner, out)
       }
     }
   }
   for (const fn of planned.fns) {
-    visit(fn.body)
+    visit(fn.body, fn.out)
   }
+  const countsAll = countsRead.has(null) || [...counts].some((binding) => countsRead.has(binding))
   /** @type {Map<string, Method>} */
   const methods = new Map()
   /** @type {Map<string, (readonly [string, Shape])[]>} */
@@ -244,9 +277,13 @@ function effectsOf(planned, checker) {
       )
       return { args, kind: 'call', method }
     })
+  const counted = new Set(
+    [...methods.values()].flatMap((method) => (countsAll || scanned.has(typeOf(method) ?? '') ? [method.method] : [])),
+  )
   return {
     calls: (items) => toCalls(flatten(items)),
     counted,
+    countsAll,
     methods: [...methods.values()].toSorted((a, b) => (a.method < b.method ? -1 : 1)),
   }
 }

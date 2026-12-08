@@ -32,7 +32,7 @@ import {
   schemesInputs,
   sourceLines,
 } from './test-behavior.js'
-import { bits, nest, route, search, tally } from './test-beyond.js'
+import { bits, count, nest, route, search, tally } from './test-beyond.js'
 import { random, toLua } from './test-data.js'
 import { indexed } from './test-indexed.js'
 import { lateListbox } from './test-late-listbox.js'
@@ -104,6 +104,7 @@ const MODULES = [
     arrayListbox,
     bindings,
     bits,
+    count,
     drag,
     fixture,
     indexed,
