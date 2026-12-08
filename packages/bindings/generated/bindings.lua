@@ -1622,35 +1622,28 @@ local function key_parse_lookups_of(press, mods, syntax)
   local part = "key"
   local letter = (code:sub(1, #part) == part) and (utf16_slice(code, utf16_length("key"))) or ""
   local typed = (((syntax.printable and key_parse_is_one_character(press.key)) and (not press.ctrl)) and (not press.alt)) and (not press.meta)
-  local value = prefix .. key
-  local value2 = ((code == key) or (code == "")) and ({}) or ({ prefix .. code })
-  local value3 = ((letter == "") or (letter == key)) and ({}) or ({ prefix .. letter })
-  local chosen
-  if (syntax.symbols and mods.shift) and key_parse_is_symbol(press.key) then
-    mods.shift = false
-    chosen = { modifiers_modifier_prefix(mods) .. press.key }
-  else
-    chosen = {}
-  end
   local list, size = {}, 0
   size = size + 1
-  list[size] = value
-  for i = 1, #value2 do
-    size = size + 1
-    list[size] = value2[i]
-  end
-  for i = 1, #value3 do
-    size = size + 1
-    list[size] = value3[i]
-  end
-  for i = 1, #chosen do
-    size = size + 1
-    list[size] = chosen[i]
-  end
-  local list2 = typed and ({ key_parse_printable }) or ({})
+  list[size] = prefix .. key
+  local list2 = ((code == key) or (code == "")) and ({}) or ({ prefix .. code })
   for i = 1, #list2 do
     size = size + 1
     list[size] = list2[i]
+  end
+  local list3 = ((letter == "") or (letter == key)) and ({}) or ({ prefix .. letter })
+  for i = 1, #list3 do
+    size = size + 1
+    list[size] = list3[i]
+  end
+  local list4 = ((syntax.symbols and mods.shift) and key_parse_is_symbol(press.key)) and ({ ((mods.ctrl and ("ctrl+") or "") .. (mods.alt and ("alt+") or "") .. (false and ("shift+") or "") .. (mods.meta and ("meta+") or "")) .. press.key }) or ({})
+  for i = 1, #list4 do
+    size = size + 1
+    list[size] = list4[i]
+  end
+  local list5 = typed and ({ key_parse_printable }) or ({})
+  for i = 1, #list5 do
+    size = size + 1
+    list[size] = list5[i]
   end
   return list
 end
@@ -1660,12 +1653,7 @@ end
 ---@param syntax any The syntax on
 local function key_parse_key_query(press, syntax)
   local held2 = { alt = press.alt, ctrl = press.ctrl, meta = press.meta, shift = press.shift }
-  local copy = {}
-  for k, v in pairs(modifiers_no_modifiers) do copy[k] = v end
-  local value = key_parse_lookups_of(press, copy, syntax)
-  local copy2 = {}
-  for k, v in pairs(held2) do copy2[k] = v end
-  return { bare = value, exact = key_parse_lookups_of(press, copy2, syntax), mods = held2 }
+  return { bare = key_parse_lookups_of(press, modifiers_no_modifiers, syntax), exact = key_parse_lookups_of(press, held2, syntax), mods = held2 }
 end
 
 ---@param state any The state

@@ -23,6 +23,7 @@ const inlining = new Set()
  *   fresh: (name: string, type: ts.Type) => Binding,
  *   constant: (name: string, value: Expr, module: string) => Constant,
  *   resultKind: (fn: Fn) => 'result' | 'nullable' | null,
+ *   hasField: (type: ts.Type, name: string) => boolean | null,
  * }>} Context
  */
 
@@ -33,7 +34,7 @@ const inlining = new Set()
  * @returns {readonly Stmt[]} Its body, normalized
  */
 function normalize(fn, context) {
-  const returns = block(fn.body, context, fn)
+  const returns = inlineReaders(block(fn.body, context, fn), context, fn)
   const inlined = arraysInPlace(inlineArrays(sliceSearches(propagateAliases(returns))))
   return literalsToConstants(scalarRecords(inlined, context), context, fn.module)
 }
@@ -689,6 +690,224 @@ function readCount(expr, binding) {
   }
   const inLambda = expr.kind === 'lambda' ? (expr.body.some((stmt) => readsDeep(stmt, binding)) ? 1 : 0) : 0
   return inLambda + children(expr).reduce((sum, child) => sum + readCount(child, binding), 0)
+}
+
+/**
+ * Puts each reader given a record written out (`ready({ ...state, waiting: [] }, first)`) in place of its call, when
+ * the reader only returns a value: the record's fields are read where the reader reads them, so the record isn't made.
+ * A record given whole on to another reader goes on the same way; a record the reader keeps whole, or reads more than
+ * once whole, keeps the call
+ * @param {readonly Stmt[]} stmts - A block
+ * @param {Context} context - What normalizing needs
+ * @param {Fn} fn - The function it is in
+ * @returns {Stmt[]} The block
+ */
+function inlineReaders(stmts, context, fn) {
+  return rewriteBlocks(stmts, (stmt) => [
+    mapStmtExprs(stmt, (expr) => deepMap(expr, (one) => (one.kind === 'call' ? readerInPlace(one, context, fn) : one))),
+  ])
+}
+
+/**
+ * A reader's value in place of its call, given a record written out, or the call
+ * @param {Expr & { kind: 'call' }} call - The call
+ * @param {Context} context - What normalizing needs
+ * @param {Fn} fn - The function it is in
+ * @returns {Expr} The value, or the call
+ */
+function readerInPlace(call, context, fn) {
+  const callee = call.fn
+  const returned = returnedValue(callee)
+  if (
+    callee === fn ||
+    inlining.has(callee) ||
+    returned === null ||
+    context.resultKind(callee) !== null ||
+    !call.args.some((arg) => arg.kind === 'record')
+  ) {
+    return call
+  }
+  /** @type {Map<Binding, Expr>} */
+  const given = new Map()
+  /** @type {Expr[]} */
+  const shared = []
+  for (const [index, param] of callee.params.entries()) {
+    const arg = call.args[index]
+    if (param.kind !== 'bind' || arg === undefined) {
+      return call
+    }
+    if (arg.kind === 'record' && wholeReads(returned, param.binding) > 1) {
+      shared.push(arg)
+    } else if (arg.kind !== 'record' && readCount(returned, param.binding) > 1 && !isSimple(arg)) {
+      return call
+    }
+    given.set(param.binding, arg)
+  }
+  inlining.add(callee)
+  const value = deepMap(returned, (one) => {
+    if (one.kind === 'local') {
+      return given.get(one.binding) ?? one
+    }
+    if (one.kind === 'field' && !one.optional && one.object.kind === 'record') {
+      return fieldOf(one.object, one.name, one, context) ?? one
+    }
+    if (one.kind === 'field' && one.name === 'length' && one.object.kind === 'array') {
+      return one.object.items.some((item) => item.spread)
+        ? one
+        : { at: one.at, kind: 'literal', type: one.type, value: one.object.items.length }
+    }
+    if (one.kind === 'call') {
+      return readerInPlace(one, context, fn)
+    }
+    return folded(one)
+  })
+  inlining.delete(callee)
+  /** @type {Expr[]} */
+  const left = []
+  eachExpr(value, (one) => {
+    if (shared.includes(one)) {
+      left.push(one)
+    }
+  })
+  return left.length > 0 ? call : value
+}
+
+/**
+ * What a reader returns, its locals put where they are read: a body of `const`s of simple values (or fields of one)
+ * and a `return`
+ * @param {Fn} callee - The reader
+ * @returns {Expr | null} The value, or `null` if its body is anything else
+ */
+function returnedValue(callee) {
+  const last = callee.body.at(-1)
+  if (last?.kind !== 'return') {
+    return null
+  }
+  let value = last.value
+  for (const stmt of callee.body.slice(0, -1).toReversed()) {
+    if (stmt.kind !== 'const') {
+      return null
+    }
+    /** @type {Map<Binding, Expr>} */
+    const bound = new Map()
+    if (stmt.pattern.kind === 'bind') {
+      if (!isSimple(stmt.value) && readCount(value, stmt.pattern.binding) > 1) {
+        return null
+      }
+      bound.set(stmt.pattern.binding, stmt.value)
+    } else if (stmt.pattern.kind === 'object' && isSimple(stmt.value)) {
+      for (const one of stmt.pattern.fields) {
+        if (one.pattern.kind !== 'bind') {
+          return null
+        }
+        const { binding } = one.pattern
+        bound.set(binding, {
+          at: stmt.at,
+          kind: 'field',
+          name: one.name,
+          object: stmt.value,
+          optional: false,
+          type: binding.type,
+        })
+      }
+    } else {
+      return null
+    }
+    value = deepMap(value, (one) => (one.kind === 'local' ? (bound.get(one.binding) ?? one) : one))
+  }
+  return value
+}
+
+/**
+ * An expression over literals the inlining left, worked out: a comparison of two, and `&&` or `||` after one
+ * @param {Expr} expr - The expression
+ * @returns {Expr} It, worked out where it can be
+ */
+function folded(expr) {
+  if (
+    expr.kind === 'binary' &&
+    (expr.op === '===' || expr.op === '!==') &&
+    expr.left.kind === 'literal' &&
+    expr.right.kind === 'literal'
+  ) {
+    return {
+      at: expr.at,
+      kind: 'literal',
+      type: expr.type,
+      value: (expr.left.value === expr.right.value) === (expr.op === '==='),
+    }
+  }
+  if (
+    expr.kind === 'logical' &&
+    expr.op !== '??' &&
+    expr.left.kind === 'literal' &&
+    typeof expr.left.value === 'boolean'
+  ) {
+    return expr.left.value === (expr.op === '&&') ? expr.right : expr.left
+  }
+  return expr
+}
+
+/**
+ * A field of a record written out, read where it is set: by its own entry, or from the last spread that has it (the
+ * first spread, if no entry after it sets the field, whatever its type says)
+ * @param {Expr & { kind: 'record' }} record - The record
+ * @param {string} name - The field
+ * @param {Expr} read - The read, for its type and place
+ * @param {Context} context - What normalizing needs
+ * @returns {Expr | null} The field's value, or `null` if which entry sets it isn't known
+ */
+function fieldOf(record, name, read, context) {
+  const firstSpread = record.entries.findIndex((entry) => entry.kind === 'spread')
+  for (const [at, entry] of [...record.entries.entries()].toReversed()) {
+    if (entry.kind === 'field' && entry.name === name) {
+      return entry.value
+    }
+    if (entry.kind === 'spread') {
+      const has = at === firstSpread ? true : context.hasField(entry.value.type, name)
+      if (has === null) {
+        return null
+      }
+      if (has) {
+        return { at: read.at, kind: 'field', name, object: entry.value, optional: false, type: read.type }
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * How many times an expression reads a local other than for a field of it
+ * @param {Expr} expr - The expression
+ * @param {Binding} binding - The local
+ * @returns {number} How many
+ */
+function wholeReads(expr, binding) {
+  if (expr.kind === 'field' && expr.object.kind === 'local' && expr.object.binding === binding) {
+    return 0
+  }
+  if (expr.kind === 'lambda') {
+    return readCount(expr, binding)
+  }
+  return readCount(expr, binding) === 0
+    ? 0
+    : expr.kind === 'local'
+      ? 1
+      : children(expr).reduce((sum, child) => sum + wholeReads(child, binding), 0)
+}
+
+/**
+ * Whether an expression is cheap to read again and makes nothing: a local, a constant, a literal or a field of one
+ * @param {Expr} expr - The expression
+ * @returns {boolean} Whether it is
+ */
+function isSimple(expr) {
+  return (
+    expr.kind === 'local' ||
+    expr.kind === 'constant' ||
+    expr.kind === 'literal' ||
+    (expr.kind === 'field' && isSimple(expr.object))
+  )
 }
 
 /**

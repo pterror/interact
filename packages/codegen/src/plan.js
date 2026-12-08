@@ -117,6 +117,14 @@ function plan(widget, checker) {
       return constant
     },
     fresh,
+    hasField: (/** @type {ts.Type} */ type, /** @type {string} */ name) => {
+      const apparent = checker.getApparentType(type)
+      if (apparent.isUnion()) {
+        const each = apparent.types.map((member) => checker.getPropertyOfType(member, name) !== undefined)
+        return each.every(Boolean) ? true : each.some(Boolean) ? null : false
+      }
+      return checker.getPropertyOfType(apparent, name) !== undefined
+    },
     isResult,
     isResultOrNull,
     nullType: checker.getNullType(),

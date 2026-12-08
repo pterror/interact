@@ -1685,17 +1685,17 @@ function keyParseLookupsOf(press, mods, syntax) {
   const code = press.code.toLowerCase()
   const letter = code.startsWith('key') ? code.slice('key'.length) : ''
   const typed = syntax.printable && keyParseIsOneCharacter(press.key) && !press.ctrl && !press.alt && !press.meta
-  const value = `${prefix}${key}`
-  const value2 = code === key || code === '' ? [] : [`${prefix}${code}`]
-  const value3 = letter === '' || letter === key ? [] : [`${prefix}${letter}`]
-  let chosen
-  if (syntax.symbols && mods.shift && keyParseIsSymbol(press.key)) {
-    mods.shift = false
-    chosen = [`${modifiersModifierPrefix(mods)}${press.key}`]
-  } else {
-    chosen = []
-  }
-  return [value, ...value2, ...value3, ...chosen, ...(typed ? [keyParsePRINTABLE] : [])]
+  return [
+    `${prefix}${key}`,
+    ...(code === key || code === '' ? [] : [`${prefix}${code}`]),
+    ...(letter === '' || letter === key ? [] : [`${prefix}${letter}`]),
+    ...(syntax.symbols && mods.shift && keyParseIsSymbol(press.key)
+      ? [
+          `${`${mods.ctrl ? 'ctrl+' : ''}${mods.alt ? 'alt+' : ''}${false ? 'shift+' : ''}${mods.meta ? 'meta+' : ''}`}${press.key}`,
+        ]
+      : []),
+    ...(typed ? [keyParsePRINTABLE] : []),
+  ]
 }
 
 /**
@@ -1706,8 +1706,8 @@ function keyParseLookupsOf(press, mods, syntax) {
 function keyParseKeyQuery(press, syntax) {
   const held = { alt: press.alt, ctrl: press.ctrl, meta: press.meta, shift: press.shift }
   return {
-    bare: keyParseLookupsOf(press, { ...modifiersNO_MODIFIERS }, syntax),
-    exact: keyParseLookupsOf(press, { ...held }, syntax),
+    bare: keyParseLookupsOf(press, modifiersNO_MODIFIERS, syntax),
+    exact: keyParseLookupsOf(press, held, syntax),
     mods: held,
   }
 }
