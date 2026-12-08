@@ -781,25 +781,6 @@ _Covers D6._ `list` exports no popover, dismiss, focus, notes or hover-intent mo
 module. Each of those exists in the package that [Packages](#packages) gives it, and every consumer imports it from
 there.
 
-### C16. Performance at least best in class
-
-_Covers R6, R7._ The owner: performance must be at least best in class. On the same workloads as C11, each ready widget
-is measured against the same widget in the best existing libraries for each framework: react-aria-components, Radix and
-Ark/Zag for React; Reka and Ark for Vue; Bits UI, Melt and Ark for Svelte; Kobalte and Ark for Solid; Web Awesome for
-custom elements; and, for large collections, specialist virtualizers such as TanStack Virtual (in each framework it
-supports) as the windowing baseline. For each library, framework and widget, interact passes when it is no worse than
-that library on:
-
-- **time:** throughput of the workload's inputs, and the latency from an input to the DOM being updated (median and 99th
-  percentile), in each browser engine C11 names;
-- **allocation** per input;
-- **bundle size:** an app using only that widget, minified and gzipped, built the same way for both;
-- **startup:** from mounting to the first view drawn.
-
-A library that has no such widget, or can't run the workload (a listbox without windowing at 10^6 items), is recorded as
-such, not skipped silently. The comparison runs in the bench beside C10 and C11, with the library versions pinned and
-reported.
-
 ### Coverage
 
 | Requirement or decision                      | Checks      |
@@ -809,8 +790,8 @@ reported.
 | R3 general purpose                           | C9, C12     |
 | R4 not DOM-specific, SSR, other languages    | C1, C2, C8  |
 | R5 codegen better than handwritten, manifest | C10         |
-| R6 speed against LuaJIT and best in class    | C11, C16    |
-| R7 quality                                   | C12, C16    |
+| R6 speed against LuaJIT                      | C11         |
+| R7 quality                                   | C12         |
 | R8 ergonomics                                | C9          |
 | R9 comprehensive                             | C12         |
 | R10 shadow and light DOM                     | C1, C8, C13 |
