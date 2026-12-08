@@ -35,6 +35,27 @@ local function number_string(x)
   return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. written
 end
 
+-- A dictionary's null: what a key holding `null` holds, as nil would be no key
+local NULL = setmetatable({}, { __metatable = "null" })
+
+local function held(value)
+  if value == nil then return NULL end
+  return value
+end
+
+local function unnull(value)
+  if value == NULL then return nil end
+  return value
+end
+
+-- { ...dictionary, [key]: value }, the key as Lua keys it
+local function with_key(dictionary, key, value)
+  local made = {}
+  for k, v in pairs(dictionary) do made[k] = v end
+  made[key] = value
+  return made
+end
+
 -- Object.fromEntries: a later pair for a key takes its place; a number key is its text, as JavaScript makes it
 local function from_entries(entries)
   local made = {}
@@ -85,8 +106,29 @@ local function slice(list, from, to)
   return out
 end
 
+---@param multiple any Whether any number of items can be selected
+---@param items any The items selected, without repeats
+local function with_members(multiple, items)
+  local mapped = {}
+  for i = 1, #items do
+    local item = items[i]
+    mapped[i] = { item, item }
+  end
+  local members = from_entries(mapped)
+  local all = true
+  for i2 = 1, #items do
+    local item2 = items[i2]
+    if not (((members[(type(item2) == "number" and number_string(item2) or item2)] ~= nil)) and (((unnull(members[(type(item2) == "number" and number_string(item2) or item2)]))) == item2)) then
+      all = false
+      break
+    end
+  end
+  local mixed = not all
+  return { members = members, mixed = mixed, multiple = multiple, selected = items }
+end
+
 ---@param items any Items
-local function ranks_of(items)
+local function once(items)
   local last = (#items) - 1
   local mapped = {}
   for i = 1, #items do
@@ -94,48 +136,31 @@ local function ranks_of(items)
     local at = i - 1
     mapped[i] = { ((((last - at) >= 0 and items[(last - at) + 1] or nil)) ~= nil and (((last - at) >= 0 and items[(last - at) + 1] or nil)) or item), last - at }
   end
-  return from_entries(mapped)
-end
-
----@param multiple any Whether any number of items can be selected
----@param items any The items selected, without repeats
-local function with_ranks(multiple, items)
-  return { multiple = multiple, ranks = ranks_of(items), selected = items }
-end
-
----@param ranks any Items' first ranks, by text
----@param item any An item
-local function first_of(ranks, item)
-  local chosen2
-  if (ranks[(type(item) == "number" and number_string(item) or item)] ~= nil) then
-    local chosen = (ranks[(type(item) == "number" and number_string(item) or item)])
-    if chosen == nil then
-      chosen = (-1)
-    end
-    chosen2 = chosen
-  else
-    chosen2 = -1
-  end
-  return chosen2
-end
-
----@param items any Items
-local function once(items)
-  local ranks = ranks_of(items)
+  local ranks = from_entries(mapped)
   local kept, size = {}, 0
-  for i = 1, #items do
-    local item = items[i]
-    local at = i - 1
-    local first = first_of(ranks, item)
-    local chosen
-    if (((first >= 0 and items[first + 1] or nil))) == item then
-      chosen = first == at
+  for i2 = 1, #items do
+    local item2 = items[i2]
+    local at2 = i2 - 1
+    local chosen2
+    if (ranks[(type(item2) == "number" and number_string(item2) or item2)] ~= nil) then
+      local chosen = (ranks[(type(item2) == "number" and number_string(item2) or item2)])
+      if chosen == nil then
+        chosen = (-1)
+      end
+      chosen2 = chosen
     else
-      chosen = (index_of(items, item)) == at
+      chosen2 = -1
     end
-    if chosen then
+    local first = chosen2
+    local chosen3
+    if (((first >= 0 and items[first + 1] or nil))) == item2 then
+      chosen3 = first == at2
+    else
+      chosen3 = (index_of(items, item2)) == at2
+    end
+    if chosen3 then
       size = size + 1
-      kept[size] = items[i]
+      kept[size] = items[i2]
     end
   end
   return kept
@@ -143,29 +168,31 @@ end
 
 ---@param params any Whether any number of items can be selected (or one at most), and the items selected at first
 local function init(params, host)
-  return with_ranks(params.multiple, once(params.selected))
+  return with_members(params.multiple, once(params.selected))
 end
 
----@param items any Items
----@param ranks any Their first ranks, by text
+---@param state any The state
 ---@param item any An item
-local function has(items, ranks, item)
-  local first = first_of(ranks, item)
-  return (first ~= (-1)) and (((((first >= 0 and items[first + 1] or nil))) == item) or includes(items, item))
+local function has(state, item)
+  if state.mixed then
+    return includes(state.selected, item)
+  end
+  local members = state.members
+  return ((members[(type(item) == "number" and number_string(item) or item)] ~= nil)) and (((unnull(members[(type(item) == "number" and number_string(item) or item)]))) == item)
 end
 
 --- Makes a change, if it changes anything
 ---@param state any The state
----@param after any The selection after
+---@param items any The selection after, without repeats
 ---@param op any The change, as an operation on the selection before
-local function changed(state, after, op, host)
-  local ranks = ranks_of(after)
-  local test = ((#state.selected) == (#after))
+local function changed(state, items, op, host)
+  local after = with_members(state.multiple, items)
+  local test = ((#state.selected) == (#items))
   if test then
     local all = true
     for i = 1, #state.selected do
       local item = state.selected[i]
-      if not (has(after, ranks, item)) then
+      if not (has(after, item)) then
         all = false
         break
       end
@@ -175,37 +202,95 @@ local function changed(state, after, op, host)
   if test then
     return state
   end
-  state.ranks = ranks
-  state.selected = after
   host.change(op)
-  return state
+  return after
 end
 
 ---@param state any The state
 ---@param item any The item toggled
 local function toggled(state, item, host)
-  if has(state.selected, state.ranks, item) then
-    local kept, size = {}, 0
-    for i = 1, #state.selected do
-      local one = state.selected[i]
-      if one ~= item then
-        size = size + 1
-        kept[size] = state.selected[i]
+  if state.mixed then
+    if includes(state.selected, item) then
+      local kept, size = {}, 0
+      for i = 1, #state.selected do
+        local one = state.selected[i]
+        if one ~= item then
+          size = size + 1
+          kept[size] = state.selected[i]
+        end
+      end
+      return changed(state, kept, { items = { item }, type = "remove" }, host)
+    end
+    local chosen
+    if state.multiple then
+      local list, size2 = {}, 0
+      for i = 1, #state.selected do
+        size2 = size2 + 1
+        list[size2] = state.selected[i]
+      end
+      size2 = size2 + 1
+      list[size2] = item
+      chosen = list
+    else
+      chosen = { item }
+    end
+    return changed(state, chosen, { items = { item }, type = state.multiple and "add" or "replace" }, host)
+  end
+  local members = state.members
+  if has(state, item) then
+    members[(type(item) == "number" and number_string(item) or item)] = held(nil)
+    state.members = members
+    local kept2, size3 = {}, 0
+    for i2 = 1, #state.selected do
+      local one2 = state.selected[i2]
+      if one2 ~= item then
+        size3 = size3 + 1
+        kept2[size3] = state.selected[i2]
       end
     end
-    return changed(state, kept, { items = { item }, type = "remove" }, host)
+    state.selected = kept2
+    host.change({ items = { item }, type = "remove" })
+    return state
   end
-  if state.multiple then
-    local list, size2 = {}, 0
-    for i = 1, #state.selected do
-      size2 = size2 + 1
-      list[size2] = state.selected[i]
+  if not state.multiple then
+    host.change({ items = { item }, type = "replace" })
+    return with_members(false, { item })
+  end
+  local shared = (item ~= item) or (((members[(type(item) == "number" and number_string(item) or item)] ~= nil)) and (((unnull(members[(type(item) == "number" and number_string(item) or item)]))) ~= nil))
+  if not shared then
+    members[(type(item) == "number" and number_string(item) or item)] = item
+  end
+  state.members = members
+  state.mixed = shared
+  local list2, size4 = {}, 0
+  for i = 1, #state.selected do
+    size4 = size4 + 1
+    list2[size4] = state.selected[i]
+  end
+  size4 = size4 + 1
+  list2[size4] = item
+  state.selected = list2
+  host.change({ items = { item }, type = "add" })
+  return state
+end
+
+---@param one any Items
+---@param other any Items
+local function same_items(one, other)
+  local test = ((#one) == (#other))
+  if test then
+    local all = true
+    for i = 1, #one do
+      local item = one[i]
+      local at = i - 1
+      if not ((((at >= 0 and other[at + 1] or nil))) == item) then
+        all = false
+        break
+      end
     end
-    size2 = size2 + 1
-    list[size2] = item
-    return changed(state, list, { items = { item }, type = "add" }, host)
+    test = all
   end
-  return changed(state, { item }, { items = { item }, type = "replace" }, host)
+  return test
 end
 
 ---@param state any The state
@@ -219,7 +304,11 @@ local function step(state, input, host)
   elseif input.type == "clear" then
     return changed(state, {}, { items = {}, type = "replace" }, host)
   elseif input.type == "value" then
-    return with_ranks(state.multiple, once(input.items))
+    if same_items(state.selected, input.items) then
+      state.selected = input.items
+      return state
+    end
+    return with_members(state.multiple, once(input.items))
   elseif input.type == "removed" then
     local removals = input.removals
     local kept, size = {}, 0
@@ -239,7 +328,7 @@ local function step(state, input, host)
       end
     end
     local kept2 = kept
-    return with_ranks(state.multiple, kept2)
+    return with_members(state.multiple, kept2)
   else
     return state
   end
@@ -248,7 +337,7 @@ end
 ---@param state any The state
 ---@param item any An item
 local function is_selected(state, item)
-  return has(state.selected, state.ranks, item)
+  return has(state, item)
 end
 
 ---@param state any The state

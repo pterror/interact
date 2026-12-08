@@ -43,7 +43,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -84,7 +85,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -130,7 +132,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -171,7 +174,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -229,7 +233,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -270,7 +275,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -311,7 +317,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -352,7 +359,8 @@ declare const ready: Readonly<{
                 selection: Readonly<{
                     multiple: boolean;
                     selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
                 }>;
                 chosen: Readonly<{
                     changes: readonly Readonly<{
@@ -511,7 +519,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -552,7 +561,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -598,7 +608,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -639,7 +650,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -697,7 +709,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -738,7 +751,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -779,7 +793,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -820,7 +835,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -893,7 +909,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -934,7 +951,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -980,7 +998,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -1021,7 +1040,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -1079,7 +1099,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -1120,7 +1141,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -1161,7 +1183,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
@@ -1202,7 +1225,8 @@ declare const ready: Readonly<{
             selection: Readonly<{
                 multiple: boolean;
                 selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/selection").i53>>;
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
             }>;
             chosen: Readonly<{
                 changes: readonly Readonly<{
