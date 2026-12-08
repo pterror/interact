@@ -70,6 +70,12 @@ function recorder(list) {
   return host
 }
 
+const NOWHERE = { item: 0, orders: [], others: [] }
+
+const UNPLACED = 2
+
+const UNORDERED = 3
+
 /**
  * `some` of trimmed's, as a loop
  */
@@ -127,10 +133,85 @@ function init(params, host) {
     failed: null,
     intervals: trimmed(params.intervals),
     known: [],
+    knownAt: {},
+    knownExact: true,
+    knownMerged: [],
+    knownPlaces: [],
     last: 0,
     queue: [],
     unanswered: [],
   }
+}
+
+/**
+ * @param items - Items
+ */
+function firstPlaces(items) {
+  const last = items.length - 1
+  return Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+}
+
+/**
+ * @param state - A state
+ * @param known - Its placements now
+ */
+function withKnown(state, known) {
+  const firsts = firstPlaces(known.map((one) => one.item))
+  const exact = known.every((one2) => {
+    const { item } = one2
+    const first = Object.hasOwn(firsts, item) ? (known[firsts[item] ?? -1] ?? NOWHERE) : NOWHERE
+    return first.item === item && one2.orders.length === one2.others.length
+  })
+  const knownMerged = known
+    .filter((one3, at) => {
+      const { item: item2 } = one3
+      return Object.hasOwn(firsts, item2) && (firsts[item2] ?? -1) === at
+    })
+    .map((first2) => {
+      const mine = known.filter((one4) => one4.item === first2.item)
+      return {
+        item: first2.item,
+        orders: mine.flatMap((one5) => one5.orders),
+        others: mine.flatMap((one6) => one6.others),
+      }
+    })
+  state.known = known
+  state.knownAt = firstPlaces(knownMerged.map((one7) => one7.item))
+  state.knownExact = exact
+  state.knownMerged = knownMerged
+  state.knownPlaces = knownMerged.map((one8) => firstPlaces(one8.others))
+  return state
+}
+
+/**
+ * The order an item's placements, merged, give it against another, as the first of them to have the other among its
+ * others gives it (`includes` choosing that placement and `indexOf` the place in it)
+ * @param state - The placements, merged exactly
+ * @param item - An item
+ * @param other - Another
+ */
+function mergedOrder(state, item, other) {
+  const { knownAt } = state
+  const at = Object.hasOwn(knownAt, item) ? (knownAt[item] ?? -1) : -1
+  const merged = state.knownMerged[at] ?? NOWHERE
+  if (at === -1 || merged.item !== item) {
+    return UNPLACED
+  }
+  const places = state.knownPlaces[at] ?? {}
+  const first = Object.hasOwn(places, other) ? (places[other] ?? -1) : -1
+  if (first === -1) {
+    return UNPLACED
+  }
+  const { orders, others: against } = merged
+  if ((against[first] ?? null) === other) {
+    const order = orders[first]
+    return order === undefined ? UNORDERED : order | 0
+  }
+  if (!against.includes(other)) {
+    return UNPLACED
+  }
+  const order2 = orders[against.indexOf(other)]
+  return order2 === undefined ? UNORDERED : order2 | 0
 }
 
 /**
@@ -164,29 +245,38 @@ function orderOfFind2(list, b, a) {
 }
 
 /**
- * @param known - Placements
+ * @param state - The placements
  * @param a - An item
  * @param b - An item
  */
-function orderOf(known, a, b) {
+function orderOf(state, a, b) {
   if (a === b) {
     return 0
   }
+  if (state.knownExact) {
+    const ours = mergedOrder(state, a, b)
+    if (ours !== UNPLACED) {
+      return ours === UNORDERED ? null : ours
+    }
+    const theirs = mergedOrder(state, b, a)
+    return theirs === UNPLACED || theirs === UNORDERED ? null : -theirs | 0
+  }
+  const { known } = state
   const own = orderOfFind(known, a, b)
   if (own !== undefined) {
     const order = own.orders[own.others.indexOf(b)]
     return order === undefined ? null : order | 0
   }
-  const theirs = orderOfFind2(known, b, a)
-  if (theirs === undefined) {
+  const theirs2 = orderOfFind2(known, b, a)
+  if (theirs2 === undefined) {
     return null
   }
-  const order2 = theirs.orders[theirs.others.indexOf(a)]
+  const order2 = theirs2.orders[theirs2.others.indexOf(a)]
   return order2 === undefined ? null : -order2 | 0
 }
 
 /**
- * @param known - Placements
+ * @param known - The placements
  * @param a - An item
  * @param b - An item
  */
@@ -196,7 +286,7 @@ function notAfter(known, a, b) {
 }
 
 /**
- * @param known - Placements
+ * @param known - The placements
  * @param interval - An interval
  * @param item - An item
  */
@@ -217,7 +307,7 @@ function holds(known, interval, item) {
 
 /**
  * @param selection - The selection
- * @param known - Placements
+ * @param known - The placements
  * @param item - An item
  */
 function membership(selection, known, item) {
@@ -237,8 +327,8 @@ function canRun(state) {
     return false
   }
   return head.type === 'toggle'
-    ? membership(state.intervals, state.known, head.item) !== null
-    : orderOf(state.known, head.anchor, head.item) !== null
+    ? membership(state.intervals, state, head.item) !== null
+    : orderOf(state, head.anchor, head.item) !== null
 }
 
 /**
@@ -284,29 +374,34 @@ function runFirst(state, effects) {
   if (head === undefined || !canRun(state)) {
     return [state, effects]
   }
-  state.queue = state.queue.slice(1)
+  const rest = {
+    ...state,
+    queue: state.queue.slice(1),
+    knownMerged: [...state.knownMerged],
+    knownPlaces: [...state.knownPlaces],
+  }
   if (head.type === 'toggle') {
     const { item } = head
-    const selected = membership(state.intervals, state.known, item) === true
-    state.extending = null
+    const selected = membership(state.intervals, state, item) === true
+    rest.extending = null
     return changed(
-      state,
+      rest,
       trimmed([...state.intervals, { from: item, selected: !selected, to: item }]),
       { from: item, to: item, type: selected ? 'remove' : 'add' },
       effects,
     )
   }
   const { anchor, item: item2 } = head
-  const anchorFirst = (orderOf(state.known, anchor, item2) ?? 0) <= 0
+  const anchorFirst = (orderOf(state, anchor, item2) ?? 0) <= 0
   const from = anchorFirst ? anchor : item2
   const to = anchorFirst ? item2 : anchor
   if (state.extending === anchor) {
     const after = trimmed([...state.beforeExtending, { from, selected: true, to }])
-    return changed(state, after, { intervals: after, type: 'replace' }, effects)
+    return changed(rest, after, { intervals: after, type: 'replace' }, effects)
   }
-  state.beforeExtending = state.intervals
-  state.extending = anchor
-  return changed(state, trimmed([...state.intervals, { from, selected: true, to }]), { from, to, type: 'add' }, effects)
+  rest.beforeExtending = state.intervals
+  rest.extending = anchor
+  return changed(rest, trimmed([...state.intervals, { from, selected: true, to }]), { from, to, type: 'add' }, effects)
 }
 
 /**
@@ -361,11 +456,11 @@ function settleSome(list, against) {
 /**
  * `some` of settle's, as a loop
  */
-function settleSome2(list, item, known) {
+function settleSome2(list, item, kept) {
   let at = 0
   while (at < list.length) {
     const other = list[at]
-    if (other !== item && orderOf(known, other, item) === null) {
+    if (other !== item && orderOf(kept, other, item) === null) {
       return true
     }
     at = at + 1
@@ -413,35 +508,65 @@ function settle(state, effects) {
   let now = [state, effects]
   while (canRun(now[0])) {
     const value = now[0]
-    now = runFirst({ ...value, known: [...value.known], queue: [...value.queue] }, now[1])
+    now = runFirst(
+      { ...value, knownMerged: [...value.knownMerged], knownPlaces: [...value.knownPlaces], queue: [...value.queue] },
+      now[1],
+    )
   }
   const [ready, made] = now
   const head = ready.queue[0]
   const stuck = head !== undefined && ready.unanswered.includes(head.item)
-  const settled = stuck ? { ...ready, queue: [], known: [...ready.known] } : ready
+  const settled = stuck
+    ? { ...ready, queue: [], knownMerged: [...ready.knownMerged], knownPlaces: [...ready.knownPlaces] }
+    : ready
   const items = placed(settled)
   const against = others(settled)
-  const known = settled.known.filter((one) => items.includes(one.item) && settleSome(one.others, against))
-  const kept = { ...settled, known, queue: [...settled.queue] }
-  const missing = items.filter((item) => !kept.unanswered.includes(item) && settleSome2(against, item, known))
+  const needed = settled.known.filter((one) => items.includes(one.item) && settleSome(one.others, against))
+  const kept =
+    needed.length === settled.known.length
+      ? settled
+      : withKnown(
+          {
+            ...settled,
+            knownMerged: [...settled.knownMerged],
+            knownPlaces: [...settled.knownPlaces],
+            queue: [...settled.queue],
+          },
+          needed,
+        )
+  const missing = items.filter((item) => !kept.unanswered.includes(item) && settleSome2(against, item, kept))
   if (missing.length === 0) {
-    const keptCancelOut = cancelOut(kept)
-    kept.asked = 0
-    kept.askedItems = []
-    kept.askedOthers = []
-    return [kept, [...made, ...keptCancelOut]]
+    return [
+      {
+        ...kept,
+        asked: 0,
+        askedItems: [],
+        askedOthers: [],
+        knownMerged: [...kept.knownMerged],
+        knownPlaces: [...kept.knownPlaces],
+        queue: [...kept.queue],
+      },
+      [...made, ...cancelOut(kept)],
+    ]
   }
   if (kept.asked !== 0 && settleEvery(missing, kept) && settleEvery2(against, kept)) {
     return [kept, made]
   }
   const id = kept.last + 1
-  const keptCancelOut2 = cancelOut(kept)
-  kept.asked = id
-  kept.askedItems = missing
-  kept.askedOthers = against
-  kept.failed = null
-  kept.last = id
-  return [kept, [...made, ...keptCancelOut2, { id, items: missing, others: against, question: 'compare' }]]
+  return [
+    {
+      ...kept,
+      asked: id,
+      askedItems: missing,
+      askedOthers: against,
+      failed: null,
+      last: id,
+      knownMerged: [...kept.knownMerged],
+      knownPlaces: [...kept.knownPlaces],
+      queue: [...kept.queue],
+    },
+    [...made, ...cancelOut(kept), { id, items: missing, others: against, question: 'compare' }],
+  ]
 }
 
 /**
@@ -463,7 +588,7 @@ function finishedSome(list, item, state) {
   let at = 0
   while (at < list.length) {
     const other = list[at]
-    if (other !== item && orderOf(state.known, other, item) === null) {
+    if (other !== item && orderOf(state, other, item) === null) {
       return true
     }
     at = at + 1
@@ -673,11 +798,11 @@ function step(state, input, host) {
       return state
     }
     const given = input.value.filter((one) => state.askedItems.includes(one.item))
-    state.known = [...state.known, ...given]
+    const taken = withKnown(state, [...state.known, ...given])
     if (input.more) {
-      return settle2(state, [], host)
+      return settle2(taken, [], host)
     } else {
-      return finished(state, host)
+      return finished(taken, host)
     }
   }
   if ('failed' in input) {
@@ -700,7 +825,13 @@ function step(state, input, host) {
       return state
     }
   }
-  const fresh = { ...state, unanswered: [], known: [...state.known], queue: [...state.queue] }
+  const fresh = {
+    ...state,
+    unanswered: [],
+    knownMerged: [...state.knownMerged],
+    knownPlaces: [...state.knownPlaces],
+    queue: [...state.queue],
+  }
   switch (input.type) {
     case 'toggle':
     case 'extend': {
@@ -740,8 +871,7 @@ function step(state, input, host) {
       fresh.asked = 0
       fresh.askedItems = []
       fresh.askedOthers = []
-      fresh.known = []
-      return settle2(fresh, cancelOut(state), host)
+      return settle2(withKnown(fresh, []), cancelOut(state), host)
     }
     default: {
       return state
@@ -775,7 +905,7 @@ function intervals(state) {
  * @param item - An item
  */
 function isSelected(state, item) {
-  return membership(state.intervals, state.known, item)
+  return membership(state.intervals, state, item)
 }
 
 export const rangeSelection = {

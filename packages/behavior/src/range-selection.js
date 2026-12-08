@@ -102,7 +102,11 @@
 /** @typedef {CompareQuestion | Cancel | IntervalChange} RangeSelectionEffect */
 
 /**
- * `known` holds placements of the items still needed; `askedItems` and `askedOthers` are the question out's;
+ * `known` holds placements of the items still needed. `knownMerged` holds them merged by item, in the order each item
+ * is first placed, its others and orders those of its placements one after another; `knownAt` is each merged
+ * placement's place by its item's text (`3` and `'3'` share it), and `knownPlaces` the first place of each of its
+ * others by text. `knownExact` is whether the merged placements tell every order as `known` does: no two items
+ * placed share a text, none is `NaN`, and each placement has an order for each of its others. `askedItems` and `askedOthers` are the question out's;
  * `unanswered` holds the items the last question to finish left unplaced, which aren't asked about again before the
  * next input that isn't an answer; `extending` is the anchor the last move extended from (`null`:
  * the last move didn't extend), and `beforeExtending` the selection before the moves that extended from it, one after
@@ -112,6 +116,10 @@
  *   drawn: readonly ItemId[],
  *   queue: readonly Waiting[],
  *   known: readonly Placement[],
+ *   knownExact: boolean,
+ *   knownMerged: readonly Placement[],
+ *   knownAt: Readonly<Record<string, i53>>,
+ *   knownPlaces: readonly Readonly<Record<string, i53>>[],
  *   asked: i53,
  *   askedItems: readonly ItemId[],
  *   askedOthers: readonly ItemId[],
@@ -141,6 +149,10 @@ function init(params) {
       failed: null,
       intervals: trimmed(params.intervals),
       known: [],
+      knownAt: {},
+      knownExact: true,
+      knownMerged: [],
+      knownPlaces: [],
       last: 0,
       queue: [],
       unanswered: [],
@@ -194,15 +206,123 @@ function once(items) {
 }
 
 /**
- * @param {readonly Placement[]} known - Placements
+ * What of the state tells items' order: the placements, and the same merged by item, to look an order up
+ * @typedef {Readonly<{
+ *   known: readonly Placement[],
+ *   knownExact: boolean,
+ *   knownMerged: readonly Placement[],
+ *   knownAt: Readonly<Record<string, i53>>,
+ *   knownPlaces: readonly Readonly<Record<string, i53>>[],
+ * }>} Known
+ */
+
+/**
+ * @template {Known} S
+ * @param {S} state - A state
+ * @param {readonly Placement[]} known - Its placements now
+ * @returns {S} The state with them, and them merged by item
+ */
+function withKnown(state, known) {
+  const firsts = firstPlaces(known.map((one) => one.item))
+  const exact = known.every((one) => {
+    const { item } = one
+    const first = Object.hasOwn(firsts, item) ? (known[firsts[item] ?? -1] ?? NOWHERE) : NOWHERE
+    return first.item === item && one.orders.length === one.others.length
+  })
+  /** @type {readonly Placement[]} */
+  const knownMerged = known
+    .filter((one, /** @type {i53} */ at) => {
+      const { item } = one
+      return Object.hasOwn(firsts, item) && (firsts[item] ?? -1) === at
+    })
+    .map((first) => {
+      const mine = known.filter((one) => one.item === first.item)
+      return { item: first.item, orders: mine.flatMap((one) => one.orders), others: mine.flatMap((one) => one.others) }
+    })
+  return {
+    ...state,
+    known,
+    knownAt: firstPlaces(knownMerged.map((one) => one.item)),
+    knownExact: exact,
+    knownMerged,
+    knownPlaces: knownMerged.map((one) => firstPlaces(one.others)),
+  }
+}
+
+/**
+ * @param {readonly ItemId[]} items - Items
+ * @returns {Readonly<Record<string, i53>>} Each item's first place, by its text
+ */
+function firstPlaces(items) {
+  const last = items.length - 1
+  return Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+}
+
+/**
+ * The order an item's placements, merged, give it against another, as the first of them to have the other among its
+ * others gives it (`includes` choosing that placement and `indexOf` the place in it)
+ * @param {Known} state - The placements, merged exactly
+ * @param {ItemId} item - An item
+ * @param {ItemId} other - Another
+ * @returns {i32} The order; `UNORDERED` if a placement has the other and no order for it; `UNPLACED` if none has it
+ */
+function mergedOrder(state, item, other) {
+  const { knownAt } = state
+  /** @type {i53} */
+  const at = Object.hasOwn(knownAt, item) ? (knownAt[item] ?? -1) : -1
+  const merged = state.knownMerged[at] ?? NOWHERE
+  if (at === -1 || merged.item !== item) {
+    return UNPLACED
+  }
+  /** @type {Readonly<Record<string, i53>>} */
+  const places = state.knownPlaces[at] ?? {}
+  /** @type {i53} */
+  const first = Object.hasOwn(places, other) ? (places[other] ?? -1) : -1
+  if (first === -1) {
+    return UNPLACED
+  }
+  const { orders, others: against } = merged
+  if ((against[first] ?? null) === other) {
+    const order = orders[first]
+    return order === undefined ? UNORDERED : order | 0
+  }
+  if (!against.includes(other)) {
+    return UNPLACED
+  }
+  const order = orders[against.indexOf(other)]
+  return order === undefined ? UNORDERED : order | 0
+}
+
+/** What `mergedOrder` gives for an item no placement places against the other */
+const UNPLACED = 2
+/** What `mergedOrder` gives for a placement with the other and no order for it */
+const UNORDERED = 3
+
+/**
+ * The placement of no item against no others
+ * @type {Placement}
+ */
+const NOWHERE = { item: 0, orders: [], others: [] }
+
+/**
+ * @param {Known} state - The placements
  * @param {ItemId} a - An item
  * @param {ItemId} b - An item
  * @returns {i32 | null} Where `a` is relative to `b`, if known
  */
-function orderOf(known, a, b) {
+function orderOf(state, a, b) {
   if (a === b) {
     return 0
   }
+  if (state.knownExact) {
+    const ours = mergedOrder(state, a, b)
+    if (ours !== UNPLACED) {
+      return ours === UNORDERED ? null : ours
+    }
+    const theirs = mergedOrder(state, b, a)
+    return theirs === UNPLACED || theirs === UNORDERED ? null : -theirs | 0
+  }
+  const { known } = state
   const own = known.find((one) => one.item === a && one.others.includes(b))
   if (own !== undefined) {
     const order = own.orders[own.others.indexOf(b)]
@@ -217,7 +337,7 @@ function orderOf(known, a, b) {
 }
 
 /**
- * @param {readonly Placement[]} known - Placements
+ * @param {Known} known - The placements
  * @param {ItemId} a - An item
  * @param {ItemId} b - An item
  * @returns {boolean | null} Whether `a` is not after `b`, if known
@@ -228,7 +348,7 @@ function notAfter(known, a, b) {
 }
 
 /**
- * @param {readonly Placement[]} known - Placements
+ * @param {Known} known - The placements
  * @param {Interval} interval - An interval
  * @param {ItemId} item - An item
  * @returns {boolean | null} Whether the interval holds the item, if known
@@ -250,7 +370,7 @@ function holds(known, interval, item) {
 
 /**
  * @param {readonly Interval[]} selection - The selection
- * @param {readonly Placement[]} known - Placements
+ * @param {Known} known - The placements
  * @param {ItemId} item - An item
  * @returns {boolean | null} Whether it is selected, if known: the latest interval that holds it decides
  */
@@ -295,8 +415,8 @@ function canRun(state) {
     return false
   }
   return head.type === 'toggle'
-    ? membership(state.intervals, state.known, head.item) !== null
-    : orderOf(state.known, head.anchor, head.item) !== null
+    ? membership(state.intervals, state, head.item) !== null
+    : orderOf(state, head.anchor, head.item) !== null
 }
 
 /**
@@ -327,7 +447,7 @@ function runFirst(state, effects) {
   const rest = { ...state, queue: state.queue.slice(1) }
   if (head.type === 'toggle') {
     const { item } = head
-    const selected = membership(state.intervals, state.known, item) === true
+    const selected = membership(state.intervals, state, item) === true
     return changed(
       { ...rest, extending: null },
       trimmed([...state.intervals, { from: item, selected: !selected, to: item }]),
@@ -336,7 +456,7 @@ function runFirst(state, effects) {
     )
   }
   const { anchor, item } = head
-  const anchorFirst = (orderOf(state.known, anchor, item) ?? 0) <= 0
+  const anchorFirst = (orderOf(state, anchor, item) ?? 0) <= 0
   const from = anchorFirst ? anchor : item
   const to = anchorFirst ? item : anchor
   if (state.extending === anchor) {
@@ -378,14 +498,13 @@ function settle(state, effects) {
   const settled = stuck ? { ...ready, queue: [] } : ready
   const items = placed(settled)
   const against = others(settled)
-  const known = settled.known.filter(
+  const needed = settled.known.filter(
     (one) => items.includes(one.item) && one.others.some((other) => against.includes(other)),
   )
-  const kept = { ...settled, known }
+  const kept = needed.length === settled.known.length ? settled : withKnown(settled, needed)
   const missing = items.filter(
     (item) =>
-      !kept.unanswered.includes(item) &&
-      against.some((other) => other !== item && orderOf(known, other, item) === null),
+      !kept.unanswered.includes(item) && against.some((other) => other !== item && orderOf(kept, other, item) === null),
   )
   if (missing.length === 0) {
     return [{ ...kept, asked: 0, askedItems: [], askedOthers: [] }, [...made, ...cancelOut(kept)]]
@@ -411,7 +530,7 @@ function settle(state, effects) {
  */
 function finished(state) {
   const unanswered = state.askedItems.filter((item) =>
-    state.askedOthers.some((other) => other !== item && orderOf(state.known, other, item) === null),
+    state.askedOthers.some((other) => other !== item && orderOf(state, other, item) === null),
   )
   return settle({ ...state, asked: 0, askedItems: [], askedOthers: [], unanswered }, [])
 }
@@ -544,7 +663,7 @@ function step(state, input) {
       return [state, []]
     }
     const given = input.value.filter((one) => state.askedItems.includes(one.item))
-    const taken = { ...state, known: [...state.known, ...given] }
+    const taken = withKnown(state, [...state.known, ...given])
     return input.more ? settle(taken, []) : finished(taken)
   }
   if ('failed' in input) {
@@ -592,7 +711,7 @@ function step(state, input) {
       return settle(removed(fresh, input.removals), [])
     }
     case 'reordered': {
-      return settle({ ...fresh, asked: 0, askedItems: [], askedOthers: [], known: [] }, cancelOut(state))
+      return settle(withKnown({ ...fresh, asked: 0, askedItems: [], askedOthers: [] }, []), cancelOut(state))
     }
     default: {
       return [state, []]
@@ -607,7 +726,7 @@ function step(state, input) {
  *   for the drawn items)
  */
 function isSelected(state, item) {
-  return membership(state.intervals, state.known, item)
+  return membership(state.intervals, state, item)
 }
 
 /**

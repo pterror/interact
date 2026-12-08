@@ -10,6 +10,47 @@ local EFFECTS = {
   compare = { question = "compare", fields = { "id", "items", "others" }, tuples = {  } },
 }
 
+-- Number::toString, as JavaScript's String writes a number: the fewest significant digits that read back as it (the
+-- closest, as correctly rounded %e gives them), then plain from 1e-6 to below 1e21 and in exponent form outside
+local function number_string(x)
+  if x ~= x then return "NaN" end
+  if x == math.huge then return "Infinity" end
+  if x == -math.huge then return "-Infinity" end
+  if x == 0 then return "0" end
+  local sign = ""
+  if x < 0 then
+    sign, x = "-", -x
+  end
+  local digits, e
+  for p = 1, 17 do
+    local s = string.format("%." .. (p - 1) .. "e", x)
+    if tonumber(s) == x then
+      local mantissa, exponent = s:match("^([%d.]+)e([-+]%d+)$")
+      digits, e = mantissa:gsub("%.", ""):gsub("0+$", ""), tonumber(exponent)
+      break
+    end
+  end
+  local k, n = #digits, e + 1
+  if k <= n and n <= 21 then return sign .. digits .. string.rep("0", n - k) end
+  if 0 < n and n <= 21 then return sign .. digits:sub(1, n) .. "." .. digits:sub(n + 1) end
+  if -6 < n and n <= 0 then return sign .. "0." .. string.rep("0", -n) .. digits end
+  local written = n - 1 < 0 and "e-" .. (1 - n) or "e+" .. (n - 1)
+  if k == 1 then return sign .. digits .. written end
+  return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. written
+end
+
+-- Object.fromEntries: a later pair for a key takes its place; a number key is its text, as JavaScript makes it
+local function from_entries(entries)
+  local made = {}
+  for i = 1, #entries do
+    local entry = entries[i]
+    local key = entry[1]
+    if type(key) == "number" then key = number_string(key) end
+    made[key] = entry[2]
+  end
+  return made
+end
+
 -- A host that records the effects it is called for in a list, as their source makes them
 local function recorder(list)
   local host = {}
@@ -108,6 +149,10 @@ local function slice(list, from, to)
   return out
 end
 
+local nowhere = { item = 0, orders = {}, others = {} }
+local unplaced = 2
+local unordered = 3
+
 --- The same selection without intervals that select nothing of their own: one that a later interval with the same
 --- endpoints overrides, one before an interval of every item, and unselecting intervals with nothing selected under them
 ---@param given any Intervals, latest last
@@ -158,16 +203,202 @@ end
 
 ---@param params any The selection at first
 local function init(params, host)
-  return { asked = 0, askedItems = {}, askedOthers = {}, drawn = {}, beforeExtending = {}, intervals = trimmed(params.intervals), known = {}, last = 0, queue = {}, unanswered = {} }
+  return { asked = 0, askedItems = {}, askedOthers = {}, drawn = {}, beforeExtending = {}, intervals = trimmed(params.intervals), known = {}, knownAt = {}, knownExact = true, knownMerged = {}, knownPlaces = {}, last = 0, queue = {}, unanswered = {} }
 end
 
----@param known any Placements
+---@param items any Items
+local function first_places(items)
+  local last = (#items) - 1
+  local mapped = {}
+  for i = 1, #items do
+    local item = items[i]
+    local at = i - 1
+    mapped[i] = { ((((last - at) >= 0 and items[(last - at) + 1] or nil)) ~= nil and (((last - at) >= 0 and items[(last - at) + 1] or nil)) or item), last - at }
+  end
+  return from_entries(mapped)
+end
+
+---@param state any A state
+---@param known any Its placements now
+local function with_known(state, known)
+  local mapped = {}
+  for i = 1, #known do
+    local one = known[i]
+    mapped[i] = one.item
+  end
+  local firsts = first_places(mapped)
+  local all = true
+  for i2 = 1, #known do
+    local one2 = known[i2]
+    local item = one2.item
+    local chosen3
+    if (firsts[(type(item) == "number" and number_string(item) or item)] ~= nil) then
+      local chosen = (firsts[(type(item) == "number" and number_string(item) or item)])
+      if chosen == nil then
+        chosen = (-1)
+      end
+      local chosen2 = ((chosen >= 0 and known[chosen + 1] or nil))
+      if chosen2 == nil then
+        chosen2 = nowhere
+      end
+      chosen3 = chosen2
+    else
+      chosen3 = nowhere
+    end
+    local first = chosen3
+    if not ((first.item == item) and ((#one2.orders) == (#one2.others))) then
+      all = false
+      break
+    end
+  end
+  local exact = all
+  local kept, size = {}, 0
+  for i3 = 1, #known do
+    local one3 = known[i3]
+    local at = i3 - 1
+    local item2 = one3.item
+    local test = ((firsts[(type(item2) == "number" and number_string(item2) or item2)] ~= nil))
+    if test then
+      local chosen4 = (firsts[(type(item2) == "number" and number_string(item2) or item2)])
+      if chosen4 == nil then
+        chosen4 = (-1)
+      end
+      test = ((chosen4) == at)
+    end
+    if test then
+      size = size + 1
+      kept[size] = known[i3]
+    end
+  end
+  local mapped2 = {}
+  for i4 = 1, #kept do
+    local first2 = kept[i4]
+    local kept2, size2 = {}, 0
+    for i5 = 1, #known do
+      local one4 = known[i5]
+      if one4.item == first2.item then
+        size2 = size2 + 1
+        kept2[size2] = known[i5]
+      end
+    end
+    local mine = kept2
+    local flat, size3 = {}, 0
+    for i6 = 1, #mine do
+      local one5 = mine[i6]
+      local part = one5.orders
+      for k = 1, #part do
+        size3 = size3 + 1
+        flat[size3] = part[k]
+      end
+    end
+    local flat2, size4 = {}, 0
+    for i7 = 1, #mine do
+      local one6 = mine[i7]
+      local part2 = one6.others
+      for k = 1, #part2 do
+        size4 = size4 + 1
+        flat2[size4] = part2[k]
+      end
+    end
+    mapped2[i4] = { item = first2.item, orders = flat, others = flat2 }
+  end
+  local known_merged = mapped2
+  state.known = known
+  local mapped3 = {}
+  for i8 = 1, #known_merged do
+    local one7 = known_merged[i8]
+    mapped3[i8] = one7.item
+  end
+  state.knownAt = first_places(mapped3)
+  state.knownExact = exact
+  state.knownMerged = known_merged
+  local mapped4 = {}
+  for i9 = 1, #known_merged do
+    local one8 = known_merged[i9]
+    mapped4[i9] = first_places(one8.others)
+  end
+  state.knownPlaces = mapped4
+  return state
+end
+
+--- The order an item's placements, merged, give it against another, as the first of them to have the other among its
+--- others gives it (`includes` choosing that placement and `indexOf` the place in it)
+---@param state any The placements, merged exactly
+---@param item any An item
+---@param other any Another
+local function merged_order(state, item, other)
+  local known_at = state.knownAt
+  local chosen2
+  if (known_at[(type(item) == "number" and number_string(item) or item)] ~= nil) then
+    local chosen = (known_at[(type(item) == "number" and number_string(item) or item)])
+    if chosen == nil then
+      chosen = (-1)
+    end
+    chosen2 = chosen
+  else
+    chosen2 = -1
+  end
+  local at = chosen2
+  local merged = (((at >= 0 and state.knownMerged[at + 1] or nil)) ~= nil and ((at >= 0 and state.knownMerged[at + 1] or nil)) or nowhere)
+  if (at == (-1)) or (merged.item ~= item) then
+    return unplaced
+  end
+  local places = (((at >= 0 and state.knownPlaces[at + 1] or nil)) ~= nil and ((at >= 0 and state.knownPlaces[at + 1] or nil)) or ({}))
+  local chosen4
+  if (places[(type(other) == "number" and number_string(other) or other)] ~= nil) then
+    local chosen3 = (places[(type(other) == "number" and number_string(other) or other)])
+    if chosen3 == nil then
+      chosen3 = (-1)
+    end
+    chosen4 = chosen3
+  else
+    chosen4 = -1
+  end
+  local first = chosen4
+  if first == (-1) then
+    return unplaced
+  end
+  local orders, against = merged.orders, merged.others
+  if (((first >= 0 and against[first + 1] or nil))) == other then
+    local order = (first >= 0 and orders[first + 1] or nil)
+    return (order == nil) and unordered or order
+  end
+  if not includes(against, other) then
+    return unplaced
+  end
+  local index = index_of(against, other)
+  local order2 = (index >= 0 and orders[index + 1] or nil)
+  return (order2 == nil) and unordered or order2
+end
+
+---@param state any The placements
 ---@param a any An item
 ---@param b any An item
-local function order_of(known, a, b)
+local function order_of(state, a, b)
   if a == b then
     return 0
   end
+  if state.knownExact then
+    local ours = merged_order(state, a, b)
+    if ours ~= unplaced then
+      local chosen
+      if ours == unordered then
+        chosen = nil
+      else
+        chosen = ours
+      end
+      return chosen
+    end
+    local theirs = merged_order(state, b, a)
+    local chosen2
+    if (theirs == unplaced) or (theirs == unordered) then
+      chosen2 = nil
+    else
+      chosen2 = bit.tobit((-theirs))
+    end
+    return chosen2
+  end
+  local known = state.known
   local found = nil
   for i = 1, #known do
     local one = known[i]
@@ -180,13 +411,13 @@ local function order_of(known, a, b)
   if own ~= nil then
     local index = index_of(own.others, b)
     local order = (index >= 0 and own.orders[index + 1] or nil)
-    local chosen
+    local chosen3
     if order == nil then
-      chosen = nil
+      chosen3 = nil
     else
-      chosen = order
+      chosen3 = order
     end
-    return chosen
+    return chosen3
   end
   local found2 = nil
   for i2 = 1, #known do
@@ -196,22 +427,22 @@ local function order_of(known, a, b)
       break
     end
   end
-  local theirs = found2
-  if theirs == nil then
+  local theirs2 = found2
+  if theirs2 == nil then
     return nil
   end
-  local index2 = index_of(theirs.others, a)
-  local order2 = (index2 >= 0 and theirs.orders[index2 + 1] or nil)
-  local chosen2
+  local index2 = index_of(theirs2.others, a)
+  local order2 = (index2 >= 0 and theirs2.orders[index2 + 1] or nil)
+  local chosen4
   if order2 == nil then
-    chosen2 = nil
+    chosen4 = nil
   else
-    chosen2 = bit.tobit((-order2))
+    chosen4 = bit.tobit((-order2))
   end
-  return chosen2
+  return chosen4
 end
 
----@param known any Placements
+---@param known any The placements
 ---@param a any An item
 ---@param b any An item
 local function not_after(known, a, b)
@@ -225,7 +456,7 @@ local function not_after(known, a, b)
   return chosen
 end
 
----@param known any Placements
+---@param known any The placements
 ---@param interval any An interval
 ---@param item any An item
 local function holds(known, interval, item)
@@ -262,7 +493,7 @@ local function holds(known, interval, item)
 end
 
 ---@param selection any The selection
----@param known any Placements
+---@param known any The placements
 ---@param item any An item
 local function membership(selection, known, item)
   local found = nil
@@ -294,9 +525,9 @@ local function can_run(state)
   end
   local chosen
   if head.type == "toggle" then
-    chosen = (membership(state.intervals, state.known, head.item)) ~= nil
+    chosen = (membership(state.intervals, state, head.item)) ~= nil
   else
-    chosen = (order_of(state.known, head.anchor, head.item)) ~= nil
+    chosen = (order_of(state, head.anchor, head.item)) ~= nil
   end
   return chosen
 end
@@ -348,22 +579,38 @@ local function run_first(state, effects)
   if (head == nil) or (not can_run(state)) then
     return state, effects
   end
-  state.queue = slice(state.queue, 1)
+  local value = slice(state.queue, 1)
+  local list, size = {}, 0
+  for i = 1, #state.knownMerged do
+    size = size + 1
+    list[size] = state.knownMerged[i]
+  end
+  local list2, size2 = {}, 0
+  for i = 1, #state.knownPlaces do
+    size2 = size2 + 1
+    list2[size2] = state.knownPlaces[i]
+  end
+  local copy = {}
+  for k, v in pairs(state) do copy[k] = v end
+  copy.queue = value
+  copy.knownMerged = list
+  copy.knownPlaces = list2
+  local rest = copy
   if head.type == "toggle" then
     local item = head.item
-    local selected = (membership(state.intervals, state.known, item)) == true
-    state.extending = nil
-    local list, size = {}, 0
+    local selected = (membership(state.intervals, state, item)) == true
+    rest.extending = nil
+    local list3, size3 = {}, 0
     for i = 1, #state.intervals do
-      size = size + 1
-      list[size] = state.intervals[i]
+      size3 = size3 + 1
+      list3[size3] = state.intervals[i]
     end
-    size = size + 1
-    list[size] = { from = item, selected = not selected, to = item }
-    return changed(state, trimmed(list), { from = item, to = item, type = selected and "remove" or "add" }, effects)
+    size3 = size3 + 1
+    list3[size3] = { from = item, selected = not selected, to = item }
+    return changed(rest, trimmed(list3), { from = item, to = item, type = selected and "remove" or "add" }, effects)
   end
   local anchor, item2 = head.anchor, head.item
-  local chosen = order_of(state.known, anchor, item2)
+  local chosen = order_of(state, anchor, item2)
   if chosen == nil then
     chosen = 0
   end
@@ -371,26 +618,26 @@ local function run_first(state, effects)
   local from = anchor_first and anchor or item2
   local to = anchor_first and item2 or anchor
   if state.extending == anchor then
-    local list2, size2 = {}, 0
+    local list4, size4 = {}, 0
     for i = 1, #state.beforeExtending do
-      size2 = size2 + 1
-      list2[size2] = state.beforeExtending[i]
+      size4 = size4 + 1
+      list4[size4] = state.beforeExtending[i]
     end
-    size2 = size2 + 1
-    list2[size2] = { from = from, selected = true, to = to }
-    local after = trimmed(list2)
-    return changed(state, after, { intervals = after, type = "replace" }, effects)
+    size4 = size4 + 1
+    list4[size4] = { from = from, selected = true, to = to }
+    local after = trimmed(list4)
+    return changed(rest, after, { intervals = after, type = "replace" }, effects)
   end
-  state.beforeExtending = state.intervals
-  state.extending = anchor
-  local list3, size3 = {}, 0
+  rest.beforeExtending = state.intervals
+  rest.extending = anchor
+  local list5, size5 = {}, 0
   for i = 1, #state.intervals do
-    size3 = size3 + 1
-    list3[size3] = state.intervals[i]
+    size5 = size5 + 1
+    list5[size5] = state.intervals[i]
   end
-  size3 = size3 + 1
-  list3[size3] = { from = from, selected = true, to = to }
-  return changed(state, trimmed(list3), { from = from, to = to, type = "add" }, effects)
+  size5 = size5 + 1
+  list5[size5] = { from = from, selected = true, to = to }
+  return changed(rest, trimmed(list5), { from = from, to = to, type = "add" }, effects)
 end
 
 ---@param items any Items
@@ -489,19 +736,25 @@ local function settle(state, effects)
   while can_run(now1) do
     local value = now1
     local list, size = {}, 0
-    for i = 1, #value.known do
+    for i = 1, #value.knownMerged do
       size = size + 1
-      list[size] = value.known[i]
+      list[size] = value.knownMerged[i]
     end
     local list2, size2 = {}, 0
-    for i = 1, #value.queue do
+    for i = 1, #value.knownPlaces do
       size2 = size2 + 1
-      list2[size2] = value.queue[i]
+      list2[size2] = value.knownPlaces[i]
+    end
+    local list3, size3 = {}, 0
+    for i = 1, #value.queue do
+      size3 = size3 + 1
+      list3[size3] = value.queue[i]
     end
     local copy = {}
     for k, v in pairs(value) do copy[k] = v end
-    copy.known = list
-    copy.queue = list2
+    copy.knownMerged = list
+    copy.knownPlaces = list2
+    copy.queue = list3
     now1, now2 = run_first(copy, now2)
   end
   local ready, made = now1, now2
@@ -509,15 +762,21 @@ local function settle(state, effects)
   local stuck = (head ~= nil) and includes(ready.unanswered, head.item)
   local chosen
   if stuck then
-    local list3, size3 = {}, 0
-    for i = 1, #ready.known do
-      size3 = size3 + 1
-      list3[size3] = ready.known[i]
+    local list4, size4 = {}, 0
+    for i = 1, #ready.knownMerged do
+      size4 = size4 + 1
+      list4[size4] = ready.knownMerged[i]
+    end
+    local list5, size5 = {}, 0
+    for i = 1, #ready.knownPlaces do
+      size5 = size5 + 1
+      list5[size5] = ready.knownPlaces[i]
     end
     local copy2 = {}
     for k, v in pairs(ready) do copy2[k] = v end
     copy2.queue = {}
-    copy2.known = list3
+    copy2.knownMerged = list4
+    copy2.knownPlaces = list5
     chosen = copy2
   else
     chosen = ready
@@ -525,7 +784,7 @@ local function settle(state, effects)
   local settled = chosen
   local items = placed(settled)
   local against = others(settled)
-  local kept, size4 = {}, 0
+  local kept, size6 = {}, 0
   for i = 1, #settled.known do
     local one = settled.known[i]
     local test = includes(items, one.item)
@@ -541,22 +800,39 @@ local function settle(state, effects)
       test = all
     end
     if test then
-      size4 = size4 + 1
-      kept[size4] = settled.known[i]
+      size6 = size6 + 1
+      kept[size6] = settled.known[i]
     end
   end
-  local known = kept
-  local list4, size5 = {}, 0
-  for i = 1, #settled.queue do
-    size5 = size5 + 1
-    list4[size5] = settled.queue[i]
+  local needed = kept
+  local chosen2
+  if (#needed) == (#settled.known) then
+    chosen2 = settled
+  else
+    local list6, size7 = {}, 0
+    for i = 1, #settled.knownMerged do
+      size7 = size7 + 1
+      list6[size7] = settled.knownMerged[i]
+    end
+    local list7, size8 = {}, 0
+    for i = 1, #settled.knownPlaces do
+      size8 = size8 + 1
+      list7[size8] = settled.knownPlaces[i]
+    end
+    local list8, size9 = {}, 0
+    for i = 1, #settled.queue do
+      size9 = size9 + 1
+      list8[size9] = settled.queue[i]
+    end
+    local copy3 = {}
+    for k, v in pairs(settled) do copy3[k] = v end
+    copy3.knownMerged = list6
+    copy3.knownPlaces = list7
+    copy3.queue = list8
+    chosen2 = with_known(copy3, needed)
   end
-  local copy3 = {}
-  for k, v in pairs(settled) do copy3[k] = v end
-  copy3.known = known
-  copy3.queue = list4
-  local kept2 = copy3
-  local kept3, size6 = {}, 0
+  local kept2 = chosen2
+  local kept3, size10 = {}, 0
   for i3 = 1, #items do
     local item = items[i3]
     local test2 = (not includes(kept2.unanswered, item))
@@ -564,7 +840,7 @@ local function settle(state, effects)
       local all2 = false
       for i4 = 1, #against do
         local other2 = against[i4]
-        if (other2 ~= item) and ((order_of(known, other2, item)) == nil) then
+        if (other2 ~= item) and ((order_of(kept2, other2, item)) == nil) then
           all2 = true
           break
         end
@@ -572,26 +848,46 @@ local function settle(state, effects)
       test2 = all2
     end
     if test2 then
-      size6 = size6 + 1
-      kept3[size6] = items[i3]
+      size10 = size10 + 1
+      kept3[size10] = items[i3]
     end
   end
   local missing = kept3
   if (#missing) == 0 then
-    local kept_cancel_out = cancel_out(kept2)
-    kept2.asked = 0
-    kept2.askedItems = {}
-    kept2.askedOthers = {}
-    local list5, size7 = {}, 0
+    local list9, size11 = {}, 0
+    for i = 1, #kept2.knownMerged do
+      size11 = size11 + 1
+      list9[size11] = kept2.knownMerged[i]
+    end
+    local list10, size12 = {}, 0
+    for i = 1, #kept2.knownPlaces do
+      size12 = size12 + 1
+      list10[size12] = kept2.knownPlaces[i]
+    end
+    local list11, size13 = {}, 0
+    for i = 1, #kept2.queue do
+      size13 = size13 + 1
+      list11[size13] = kept2.queue[i]
+    end
+    local copy4 = {}
+    for k, v in pairs(kept2) do copy4[k] = v end
+    copy4.asked = 0
+    copy4.askedItems = {}
+    copy4.askedOthers = {}
+    copy4.knownMerged = list9
+    copy4.knownPlaces = list10
+    copy4.queue = list11
+    local list12, size14 = {}, 0
     for i = 1, #made do
-      size7 = size7 + 1
-      list5[size7] = made[i]
+      size14 = size14 + 1
+      list12[size14] = made[i]
     end
-    for i = 1, #kept_cancel_out do
-      size7 = size7 + 1
-      list5[size7] = kept_cancel_out[i]
+    local list13 = cancel_out(kept2)
+    for i = 1, #list13 do
+      size14 = size14 + 1
+      list12[size14] = list13[i]
     end
-    return kept2, list5
+    return copy4, list12
   end
   local test3 = (kept2.asked ~= 0)
   if test3 then
@@ -621,24 +917,44 @@ local function settle(state, effects)
     return kept2, made
   end
   local id = kept2.last + 1
-  local kept_cancel_out2 = cancel_out(kept2)
-  kept2.asked = id
-  kept2.askedItems = missing
-  kept2.askedOthers = against
-  kept2.failed = nil
-  kept2.last = id
-  local list6, size8 = {}, 0
+  local list14, size15 = {}, 0
+  for i = 1, #kept2.knownMerged do
+    size15 = size15 + 1
+    list14[size15] = kept2.knownMerged[i]
+  end
+  local list15, size16 = {}, 0
+  for i = 1, #kept2.knownPlaces do
+    size16 = size16 + 1
+    list15[size16] = kept2.knownPlaces[i]
+  end
+  local list16, size17 = {}, 0
+  for i = 1, #kept2.queue do
+    size17 = size17 + 1
+    list16[size17] = kept2.queue[i]
+  end
+  local copy5 = {}
+  for k, v in pairs(kept2) do copy5[k] = v end
+  copy5.asked = id
+  copy5.askedItems = missing
+  copy5.askedOthers = against
+  copy5.failed = nil
+  copy5.last = id
+  copy5.knownMerged = list14
+  copy5.knownPlaces = list15
+  copy5.queue = list16
+  local list17, size18 = {}, 0
   for i = 1, #made do
-    size8 = size8 + 1
-    list6[size8] = made[i]
+    size18 = size18 + 1
+    list17[size18] = made[i]
   end
-  for i = 1, #kept_cancel_out2 do
-    size8 = size8 + 1
-    list6[size8] = kept_cancel_out2[i]
+  local list18 = cancel_out(kept2)
+  for i = 1, #list18 do
+    size18 = size18 + 1
+    list17[size18] = list18[i]
   end
-  size8 = size8 + 1
-  list6[size8] = { id = id, items = missing, others = against, question = "compare" }
-  return kept2, list6
+  size18 = size18 + 1
+  list17[size18] = { id = id, items = missing, others = against, question = "compare" }
+  return copy5, list17
 end
 
 --- Makes the waiting moves whose comparisons are known, in order, and drops the rest if what the first needs won't
@@ -660,7 +976,7 @@ local function finished(state, host)
     local all = false
     for i2 = 1, #state.askedOthers do
       local other = state.askedOthers[i2]
-      if (other ~= item) and ((order_of(state.known, other, item)) == nil) then
+      if (other ~= item) and ((order_of(state, other, item)) == nil) then
         all = true
         break
       end
@@ -878,11 +1194,11 @@ local function step(state, input, host)
       size2 = size2 + 1
       list[size2] = given[i]
     end
-    state.known = list
+    local taken = with_known(state, list)
     if input.more then
-      return settle2(state, {}, host)
+      return settle2(taken, {}, host)
     else
-      return finished(state, host)
+      return finished(taken, host)
     end
   end
   if input.failed ~= nil then
@@ -906,20 +1222,26 @@ local function step(state, input, host)
     end
   end
   local list2, size3 = {}, 0
-  for i = 1, #state.known do
+  for i = 1, #state.knownMerged do
     size3 = size3 + 1
-    list2[size3] = state.known[i]
+    list2[size3] = state.knownMerged[i]
   end
   local list3, size4 = {}, 0
-  for i = 1, #state.queue do
+  for i = 1, #state.knownPlaces do
     size4 = size4 + 1
-    list3[size4] = state.queue[i]
+    list3[size4] = state.knownPlaces[i]
+  end
+  local list4, size5 = {}, 0
+  for i = 1, #state.queue do
+    size5 = size5 + 1
+    list4[size5] = state.queue[i]
   end
   local copy = {}
   for k, v in pairs(state) do copy[k] = v end
   copy.unanswered = {}
-  copy.known = list2
-  copy.queue = list3
+  copy.knownMerged = list2
+  copy.knownPlaces = list3
+  copy.queue = list4
   local fresh = copy
   if input.type == "toggle" or input.type == "extend" then
     local fresh_queue = fresh.queue
@@ -951,8 +1273,7 @@ local function step(state, input, host)
     fresh.asked = 0
     fresh.askedItems = {}
     fresh.askedOthers = {}
-    fresh.known = {}
-    return settle2(fresh, cancel_out(state), host)
+    return settle2(with_known(fresh, {}), cancel_out(state), host)
   else
     return state
   end
@@ -976,7 +1297,7 @@ end
 ---@param state any The state
 ---@param item any An item
 local function is_selected(state, item)
-  return membership(state.intervals, state.known, item)
+  return membership(state.intervals, state, item)
 end
 
 M.rangeSelection = {
