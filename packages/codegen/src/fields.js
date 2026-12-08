@@ -308,6 +308,9 @@ function ownedFields(widget, fns, bodyOf, checker, isRecord) {
     if (value.kind === 'record' || value.kind === 'array' || (value.kind === 'method' && MAKING.has(value.name))) {
       return true
     }
+    if (value.kind === 'builtin' && MAKING_BUILTINS.has(value.name)) {
+      return true
+    }
     if (value.kind === 'literal') {
       return value.value === null
     }
@@ -339,6 +342,7 @@ function ownedFields(widget, fns, bodyOf, checker, isRecord) {
     value.kind === 'record' ||
     value.kind === 'array' ||
     (value.kind === 'method' && MAKING.has(value.name)) ||
+    (value.kind === 'builtin' && MAKING_BUILTINS.has(value.name)) ||
     (value.kind === 'literal' && value.value === null) ||
     (value.kind === 'conditional' && isMade(value.whenTrue) && isMade(value.whenFalse)) ||
     (value.kind === 'call' && returnsMade(value.fn, new Set(), null)) ||
@@ -462,6 +466,9 @@ function ownedFields(widget, fns, bodyOf, checker, isRecord) {
     }
     if (parent.kind === 'unary') {
       return parent.op === '!'
+    }
+    if (parent.kind === 'builtin') {
+      return parent.args[0] === expr && (parent.name === 'Object.hasOwn' || parent.name === 'withKey')
     }
     if (parent.kind === 'logical') {
       return parent.left === expr || usedOk(parent, field)
@@ -598,6 +605,9 @@ const READING = new Set([
   'slice',
   'some',
 ])
+
+/** Builtins that make a new record: a dictionary made from pairs, or from one with a key set */
+const MAKING_BUILTINS = new Set(['Object.fromEntries', 'withKey'])
 
 /** Array methods that make a new array */
 const MAKING = new Set(['concat', 'filter', 'flatMap', 'map', 'slice'])

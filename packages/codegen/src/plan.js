@@ -1247,7 +1247,8 @@ function rewrite(fn, info, tools) {
       case 'emit':
       case 'insert':
       case 'scan':
-      case 'splice': {
+      case 'splice':
+      case 'put': {
         return [stmt]
       }
       default: {
@@ -1956,12 +1957,14 @@ function rewrite(fn, info, tools) {
       case 'array': {
         return appended(value, scope, state)
       }
+      case 'builtin': {
+        return value.name === 'withKey' ? keyed(value, scope, state) : children1(value, scope, state)
+      }
       case 'literal':
       case 'undefined':
       case 'constant':
       case 'function':
       case 'regex':
-      case 'builtin':
       case 'unary':
       case 'binary':
       case 'has':
@@ -2171,6 +2174,56 @@ function rewrite(fn, info, tools) {
       written.add(name)
     }
     return [[...pre, ...assigned], { ...target.value, type: value.type }]
+  }
+
+  /**
+   * Rewrites a dictionary with one key set (`{ ...dictionary, [key]: value }`): the key set in place in a dictionary
+   * the function owns and no one reads afterwards, or a new one
+   * @param {Expr & { kind: 'builtin' }} value - The dictionary
+   * @param {Scope} scope - The statement it is in
+   * @param {{ path: Binding[], changed: boolean }} state - The path so far
+   * @returns {readonly [Stmt[], Expr]} What goes before, and the dictionary
+   */
+  const keyed = (value, scope, state) => {
+    const [pre, rewritten] = children1(value, scope, state)
+    if (rewritten.kind !== 'builtin') {
+      return [pre, rewritten]
+    }
+    const [dictionary, key, given] = rewritten.args
+    if (dictionary === undefined || key === undefined || given === undefined) {
+      return [pre, rewritten]
+    }
+    /** @type {Stmt[]} */
+    const before = [...pre]
+    let target = dictionary
+    if (target.kind === 'field' && isStable(target.object) && groupOf(target) !== null) {
+      const binding = fresh(nameFor(target), target.type)
+      join(binding, groupOf(target), false)
+      defined.add(binding)
+      before.push({ at: target.at, kind: 'const', pattern: bindPattern(binding), value: target })
+      takenFrom.set(binding, groupOf(target) ?? -1)
+      target = local(binding, target.at)
+    }
+    const group = target.kind === 'local' ? groupOf(target) : null
+    const moved =
+      group === null || target.kind !== 'local'
+        ? null
+        : claim(group, value, scope.stmt, scope.rest, scope.cont, new Set(), null)
+    if (moved === null || group === null || target.kind !== 'local') {
+      return [pre, rewritten]
+    }
+    pending.push(...moved)
+    if (group === stateGroup) {
+      state.changed = true
+    }
+    /** @type {Expr[]} */
+    const values = [key, given]
+    materialize(values, before)
+    const [keyValue = key, setValue = given] = values
+    return [
+      [...before, { at: value.at, key: keyValue, kind: 'put', object: target.binding, value: setValue }],
+      { ...target, type: value.type },
+    ]
   }
 
   /**

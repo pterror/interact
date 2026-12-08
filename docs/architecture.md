@@ -866,7 +866,11 @@ engineering sense, and the reason is given. None changes a requirement or decisi
 - A reader's result is valid until the next `step` of that state, the same ownership rule as a step's result.
 - The subset includes `flatMap`, and records keyed by data (`Readonly<Record<string, V>>`, made by `Object.fromEntries`,
   read only where `Object.hasOwn` holds, a number key standing for its text as in JavaScript). An index from item to
-  rank needs one, and both JavaScript and Lua hold it exactly; these are still plain records.
+  rank needs one, and both JavaScript and Lua hold it exactly; these are still plain records. One is also made from
+  another with one key set, `{ ...d, [k]: v }`, and its values may then be `null` (a key set to `null` is still held):
+  an index kept beside a changing set needs it. It is generated as a copy with the key set, or as the key set in place
+  where the state owns the record; Lua holds a `null` value as a table standing for it, since a key holding `nil` isn't
+  there.
 - Item ids are unique in a collection: an id is an item's identity. Implementations that index a collection stay
   correct, though slower, when a collection breaks that.
 

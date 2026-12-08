@@ -122,6 +122,28 @@ const HELPERS = {
     '  return sign .. digits:sub(1, 1) .. "." .. digits:sub(2) .. written',
     'end',
   ],
+  withKey: [
+    "-- A dictionary's null: what a key holding `null` holds, as nil would be no key",
+    'local NULL = setmetatable({}, { __metatable = "null" })',
+    '',
+    'local function held(value)',
+    '  if value == nil then return NULL end',
+    '  return value',
+    'end',
+    '',
+    'local function unnull(value)',
+    '  if value == NULL then return nil end',
+    '  return value',
+    'end',
+    '',
+    '-- { ...dictionary, [key]: value }, the key as Lua keys it',
+    'local function with_key(dictionary, key, value)',
+    '  local made = {}',
+    '  for k, v in pairs(dictionary) do made[k] = v end',
+    '  made[key] = value',
+    '  return made',
+    'end',
+  ],
   fromEntries: [
     '-- Object.fromEntries: a later pair for a key takes its place; a number key is its text, as JavaScript makes it',
     'local function from_entries(entries)',
@@ -705,6 +727,21 @@ function luaModule(planned, checker, imports) {
   }
 
   /**
+   * A value a dictionary holds, as Lua holds it: `null` as the table standing for it, as a key holding nothing isn't
+   * there
+   * @param {Expr | undefined} value - The value
+   * @param {string} text - Its Lua
+   * @returns {string} The Lua it is held as
+   */
+  const nullable = (value, text) => {
+    if (value === undefined || !hasNull(value.type)) {
+      return text
+    }
+    helpers.add('withKey')
+    return `held(${text})`
+  }
+
+  /**
    * A dictionary's key as Lua keys it: a number by its text, as JavaScript makes it a key
    * @param {ts.Type | undefined} type - The key's type
    * @param {string} text - The key
@@ -841,9 +878,15 @@ function luaModule(planned, checker, imports) {
         return field(value, pre, indent)
       }
       case 'index': {
-        if (dictionaryOf(checker, value.object.type) !== null) {
+        const values = dictionaryOf(checker, value.object.type)
+        if (values !== null) {
           const object = operand(value.object, pre, indent)
-          return `${object}[${keyText(value.index.type, operand(value.index, pre, indent), pre, indent)}]`
+          const read = `${object}[${keyText(value.index.type, operand(value.index, pre, indent), pre, indent)}]`
+          if (hasNull(values)) {
+            helpers.add('withKey')
+            return `unnull(${read})`
+          }
+          return read
         }
         const parts = value.object.kind === 'local' ? tupleLocal(value.object.binding) : null
         if (parts !== null) {
@@ -1302,6 +1345,12 @@ function luaModule(planned, checker, imports) {
       case 'Object.hasOwn': {
         const [, keyArg] = value.args
         return `(${texts[0] ?? ''}[${keyText(keyArg?.type, texts[1] ?? '', pre, indent)}] ~= nil)`
+      }
+      case 'withKey': {
+        const [, keyArg, given] = value.args
+        helpers.add('withKey')
+        const keyed = keyText(keyArg?.type, texts[1] ?? '', pre, indent)
+        return `with_key(${texts[0] ?? ''}, ${keyed}, ${nullable(given, texts[2] ?? '')})`
       }
       case 'Object.fromEntries': {
         helpers.add('numberString')
@@ -2053,6 +2102,11 @@ function luaModule(planned, checker, imports) {
           ...pre,
           `${indent}local ${localName(one.target)} = ${expr(one.to, pre, indent)} ~= ${expr(one.from, pre, indent)}`,
         ]
+      }
+      case 'put': {
+        const keyed = keyText(one.key.type, expr(one.key, pre, indent), pre, indent)
+        const text = nullable(one.value, expr(one.value, pre, indent))
+        return [...pre, `${indent}${localName(one.object)}[${keyed}] = ${text}`]
       }
       case 'splice': {
         if (one.items.some((item) => hasNull(item.type) || hasUndefined(item.type))) {

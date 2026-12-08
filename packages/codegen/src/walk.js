@@ -209,6 +209,9 @@ function exprsOf(stmt) {
     case 'splice': {
       return [stmt.index, ...stmt.items]
     }
+    case 'put': {
+      return [stmt.key, stmt.value]
+    }
     default: {
       throw new TypeError('Not a statement')
     }
@@ -319,6 +322,9 @@ function mapExprs(stmt, map) {
     }
     case 'splice': {
       return { ...stmt, index: map(stmt.index), items: stmt.items.map((item) => map(item)) }
+    }
+    case 'put': {
+      return { ...stmt, key: map(stmt.key), value: map(stmt.value) }
     }
     default: {
       throw new TypeError('Not a statement')

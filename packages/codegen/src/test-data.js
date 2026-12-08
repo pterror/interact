@@ -194,7 +194,9 @@ function canon(v)
   if t == "string" then return quote(v) end
   if t ~= "table" then error("not plain data: " .. t) end
   local count = 0
-  for _ in pairs(v) do count = count + 1 end
+  for _, field in pairs(v) do
+    if getmetatable(field) ~= "null" then count = count + 1 end
+  end
   if count == 0 then return "{}" end
   if v[1] ~= nil and count == #v then
     local parts = {}
@@ -202,9 +204,9 @@ function canon(v)
     return "[" .. table.concat(parts, ",") .. "]"
   end
   local keys = {}
-  for k in pairs(v) do
+  for k, field in pairs(v) do
     if type(k) ~= "string" then error("a record's key is not a string: " .. tostring(k)) end
-    keys[#keys + 1] = k
+    if getmetatable(field) ~= "null" then keys[#keys + 1] = k end
   end
   table.sort(keys)
   local parts = {}

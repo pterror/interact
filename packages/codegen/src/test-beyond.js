@@ -2,7 +2,7 @@
  * Modules for the generator's tests, not library modules: what the packages' modules don't use (a `let` changed in a
  * loop, bitwise operators over any number, records a state owns nested in it and changed by spreads, a test over the
  * effects a call made, `??` over a result or `null`, `includes` over a slice, an `init` taking nothing, the length of a call's
- * effects, a step's result held whole)
+ * effects, a step's result held whole, a dictionary with one key set, in place and copied, its values `null` too)
  */
 
 /** @typedef {number} i32 */
@@ -308,4 +308,95 @@ function countInit() {
 
 const count = { init: countInit, step: countStep }
 
-export { bits, count, nest, route, search, tally }
+/**
+ * @typedef {Readonly<{
+ *   index: Readonly<Record<string, string | null>>,
+ *   before: Readonly<Record<string, string | null>>,
+ *   own: Readonly<Record<string, string | null>>,
+ *   sets: i32,
+ * }>} KeysState
+ */
+/**
+ * @typedef {Readonly<{ type: 'set', key: string | number, value: string }>
+ *   | Readonly<{ type: 'drop', key: string | number }>
+ *   | Readonly<{ type: 'keep' }>} KeysInput
+ */
+/** @typedef {Readonly<{ type: 'had', key: string | number, value: string }>} Had */
+
+/**
+ * The value a key holds, if it holds one other than `null`
+ * @param {Readonly<Record<string, string | null>>} index - The keys
+ * @param {string | number} key - A key
+ * @returns {string | null} Its value
+ */
+function valueAt(index, key) {
+  return Object.hasOwn(index, key) ? (index[key] ?? null) : null
+}
+
+/**
+ * Keys set and dropped (set to `null`) in a dictionary the state owns (`own`), and in one it shares with a copy kept
+ * beside it (`index`)
+ * @param {KeysState} state - The keys
+ * @param {KeysInput} input - A key set or dropped, or the keys kept as they are
+ * @returns {Result<KeysState, Had>} The keys; what a key held before it was set
+ */
+function keysStep(state, input) {
+  if (input.type === 'keep') {
+    return [{ ...state, before: state.index }, []]
+  }
+  const old = valueAt(state.index, input.key)
+  const value = input.type === 'set' ? input.value : null
+  const index = { ...state.index, [input.key]: value }
+  return [
+    { ...state, index, own: { ...state.own, [input.key]: value }, sets: (state.sets + 1) | 0 },
+    old === null ? [] : [{ key: input.key, type: 'had', value: old }],
+  ]
+}
+
+/**
+ * No keys
+ * @param {Readonly<{ first: string }>} params - A key set at first, to itself
+ * @returns {Result<KeysState, Had>} The state
+ */
+function keysInit(params) {
+  return [
+    {
+      before: {},
+      index: Object.fromEntries([[params.first, params.first]]),
+      own: Object.fromEntries([[params.first, params.first]]),
+      sets: 0,
+    },
+    [],
+  ]
+}
+
+/**
+ * @param {KeysState} state - The keys
+ * @param {string | number} key - A key
+ * @returns {string | null} Its value now
+ */
+function keyValue(state, key) {
+  return valueAt(state.index, key)
+}
+
+/**
+ * @param {KeysState} state - The keys
+ * @param {string | number} key - A key
+ * @returns {string | null} Its value in the dictionary the state owns
+ */
+function ownValue(state, key) {
+  return valueAt(state.own, key)
+}
+
+/**
+ * @param {KeysState} state - The keys
+ * @param {string | number} key - A key
+ * @returns {boolean} Whether the copy kept holds it, even as `null`
+ */
+function keptHas(state, key) {
+  return Object.hasOwn(state.before, key)
+}
+
+const keys = { init: keysInit, keptHas, own: ownValue, step: keysStep, value: keyValue }
+
+export { bits, count, keys, nest, route, search, tally }

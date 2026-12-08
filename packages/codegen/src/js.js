@@ -19,6 +19,7 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u
 
 /** Names the module's own code uses, which no function or constant of the widget's may take */
 const TEMPLATE_NAMES = [
+  'putKey',
   'EFFECTS',
   'eachEffect',
   'oneEffect',
@@ -44,6 +45,21 @@ const COUNTING = new Map([
 
 /** Functions a module defines when it uses them: JavaScript's operations without the arrays they would make */
 const HELPERS = {
+  putKey: [
+    '/**',
+    ' * Sets a key of a dictionary as `{ ...dictionary, [key]: value }` holds it: `__proto__` as a key of its own',
+    ' * @param dictionary - The dictionary',
+    ' * @param key - The key',
+    ' * @param value - Its value',
+    ' */',
+    'function putKey(dictionary, key, value) {',
+    "  if (key === '__proto__') {",
+    '    Object.defineProperty(dictionary, key, { configurable: true, enumerable: true, value, writable: true })',
+    '  } else {',
+    '    dictionary[key] = value',
+    '  }',
+    '}',
+  ],
   recorder: [
     '/**',
     ' * A host that records the effects it is called for in a list, as their source makes them',
@@ -622,6 +638,10 @@ function makePrinter(nameOf, effects) {
       case 'scan': {
         return [`${indent}const ${localName(one.target)} = ${printExpr(one.to)} !== ${printExpr(one.from)}`]
       }
+      case 'put': {
+        helpers.add('putKey')
+        return [`${indent}putKey(${localName(one.object)}, ${printExpr(one.key)}, ${printExpr(one.value)})`]
+      }
       case 'splice': {
         const items = one.items.map((item) => printExpr(item))
         if (isLengthOf(one.index, one.array)) {
@@ -753,6 +773,10 @@ function makePrinter(nameOf, effects) {
         }
         if (value.name === 'recorder') {
           helpers.add('recorder')
+        }
+        if (value.name === 'withKey') {
+          const [dictionary, key, given] = value.args.map((arg) => printExpr(arg))
+          return `{ ...${dictionary ?? ''}, [${key ?? ''}]: ${given ?? ''} }`
         }
         return `${value.name}(${value.args.map((arg) => printExpr(arg)).join(', ')})`
       }

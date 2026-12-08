@@ -11,8 +11,9 @@
  * by identity; no sorting (a sort with ties depends on its stability); no Math function the language lets an engine
  * approximate; no global but `Math`, `String`, `Object` and `undefined`; every type is known (no `any`).
  *
- * A dictionary is a record with a string index signature and no fields (`Readonly<Record<string, V>>`, `V` never
- * `null`): made by `Object.fromEntries` from `[key, value]` pairs, asked `Object.hasOwn(d, k)` (never `in`), and read as
+ * A dictionary is a record with a string index signature and no fields (`Readonly<Record<string, V>>`): made by
+ * `Object.fromEntries` from `[key, value]` pairs (`V` never `null`) or from another with one key set (`{ ...d, [k]: v }`,
+ * where `v` may be `null`), asked `Object.hasOwn(d, k)` (never `in`), and read as
  * `d[k]` only where that holds, `d` and `k` named the same, since a JavaScript record also answers for keys it
  * inherits (`toString`). A key is a string or a number, which is the key its text is, as JavaScript makes it; a key written
  * out (`d['x']`) reads a field, as of any record.
@@ -1152,12 +1153,50 @@ function lower(source, index, root) {
   }
 
   /**
+   * Lowers a dictionary with one key set: `{ ...dictionary, [key]: value }`
+   * @param {ts.ObjectLiteralExpression} node - The literal
+   * @param {ts.Type} type - Its type
+   * @param {ts.Type} values - Its values' type
+   * @returns {Expr} The dictionary
+   */
+  const keyedRecord = (node, type, values) => {
+    const [spread, set] = node.properties
+    if (
+      node.properties.length !== 2 ||
+      spread === undefined ||
+      !ts.isSpreadAssignment(spread) ||
+      set === undefined ||
+      !ts.isPropertyAssignment(set) ||
+      !ts.isComputedPropertyName(set.name)
+    ) {
+      report(node, 'a dictionary written out is another with one key set: `{ ...dictionary, [key]: value }`')
+      return { at: node, kind: 'undefined', type }
+    }
+    const dictionary = expr(spread.expression)
+    const key = expr(set.name.expression)
+    if (dictionaryOf(checker, dictionary.type) === null) {
+      report(spread, 'a dictionary written out spreads a dictionary')
+    }
+    if (!membersOf(key.type).every((one) => isString(one) || isNumber(one))) {
+      report(set.name, "a dictionary's key is a string or a number")
+    }
+    if (hasUndefined(values)) {
+      report(set, "a dictionary's values are never `undefined`")
+    }
+    return { args: [dictionary, key, expr(set.initializer)], at: node, kind: 'builtin', name: 'withKey', type }
+  }
+
+  /**
    * Lowers an object literal
    * @param {ts.ObjectLiteralExpression} node - The literal
    * @param {ts.Type} type - Its type
    * @returns {Expr} The record
    */
   const record = (node, type) => {
+    const values = dictionaryOf(checker, type)
+    if (values !== null) {
+      return keyedRecord(node, type, values)
+    }
     /** @type {Entry[]} */
     const entries = []
     for (const property of node.properties) {
