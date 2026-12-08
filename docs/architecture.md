@@ -911,6 +911,18 @@ engineering sense, and the reason is given. None changes a requirement or decisi
   unless it has a `light` attribute, and dispatches cancelable `itemschange` and `selectedchange` with the value in
   `detail.value`.
 - In shadow DOM, a state's hook is its name only: a `part` token and `:state()` can't carry a value.
+- Svelte 3 and 4 (soft supported) hydrate with changes C8 doesn't allow, and these come from Svelte 4 itself. Spread
+  attributes aren't claimed, so `claim_element` removes and re-sets every attribute. An `{#if}`, `{#each}` or
+  `<svelte:element>` that isn't followed by an element gets an anchor text node that is inserted, never claimed. A
+  generic component needs all three. Svelte 4's C8 test asserts that hydration changes nothing else, that the tree
+  matches apart from empty text and how styles are written, and that C1's script then runs. Svelte 5 passes C8 in full.
+
+**The plain listbox**
+
+- The plain listbox selects one option unless `multiple` is given, as the APG's basic listbox does. Page Up and Page
+  Down come with windowing, which is what knows how many options are in view; the APG makes them optional.
+- Space types a space while a prefix is under way through typeahead's own `typeSpace` binding, so the plain listbox's
+  bindings name nothing of typeahead.
 
 ## Open questions
 
