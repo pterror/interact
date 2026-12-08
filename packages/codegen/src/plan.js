@@ -51,6 +51,7 @@ import {
  *   returnsParam: boolean,
  *   returnsOwned: boolean,
  *   keepsOnNull: boolean,
+ *   elements: readonly Readonly<{ param: boolean, owned: boolean }>[] | null,
  * }} Info
  */
 
@@ -205,6 +206,7 @@ function plan(widget, checker) {
     }
     return {
       consumes: new Set(consumes),
+      elements: null,
       keepsOnNull: false,
       prefix: resultKind(fn) === null ? null : prefixParam(source),
       nullable: resultKind(fn) === 'nullable',
@@ -239,7 +241,7 @@ function plan(widget, checker) {
       planned.set(fn, rewrite(source, info, tools))
       continue
     }
-    if (cycle[0] !== fn) {
+    if (cycle.at(-1) !== fn) {
       continue
     }
     // A cycle's parameters consumed are those its functions consume given each other's: the least set that holds
@@ -1166,6 +1168,9 @@ function rewrite(fn, info, tools) {
               join(one.pattern.binding, nestedGroup(holder, one.name), false)
             }
           }
+        }
+        if (stmt.pattern.kind === 'tuple' && value.kind === 'call') {
+          bindElements(stmt.pattern, value)
         }
         if (stmt.pattern.kind === 'bind' && first !== undefined) {
           bindValue(first, value, stmt.value)
@@ -2212,6 +2217,7 @@ function rewrite(fn, info, tools) {
     if (!info.result) {
       const [pre, rewritten] = expr(value, scope, state)
       noteReturn(rewritten, value)
+      noteElements(rewritten, value)
       return [...pre, { ...stmt, value: rewritten }]
     }
     if (value.kind === 'literal' && value.value === null) {
@@ -2310,7 +2316,7 @@ function rewrite(fn, info, tools) {
    * @returns {void}
    */
   const noteReturn = (rewritten, source) => {
-    const group = groupOf(rewritten)
+    const group = groupOf(rewritten) ?? passedBack(rewritten)
     if (group === null || group !== stateGroup) {
       info.returnsParam = false
     }
@@ -2318,6 +2324,88 @@ function rewrite(fn, info, tools) {
     if (!ownedValue) {
       info.returnsOwned = false
     }
+  }
+
+  /**
+   * The group of the record a call gives back as it was handed it, if it does
+   * @param {Expr} value - The value
+   * @returns {number | null} The group
+   */
+  const passedBack = (value) => {
+    if (value.kind !== 'call') {
+      return null
+    }
+    const callee = infos.get(value.fn)
+    const [index] = callee?.consumes ?? []
+    const arg = index === undefined ? undefined : value.args[index]
+    return callee?.returnsParam === true && arg !== undefined ? groupOf(arg) : null
+  }
+
+  /** @type {{ param: boolean, owned: boolean }[] | null} */
+  let elements = null
+
+  /**
+   * Notes what each element of a tuple a return gives is, for the function's callers: the record of the parameter
+   * consumed, or a record the caller then owns
+   * @param {Expr} rewritten - The value returned, rewritten
+   * @param {Expr} source - The value in the source
+   * @returns {void}
+   */
+  const noteElements = (rewritten, source) => {
+    /** @type {{ param: boolean, owned: boolean }[]} */
+    let found = []
+    if (rewritten.kind === 'array' && rewritten.items.every((item) => !item.spread)) {
+      found = rewritten.items.map((item, at) => {
+        const group = groupOf(item.value)
+        const sourceItem = source.kind === 'array' ? source.items[at] : undefined
+        return {
+          owned: (group !== null && owned.has(group)) || isFresh(item.value) || sourceItem?.value.kind === 'record',
+          param: group !== null && group === stateGroup,
+        }
+      })
+    } else if (rewritten.kind === 'call') {
+      const callee = infos.get(rewritten.fn)
+      const [index] = callee?.consumes ?? []
+      const arg = index === undefined ? undefined : rewritten.args[index]
+      const passed = arg !== undefined && stateGroup !== null && groupOf(arg) === stateGroup
+      found = (callee?.elements ?? []).map((one) => ({ owned: one.owned, param: one.param && passed }))
+    }
+    elements =
+      elements === null
+        ? found
+        : elements.length === found.length
+          ? elements.map((one, at) => ({
+              owned: one.owned && (found[at]?.owned ?? false),
+              param: one.param && (found[at]?.param ?? false),
+            }))
+          : []
+  }
+
+  /**
+   * Joins the locals a tuple a call gives is bound to with what each element is
+   * @param {Pattern & { kind: 'tuple' }} pattern - The locals
+   * @param {Expr & { kind: 'call' }} call - The call, rewritten
+   * @returns {void}
+   */
+  const bindElements = (pattern, call) => {
+    const callee = infos.get(call.fn)
+    const [index] = callee?.consumes ?? []
+    const arg = index === undefined ? undefined : call.args[index]
+    const argGroup = arg === undefined ? null : groupOf(arg)
+    pattern.items.forEach((item, at) => {
+      const element = callee?.elements?.[at]
+      if (item?.kind !== 'bind' || element === undefined) {
+        return
+      }
+      if (element.param && arg?.kind === 'local' && argGroup !== null) {
+        aliases.set(item.binding, rootOf(arg.binding))
+        join(item.binding, argGroup, false)
+      } else if (element.param && argGroup !== null) {
+        join(item.binding, argGroup, false)
+      } else if (element.param || element.owned) {
+        join(item.binding, null, true)
+      }
+    })
   }
 
   const prefixBinding = info.prefix === null ? null : paramBinding(fn, info.prefix)
@@ -2328,6 +2416,7 @@ function rewrite(fn, info, tools) {
   if (stateGroup === null) {
     info.returnsParam = false
   }
+  info.elements = elements
   /** @type {Pattern[]} */
   const finalParams = paramPatterns.filter((_, index) => index !== info.prefix)
   return {

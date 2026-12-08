@@ -2082,33 +2082,7 @@ local function wheel(state, input, where)
   end
   local id = "wheel:" .. lookup
   local pressed, down = press_down(state, { device = "mouse", id = id, input = input, now = input.now, query = query, ["repeat"] = false, where = where })
-  local list3, size4 = {}, 0
-  for i = 1, #pressed.downs do
-    size4 = size4 + 1
-    list3[size4] = pressed.downs[i]
-  end
-  local copy4 = {}
-  for k, v in pairs(pressed.syntax) do copy4[k] = v end
-  local list4, size5 = {}, 0
-  for i = 1, #pressed.wheels do
-    size5 = size5 + 1
-    list4[size5] = pressed.wheels[i]
-  end
-  local chosen2
-  if pressed.sequence == nil then
-    chosen2 = nil
-  else
-    local copy5 = {}
-    for k, v in pairs(pressed.sequence) do copy5[k] = v end
-    chosen2 = copy5
-  end
-  local copy3 = {}
-  for k, v in pairs(pressed) do copy3[k] = v end
-  copy3.downs = list3
-  copy3.syntax = copy4
-  copy3.wheels = list4
-  copy3.sequence = chosen2
-  local released, up = release(copy3, id, input, where)
+  local released, up = release(pressed, id, input, where)
   local all = false
   for i3 = 1, #down do
     local effect = down[i3]
@@ -2118,63 +2092,43 @@ local function wheel(state, input, where)
     end
   end
   local ours = all
-  local list5, size6 = {}, 0
+  local list3, size4 = {}, 0
   for i = 1, #others do
-    size6 = size6 + 1
-    list5[size6] = others[i]
+    size4 = size4 + 1
+    list3[size4] = others[i]
   end
-  local copy7 = {}
-  for k, v in pairs(gesture2) do copy7[k] = v end
-  copy7.amount = amount
-  copy7.ours = ours
-  size6 = size6 + 1
-  list5[size6] = copy7
-  local list6, size7 = {}, 0
-  for i = 1, #released.downs do
-    size7 = size7 + 1
-    list6[size7] = released.downs[i]
-  end
-  local copy8 = {}
-  for k, v in pairs(released.syntax) do copy8[k] = v end
-  local chosen3
-  if released.sequence == nil then
-    chosen3 = nil
-  else
-    local copy9 = {}
-    for k, v in pairs(released.sequence) do copy9[k] = v end
-    chosen3 = copy9
-  end
-  local copy6 = {}
-  for k, v in pairs(released) do copy6[k] = v end
-  copy6.wheels = list5
-  copy6.downs = list6
-  copy6.syntax = copy8
-  copy6.sequence = chosen3
-  local list7, size8 = {}, 0
-  local kept2, size9 = {}, 0
+  local copy3 = {}
+  for k, v in pairs(gesture2) do copy3[k] = v end
+  copy3.amount = amount
+  copy3.ours = ours
+  size4 = size4 + 1
+  list3[size4] = copy3
+  released.wheels = list3
+  local list4, size5 = {}, 0
+  local kept2, size6 = {}, 0
   for i4 = 1, #down do
     local item = down[i4]
     local effect2 = item
     if effect2.type ~= "consume" then
-      size9 = size9 + 1
-      kept2[size9] = item
+      size6 = size6 + 1
+      kept2[size6] = item
     end
   end
   for i5 = 1, #up do
     local item2 = up[i5]
     local effect2 = item2
     if effect2.type ~= "consume" then
-      size9 = size9 + 1
-      kept2[size9] = item2
+      size6 = size6 + 1
+      kept2[size6] = item2
     end
   end
   for i = 1, #kept2 do
-    size8 = size8 + 1
-    list7[size8] = kept2[i]
+    size5 = size5 + 1
+    list4[size5] = kept2[i]
   end
-  size8 = size8 + 1
-  list7[size8] = consume
-  return copy6, list7
+  size5 = size5 + 1
+  list4[size5] = consume
+  return released, list4
 end
 
 --- The name lookups give a standard layout button
@@ -2321,45 +2275,19 @@ local function step(state, input)
   if input.type == "input" then
     local ready, holds = due(state, input.input.now)
     local value = input.where
-    local list, size = {}, 0
-    for i = 1, #ready.downs do
-      size = size + 1
-      list[size] = ready.downs[i]
-    end
-    local copy2 = {}
-    for k, v in pairs(ready.syntax) do copy2[k] = v end
-    local list2, size2 = {}, 0
-    for i = 1, #ready.wheels do
-      size2 = size2 + 1
-      list2[size2] = ready.wheels[i]
-    end
-    local chosen
-    if ready.sequence == nil then
-      chosen = nil
-    else
-      local copy3 = {}
-      for k, v in pairs(ready.sequence) do copy3[k] = v end
-      chosen = copy3
-    end
     local copy = {}
-    for k, v in pairs(ready) do copy[k] = v end
-    copy.downs = list
-    copy.syntax = copy2
-    copy.wheels = list2
-    copy.sequence = chosen
-    local copy4 = {}
-    for k, v in pairs(value) do copy4[k] = v end
-    local after, made = device_step(copy, input.input, copy4)
-    local list3, size3 = {}, 0
+    for k, v in pairs(value) do copy[k] = v end
+    local after, made = device_step(ready, input.input, copy)
+    local list, size = {}, 0
     for i = 1, #holds do
-      size3 = size3 + 1
-      list3[size3] = holds[i]
+      size = size + 1
+      list[size] = holds[i]
     end
     for i = 1, #made do
-      size3 = size3 + 1
-      list3[size3] = made[i]
+      size = size + 1
+      list[size] = made[i]
     end
-    return with_timer({ after, list3 })
+    return with_timer({ after, list })
   elseif input.type == "time" then
     return with_timer({ due(state, input.now) })
   elseif input.type == "tables" then

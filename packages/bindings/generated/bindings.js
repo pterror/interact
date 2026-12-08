@@ -1281,29 +1281,10 @@ function wheel(state, input, where) {
     repeat: false,
     where,
   })
-  const [released, up] = release(
-    {
-      ...pressed,
-      downs: [...pressed.downs],
-      syntax: { ...pressed.syntax },
-      wheels: [...pressed.wheels],
-      sequence: pressed.sequence === null ? null : { ...pressed.sequence },
-    },
-    id,
-    input,
-    where,
-  )
+  const [released, up] = release(pressed, id, input, where)
   const ours = down.some((effect) => effect.type === 'consume')
-  return [
-    {
-      ...released,
-      wheels: [...others, { ...gesture2, amount, ours }],
-      downs: [...released.downs],
-      syntax: { ...released.syntax },
-      sequence: released.sequence === null ? null : { ...released.sequence },
-    },
-    [...[...down, ...up].filter((effect2) => effect2.type !== 'consume'), CONSUME],
-  ]
+  released.wheels = [...others, { ...gesture2, amount, ours }]
+  return [released, [...[...down, ...up].filter((effect2) => effect2.type !== 'consume'), CONSUME]]
 }
 
 /**
@@ -1412,17 +1393,7 @@ function step(state, input) {
     case 'input': {
       const [ready, holds] = due(state, input.input.now)
       const value = input.where
-      const [after, made] = deviceStep(
-        {
-          ...ready,
-          downs: [...ready.downs],
-          syntax: { ...ready.syntax },
-          wheels: [...ready.wheels],
-          sequence: ready.sequence === null ? null : { ...ready.sequence },
-        },
-        input.input,
-        { ...value },
-      )
+      const [after, made] = deviceStep(ready, input.input, { ...value })
       return withTimer([after, [...holds, ...made]])
     }
     case 'time': {
