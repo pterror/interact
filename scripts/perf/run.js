@@ -1,11 +1,11 @@
 /**
- * The performance checks' measurements of one listbox in a JavaScript runtime other than the one scripts/bench.js runs
- * in: Node runs this file, and browsers run it bundled. `measure` makes the script, times the listbox over it, and
- * gives what scripts/bench.js compares.
+ * The performance checks' measurements of one widget in a JavaScript runtime other than the one scripts/bench.js runs
+ * in: Node runs this file, and browsers run it bundled. `measure` makes the widget's script, times the widget over it,
+ * and gives what scripts/bench.js compares.
  */
 
 import { clockStep, latencies, startups, timeRuns } from './measure.js'
-import { workload } from './workload.js'
+import { workloadOf } from './workload.js'
 
 /** @import { Driven } from './measure.js' */
 
@@ -20,15 +20,16 @@ import { workload } from './workload.js'
  */
 
 /**
- * @param {Driven} module - The listbox
+ * @param {Driven} module - The widget
+ * @param {string} widget - Its name, which picks its script (workload.js)
  * @param {number} count - How many options
  * @param {number} length - How many inputs
  * @param {number} runs - How many timed runs
  * @param {number} warmup - How many untimed runs first
  * @returns {Measured} The step times, each input's latency to its view, and the startups
  */
-function measure(module, count, length, runs, warmup) {
-  const script = workload(count, length)
+function measure(module, widget, count, length, runs, warmup) {
+  const script = workloadOf(widget, count, length)
   const [times = []] = timeRuns([module], script, runs, warmup)
   return { clock: clockStep(), latencies: latencies(module, script), startups: startups(module, script, runs), times }
 }

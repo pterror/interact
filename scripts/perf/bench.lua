@@ -1,6 +1,8 @@
--- The performance checks under LuaJIT: measure.js's measurements of listboxes (generated or the handwritten reference)
--- over a script written as data by scripts/bench.js. The options' names are made here, as workload.js makes them, so
--- that a script over a million options needn't be written out.
+-- The performance checks under LuaJIT: measure.js's measurements of a widget (generated, or its handwritten reference)
+-- over a script written as data by scripts/bench.js. The options' names are made and indexed here, as workload.js makes
+-- and indexes them, so that a script over a million options needn't be written out: the script's file gives the
+-- number of options, the names' seed, and a function that makes the script from the options indexed, which its
+-- parameters and inputs refer to.
 --
 -- luajit bench.lua <script.lua> <runs> <warmup> (<dir> <module> <export>)...
 -- prints one line per measurement: "<what>\t<listbox, from 1>\t<value>"; times in milliseconds, sizes in bytes.
@@ -44,8 +46,23 @@ local function names(count, seed)
   return made
 end
 
-local script = dofile(script_file)
-local collection = names(script.count, script.seed)
+-- The names indexed, as indexed-items.js's indexItems indexes them: lowercasing is ASCII's, as the names are
+local function index_items(items)
+  local texts, ranks = {}, {}
+  for rank = #items, 1, -1 do
+    texts[rank] = items[rank]:lower()
+    ranks[items[rank]] = rank - 1
+  end
+  local unique = true
+  for rank = 1, #items do
+    if ranks[items[rank]] ~= rank - 1 then unique = false end
+  end
+  return { items = items, moves = {}, ranks = ranks, texts = texts, unique = unique }
+end
+
+local made = dofile(script_file)
+local collection = index_items(names(made.count, made.seed))
+local script = made.script(collection)
 local params = script.params
 params.collection = collection
 local inputs = script.inputs
@@ -100,7 +117,7 @@ for m = 1, #modules do
   for i = 1, #inputs do state = module.step(state, inputs[i], host) end
   collectgarbage("collect")
   collectgarbage("collect")
-  io.write("memory\t", m, "\t", string.format("%.3f", (collectgarbage("count") - base) * 1024 / script.count), "\n")
+  io.write("memory\t", m, "\t", string.format("%.3f", (collectgarbage("count") - base) * 1024 / made.count), "\n")
 
   -- Latency: each input, and the view after it
   state = module.init(params, host)
