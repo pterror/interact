@@ -789,6 +789,31 @@ const DEFAULTS = [
   binding('close', { keys: ['$mod+w'] }),
 ]
 
+/**
+ * A scale for steppedValues: steps whole, in tenths and in odd fractions, a minimum off the steps, now and then one of
+ * no length
+ * @param {Random} pick - Choices
+ * @returns {Readonly<{ min: number, max: number, step: number, page: number }>} The scale
+ */
+function steppedScale(pick) {
+  const min = pick.pick([0, -5, 0.5, 1.25])
+  return {
+    max: pick.chance(10) ? min : min + pick.pick([10, 37.5, 1]),
+    min,
+    page: 1 + pick.int(10),
+    step: pick.pick([1, 0.1, 0.25, 3, 0.07]),
+  }
+}
+
+/**
+ * Numbers for steppedValues: none to three, in any order, some off the scale
+ * @param {Random} pick - Choices
+ * @returns {number[]} The numbers
+ */
+function steppedNumbers(pick) {
+  return Array.from({ length: pick.int(4) }, () => pick.int(600) / 11 - 15)
+}
+
 /** How each module's runs are made, after its own purity test's inputs */
 /** @type {Readonly<Record<string, Inputs>>} */
 const LISTED = {
@@ -1108,6 +1133,31 @@ const LISTED = {
     },
     params: (pick) => ({ end: 50 + pick.int(10), start: pick.int(10) }),
     reads: () => plainReads(['anchor', 'failed', 'start']),
+  },
+  steppedValues: {
+    inputs: (pick) => {
+      const at = pick.int(4) - 1
+      return [
+        { at, by: pick.pick([-3, -1, 1, 1, 2]), type: 'by' },
+        { at, by: pick.pick([-1, 1]), type: 'page' },
+        { at, edge: pick.pick([-1, 1]), type: 'edge' },
+        { at, type: 'toValue', value: pick.int(300) / 7 - 10 },
+        { type: 'value', values: steppedNumbers(pick) },
+        { scale: steppedScale(pick), type: 'scale' },
+      ]
+    },
+    params: (pick) => ({ scale: steppedScale(pick), values: steppedNumbers(pick) }),
+    reads: () => [
+      ...plainReads(['values']),
+      ...[-1, 0, 1, 2].flatMap((at) => [
+        { args: [at], reader: 'least' },
+        { args: [at], reader: 'greatest' },
+      ]),
+      ...[-20, 0, 0.3, 5, 17.5, 40].flatMap((value) => [
+        { args: [value], reader: 'fraction' },
+        { args: [value], reader: 'nearest' },
+      ]),
+    ],
   },
   selection: {
     inputs: (pick) => [
