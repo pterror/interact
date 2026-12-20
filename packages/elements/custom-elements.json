@@ -2713,6 +2713,304 @@
         {
           "attributes": [
             {
+              "description": "The widget's `vertical`",
+              "fieldName": "vertical",
+              "name": "vertical",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The tab `tab`, one per item",
+              "name": "tab"
+            },
+            {
+              "description": "The tablist `tablist`",
+              "name": "tablist"
+            },
+            {
+              "description": "The tabpanel `panel`",
+              "name": "panel"
+            },
+            {
+              "description": "The part `tabs`",
+              "name": "tabs"
+            },
+            {
+              "description": "A part in state `active` (`tab`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `selected` (`tab`), beside its own name",
+              "name": "selected"
+            },
+            {
+              "description": "A part in state `vertical` (`tablist`), beside its own name",
+              "name": "vertical"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`tablist` is `vertical`",
+              "name": "vertical"
+            }
+          ],
+          "customElement": true,
+          "description": "The tabs of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), with automatic activation: a tablist\nof the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for\nthe tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each\nis the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or\n`defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;\nthe tabs never change the tabs.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: TabsProps['items'] }>"
+              }
+            },
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: TabsProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "TabsProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "TabsProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "TabsProps['value']"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "TabsProps['defaultValue']"
+              }
+            },
+            {
+              "description": "The widget's `vertical`",
+              "kind": "field",
+              "name": "vertical",
+              "type": {
+                "text": "TabsProps['vertical']"
+              },
+              "attribute": "vertical"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "TabsProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "TabsProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "TabsElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-tabs"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "tabsElement",
+          "return": {
+            "type": {
+              "text": "new () => TabsElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-tabs`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineTabs",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "tabsHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "TabsProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/tabs.js",
+            "name": "tabsElement"
+          },
+          "kind": "js",
+          "name": "tabsElement"
+        },
+        {
+          "declaration": {
+            "module": "src/tabs.js",
+            "name": "defineTabs"
+          },
+          "kind": "js",
+          "name": "defineTabs"
+        },
+        {
+          "declaration": {
+            "module": "src/tabs.js",
+            "name": "tabsHTML"
+          },
+          "kind": "js",
+          "name": "tabsHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/tabs.js",
+            "name": "TabsElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-tabs"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/tabs.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `disabled`",
               "fieldName": "disabled",
               "name": "disabled",

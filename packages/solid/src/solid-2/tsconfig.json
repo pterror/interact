@@ -24,6 +24,7 @@
     "../switch.js",
     "../disclosure.js",
     "../select.js",
+    "../tabs.js",
     "../solid-1/**"
   ]
 }

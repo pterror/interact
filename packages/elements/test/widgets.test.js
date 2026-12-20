@@ -15,6 +15,7 @@ import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
 import { defineSelect } from '../src/select.js'
 import { defineSlider } from '../src/slider.js'
 import { defineSwitch } from '../src/switch.js'
+import { defineTabs } from '../src/tabs.js'
 import { defineToggleButton } from '../src/toggle-button.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
@@ -28,6 +29,7 @@ const TAGS = {
   checkbox: 'interact-checkbox',
   disclosure: 'interact-disclosure',
   select: 'interact-select',
+  tabs: 'interact-tabs',
   multiThumbSlider: 'interact-multi-thumb-slider',
   slider: 'interact-slider',
   switch: 'interact-switch',
@@ -40,6 +42,7 @@ defineButton()
 defineCheckbox()
 defineDisclosure()
 defineSelect()
+defineTabs()
 defineSwitch()
 defineToggleButton()
 

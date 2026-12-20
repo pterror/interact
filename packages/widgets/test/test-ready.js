@@ -139,6 +139,35 @@ async function focus(mounted, element) {
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
+    name: 'the tabs move focus and select with the arrows, the panel labelled by the tab selected',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const settings = await start({
+        children: 'Panel',
+        defaultItems: ['general', 'privacy', 'about'],
+        defaultValue: 'general',
+        id: 't',
+        label: 'Settings',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const tabs = all(settings, '[role="tab"]')
+      expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1'])
+      await focus(settings, one(settings, '[role="tab"]'))
+      await press(settings, 'ArrowRight')
+      expect(told).toEqual(['privacy'])
+      const selected = one(settings, '[role="tab"][aria-selected="true"]')
+      expect(selected.getAttribute('tabindex')).toBe('0')
+      expect(one(settings, '[role="tabpanel"]').getAttribute('aria-labelledby')).toBe(selected.id)
+      const root = settings.drawn.getRootNode()
+      expect('activeElement' in root ? root.activeElement : null).toBe(selected)
+      await press(settings, 'ArrowLeft')
+      await press(settings, 'ArrowLeft')
+      expect(told).toEqual(['privacy', 'general', 'about'])
+    },
+    widget: 'tabs',
+  },
+  {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

@@ -12,4 +12,5 @@ export { Checkbox, useCheckbox } from './checkbox.js';
 export { Switch, useSwitch } from './switch.js';
 export { Disclosure, useDisclosure } from './disclosure.js';
 export { Select, useSelect } from './select.js';
+export { Tabs, useTabs } from './tabs.js';
 export { hostProps, readyComponent, readyComposable } from './ready.js';

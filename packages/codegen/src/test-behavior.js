@@ -1518,6 +1518,45 @@ const SELECT_RUNS = {
   reads: () => [...plainReads(['active', 'isOpen', 'value']), { args: [{ label: 'Letters' }], reader: 'view' }],
 }
 
+/**
+ * Random runs of tabs over a list of letters, as the select's are made
+ * @type {Inputs}
+ */
+const TABS_RUNS = {
+  inputs: (pick, state) => {
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(chosen + 1)
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return [
+      ...['next', 'previous', 'first', 'last', 'pick'].map((command) => ({
+        command,
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        now: 0,
+        text: '',
+        type: 'command',
+      })),
+      { part: pick.chance(30) ? null : { item: pick.pick(LETTERS), part: 'tab' }, type: 'focused' },
+      { collection, count: collection.length, type: 'collection' },
+      { items: LETTERS.filter(() => pick.chance(20)).slice(0, 1), type: 'selected' },
+      { id, type: 'confirmed', value: 'selection' },
+      { id, type: 'rejected', value: 'selection' },
+      { type: 'stop' },
+      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
+    ]
+  },
+  params: (pick) => {
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return {
+      collection,
+      count: collection.length,
+      label: 'Letters',
+      value: pick.chance(50) ? null : pick.pick(LETTERS),
+      vertical: pick.chance(50),
+    }
+  },
+  reads: () => [...plainReads(['active', 'value']), { args: [{ label: 'Letters', vertical: false }], reader: 'view' }],
+}
+
 /** How each module's runs are made, the indexed listboxes' too */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
@@ -1525,6 +1564,7 @@ const INPUTS = {
   indexedFullListbox: indexedRuns(LISTED['arrayFullListbox']),
   indexedListbox: indexedRuns(LISTED['arrayListbox']),
   indexedSelect: indexedRuns(SELECT_RUNS),
+  indexedTabs: indexedRuns(TABS_RUNS),
 }
 
 /**

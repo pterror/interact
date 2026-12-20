@@ -16,6 +16,7 @@ import { MultiThumbSlider } from './multi-thumb-slider.js'
 import { Select } from './select.js'
 import { Slider } from './slider.js'
 import { Switch } from './switch.js'
+import { Tabs } from './tabs.js'
 import { ToggleButton } from './toggle-button.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
@@ -27,6 +28,7 @@ const COMPONENTS = {
   checkbox: Checkbox,
   disclosure: Disclosure,
   select: Select,
+  tabs: Tabs,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

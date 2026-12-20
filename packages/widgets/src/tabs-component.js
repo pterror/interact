@@ -1,0 +1,216 @@
+/**
+ * The tabs of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), with automatic activation: a tablist
+ * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
+ * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
+ * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
+ * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
+ * the tabs never change the tabs.
+ */
+
+import { indexItems } from '@pterror/interact-behavior/indexed-items'
+
+import { indexedTabsImplementations } from './indexed-tabs.js'
+import { tabsMessages } from './tabs-messages.js'
+import { tabs } from './tabs.js'
+
+/** @import { SetOp } from '@pterror/interact-behavior/selection' */
+/** @import { ItemId } from '@pterror/interact-behavior/view' */
+/** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
+/** @import { ListboxImplementations } from './listbox.js' */
+/** @import { Tabs, TabsInput, TabsParams } from './tabs.js' */
+
+/** @typedef {number} i53 */
+
+/**
+ * The tabs' props as a component. `items` are the tabs, in order (`defaultItems` where the component keeps them
+ * itself); `value` the tab selected (`defaultValue` where the component keeps it); `vertical` whether the tablist runs
+ * down the page; `label` the tablist's accessible name, if it has no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor
+ * question leave the widget, for `hostImplementations` to answer)
+ * @typedef {Readonly<{
+ *   items?: readonly ItemId[] | undefined,
+ *   defaultItems?: readonly ItemId[] | undefined,
+ *   value?: ItemId | null | undefined,
+ *   defaultValue?: ItemId | null | undefined,
+ *   vertical?: boolean | undefined,
+ *   label?: string | null | undefined,
+ *   implementations?: Partial<ListboxImplementations<IndexedItems>> | undefined,
+ * }>} TabsProps
+ */
+
+/** @typedef {ListboxImplementations<IndexedItems>} Implementations */
+/** @typedef {TabsInput<IndexedItems>} Input */
+
+/**
+ * @param {TabsProps} props - The props
+ * @returns {readonly ItemId[]} The tabs as the app gives them, or as the component starts with them
+ */
+function itemsOf(props) {
+  return props.items ?? props.defaultItems ?? []
+}
+
+/**
+ * @param {TabsProps} props - The props
+ * @returns {ItemId | null} The tab selected as the component starts with it
+ */
+function valueOf(props) {
+  return props.value ?? props.defaultValue ?? null
+}
+
+/**
+ * @param {TabsProps} props - The props
+ * @returns {TabsParams<IndexedItems>} The tabs' parameters
+ */
+function paramsOf(props) {
+  const items = itemsOf(props)
+  return {
+    collection: indexItems(items),
+    count: items.length,
+    label: props.label ?? null,
+    value: valueOf(props),
+    vertical: props.vertical ?? false,
+  }
+}
+
+/**
+ * @param {unknown} effect - An effect the tabs made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the tab selected
+ */
+function isValueChange(effect) {
+  return (
+    typeof effect === 'object' &&
+    effect !== null &&
+    'type' in effect &&
+    effect.type === 'change' &&
+    'value' in effect &&
+    effect.value === 'selection' &&
+    'id' in effect &&
+    typeof effect.id === 'number' &&
+    'op' in effect
+  )
+}
+
+/**
+ * @param {unknown} _effect - An effect the tabs made
+ * @returns {_effect is Readonly<{ id: i53, op: never }>} Whether it is a change to the tabs: the tabs make none
+ */
+function isItemsChange(_effect) {
+  return false
+}
+
+/**
+ * @param {Implementations} _implementations - The implementations the tabs are wired with
+ * @param {readonly ItemId[]} value - The tabs, in order
+ * @returns {readonly ItemId[]} The same tabs: the tabs make no change to them
+ */
+function applyItems(_implementations, value) {
+  return value
+}
+
+/**
+ * @param {ItemId | null} value - The tab selected
+ * @returns {readonly ItemId[]} It as a selection of one, or none
+ */
+function asSelection(value) {
+  return value === null ? [] : [value]
+}
+
+/**
+ * @param {Implementations} implementations - The implementations the tabs are wired with
+ * @param {ItemId | null} value - The tab selected
+ * @param {SetOp} op - A change to it, as a selection
+ * @returns {ItemId | null} The tab selected after it
+ */
+function applyValue(implementations, value, op) {
+  return implementations.applySelection(asSelection(value), op)[0] ?? null
+}
+
+/**
+ * @param {readonly ItemId[]} value - The tabs, in order, as the app has them
+ * @returns {Input} The tabs told them
+ */
+function itemsInput(value) {
+  return { collection: indexItems(value), count: value.length, type: 'collection' }
+}
+
+/**
+ * @param {ItemId | null} value - The tab selected, as the app has it
+ * @returns {Input} The tabs told it
+ */
+function valueInput(value) {
+  return { items: asSelection(value), type: 'selected' }
+}
+
+/**
+ * @param {i53} id - A change to the tab selected
+ * @param {boolean} confirmed - Whether the app took it
+ * @returns {Input} The tabs told it was confirmed or refused
+ */
+function valueSettled(id, confirmed) {
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'selection' }
+}
+
+/**
+ * Never called: the component settles only changes the tabs tell, and it tells none to the tabs
+ * @param {i53} _id - A change to the tabs
+ * @param {boolean} _confirmed - Whether the app took it
+ * @returns {Input} An input the tabs takes no notice of
+ */
+function itemsSettled(_id, _confirmed) {
+  return { type: 'time' }
+}
+
+/**
+ * @param {TabsProps} props - The props
+ * @returns {readonly ItemId[] | undefined} The tabs as the app gives them, if it does
+ */
+function itemsRead(props) {
+  return props.items
+}
+
+/**
+ * @param {TabsProps} props - The props
+ * @returns {ItemId | null | undefined} The tab selected as the app gives it, if it does
+ */
+function valueRead(props) {
+  return props.value
+}
+
+/**
+ * @param {Implementations} implementations - The implementations
+ * @returns {Tabs<IndexedItems>} The tabs wired with them
+ */
+function wired(implementations) {
+  return tabs(implementations)
+}
+
+/** The tabs as a ready component */
+const tabsComponent = {
+  collection: 'tabs',
+  implementations: indexedTabsImplementations,
+  messages: tabsMessages,
+  params: paramsOf,
+  slots: ['default'],
+  values: {
+    items: {
+      apply: applyItems,
+      change: 'items',
+      initial: itemsOf,
+      input: itemsInput,
+      isChange: isItemsChange,
+      read: itemsRead,
+      settled: itemsSettled,
+    },
+    value: {
+      apply: applyValue,
+      change: 'selection',
+      initial: valueOf,
+      input: valueInput,
+      isChange: isValueChange,
+      read: valueRead,
+      settled: valueSettled,
+    },
+  },
+  widget: wired,
+}
+
+export { tabsComponent }
