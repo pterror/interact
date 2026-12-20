@@ -221,6 +221,29 @@ describe('the combobox', () => {
     expect(partsOf(run.view()).list.states['empty']).toBe(true)
   })
 
+  test('tells the app each new query, the text typed, even one that finds no option', () => {
+    const run = started(null)
+    run.type('ap')
+    run.type('xyz')
+    const queries = run.effects.filter(
+      (effect) => typeof effect === 'object' && effect !== null && 'type' in effect && effect.type === 'query',
+    )
+    expect(queries).toEqual([
+      { query: 'ap', type: 'query' },
+      { query: 'xyz', type: 'query' },
+    ])
+    const [first] = indexedCombobox.init(paramsOf(null))
+    const [typed] = indexedCombobox.step(first, {
+      composing: false,
+      inputType: 'insertText',
+      part: { item: null, part: 'field' },
+      selection: { direction: 'none', end: 2, start: 2 },
+      type: 'edited',
+      value: 'ch',
+    })
+    expect([indexedCombobox.query(first), indexedCombobox.query(typed)]).toEqual(['', 'ch'])
+  })
+
   test('Enter in the field accepts the suggestion: the value, its text in the field, the caret after, closed', () => {
     const run = started(null)
     run.type('ban')

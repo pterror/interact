@@ -267,15 +267,18 @@ const DISABLED_CASES = DISABLED_CONTROLS.map((disabled) => ({
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
-    name: 'the combobox filters its options as text is typed, and Enter chooses the suggestion, writing its text',
+    name: 'the combobox filters its options as text is typed, tells each query, and Enter chooses the suggestion, writing its text',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
+      /** @type {unknown[]} */
+      const queries = []
       const fruit = await start({
         defaultItems: ['apple', 'apricot', 'banana', 'cherry'],
         defaultValue: null,
         id: 'f',
         label: 'Fruit',
+        onQuery: (/** @type {unknown} */ effect) => queries.push(effect),
         onValueChange: (/** @type {unknown} */ value) => told.push(value),
       })
       const field = one(fruit, 'input')
@@ -292,6 +295,7 @@ const READY_CASES = [
       expect(field.getAttribute('aria-expanded')).toBe('true')
       const options = () => Array.from(fruit.drawn.querySelectorAll('[role="option"]'), (option) => shownText(option))
       expect(options()).toEqual(['apple', 'apricot'])
+      expect(queries).toEqual([{ query: 'ap', type: 'query' }])
       await press(fruit, 'ArrowDown')
       const active = field.getAttribute('aria-activedescendant')
       expect(active === null ? null : shownText(one(fruit, `[id="${active}"]`))).toBe('apricot')

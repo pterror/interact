@@ -628,7 +628,7 @@
             }
           ],
           "customElement": true,
-          "description": "The editable combobox of the WAI-ARIA APG with list autocomplete (combobox.js) as a component: a field and a\nlistbox of the options what is typed finds, in a popup against it, drawn windowed in rows of `rowHeight` pixels.\nOptions are drawn by the host, by default as their identities, which are also their text. `items` is the options'\nidentities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the\ncomponent's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which\nsettles it; the combobox never changes the options.",
+          "description": "The editable combobox of the WAI-ARIA APG with list autocomplete (combobox.js) as a component: a field and a\nlistbox of the options what is typed finds, in a popup against it, drawn windowed in rows of `rowHeight` pixels.\nOptions are drawn by the host, by default as their identities, which are also their text. `items` is the options'\nidentities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the\ncomponent's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which\nsettles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`\nthe text, for an app that offers what was typed as an option of its own, one whose text the query finds.",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",

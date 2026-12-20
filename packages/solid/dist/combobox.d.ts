@@ -4,7 +4,8 @@
  * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
  * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
  * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
- * settles it; the combobox never changes the options.
+ * settles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`
+ * the text, for an app that offers what was typed as an option of its own, one whose text the query finds.
  *
  * Solid draws it (Solid 1.8+): each part as the element the DOM renderer would draw, so a server renders what the
  * client hydrates.
@@ -142,7 +143,8 @@ declare const Combobox: (props: Readonly<{
  * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
  * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
  * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
- * settles it; the combobox never changes the options.
+ * settles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`
+ * the text, for an app that offers what was typed as an option of its own, one whose text the query finds.
  *
  * Headless (Solid 1.8+): the app draws each part of `view()` with its own markup, spreading `propsOf(part)` on it
  * (which follows that part as the view changes), and the live region after the parts, spreading `liveRegion`.

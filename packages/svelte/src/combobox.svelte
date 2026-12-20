@@ -5,7 +5,8 @@
   Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
   identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
   component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
-  settles it; the combobox never changes the options.
+  settles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`
+  the text, for an app that offers what was typed as an option of its own, one whose text the query finds.
 
   Svelte draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
   Each bound value is a bindable prop (`bind:items`), and `on<Value>Change` is told each change.

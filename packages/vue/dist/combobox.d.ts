@@ -4,7 +4,8 @@
  * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
  * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
  * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
- * settles it; the combobox never changes the options.
+ * settles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`
+ * the text, for an app that offers what was typed as an option of its own, one whose text the query finds.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
@@ -124,7 +125,8 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
  * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
  * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
  * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
- * settles it; the combobox never changes the options.
+ * settles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`
+ * the text, for an app that offers what was typed as an option of its own, one whose text the query finds.
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

@@ -147,14 +147,16 @@ import { canceled, route, taken } from './routes.js'
 /**
  * What leaves the combobox: the questions it lets out and their cancels, the changes to its value (as a selection of
  * one), keeping a press on the listbox from moving focus off the field, giving a key back to the platform, and the
- * count of the options a query found, announced
+ * count of the options a query found, announced; and each new query, for the app (which may offer the text typed as an
+ * option of its own: an option whose text is the query)
  * @typedef {NavigationEffect
  *   | WindowingOut
  *   | FilterQuestion
  *   | Readonly<{ cancel: i53 }>
  *   | SelectionChangeEffect
  *   | Readonly<{ type: 'preventDefault' | 'keepDefault' }>
- *   | Readonly<{ type: 'announce', message: 'found', values: Readonly<{ count: i53 }> }>} ComboboxEffect
+ *   | Readonly<{ type: 'announce', message: 'found', values: Readonly<{ count: i53 }> }>
+ *   | Readonly<{ type: 'query', query: string }>} ComboboxEffect
  */
 
 /**
@@ -386,7 +388,7 @@ function settled(impl, state) {
 function shownList(w, impl, state) {
   const query = state.typed ? state.text : ''
   const open = { ...state, open: true }
-  return query === state.query ? [open, []] : filtered(w, impl, { ...open, query }, [])
+  return query === state.query ? [open, []] : filtered(w, impl, { ...open, query }, [{ query, type: 'query' }])
 }
 
 /**
@@ -499,7 +501,7 @@ function edited(w, impl, state, text, at) {
     return [{ ...state, textSelection: at }, []]
   }
   const typed = { ...state, inList: false, open: true, query: text, text, textSelection: at, typed: true }
-  return filtered(w, impl, typed, [])
+  return filtered(w, impl, typed, [{ query: text, type: 'query' }])
 }
 
 /**
@@ -749,6 +751,15 @@ function textIn(state) {
 /**
  * @template C, L
  * @param {ComboboxState<C, L>} state - The state
+ * @returns {string} The query the options shown were last filtered by (empty: every option)
+ */
+function queryOf(state) {
+  return state.query
+}
+
+/**
+ * @template C, L
+ * @param {ComboboxState<C, L>} state - The state
  * @returns {boolean} Whether the listbox is open
  */
 function isOpen(state) {
@@ -874,6 +885,7 @@ function viewOf(impl, state, params) {
  *   view: (state: ComboboxState<C, L>, params: ComboboxParams<C, L>) => View,
  *   active: (state: ComboboxState<C, L>) => ItemId | null,
  *   isOpen: (state: ComboboxState<C, L>) => boolean,
+ *   query: (state: ComboboxState<C, L>) => string,
  *   text: (state: ComboboxState<C, L>) => string,
  *   value: (state: ComboboxState<C, L>) => ItemId | null,
  * }>} Combobox
@@ -891,6 +903,7 @@ function combobox(implementations) {
     active: activeOption,
     init: (params) => init(implementations, params),
     isOpen,
+    query: queryOf,
     step: (state, input) => step(implementations, state, input),
     text: textIn,
     value: chosenValue,

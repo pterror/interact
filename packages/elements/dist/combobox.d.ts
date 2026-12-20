@@ -856,6 +856,123 @@ declare const ready: Readonly<{
                     invalid: boolean;
                 }>;
             }>) => boolean;
+            query: (state: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: Readonly<{
+                    start: number;
+                    end: number;
+                    count: import("@pterror/interact-behavior/visible-ranks").i53;
+                    ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                    asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                    last: import("@pterror/interact-behavior/visible-ranks").i53;
+                    failed: string | null;
+                }>;
+                windowing: Readonly<{
+                    overscan: import("@pterror/interact-behavior/windowing").i53;
+                    wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                    asked: import("@pterror/interact-behavior/windowing").i53;
+                    held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                    tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                    drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    last: import("@pterror/interact-behavior/windowing").i53;
+                    failed: string | null;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                total: import("@pterror/interact-widgets/combobox").i53;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/combobox").i53;
+                text: string;
+                textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
+                typed: boolean;
+                query: string;
+                asked: import("@pterror/interact-widgets/combobox").i53;
+                open: boolean;
+                inList: boolean;
+                layout: Readonly<{
+                    height: number;
+                }>;
+                start: number;
+                end: number;
+                width: number;
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/combobox").ComboboxCommand>[];
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/combobox").i53;
+                told: Readonly<{
+                    tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                }>;
+                params: Readonly<{
+                    collection: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/combobox").i53;
+                    value: import("@pterror/interact-behavior/view").ItemId | null;
+                    layout: Readonly<{
+                        height: number;
+                    }>;
+                    start: number;
+                    end: number;
+                    width: number;
+                    overscan: import("@pterror/interact-widgets/combobox").i53;
+                    label: string | null;
+                    placeholder: string | null;
+                    disabled: boolean;
+                    readOnly: boolean;
+                    required: boolean;
+                    invalid: boolean;
+                }>;
+            }>) => string;
             text: (state: Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2193,6 +2310,123 @@ declare const ready: Readonly<{
                 invalid: boolean;
             }>;
         }>) => boolean;
+        query: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                multiple: boolean;
+                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
+            }>;
+            chosen: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'add' | 'remove' | 'replace';
+                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            total: import("@pterror/interact-widgets/combobox").i53;
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            count: import("@pterror/interact-widgets/combobox").i53;
+            text: string;
+            textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
+            typed: boolean;
+            query: string;
+            asked: import("@pterror/interact-widgets/combobox").i53;
+            open: boolean;
+            inList: boolean;
+            layout: Readonly<{
+                height: number;
+            }>;
+            start: number;
+            end: number;
+            width: number;
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/combobox").ComboboxCommand>[];
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/combobox").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+            }>;
+            params: Readonly<{
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/combobox").i53;
+                value: import("@pterror/interact-behavior/view").ItemId | null;
+                layout: Readonly<{
+                    height: number;
+                }>;
+                start: number;
+                end: number;
+                width: number;
+                overscan: import("@pterror/interact-widgets/combobox").i53;
+                label: string | null;
+                placeholder: string | null;
+                disabled: boolean;
+                readOnly: boolean;
+                required: boolean;
+                invalid: boolean;
+            }>;
+        }>) => string;
         text: (state: Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -3223,6 +3457,123 @@ declare const ready: Readonly<{
                 invalid: boolean;
             }>;
         }>) => boolean;
+        query: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                multiple: boolean;
+                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                mixed: boolean;
+            }>;
+            chosen: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'add' | 'remove' | 'replace';
+                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            total: import("@pterror/interact-widgets/combobox").i53;
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            count: import("@pterror/interact-widgets/combobox").i53;
+            text: string;
+            textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
+            typed: boolean;
+            query: string;
+            asked: import("@pterror/interact-widgets/combobox").i53;
+            open: boolean;
+            inList: boolean;
+            layout: Readonly<{
+                height: number;
+            }>;
+            start: number;
+            end: number;
+            width: number;
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/combobox").ComboboxCommand>[];
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/combobox").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+            }>;
+            params: Readonly<{
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/combobox").i53;
+                value: import("@pterror/interact-behavior/view").ItemId | null;
+                layout: Readonly<{
+                    height: number;
+                }>;
+                start: number;
+                end: number;
+                width: number;
+                overscan: import("@pterror/interact-widgets/combobox").i53;
+                label: string | null;
+                placeholder: string | null;
+                disabled: boolean;
+                readOnly: boolean;
+                required: boolean;
+                invalid: boolean;
+            }>;
+        }>) => string;
         text: (state: Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -3535,7 +3886,8 @@ export type ComboboxElement = ElementOf<typeof ready>;
  * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
  * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
  * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
- * settles it; the combobox never changes the options.
+ * settles it; the combobox never changes the options. Each new query (the text typed) is the `query` event, its `query`
+ * the text, for an app that offers what was typed as an option of its own, one whose text the query finds.
  *
  * As a custom element (`<interact-combobox>`): each prop is a property, and those an attribute can give an attribute
  * too, in kebab case. `items` and `value` hold the value now, and a change to one is a cancelable `itemschange` or
