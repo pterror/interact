@@ -174,14 +174,19 @@ function inputSource(options) {
   }
 
   /**
-   * Reports pointer input: on a press, what it pressed; after, what is under the pointer (a captured pointer's events
-   * all go to the element that captured it)
+   * Reports pointer input: what it is on, which for a captured pointer (whose events all go to the element that
+   * captured it) is what is under it. Uncaptured, the event's own path says: Chrome's `elementFromPoint` over text the
+   * app put in a slot gives the shadow root's host, not the slot.
    * @param {PointerEvent} event - The event
    * @param {PointerInput['phase']} phase - What happened
    * @returns {void}
    */
   const pointer = (event, phase) => {
-    const hit = phase === 'move' || phase === 'up' ? partAt(event.clientX, event.clientY) : partOf(origin(event))
+    const captured =
+      (phase === 'move' || phase === 'up') &&
+      event.target instanceof Element &&
+      event.target.hasPointerCapture(event.pointerId)
+    const hit = captured ? partAt(event.clientX, event.clientY) : partOf(origin(event))
     if (phase === 'down' && event.target instanceof Element) {
       pressed.set(event.pointerId, event.target)
     }

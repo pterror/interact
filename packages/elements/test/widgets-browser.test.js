@@ -70,7 +70,7 @@ describe.each(BROWSERS)('the slider element (%s)', (engine) => {
 /** A checkbox in light DOM and a button in its own shadow root, each holding the app's content */
 const CONTROLS = `<interact-checkbox light id="remember">Remember me</interact-checkbox>
 <p>Elsewhere</p>
-<interact-button id="save"><b>Save</b></interact-button>`
+<interact-button id="save">Save</interact-button>`
 
 describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
   const moduleUrl = import.meta.url
@@ -81,8 +81,7 @@ describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
         const { defineButton } = await import('../src/button.js')
         defineButton()
         const save = document.implementation.createHTMLDocument('').createElement('interact-button')
-        save.append(document.createElement('b'))
-        save.firstElementChild?.append('Save')
+        save.append('Save')
         save.addEventListener('press', () => {
           document.body.dataset['presses'] = String(Number(document.body.dataset['presses'] ?? '0') + 1)
         })
@@ -91,7 +90,6 @@ describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
       const save = page.locator('interact-button').locator('button')
       await save.click()
       const clicked = await page.evaluate(() => document.body.dataset['presses'])
-      await save.focus()
       await page.keyboard.press('Enter')
       return [clicked, await page.evaluate(() => document.body.dataset['presses'])]
     })
@@ -128,7 +126,6 @@ describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
       const spaced = await box.getAttribute('aria-checked')
       const save = page.locator('interact-button').locator('button')
       await save.click()
-      await save.focus()
       await page.keyboard.press('Enter')
       await page.keyboard.press('Space')
       const presses = await page.evaluate(() => document.body.dataset['presses'] ?? '0')
