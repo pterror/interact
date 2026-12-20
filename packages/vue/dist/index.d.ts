@@ -4,4 +4,6 @@
  */
 export { FullListbox, useFullListbox } from './full-listbox.js';
 export { Listbox, useListbox } from './listbox.js';
+export { Slider, useSlider } from './slider.js';
+export { MultiThumbSlider, useMultiThumbSlider } from './multi-thumb-slider.js';
 export { hostProps, readyComponent, readyComposable } from './ready.js';

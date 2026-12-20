@@ -1,0 +1,78 @@
+/**
+ * The ready widgets beside the listbox, as Vue's generic components: the shared cases of
+ * `@pterror/interact-widgets/test/test-ready`, at every Vue version the fixtures hold. A bound value's change is Vue's
+ * `update:<value>` event, and the widget's events are emitted by name.
+ */
+
+import { afterEach, describe, test } from 'bun:test'
+
+import { READY_CASES, runCase } from '@pterror/interact-widgets/test/test-ready'
+import { createApp, h, nextTick, shallowRef } from 'vue'
+
+import { MultiThumbSlider } from './multi-thumb-slider.js'
+import { Slider } from './slider.js'
+
+/** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
+/** @import { Component } from 'vue' */
+
+/** @type {Readonly<Record<string, Component>>} */
+const COMPONENTS = { multiThumbSlider: MultiThumbSlider, slider: Slider }
+
+afterEach(() => {
+  document.body.replaceChildren()
+})
+
+/**
+ * Lets Vue update and run its effects
+ * @returns {Promise<void>} When it has
+ */
+async function settled() {
+  await nextTick()
+  await Bun.sleep(0)
+  await nextTick()
+}
+
+/**
+ * Props in React's shape as Vue's: `on<Value>Change` as the listener of `update:<value>`
+ * @param {ReadyProps} props - The props
+ * @returns {ReadyProps} Vue's
+ */
+function vueProps(props) {
+  /** @type {Record<string, unknown>} */
+  const vue = {}
+  for (const name of Object.keys(props)) {
+    const bound = /^on(?<value>[A-Z]\w*)Change$/u.exec(name)?.groups?.['value']
+    vue[bound === undefined ? name : `onUpdate:${bound.charAt(0).toLowerCase()}${bound.slice(1)}`] = props[name]
+  }
+  return vue
+}
+
+/** @type {MountReady} */
+const mount = (widget, into, props) => {
+  const component = COMPONENTS[widget]
+  if (component === undefined) {
+    throw new TypeError(`no component for ${widget}`)
+  }
+  const state = shallowRef(props)
+  const app = createApp({ render: () => h(component, vueProps(state.value)) })
+  app.mount(into)
+  return {
+    drawn: into,
+    refuses: true,
+    settled,
+    stop: () => {
+      app.unmount()
+    },
+    update: (next) => {
+      state.value = next
+    },
+  }
+}
+
+describe('the ready widgets in Vue', () => {
+  for (const one of READY_CASES) {
+    test(one.name, async () => {
+      await runCase(mount, one)
+    })
+  }
+})

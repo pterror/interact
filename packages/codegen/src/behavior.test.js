@@ -14,7 +14,13 @@ import {
   windowing,
 } from '@pterror/interact-behavior'
 import { bindings, rebinding, schemeTable, schemes } from '@pterror/interact-bindings'
-import { arrayFullListbox, arrayListbox, indexedFullListbox, indexedListbox } from '@pterror/interact-widgets'
+import {
+  arrayFullListbox,
+  arrayListbox,
+  defaultSlider,
+  indexedFullListbox,
+  indexedListbox,
+} from '@pterror/interact-widgets'
 import ts from 'typescript'
 
 import { lowerHelper, upperHelper } from './case.js'
@@ -106,6 +112,7 @@ const MODULES = [
     bindings,
     bits,
     count,
+    defaultSlider,
     drag,
     fixture,
     indexed,

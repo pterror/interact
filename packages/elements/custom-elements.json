@@ -694,6 +694,750 @@
       ],
       "kind": "javascript-module",
       "path": "src/listbox.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `min`",
+              "fieldName": "min",
+              "name": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `max`",
+              "fieldName": "max",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `step`",
+              "fieldName": "step",
+              "name": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `page`",
+              "fieldName": "page",
+              "name": "page",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `orientation`",
+              "fieldName": "orientation",
+              "name": "orientation",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The slider `thumb`, one per item",
+              "name": "thumb"
+            },
+            {
+              "description": "The part `range`",
+              "name": "range"
+            },
+            {
+              "description": "The part `slider`",
+              "name": "slider"
+            },
+            {
+              "description": "A part in state `disabled` (`thumb`, `slider`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `dragging` (`thumb`, `slider`), beside its own name",
+              "name": "dragging"
+            },
+            {
+              "description": "A part in state `orientation` (`slider`), beside its own name",
+              "name": "orientation"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`slider` is `disabled`",
+              "name": "disabled"
+            },
+            {
+              "description": "`slider` is `dragging`",
+              "name": "dragging"
+            },
+            {
+              "description": "`slider` is `orientation`",
+              "name": "orientation"
+            }
+          ],
+          "customElement": true,
+          "description": "The multi-thumb slider of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/): a thumb\nper number on a scale from `min` to `max`, on its steps, none passing another (two thumbs make a range). `value` is\nthe thumbs' numbers, in order: the app's when its prop is given, and the component's own otherwise, starting from\n`defaultValue`. A change is told to the app, which settles it; `valueCommit` is told once a person has done moving a\nthumb. `label` names the group of thumbs, and `thumbLabels` each thumb (\"Minimum price\", \"Maximum price\"). The track\nis the root part, each `thumb` a thumb and `range` the part of the track between the first and the last.",
+          "events": [
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: MultiThumbSliderProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `min`",
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "MultiThumbSliderProps['min']"
+              },
+              "attribute": "min"
+            },
+            {
+              "description": "The widget's `max`",
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "MultiThumbSliderProps['max']"
+              },
+              "attribute": "max"
+            },
+            {
+              "description": "The widget's `step`",
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "MultiThumbSliderProps['step']"
+              },
+              "attribute": "step"
+            },
+            {
+              "description": "The widget's `page`",
+              "kind": "field",
+              "name": "page",
+              "type": {
+                "text": "MultiThumbSliderProps['page']"
+              },
+              "attribute": "page"
+            },
+            {
+              "description": "The widget's `orientation`",
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "MultiThumbSliderProps['orientation']"
+              },
+              "attribute": "orientation"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "MultiThumbSliderProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "MultiThumbSliderProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "MultiThumbSliderProps['implementations']"
+              }
+            },
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "MultiThumbSliderProps['value']"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "MultiThumbSliderProps['defaultValue']"
+              }
+            },
+            {
+              "description": "The widget's `thumbLabels`",
+              "kind": "field",
+              "name": "thumbLabels",
+              "type": {
+                "text": "MultiThumbSliderProps['thumbLabels']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "MultiThumbSliderElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-multi-thumb-slider"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "multiThumbSliderElement",
+          "return": {
+            "type": {
+              "text": "new () => MultiThumbSliderElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-multi-thumb-slider`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineMultiThumbSlider",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "multiThumbSliderHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "MultiThumbSliderProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/multi-thumb-slider.js",
+            "name": "multiThumbSliderElement"
+          },
+          "kind": "js",
+          "name": "multiThumbSliderElement"
+        },
+        {
+          "declaration": {
+            "module": "src/multi-thumb-slider.js",
+            "name": "defineMultiThumbSlider"
+          },
+          "kind": "js",
+          "name": "defineMultiThumbSlider"
+        },
+        {
+          "declaration": {
+            "module": "src/multi-thumb-slider.js",
+            "name": "multiThumbSliderHTML"
+          },
+          "kind": "js",
+          "name": "multiThumbSliderHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/multi-thumb-slider.js",
+            "name": "MultiThumbSliderElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-multi-thumb-slider"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/multi-thumb-slider.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `min`",
+              "fieldName": "min",
+              "name": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `max`",
+              "fieldName": "max",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `step`",
+              "fieldName": "step",
+              "name": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `page`",
+              "fieldName": "page",
+              "name": "page",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `orientation`",
+              "fieldName": "orientation",
+              "name": "orientation",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "fieldName": "value",
+              "name": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "fieldName": "defaultValue",
+              "name": "default-value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The slider `thumb`, one per item",
+              "name": "thumb"
+            },
+            {
+              "description": "The part `range`",
+              "name": "range"
+            },
+            {
+              "description": "The part `slider`",
+              "name": "slider"
+            },
+            {
+              "description": "A part in state `disabled` (`thumb`, `slider`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `dragging` (`thumb`, `slider`), beside its own name",
+              "name": "dragging"
+            },
+            {
+              "description": "A part in state `orientation` (`slider`), beside its own name",
+              "name": "orientation"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`slider` is `disabled`",
+              "name": "disabled"
+            },
+            {
+              "description": "`slider` is `dragging`",
+              "name": "dragging"
+            },
+            {
+              "description": "`slider` is `orientation`",
+              "name": "orientation"
+            }
+          ],
+          "customElement": true,
+          "description": "The slider of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/slider/): one thumb on a scale from `min`\nto `max`, on its steps. `value` is the thumb's number: the app's when its prop is given, and the component's own\notherwise, starting from `defaultValue` (the minimum when neither is given). A change is told to the app, which\nsettles it; `valueCommit` is told once a person has done moving the thumb. The track is the root part, `thumb`\nthe thumb and `range` the part of the track from the minimum to it, both placed along the track as percentages.",
+          "events": [
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: SliderProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `min`",
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "SliderProps['min']"
+              },
+              "attribute": "min"
+            },
+            {
+              "description": "The widget's `max`",
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "SliderProps['max']"
+              },
+              "attribute": "max"
+            },
+            {
+              "description": "The widget's `step`",
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "SliderProps['step']"
+              },
+              "attribute": "step"
+            },
+            {
+              "description": "The widget's `page`",
+              "kind": "field",
+              "name": "page",
+              "type": {
+                "text": "SliderProps['page']"
+              },
+              "attribute": "page"
+            },
+            {
+              "description": "The widget's `orientation`",
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "SliderProps['orientation']"
+              },
+              "attribute": "orientation"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "SliderProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "SliderProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "SliderProps['implementations']"
+              }
+            },
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "SliderProps['value']"
+              },
+              "attribute": "value"
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "SliderProps['defaultValue']"
+              },
+              "attribute": "default-value"
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "SliderElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-slider"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "sliderElement",
+          "return": {
+            "type": {
+              "text": "new () => SliderElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-slider`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineSlider",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "sliderHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "SliderProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/slider.js",
+            "name": "sliderElement"
+          },
+          "kind": "js",
+          "name": "sliderElement"
+        },
+        {
+          "declaration": {
+            "module": "src/slider.js",
+            "name": "defineSlider"
+          },
+          "kind": "js",
+          "name": "defineSlider"
+        },
+        {
+          "declaration": {
+            "module": "src/slider.js",
+            "name": "sliderHTML"
+          },
+          "kind": "js",
+          "name": "sliderHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/slider.js",
+            "name": "SliderElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-slider"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/slider.js"
     }
   ],
   "schemaVersion": "2.1.0"

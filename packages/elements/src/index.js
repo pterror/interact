@@ -5,4 +5,6 @@
 
 export { defineFullListbox, fullListboxElement, fullListboxHTML } from './full-listbox.js'
 export { defineListbox, listboxElement, listboxHTML } from './listbox.js'
+export { defineSlider, sliderElement, sliderHTML } from './slider.js'
+export { defineMultiThumbSlider, multiThumbSliderElement, multiThumbSliderHTML } from './multi-thumb-slider.js'
 export { readyElement } from './ready.js'

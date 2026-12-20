@@ -12,5 +12,12 @@
     }
   },
   "include": ["../**/*"],
-  "exclude": ["../index.js", "../full-listbox.js", "../listbox.js", "../solid-1/**"]
+  "exclude": [
+    "../index.js",
+    "../full-listbox.js",
+    "../listbox.js",
+    "../slider.js",
+    "../multi-thumb-slider.js",
+    "../solid-1/**"
+  ]
 }

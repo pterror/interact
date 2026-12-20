@@ -15,6 +15,8 @@ import { toRenderedKeysWith } from './to-rendered-keys.js'
 export { componentItems } from './component-items.js'
 export { FullListbox, createFullListbox } from './full-listbox.js'
 export { Listbox, createListbox } from './listbox.js'
+export { Slider, createSlider } from './slider.js'
+export { MultiThumbSlider, createMultiThumbSlider } from './multi-thumb-slider.js'
 export { toSet } from './to-set.js'
 export { toValue } from './to-value.js'
 

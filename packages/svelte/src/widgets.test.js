@@ -1,0 +1,129 @@
+/**
+ * The ready widgets beside the listbox, as Svelte's generic components: the shared cases of
+ * `@pterror/interact-widgets/test/test-ready`, at every Svelte version the fixtures hold (runes for Svelte 5, the
+ * legacy syntax for Svelte 4). A bound value's change and the widget's events are callback props, as in React.
+ */
+
+import { afterEach, describe, test } from 'bun:test'
+
+import { READY_CASES, runCase } from '@pterror/interact-widgets/test/test-ready'
+
+import { MAJOR, compiled, load } from './test-ready.js'
+
+/** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
+
+const svelte = await import('svelte')
+const out = await compiled('client')
+const under = MAJOR >= 5 ? '' : 'legacy/'
+const { reactive } = MAJOR >= 5 ? await load(`${out}/test-props.svelte.js`) : {}
+
+const { default: MultiThumbSlider } = await load(`${out}/${under}multi-thumb-slider.svelte.js`)
+const { default: Slider } = await load(`${out}/${under}slider.svelte.js`)
+
+/** @type {Readonly<Record<string, unknown>>} */
+const COMPONENTS = { multiThumbSlider: MultiThumbSlider, slider: Slider }
+
+afterEach(() => {
+  document.body.replaceChildren()
+})
+
+/**
+ * Lets Svelte update and run its effects
+ * @returns {Promise<void>} When it has
+ */
+async function settled() {
+  await svelte.tick()
+  await Bun.sleep(0)
+  await svelte.tick()
+  await Bun.sleep(0)
+}
+
+/**
+ * @param {unknown} made - What the state module made
+ * @returns {made is Readonly<{ props: ReadyProps, set: (next: ReadyProps) => void }>} Whether it is the props' state
+ */
+function isBox(made) {
+  return typeof made === 'object' && made !== null && 'props' in made && 'set' in made
+}
+
+/**
+ * @param {unknown} value - The state module's export
+ * @returns {value is (initial: ReadyProps) => unknown} Whether it is the function that makes props state
+ */
+function isState(value) {
+  return typeof value === 'function'
+}
+
+/**
+ * @param {unknown} value - A compiled module's export
+ * @returns {value is import('svelte').Component<Record<string, unknown>>} Whether it is a Svelte 5 component
+ */
+function isComponent(value) {
+  return typeof value === 'function'
+}
+
+/**
+ * @param {unknown} value - A compiled module's export
+ * @returns {value is new (options: Readonly<Record<string, unknown>>) => Readonly<{ $set: (props: ReadyProps) => void, $destroy: () => void }>}
+ *   Whether it is a Svelte 4 component
+ */
+function isLegacy(value) {
+  return typeof value === 'function'
+}
+
+/** @type {MountReady} */
+const mount = (widget, into, props) => {
+  const Component = COMPONENTS[widget]
+  if (MAJOR >= 5) {
+    if (!isComponent(Component)) {
+      throw new TypeError(`no component for ${widget}`)
+    }
+    /** @type {unknown} */
+    const box = isState(reactive) ? reactive(props) : null
+    if (!isBox(box)) {
+      throw new TypeError('no state')
+    }
+    /** @type {Record<string, unknown>} */
+    const read = {}
+    for (const name of Object.keys(props)) {
+      Object.defineProperty(read, name, { enumerable: true, get: () => Reflect.get(box.props, name) })
+    }
+    // oxlint-disable-next-line typescript/no-unsafe-assignment -- Svelte types a mounted component's exports as any
+    const mounted = svelte.mount(Component, { props: read, target: into })
+    return {
+      drawn: into,
+      refuses: false,
+      settled,
+      stop: () => {
+        // oxlint-disable-next-line typescript/no-unsafe-argument -- Svelte types a mounted component's exports as any
+        void svelte.unmount(mounted)
+      },
+      update: (next) => {
+        box.set(next)
+      },
+    }
+  }
+  if (!isLegacy(Component)) {
+    throw new TypeError(`no component for ${widget}`)
+  }
+  const legacy = new Component({ props, target: into })
+  return {
+    drawn: into,
+    refuses: false,
+    settled,
+    stop: () => {
+      legacy.$destroy()
+    },
+    update: (next) => {
+      legacy.$set(next)
+    },
+  }
+}
+
+describe(`the ready widgets in Svelte ${String(MAJOR)}`, () => {
+  for (const one of READY_CASES) {
+    test(one.name, async () => {
+      await runCase(mount, one)
+    })
+  }
+})

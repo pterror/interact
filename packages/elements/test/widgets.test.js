@@ -1,0 +1,128 @@
+/**
+ * The ready widgets beside the listbox, as custom elements, in their own shadow root and in light DOM: the shared cases
+ * of `@pterror/interact-widgets/test/test-ready`. Props are properties; a bound value's change is its cancelable
+ * `<value>change` event, canceled when the app's callback returns `false`; the widget's events are dispatched by name.
+ */
+
+import { afterEach, describe, test } from 'bun:test'
+
+import { READY_CASES, runCase, tell } from '@pterror/interact-widgets/test/test-ready'
+
+import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
+import { defineSlider } from '../src/slider.js'
+
+/** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
+
+/**
+ * The elements' tags, by widget, each defined
+ * @type {Readonly<Record<string, string>>}
+ */
+const TAGS = { multiThumbSlider: 'interact-multi-thumb-slider', slider: 'interact-slider' }
+
+defineMultiThumbSlider()
+defineSlider()
+
+afterEach(() => {
+  document.body.replaceChildren()
+})
+
+/**
+ * Lets the element take what was set and dispatch what it makes
+ * @returns {Promise<void>} When it has
+ */
+async function settled() {
+  const { promise, resolve } = Promise.withResolvers()
+  setTimeout(resolve, 0)
+  await promise
+}
+
+/**
+ * The event a callback prop hears: `on<Value>Change` a bound value's `<value>change`, `on<Event>` the event
+ * @param {string} prop - The callback's prop
+ * @returns {string} The event's type
+ */
+function eventOf(prop) {
+  const name = prop.slice(2)
+  const bound = /^(?<value>\w+)Change$/u.exec(name)?.groups?.['value']
+  return bound === undefined ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : `${bound.toLowerCase()}change`
+}
+
+/**
+ * @param {ReadyProps} props - The props
+ * @returns {ReadyProps} Those that aren't callbacks
+ */
+function propertiesOf(props) {
+  /** @type {Record<string, unknown>} */
+  const properties = {}
+  for (const name of Object.keys(props).filter((one) => !/^on[A-Z]/u.test(one))) {
+    properties[name] = props[name]
+  }
+  return properties
+}
+
+/**
+ * What a callback prop is told of an event: a bound value's change its value, any other event its detail
+ * @param {string} prop - The callback's prop
+ * @param {Event} event - The event
+ * @returns {unknown} What it is told
+ */
+function toldOf(prop, event) {
+  /** @type {unknown} */
+  const detail = event instanceof CustomEvent ? event.detail : undefined
+  return prop.endsWith('Change') && typeof detail === 'object' && detail !== null && 'value' in detail
+    ? detail.value
+    : detail
+}
+
+/**
+ * Mounting an element, in its own shadow root or in light DOM
+ * @param {boolean} light - Whether it draws in light DOM
+ * @returns {MountReady} The mounting
+ */
+function mounting(light) {
+  return (widget, into, props) => {
+    const tag = TAGS[widget]
+    if (tag === undefined) {
+      throw new TypeError(`no element for ${widget}`)
+    }
+    let latest = props
+    const element = document.createElement(tag)
+    if (light) {
+      element.setAttribute('light', '')
+    }
+    /** @param {Event} event - An event the element dispatches */
+    const heard = (event) => {
+      const name = Object.keys(latest).find((one) => /^on[A-Z]/u.test(one) && eventOf(one) === event.type)
+      if (name !== undefined && tell(latest, name, toldOf(name, event)) === false) {
+        event.preventDefault()
+      }
+    }
+    for (const name of Object.keys(props).filter((one) => /^on[A-Z]/u.test(one))) {
+      element.addEventListener(eventOf(name), heard)
+    }
+    Object.assign(element, propertiesOf(props))
+    into.append(element)
+    return {
+      drawn: element.shadowRoot ?? element,
+      refuses: true,
+      settled,
+      stop: () => {
+        element.remove()
+      },
+      update: (next) => {
+        latest = next
+        Object.assign(element, propertiesOf(next))
+      },
+    }
+  }
+}
+
+for (const light of [false, true]) {
+  describe(`the ready widgets as custom elements, ${light ? 'in light DOM' : 'in their own shadow root'}`, () => {
+    for (const one of READY_CASES) {
+      test(one.name, async () => {
+        await runCase(mounting(light), one)
+      })
+    }
+  })
+}

@@ -431,6 +431,20 @@ declare const ready: Readonly<{
             multiple: boolean;
             label: string | null;
         }>;
+        paramsChanged?: ((params: Readonly<{
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            count: import("@pterror/interact-widgets/listbox").i53;
+            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            active: import("@pterror/interact-behavior/view").ItemId | null;
+            multiple: boolean;
+            label: string | null;
+        }>) => import("@pterror/interact-widgets/listbox-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

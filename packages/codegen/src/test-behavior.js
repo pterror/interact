@@ -814,6 +814,26 @@ function steppedNumbers(pick) {
   return Array.from({ length: pick.int(4) }, () => pick.int(600) / 11 - 15)
 }
 
+/**
+ * Parameters for the slider: steppedValues' scale and numbers, either orientation, now and then disabled
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The parameters
+ */
+function sliderParams(pick) {
+  const { max, min, page, step } = steppedScale(pick)
+  return {
+    disabled: pick.chance(15),
+    label: 'Volume',
+    max,
+    min,
+    orientation: pick.pick(['horizontal', 'vertical']),
+    page,
+    step,
+    thumbLabels: pick.chance(50) ? [] : ['Least', ''],
+    values: steppedNumbers(pick),
+  }
+}
+
 /** How each module's runs are made, after its own purity test's inputs */
 /** @type {Readonly<Record<string, Inputs>>} */
 const LISTED = {
@@ -1133,6 +1153,38 @@ const LISTED = {
     },
     params: (pick) => ({ end: 50 + pick.int(10), start: pick.int(10) }),
     reads: () => plainReads(['anchor', 'failed', 'start']),
+  },
+  defaultSlider: {
+    inputs: (pick, state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      const commands = ['increase', 'decrease', 'increasePage', 'decreasePage', 'toMinimum', 'toMaximum']
+      return [
+        ...commands.map((command) => ({ command, item: null, now: 0, text: '', type: 'command' })),
+        {
+          button: pick.pick([0, 0, 1]),
+          item: pick.pick([null, 0, 1, 2]),
+          part: pick.pick(['slider', 'thumb', 'range', null]),
+          phase: pick.pick(['down', 'move', 'move', 'up', 'cancel']),
+          pointer: pick.pick([1, 2]),
+          type: 'pointer',
+          x: pick.int(140) - 20,
+          y: pick.int(40) - 10,
+        },
+        { part: pick.chance(30) ? null : { item: pick.int(3), part: 'thumb' }, type: 'focused' },
+        { height: pick.pick([0, 20]), item: null, part: 'slider', type: 'measured', width: pick.pick([0, 100, 37]) },
+        { type: 'value', values: steppedNumbers(pick) },
+        { id, type: 'confirmed', value: 'value' },
+        { id, type: 'rejected', value: 'value' },
+        { params: sliderParams(pick), type: 'params' },
+        { now: 0, type: 'time' },
+      ]
+    },
+    params: sliderParams,
+    reads: () => [
+      ...plainReads(['values', 'dragging']),
+      { args: [{ label: 'Volume', thumbLabels: ['Least', ''] }], reader: 'view' },
+    ],
   },
   steppedValues: {
     inputs: (pick) => {

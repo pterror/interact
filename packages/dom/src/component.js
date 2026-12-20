@@ -168,13 +168,16 @@ function boundValue(prop, spec) {
  */
 
 /**
- * A ready widget, as a component runs it: the widget made from its implementations, the ready implementations, and
- * the widget's parameters from the component's props
+ * A ready widget, as a component runs it: the widget made from its implementations, the ready implementations, the
+ * widget's parameters from the component's props, and, for a widget whose steps read its parameters (a slider's
+ * scale), the input telling it they changed
  * @template P, M, A, W
+ * @template [I=unknown]
  * @typedef {Readonly<{
  *   widget: (implementations: M) => W,
  *   implementations: M,
  *   params: (props: P) => A,
+ *   paramsChanged?: ((params: A) => I) | undefined,
  * }>} ComponentDescription
  */
 
@@ -186,7 +189,7 @@ function boundValue(prop, spec) {
  * component; and the effects that are none of these, the app's events
  * @template P, M, A, W, I
  * @typedef {Readonly<{
- *   description: ComponentDescription<P, M, A, W>,
+ *   description: ComponentDescription<P, M, A, W, I>,
  *   values: readonly BoundValue<P, M, I>[],
  *   props: P,
  *   implementations: Partial<M> | undefined,
@@ -224,7 +227,7 @@ function boundValue(prop, spec) {
  * default binding table, the view it starts with (before it runs), and how it is run with its bindings
  * @template P, M, A, W, I, T
  * @typedef {Readonly<{
- *   description: ComponentDescription<P, M, A, W> & Readonly<{ messages: Messages, collection: string }>,
+ *   description: ComponentDescription<P, M, A, W, I> & Readonly<{ messages: Messages, collection: string }>,
  *   values: readonly BoundValue<P, M, I>[],
  *   bindings: T,
  *   first: (widget: W, params: A) => View,
@@ -290,6 +293,9 @@ function startComponent(options) {
       if (!sameData(next, params)) {
         params = next
         runner.params(next)
+        if (description.paramsChanged !== undefined) {
+          runner.send(description.paramsChanged(next))
+        }
       }
     },
   }

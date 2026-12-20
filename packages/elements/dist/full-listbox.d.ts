@@ -1806,6 +1806,32 @@ declare const ready: Readonly<{
             threshold: number;
             label: string | null;
         }>;
+        paramsChanged?: ((params: Readonly<{
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                texts: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            count: import("@pterror/interact-widgets/full-listbox").i53;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            active: import("@pterror/interact-behavior/view").ItemId | null;
+            layout: Readonly<{
+                height: number;
+            }>;
+            start: number;
+            end: number;
+            width: number;
+            overscan: import("@pterror/interact-widgets/full-listbox").i53;
+            pause: number;
+            threshold: number;
+            label: string | null;
+        }>) => import("@pterror/interact-widgets/full-listbox-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
