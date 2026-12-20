@@ -39,7 +39,8 @@
         "packages/elements/src/**/*.js",
         "packages/elements/test/**/*.js",
         "packages/solid/src/ready.js",
-        "packages/solid/src/*listbox*.js"
+        "packages/solid/src/*listbox*.js",
+        "packages/lezer/**/*.js"
       ],
       "rules": { "unicorn/no-null": "off" }
     },
@@ -133,6 +134,7 @@
               "HTMLTextAreaElement",
               "HTMLLIElement",
               "HTMLUListElement",
+              "InputEvent",
               "KeyboardEvent",
               "KeyboardEventInit",
               "MouseEvent",

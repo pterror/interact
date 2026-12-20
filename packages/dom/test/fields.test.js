@@ -1,7 +1,8 @@
 /**
- * Fields, as the DOM draws them: an `input` (a `textarea` where it is multiline) with HTML's own attributes, whose text
- * and selection the platform keeps in line with the view, never while an IME composition is under way; its edits,
- * compositions and selection reported as input for its part. The server writes the text, and hydration keeps it.
+ * Fields, as the DOM draws them: an `input` (a `textarea` where it is multiline) with HTML’s own attributes, or where
+ * it is rich an editable element of its runs, whose text and selection the platform keeps in line with the view, never
+ * while an IME composition is under way; its edits, compositions and selection reported as input for its part. The
+ * server writes the text, and hydration keeps it.
  */
 
 import { afterEach, describe, expect, test } from 'bun:test'
@@ -173,5 +174,152 @@ describe('a field', () => {
     // HTML's parser drops a textarea's first newline, so one the text starts with is written twice
     const written = renderToString(fieldView({ multiline: true, value: '\nsecond' }), { naming: NAMING, shadow: false })
     expect(written).toContain('>\n\nsecond</textarea>')
+  })
+})
+
+/**
+ * A view of one rich field holding a run per text, focused
+ * @param {Partial<Field>} given - What differs from an empty multiline rich field
+ * @param {readonly string[]} runs - The runs' text
+ * @param {string} key - What the runs' identities start with
+ * @returns {View} The view
+ */
+function richView(given, runs, key = '') {
+  return {
+    focus: { item: null, part: 'note' },
+    reveal: null,
+    root: {
+      ...part('note', 'note', null),
+      aria: { label: 'Note' },
+      content: runs.map((text, at) => ({
+        part: { ...part('run', 'run', `${key}${String(at)}`), content: [{ text }], inline: true },
+      })),
+      field: { ...field(runs.join(''), null), multiline: true, rich: true, ...given },
+      role: 'textbox',
+    },
+  }
+}
+
+/**
+ * A rich field drawn into the document, with the input it reports
+ * @param {View} view - Its first view
+ * @returns {Readonly<{
+ *   draw: (next: View) => void,
+ *   element: () => HTMLElement,
+ *   inputs: DomInput[],
+ *   stop: () => void,
+ * }>} The drawing
+ */
+function drawnRich(view) {
+  const target = document.createElement('div')
+  document.body.append(target)
+  /** @type {DomInput[]} */
+  const inputs = []
+  const drawing = render({
+    input: (input) => {
+      inputs.push(input)
+    },
+    naming: NAMING,
+    target,
+  })
+  drawing.draw(view)
+  const element = () => {
+    const found = target.querySelector('[contenteditable]')
+    if (!(found instanceof HTMLElement)) {
+      throw new TypeError('No rich field drawn')
+    }
+    return found
+  }
+  return {
+    draw: (next) => {
+      drawing.draw(next)
+    },
+    element,
+    inputs,
+    stop: () => {
+      drawing.stop()
+    },
+  }
+}
+
+describe('a rich field', () => {
+  test('is an editable element of inline runs and a closing line break, a textbox with ARIA’s states', () => {
+    const run = drawnRich(richView({ placeholder: 'Write', spellcheck: false }, ['a', 'b\n']))
+    const element = run.element()
+    expect(element.localName).toBe('div')
+    expect(element.getAttribute('contenteditable')).toBe('true')
+    expect(element.getAttribute('role')).toBe('textbox')
+    expect(element.getAttribute('aria-multiline')).toBe('true')
+    expect(element.getAttribute('aria-placeholder')).toBe('Write')
+    expect(element.getAttribute('spellcheck')).toBe('false')
+    expect(element.getAttribute('style')).toContain('white-space: pre-wrap')
+    expect([...element.children].map((child) => [child.localName, child.textContent])).toEqual([
+      ['span', 'a'],
+      ['span', 'b\n'],
+      ['br', ''],
+    ])
+    run.draw(richView({ readOnly: true }, ['a']))
+    expect(run.element().getAttribute('contenteditable')).toBe('false')
+    expect(run.element().getAttribute('aria-readonly')).toBe('true')
+    run.draw(richView({ disabled: true }, ['a']))
+    expect(run.element().getAttribute('aria-disabled')).toBe('true')
+    run.stop()
+  })
+
+  test('reports a typed edit from `beforeinput`, taking it from the platform, the caret after what it inserts', () => {
+    const run = drawnRich(richView({}, ['ab']))
+    const element = run.element()
+    const text = element.querySelector('span')?.firstChild
+    if (!(text instanceof Text)) {
+      throw new TypeError('No text drawn')
+    }
+    element.focus()
+    document.getSelection()?.collapse(text, 1)
+    const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, data: 'x', inputType: 'insertText' })
+    element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    const edits = run.inputs.filter((input) => input.type === 'edited')
+    expect(edits).toEqual([
+      {
+        composing: false,
+        inputType: 'insertText',
+        part: { item: null, part: 'note' },
+        selection: { direction: 'none', end: 2, start: 2 },
+        type: 'edited',
+        value: 'axb',
+      },
+    ])
+    run.stop()
+  })
+
+  test('is left as the IME has it while it composes, the runs drawn again once it ends', () => {
+    const run = drawnRich(richView({}, ['a']))
+    const element = run.element()
+    element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    const text = element.querySelector('span')?.firstChild
+    if (text instanceof Text) {
+      text.data = 'aか'
+    }
+    run.draw(richView({}, ['a']))
+    expect(element.textContent).toBe('aか')
+    element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    run.draw(richView({}, ['aか'], 'next '))
+    expect([...element.children].map((child) => child.textContent)).toEqual(['aか', ''])
+    const composing = run.inputs.filter((input) => input.type === 'composing').map((input) => input.composing)
+    expect(composing).toEqual([true, false])
+    run.stop()
+  })
+
+  test('is written by the server with its runs and line break, which hydration keeps', () => {
+    const view = richView({}, ['one', '\n', 'two'])
+    const target = document.createElement('div')
+    document.body.append(target)
+    target.innerHTML = renderToString(view, { naming: NAMING, shadow: false })
+    const before = target.innerHTML
+    expect(before).toContain('<br>')
+    const drawing = render({ hydrate: true, input: () => {}, naming: NAMING, target })
+    drawing.draw(view)
+    expect(target.innerHTML).toBe(before)
+    drawing.stop()
   })
 })

@@ -12,6 +12,7 @@
 
 import {
   ITEM_HOLDER,
+  LINE_END,
   LIVE_REGION,
   anchorsOf,
   childrenOf,
@@ -207,6 +208,12 @@ function reactProps(attributes) {
         props['spellCheck'] = value
         break
       }
+      case 'contenteditable': {
+        // React draws a rich field's runs itself, the platform keeping only its selection
+        props['contentEditable'] = value
+        props['suppressContentEditableWarning'] = true
+        break
+      }
       case 'style': {
         props['style'] = styleObject(value)
         break
@@ -374,6 +381,9 @@ function readyComponent(ready, displayName, _slots) {
         }
         if ('text' in child) {
           return createElement(Fragment, { key: `text ${String(at)}` }, child.text)
+        }
+        if ('lineEnd' in child) {
+          return createElement(LINE_END.tag, { key: 'line end' })
         }
         if ('slot' in child) {
           /** @type {unknown} */

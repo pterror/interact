@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // A parse runs in any JavaScript runtime: no platform's globals
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["src/**/*"]
+}

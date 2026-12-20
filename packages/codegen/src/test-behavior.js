@@ -895,6 +895,71 @@ function textFieldParams(pick) {
 }
 
 /**
+ * An edit of a text at random, cutting it only between code points, as a platform's are: the text after, the
+ * replacement made, and the caret after it
+ * @param {Random} pick - Choices
+ * @param {string} before - The text
+ * @returns {Readonly<{ value: string, from: number, to: number, insert: string, caret: number }>} The edit
+ */
+function textEdit(pick, before) {
+  const points = before.match(/./gsu) ?? []
+  const at = pick.int(points.length + 1)
+  const removed = pick.chance(40) ? pick.int(Math.min(2, points.length - at) + 1) : 0
+  const insert = pick.pick(['', 'a', 'l', ' ', '\n', 'é', '😀', 'alp'])
+  const head = points.slice(0, at).join('')
+  const gone = points.slice(at, at + removed).join('')
+  return {
+    caret: head.length + insert.length,
+    from: head.length,
+    insert,
+    to: head.length + gone.length,
+    value: `${head}${insert}${points.slice(at + removed).join('')}`,
+  }
+}
+
+/**
+ * A place in a text at random, between code points
+ * @param {Random} pick - Choices
+ * @param {string} text - The text
+ * @returns {number} The place, in UTF-16 units
+ */
+function textPlace(pick, text) {
+  const points = text.match(/./gsu) ?? []
+  return points.slice(0, pick.int(points.length + 1)).join('').length
+}
+
+/** A rich text field's parameters, as plain as they come, with a rule and words to suggest */
+const RICH_TEXT_FIELD = {
+  collection: ['alpha', 'alphabet', 'beta', 'été'],
+  depth: 3,
+  disabled: false,
+  invalid: false,
+  label: 'Note',
+  multiline: true,
+  placeholder: null,
+  readOnly: false,
+  required: false,
+  rules: { Line: ['line'], 'Document/Line': ['top'] },
+  value: '',
+}
+
+/**
+ * @param {Random} pick - Choices
+ * @returns {Readonly<{ [field: string]: unknown }>} A rich text field's parameters
+ */
+function richTextFieldParams(pick) {
+  return {
+    ...RICH_TEXT_FIELD,
+    depth: pick.pick([1, 3]),
+    disabled: pick.chance(10),
+    multiline: pick.chance(70),
+    readOnly: pick.chance(10),
+    rules: pick.chance(30) ? {} : RICH_TEXT_FIELD.rules,
+    value: pick.pick(['', 'al', 'a\nb', 'é😀 al']),
+  }
+}
+
+/**
  * A control's entry: its inputs, its parameters, and what is read of it
  * @returns {Inputs} The entry
  */
@@ -1344,6 +1409,51 @@ const LISTED = {
       { args: [{ ...TEXT_FIELD, multiline: true, placeholder: 'Ada', readOnly: true }], reader: 'view' },
     ],
   },
+  plainRichTextField: {
+    inputs: (pick, state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      const shown = isRecord(state) ? state['value'] : ''
+      const before = typeof shown === 'string' ? shown : ''
+      const edit = textEdit(pick, before)
+      const { value } = edit
+      const caret = pick.chance(10) ? textPlace(pick, value) : edit.caret
+      const at = textPlace(pick, before)
+      const field = { item: null, part: 'field' }
+      const commands = ['commit', 'undo', 'redo', 'suggest', 'next', 'previous', 'accept', 'close', 'press']
+      return [
+        { command: pick.pick(commands), item: pick.pick([null, 0, 1, 5]), now: 0, text: '', type: 'command' },
+        {
+          composing: pick.chance(15),
+          inputType: pick.pick(['insertText', 'insertText', 'deleteContentBackward', 'insertFromPaste', 'historyUndo']),
+          part: field,
+          selection: { direction: 'none', end: caret, start: caret },
+          type: 'edited',
+          value,
+        },
+        {
+          part: field,
+          selection: { direction: pick.pick(['none', 'forward']), end: at, start: pick.chance(70) ? at : 0 },
+          type: 'textSelected',
+        },
+        { composing: pick.chance(50), part: field, type: 'composing' },
+        { part: pick.pick([null, 'field', 'listbox', 'option']), phase: pick.pick(['down', 'up']), type: 'pointer' },
+        { type: 'value', value: pick.pick(['', 'al', 'b\nal']) },
+        { id, type: 'confirmed', value: 'value' },
+        { id, type: 'rejected', value: 'value' },
+        { part: pick.chance(30) ? null : field, type: 'focused' },
+        { params: richTextFieldParams(pick), type: 'params' },
+        { type: 'stop' },
+        { answer: pick.int(4), more: false, value: null },
+      ]
+    },
+    params: (pick) => richTextFieldParams(pick),
+    reads: () => [
+      ...plainReads(['value', 'nodes', 'suggestion', 'canUndo', 'canRedo']),
+      { args: [{ ...RICH_TEXT_FIELD, invalid: true, required: true }], reader: 'view' },
+      { args: [{ ...RICH_TEXT_FIELD, multiline: false, placeholder: 'Note', readOnly: true }], reader: 'view' },
+    ],
+  },
   defaultSpinbutton: {
     inputs: (pick, state) => {
       const changes = isRecord(state) ? count(state['changes'], 'last') : 0
@@ -1452,6 +1562,74 @@ const LISTED = {
     ],
     params: (pick) => ({ multiple: pick.chance(50), selected: pick.chance(50) ? ['a'] : [] }),
     reads: () => [...plainReads(['selected']), ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' }))],
+  },
+  suggestions: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const text = pick.pick(['', 'al', 'é😀 al', 'a\nbe'])
+      const at = textPlace(pick, text)
+      const from = textPlace(pick, text.slice(0, at))
+      const edit = textEdit(pick, text)
+      const options = [
+        { insert: 'alpha', label: 'alpha' },
+        { insert: 'alphabet', label: 'Alphabet' },
+      ].slice(0, pick.int(3))
+      return [
+        {
+          at: edit.caret,
+          op: [{ from: edit.from, insert: edit.insert, to: edit.to }],
+          text: edit.value,
+          type: 'edited',
+          typed: pick.chance(60),
+        },
+        { at, text, type: 'ask' },
+        { by: pick.pick([1, -1, 3]), type: 'by' },
+        { type: 'close' },
+        { answer: id, more: pick.chance(20), value: pick.chance(20) ? null : { from, options, to: at } },
+        ...otherReplies(id),
+      ]
+    },
+    params: () => ({}),
+    reads: () => plainReads(['active', 'failed', 'shown']),
+  },
+  syntaxTree: {
+    inputs: (pick, state) => {
+      const id = replyTo(pick, state)
+      const edit = textEdit(pick, pick.pick(['', 'a', 'a\nb', 'é😀']))
+      const length = edit.value.length
+      const nodes = [
+        { from: 0, name: 'Document', parent: -1, to: length },
+        { from: 0, name: 'Line', parent: 0, to: Math.min(length, 1) },
+      ].slice(0, 1 + pick.int(2))
+      return [
+        { op: [{ from: edit.from, insert: edit.insert, to: edit.to }], text: edit.value, type: 'edited' },
+        { type: 'stop' },
+        { answer: id, more: pick.chance(20), value: nodes },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ text: pick.pick(['', 'a\nb']) }),
+    reads: () => plainReads(['failed', 'nodes', 'parsing']),
+  },
+  textHistory: {
+    inputs: (pick) => {
+      const edit = textEdit(pick, pick.pick(['', 'ab', 'é😀']))
+      const caret = { direction: 'none', end: edit.caret, start: edit.caret }
+      return [
+        {
+          after: caret,
+          before: { direction: 'none', end: edit.from, start: edit.from },
+          kind: pick.pick(['insert', 'delete', 'compose', 'other']),
+          op: [{ from: edit.from, insert: edit.insert, to: edit.to }],
+          type: 'edit',
+          undo: [{ from: edit.from, insert: '', to: edit.from + edit.insert.length }],
+        },
+        { type: pick.pick(['break', 'undo', 'redo']) },
+        { type: pick.pick(['undo', 'redo']) },
+      ]
+    },
+    params: (pick) => ({ depth: pick.pick([1, 3, 10]) }),
+    reads: () => plainReads(['canRedo', 'canUndo']),
   },
   typeahead: {
     inputs: (pick, state) => {

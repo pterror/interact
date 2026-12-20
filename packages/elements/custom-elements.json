@@ -2541,6 +2541,427 @@
         {
           "attributes": [
             {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "fieldName": "value",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "fieldName": "defaultValue",
+              "name": "default-value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `multiline`",
+              "fieldName": "multiline",
+              "name": "multiline",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "fieldName": "placeholder",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "fieldName": "readOnly",
+              "name": "read-only",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `required`",
+              "fieldName": "required",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `invalid`",
+              "fieldName": "invalid",
+              "name": "invalid",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The part `run`, one per item",
+              "name": "run"
+            },
+            {
+              "description": "The textbox `field`",
+              "name": "field"
+            },
+            {
+              "description": "The option `option`, one per item",
+              "name": "option"
+            },
+            {
+              "description": "The listbox `listbox`",
+              "name": "listbox"
+            },
+            {
+              "description": "The part `richTextField`",
+              "name": "richTextField"
+            },
+            {
+              "description": "A part in state `suggesting` (`run`, `richTextField`), beside its own name",
+              "name": "suggesting"
+            },
+            {
+              "description": "A part in state `empty` (`field`), beside its own name",
+              "name": "empty"
+            },
+            {
+              "description": "A part in state `invalid` (`field`), beside its own name",
+              "name": "invalid"
+            },
+            {
+              "description": "A part in state `multiline` (`field`, `richTextField`), beside its own name",
+              "name": "multiline"
+            },
+            {
+              "description": "A part in state `active` (`option`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `disabled` (`richTextField`), beside its own name",
+              "name": "disabled"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`field` is `empty`",
+              "name": "empty"
+            },
+            {
+              "description": "`field` is `invalid`",
+              "name": "invalid"
+            },
+            {
+              "description": "`field`, `richTextField` is `multiline`",
+              "name": "multiline"
+            },
+            {
+              "description": "`richTextField` is `disabled`",
+              "name": "disabled"
+            },
+            {
+              "description": "`richTextField` is `suggesting`",
+              "name": "suggesting"
+            }
+          ],
+          "customElement": true,
+          "description": "The rich text field (rich-text-field.js) as a component: a field the platform edits whose text is drawn in runs\nstyled by its syntax tree, with suggestions in a listbox popup. `value` is its text: the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a\nchange told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and\n`rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`\nare the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's\nparser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to\nanswer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its\naccessible name, where no visible label names it (a host names the elements outside that label and describe it\n`label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the\n`commit` event, its `value` the text.",
+          "events": [
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: RichTextFieldProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "RichTextFieldProps['value']"
+              },
+              "attribute": "value"
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "RichTextFieldProps['defaultValue']"
+              },
+              "attribute": "default-value"
+            },
+            {
+              "description": "The widget's `multiline`",
+              "kind": "field",
+              "name": "multiline",
+              "type": {
+                "text": "RichTextFieldProps['multiline']"
+              },
+              "attribute": "multiline"
+            },
+            {
+              "description": "The widget's `rules`",
+              "kind": "field",
+              "name": "rules",
+              "type": {
+                "text": "RichTextFieldProps['rules']"
+              }
+            },
+            {
+              "description": "The widget's `words`",
+              "kind": "field",
+              "name": "words",
+              "type": {
+                "text": "RichTextFieldProps['words']"
+              }
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "RichTextFieldProps['placeholder']"
+              },
+              "attribute": "placeholder"
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "kind": "field",
+              "name": "readOnly",
+              "type": {
+                "text": "RichTextFieldProps['readOnly']"
+              },
+              "attribute": "read-only"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "RichTextFieldProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `required`",
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "RichTextFieldProps['required']"
+              },
+              "attribute": "required"
+            },
+            {
+              "description": "The widget's `invalid`",
+              "kind": "field",
+              "name": "invalid",
+              "type": {
+                "text": "RichTextFieldProps['invalid']"
+              },
+              "attribute": "invalid"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "RichTextFieldProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "RichTextFieldProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "RichTextFieldElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-rich-text-field"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "richTextFieldElement",
+          "return": {
+            "type": {
+              "text": "new () => RichTextFieldElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-rich-text-field`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineRichTextField",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "richTextFieldHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "RichTextFieldProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/rich-text-field.js",
+            "name": "richTextFieldElement"
+          },
+          "kind": "js",
+          "name": "richTextFieldElement"
+        },
+        {
+          "declaration": {
+            "module": "src/rich-text-field.js",
+            "name": "defineRichTextField"
+          },
+          "kind": "js",
+          "name": "defineRichTextField"
+        },
+        {
+          "declaration": {
+            "module": "src/rich-text-field.js",
+            "name": "richTextFieldHTML"
+          },
+          "kind": "js",
+          "name": "richTextFieldHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/rich-text-field.js",
+            "name": "RichTextFieldElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-rich-text-field"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/rich-text-field.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",

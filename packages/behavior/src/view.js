@@ -83,12 +83,17 @@
  */
 
 /**
- * A field of text the platform edits (in the DOM, an `input`, or a `textarea` where it is `multiline`): its text and
- * where its selection is (`null`: wherever the platform has it), its kind of text (HTML's `type`), and HTML's
- * `placeholder`, `readonly`, `disabled`, `inputmode`, `autocomplete` and `spellcheck` (`null`: the platform's
- * default). The platform reports each edit as input, and the widget gives the text back in its next view
+ * A field of text the platform edits (in the DOM, an `input`, or a `textarea` where it is `multiline`; where it is
+ * `rich`, an editable element holding the runs its part holds): its text and where its selection is (`null`: wherever
+ * the platform has it), its kind of text (HTML's `type`), and HTML's `placeholder`, `readonly`, `disabled`,
+ * `inputmode`, `autocomplete` and `spellcheck` (`null`: the platform's default). The platform reports each edit as
+ * input, and the widget gives the text back in its next view. A rich field's runs are its text in order, drawn as
+ * written (line breaks and spaces kept); while a composition is under way the widget leaves them as they were before
+ * it, the platform's own drawing of what is composed standing in for them, and once it ends gives them new items, so
+ * a renderer draws them afresh
  * @typedef {Readonly<{
  *   multiline: boolean,
+ *   rich: boolean,
  *   value: string,
  *   selection: TextSelection | null,
  *   type: 'text' | 'search' | 'password' | 'email' | 'url' | 'tel',
@@ -115,6 +120,7 @@ function field(value, selection) {
     multiline: false,
     placeholder: null,
     readOnly: false,
+    rich: false,
     selection,
     spellcheck: null,
     type: 'text',
@@ -134,8 +140,9 @@ function field(value, selection) {
 
 /**
  * A part and what it means. `role` and `aria` are WAI-ARIA's, word for word. `tabindex` and `hidden` are HTML's
- * (focusability, and whether it is shown). A part with a `field` is a field of text the platform edits, and holds
- * nothing else
+ * (focusability, and whether it is shown). An `inline` part runs in the line of what is around it (HTML's phrasing
+ * content); others take lines of their own. A part with a `field` is a field of text the platform edits, and holds
+ * nothing else, unless the field is rich: then it holds its text as runs, inline parts each holding one text
  * @typedef {Readonly<{
  *   id: string,
  *   name: string,
@@ -145,6 +152,7 @@ function field(value, selection) {
  *   states: Readonly<{ [name: string]: StateValue }>,
  *   tabindex: i32 | null,
  *   hidden: boolean,
+ *   inline: boolean,
  *   popup: Popup | null,
  *   geometry: Geometry | null,
  *   field: Field | null,
@@ -158,7 +166,8 @@ function field(value, selection) {
  */
 
 /**
- * A part with nothing but its id, name and item: no role, ARIA or states, not focusable, shown in its place, empty.
+ * A part with nothing but its id, name and item: no role, ARIA or states, not focusable, shown in its place on lines
+ * of its own, empty.
  * Widgets spread what a part has over it
  * @param {string} id - Its id
  * @param {string} name - Its name, for styling hooks
@@ -173,6 +182,7 @@ function part(id, name, item) {
     geometry: null,
     hidden: false,
     id,
+    inline: false,
     item,
     name,
     popup: null,

@@ -14,6 +14,7 @@
 
 import {
   ITEM_HOLDER,
+  LINE_END,
   LIVE_REGION,
   anchorsOf,
   childrenOf,
@@ -160,6 +161,9 @@ function entryOf(child, at) {
   }
   if ('slot' in child) {
     return `slot ${child.slot}`
+  }
+  if ('lineEnd' in child) {
+    return 'line end'
   }
   return `item ${child.collection} ${keyOf({ item: child.item, part: '' })}`
 }
@@ -416,6 +420,9 @@ function readyComponent(solid, ready, _slots) {
       }
       if ('part' in child) {
         return draw(keyOf(refOf(child.part)))
+      }
+      if ('lineEnd' in child) {
+        return solid.element(LINE_END.tag, solid.attributes(LINE_END.attributes))
       }
       if ('slot' in child) {
         const prop = child.slot === 'default' ? 'children' : child.slot

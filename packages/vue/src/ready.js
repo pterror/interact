@@ -16,6 +16,7 @@
 
 import {
   ITEM_HOLDER,
+  LINE_END,
   LIVE_REGION,
   anchorsOf,
   childrenOf,
@@ -355,6 +356,9 @@ function readyComponent(ready, name, props) {
             }
             if ('text' in child) {
               return child.text
+            }
+            if ('lineEnd' in child) {
+              return h(LINE_END.tag, { key: 'line end' })
             }
             if ('slot' in child) {
               return h(

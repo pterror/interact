@@ -73,27 +73,78 @@ function sameRef(one, other) {
 }
 
 /**
+ * The tags parts are drawn as
+ * @typedef {'input' | 'textarea' | 'button' | 'div' | 'span'} Tag
+ */
+
+/**
  * The element a part is drawn as: a field is an `input` (a `textarea` where it is multiline), so editing it is the
- * platform's; a button a `button` (so activating it is HTML's); anything else a `div`
- * @param {Readonly<{ role: string | null, field: Field | null }>} part - The part
- * @returns {Readonly<{ tag: 'input' | 'textarea' | 'button' | 'div', implicitRole: string | null }>} The tag, and the
- *   role it has without a `role` attribute
+ * platform's, and a rich field a `div` the platform edits (`contenteditable`); a button a `button` (so activating it
+ * is HTML's); an inline part a `span`; anything else a `div`
+ * @param {Readonly<{ role: string | null, field: Field | null, inline: boolean }>} part - The part
+ * @returns {Readonly<{ tag: Tag, implicitRole: string | null }>} The tag, and the role it has without a `role`
+ *   attribute
  */
 function elementFor(part) {
-  if (part.field !== null) {
+  if (part.field !== null && !part.field.rich) {
     return { implicitRole: 'textbox', tag: part.field.multiline ? 'textarea' : 'input' }
   }
-  return part.role === 'button' ? { implicitRole: 'button', tag: 'button' } : { implicitRole: null, tag: 'div' }
+  if (part.field !== null) {
+    return { implicitRole: null, tag: 'div' }
+  }
+  if (part.role === 'button') {
+    return { implicitRole: 'button', tag: 'button' }
+  }
+  return part.inline ? { implicitRole: null, tag: 'span' } : { implicitRole: null, tag: 'div' }
+}
+
+/**
+ * A rich field's attributes: editable unless read-only or disabled, a text box to ARIA (which a `div` isn't
+ * otherwise), multiline, placeholder, read-only and disabled as ARIA says them (HTML's own don't apply to it), and
+ * HTML's `inputmode` and `spellcheck`
+ * @param {Field} field - The field, rich
+ * @param {string | null} role - Its part's role
+ * @returns {readonly (readonly [string, string])[]} Each attribute and its value
+ */
+function richAttributes(field, role) {
+  /** @type {(readonly [string, string])[]} */
+  const attributes = [['contenteditable', field.readOnly || field.disabled ? 'false' : 'true']]
+  if (role === null) {
+    attributes.push(['role', 'textbox'])
+  }
+  if (field.multiline) {
+    attributes.push(['aria-multiline', 'true'])
+  }
+  if (field.placeholder !== null) {
+    attributes.push(['aria-placeholder', field.placeholder])
+  }
+  if (field.readOnly) {
+    attributes.push(['aria-readonly', 'true'])
+  }
+  if (field.disabled) {
+    attributes.push(['aria-disabled', 'true'])
+  }
+  if (field.inputMode !== null) {
+    attributes.push(['inputmode', field.inputMode])
+  }
+  if (field.spellcheck !== null) {
+    attributes.push(['spellcheck', String(field.spellcheck)])
+  }
+  return attributes
 }
 
 /**
  * A field's attributes: HTML's own, which the element starts from. Its text and selection aren't among them: the
  * platform keeps those (platform.js), and a server prints the text (ssr.js)
  * @param {Field} field - The field
- * @param {'input' | 'textarea' | 'button' | 'div'} tag - Its element
+ * @param {Tag} tag - Its element
+ * @param {string | null} role - Its part's role
  * @returns {readonly (readonly [string, string])[]} Each attribute and its value
  */
-function fieldAttributes(field, tag) {
+function fieldAttributes(field, tag, role) {
+  if (field.rich) {
+    return richAttributes(field, role)
+  }
   /** @type {(readonly [string, string])[]} */
   const attributes = tag === 'input' ? [['type', field.type]] : []
   if (field.placeholder !== null) {
@@ -239,6 +290,10 @@ function styleOf(part, context) {
   if (translate !== null) {
     declarations.push(`translate: ${String(translate.x)}px ${String(translate.y)}px`)
   }
+  if (part.field?.rich === true) {
+    // Its runs are its text as written: their offsets are the text's, so nothing collapses or is drawn apart
+    declarations.push('white-space: pre-wrap', 'overflow-wrap: break-word')
+  }
   const span = part.geometry?.span ?? null
   if (span !== null) {
     declarations.push('position: absolute', `inset-${span.axis}-start: ${percent(span.start)}`)
@@ -271,7 +326,7 @@ function attributesOf(part, context) {
     attributes.push(['type', 'button'])
   }
   if (part.field !== null) {
-    attributes.push(...fieldAttributes(part.field, tag))
+    attributes.push(...fieldAttributes(part.field, tag, part.role))
   }
   if (part.tabindex !== null) {
     attributes.push(['tabindex', String(part.tabindex)])
@@ -303,11 +358,13 @@ function attributesOf(part, context) {
  * What a part's element holds, in order: an element per child part, one text node per run of adjacent texts (none for
  * an empty run, which HTML can't keep apart or hold), an element per item the host draws, which holds the host's
  * drawing and takes no box of its own, and per slot the app fills: in a shadow root a `<slot>`, in light DOM an element
- * like an item's that holds the app's content
+ * like an item's that holds the app's content. A rich field's element ends with a line break (`lineEnd`, LINE_END),
+ * which shows the line after a last line break, and an empty field's one line, and holds no text
  * @typedef {Readonly<{ part: Part }>
  *   | Readonly<{ text: string }>
  *   | Readonly<{ item: ItemId, collection: string }>
- *   | Readonly<{ slot: string }>} Child
+ *   | Readonly<{ slot: string }>
+ *   | Readonly<{ lineEnd: true }>} Child
  */
 
 /**
@@ -332,8 +389,18 @@ function childrenOf(part) {
   if (text !== '') {
     children.push({ text })
   }
+  if (part.field?.rich === true) {
+    children.push({ lineEnd: true })
+  }
   return children
 }
+
+/**
+ * The line break a rich field's element ends with: a `<br>` at the end of a block draws nothing, except where the
+ * line it ends would be empty, as ProseMirror's trailing break does
+ * @type {Markup}
+ */
+const LINE_END = { attributes: [], tag: 'br' }
 
 /**
  * The element that holds the host's drawing of an item, and its attributes
@@ -382,6 +449,7 @@ function anchorsOf(view) {
 
 export {
   ITEM_HOLDER,
+  LINE_END,
   LIVE_REGION,
   anchorName,
   anchorsOf,

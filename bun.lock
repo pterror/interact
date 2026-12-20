@@ -98,6 +98,21 @@
         "@pterror/interact-list": "workspace:^",
       },
     },
+    "packages/lezer": {
+      "name": "@pterror/interact-lezer",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pterror/interact-behavior": "workspace:*",
+      },
+      "devDependencies": {
+        "@lezer/common": "1.5.4",
+        "@lezer/markdown": "1.8.1",
+        "@pterror/interact-widgets": "workspace:*",
+      },
+      "peerDependencies": {
+        "@lezer/common": "^1.5.4",
+      },
+    },
     "packages/list": {
       "name": "@pterror/interact-list",
       "version": "0.1.0",
@@ -519,6 +534,8 @@
     "@pterror/interact-keybinds": ["@pterror/interact-keybinds@workspace:packages/keybinds"],
 
     "@pterror/interact-keybinds-settings": ["@pterror/interact-keybinds-settings@workspace:packages/keybinds-settings"],
+
+    "@pterror/interact-lezer": ["@pterror/interact-lezer@workspace:packages/lezer"],
 
     "@pterror/interact-list": ["@pterror/interact-list@workspace:packages/list"],
 

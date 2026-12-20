@@ -14,6 +14,7 @@ import { defineCombobox } from '../src/combobox.js'
 import { defineDialog } from '../src/dialog.js'
 import { defineDisclosure } from '../src/disclosure.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
+import { defineRichTextField } from '../src/rich-text-field.js'
 import { defineSelect } from '../src/select.js'
 import { defineSlider } from '../src/slider.js'
 import { defineSpinbutton } from '../src/spinbutton.js'
@@ -37,6 +38,7 @@ const TAGS = {
   combobox: 'interact-combobox',
   spinbutton: 'interact-spinbutton',
   textField: 'interact-text-field',
+  richTextField: 'interact-rich-text-field',
   tabs: 'interact-tabs',
   multiThumbSlider: 'interact-multi-thumb-slider',
   slider: 'interact-slider',
@@ -54,6 +56,7 @@ defineDialog()
 defineCombobox()
 defineSpinbutton()
 defineTextField()
+defineRichTextField()
 defineTabs()
 defineSwitch()
 defineToggleButton()

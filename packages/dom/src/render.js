@@ -8,7 +8,17 @@
  * announcements, input) is the platform's (platform.js), which it places each element it draws with.
  */
 
-import { ITEM_HOLDER, LIVE_REGION, anchorsOf, childrenOf, elementFor, idOf, keyOf, refOf } from './attributes.js'
+import {
+  ITEM_HOLDER,
+  LINE_END,
+  LIVE_REGION,
+  anchorsOf,
+  childrenOf,
+  elementFor,
+  idOf,
+  keyOf,
+  refOf,
+} from './attributes.js'
 import { isShadowRoot } from './modality.js'
 import { domPlatform, partAttributes } from './platform.js'
 import { placeChildren } from './reconcile.js'
@@ -77,11 +87,12 @@ import { placeChildren } from './reconcile.js'
 /**
  * A drawn part: its element, the attributes the renderer gave it, its text nodes in order, the holders of the items
  * the host draws in it and of the slots the app fills in light DOM (and those server HTML has that aren't claimed yet),
- * and its `<slot>` elements in a shadow root, by slot
+ * its `<slot>` elements in a shadow root, by slot, and the line break a rich field ends with
  * @typedef {{
  *   element: HTMLElement,
  *   names: ReadonlySet<string>,
  *   texts: Text[],
+ *   lineEnd: Element | null,
  *   items: Map<string, Holder>,
  *   unclaimed: Holder[],
  *   slots: Map<string, Element>,
@@ -223,16 +234,20 @@ function render(options) {
     const unclaimed = []
     /** @type {Map<string, Element>} */
     const slots = new Map()
+    /** @type {Element | null} */
+    let lineEnd = null
     for (const child of adopted?.childNodes ?? []) {
       if (child instanceof Text) {
         texts.push(child)
+      } else if (child instanceof Element && child.localName === LINE_END.tag) {
+        lineEnd = child
       } else if (child instanceof Element && child.localName === 'slot') {
         slots.set(child.getAttribute('name') ?? 'default', child)
       } else if (child instanceof HTMLElement && child.localName === ITEM_HOLDER.tag) {
         unclaimed.push({ element: child, release: undefined })
       }
     }
-    return { element, items: new Map(), names: new Set(), slots, texts, unclaimed }
+    return { element, items: new Map(), lineEnd, names: new Set(), slots, texts, unclaimed }
   }
 
   /**
@@ -314,8 +329,9 @@ function render(options) {
     }
     record.names = setAttributes(record.element, record.names, partAttributes(part, view, anchors, { naming, shadow }))
     platform.place(part, record.element)
-    // A field's element holds its text, which the platform keeps (a textarea's is its child, as the server wrote it)
-    if (part.field !== null) {
+    // A field's element holds its text, which the platform keeps (a textarea's is its child, as the server wrote it);
+    // a rich field's holds its runs, which are the platform's while a composition is under way in it
+    if (part.field !== null && (!part.field.rich || platform.composing(record.element))) {
       return record.element
     }
     let texts = 0
@@ -324,6 +340,11 @@ function render(options) {
     const children = childrenOf(part).map((child) => {
       if ('part' in child) {
         return drawPart(child.part, view, anchors)
+      }
+      if ('lineEnd' in child) {
+        const lineEnd = record.lineEnd ?? document.createElement(LINE_END.tag)
+        record.lineEnd = lineEnd
+        return lineEnd
       }
       if ('text' in child) {
         const text = record.texts[texts] ?? document.createTextNode(child.text)

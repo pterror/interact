@@ -25,6 +25,7 @@ const { default: Dialog } = await load(`${out}/${under}dialog.svelte.js`)
 const { default: Combobox } = await load(`${out}/${under}combobox.svelte.js`)
 const { default: Spinbutton } = await load(`${out}/${under}spinbutton.svelte.js`)
 const { default: TextField } = await load(`${out}/${under}text-field.svelte.js`)
+const { default: RichTextField } = await load(`${out}/${under}rich-text-field.svelte.js`)
 const { default: Tabs } = await load(`${out}/${under}tabs.svelte.js`)
 const { default: MultiThumbSlider } = await load(`${out}/${under}multi-thumb-slider.svelte.js`)
 const { default: Slider } = await load(`${out}/${under}slider.svelte.js`)
@@ -41,6 +42,7 @@ const COMPONENTS = {
   combobox: Combobox,
   spinbutton: Spinbutton,
   textField: TextField,
+  richTextField: RichTextField,
   tabs: Tabs,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,

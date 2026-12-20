@@ -10,14 +10,15 @@
  * drawn it, and each part's element is found by its id.
  */
 
-import { attributesOf, idOf, keyOf, refOf, sameRef } from './attributes.js'
+import { LINE_END, attributesOf, idOf, keyOf, refOf, sameRef } from './attributes.js'
 import { hostStates } from './hooks.js'
 import { isTextControl, originOf } from './input.js'
 import { wording } from './messages.js'
 import { focusDelegate, inertOutside, isShadowRoot, lockScroll, trapTab } from './modality.js'
+import { isRichField, richSelection, selectRich } from './rich.js'
 import { inputSource, isSourceEffect } from './source.js'
 
-/** @import { Part, Ref, StateValue, View } from '@pterror/interact-behavior/view' */
+/** @import { Part, Ref, StateValue, TextSelection, View } from '@pterror/interact-behavior/view' */
 /** @import { Naming } from './attributes.js' */
 /** @import { DomInput } from './input.js' */
 /** @import { Messages } from './messages.js' */
@@ -68,6 +69,7 @@ import { inputSource, isSourceEffect } from './source.js'
  *   finish: (view: View) => void,
  *   end: () => void,
  *   adopt: (view: View) => void,
+ *   composing: (element: Element) => boolean,
  *   effect: (effect: unknown) => boolean,
  *   partOf: (node: Node | null) => Ref | null,
  *   elementOf: (ref: Ref) => HTMLElement | null,
@@ -212,6 +214,33 @@ function composedParent(node) {
     }
   }
   return isShadowRoot(node) ? node.host : node.parentNode
+}
+
+/**
+ * Brings a rich field into line with the view: what a composition left in it that no renderer drew (text it put
+ * beside the runs) is taken out, and its selection is put where the view says while it has focus
+ * @param {HTMLElement} element - The field's element
+ * @param {TextSelection | null} want - The selection the view gives
+ * @param {boolean} focused - Whether it has focus
+ * @param {ReadonlySet<Element>} drawn - The parts' elements
+ * @returns {void}
+ */
+function applyRich(element, want, focused, drawn) {
+  const stray = [...element.childNodes].filter(
+    (child) => !(child instanceof Element && (drawn.has(child) || child.localName === LINE_END.tag)),
+  )
+  for (const child of stray) {
+    child.remove()
+  }
+  const now = focused && want !== null ? richSelection(element) : null
+  const differs =
+    now === null ||
+    now.start !== want?.start ||
+    now.end !== want.end ||
+    (want.direction !== 'none' && now.direction !== want.direction)
+  if (focused && want !== null && differs) {
+    selectRich(element, want)
+  }
 }
 
 /**
@@ -503,8 +532,17 @@ function domPlatform(options) {
    */
   const applyFields = () => {
     const focused = focusedElement(document)
+    /** @type {Set<Element>} */
+    const drawn = new Set()
+    for (const record of placed.values()) {
+      drawn.add(record.element)
+    }
     for (const { element, part } of placed.values()) {
       const { field } = part
+      if (field !== null && field.rich && isRichField(element) && !composing.has(element)) {
+        applyRich(element, field.selection, focused === element, drawn)
+        continue
+      }
       if (field === null || !isTextControl(element) || composing.has(element)) {
         continue
       }
@@ -636,6 +674,7 @@ function domPlatform(options) {
       }
     },
     begin,
+    composing: (element) => composing.has(element),
     effect: (effect) => {
       if (isSourceEffect(effect)) {
         source.effect(effect)

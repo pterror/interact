@@ -208,6 +208,9 @@ function childKey(child, at) {
   if ('slot' in child) {
     return `slot ${child.slot}`
   }
+  if ('lineEnd' in child) {
+    return 'line end'
+  }
   return `item ${child.collection} ${typeof child.item} ${String(child.item)}`
 }
 

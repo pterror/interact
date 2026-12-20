@@ -495,3 +495,159 @@ describe.each(BROWSERS)('the combobox element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/**
+ * A single-line rich text field in its own shadow root suggesting words, a multiline one in light DOM styling its
+ * lines, and a field to Tab to
+ */
+const RICH_FIELDS = `<interact-rich-text-field id="note" label="Note"></interact-rich-text-field>
+<interact-rich-text-field id="story" light multiline label="Story"></interact-rich-text-field>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the rich text field element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('takes typing, deleting, undo and suggestions by the keyboard, and draws its text in runs', async () => {
+    const seen = await withPage({ body: RICH_FIELDS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineRichTextField } = await import('../src/rich-text-field.js')
+        for (const field of document.querySelectorAll('interact-rich-text-field')) {
+          Reflect.set(field, 'words', ['alpha', 'alps', 'beta'])
+          Reflect.set(field, 'rules', { Line: ['line'] })
+          /** @type {unknown[]} */
+          const heard = []
+          Reflect.set(field, 'heard', heard)
+          field.addEventListener('commit', (event) => {
+            heard.push(event instanceof CustomEvent ? Reflect.get(event.detail, 'value') : null)
+          })
+        }
+        defineRichTextField()
+      })
+      const note = page.locator('interact-rich-text-field#note').locator('[role="textbox"]')
+      const list = page.locator('interact-rich-text-field#note').locator('[role="listbox"]')
+      await note.waitFor()
+      await note.click()
+      await page.keyboard.type('al')
+      const suggested = {
+        active: await note.getAttribute('aria-activedescendant'),
+        open: await list.evaluate((element) => element.matches(':popover-open')),
+        options: await list.locator('[role="option"]').allTextContents(),
+      }
+      await page.keyboard.press('ArrowDown')
+      const moved = await list.locator('[role="option"][aria-selected="true"]').textContent()
+      await page.keyboard.press('Enter')
+      const accepted = {
+        closed: await list.evaluate((element) => !element.matches(':popover-open')),
+        text: await note.textContent(),
+      }
+      await page.keyboard.type(' bx')
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Backspace')
+      const deleted = await note.textContent()
+      await page.keyboard.press('ControlOrMeta+z')
+      const undone = await note.textContent()
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.type('!')
+      const caretKept = await note.textContent()
+      await page.keyboard.press('Enter')
+      const story = page.locator('interact-rich-text-field#story [role="textbox"]')
+      await story.click()
+      await page.keyboard.type('one')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('two')
+      const runs = await story.evaluate((element) =>
+        [...element.querySelectorAll('[data-part="run"]')].map((run) => [
+          run.textContent,
+          run instanceof HTMLElement && Object.hasOwn(run.dataset, 'line'),
+        ]),
+      )
+      const problems = await audit(page, 'interact-rich-text-field')
+      await page.keyboard.press('Tab')
+      return {
+        accepted,
+        caretKept,
+        deleted,
+        focused: await page.evaluate(() => document.activeElement?.id ?? null),
+        heard: await page.evaluate(() =>
+          [...document.querySelectorAll('interact-rich-text-field')].map(
+            (field) => /** @type {unknown} */ (Reflect.get(field, 'heard')),
+          ),
+        ),
+        moved,
+        problems,
+        runs,
+        suggested: { ...suggested, active: suggested.active !== null },
+        undone,
+      }
+    })
+    expect(seen).toEqual({
+      accepted: { closed: true, text: 'alps' },
+      caretKept: 'alps b!x',
+      deleted: 'alps b',
+      focused: 'after',
+      heard: [['alps b!x'], ['one\ntwo']],
+      moved: 'alps',
+      problems: [],
+      runs: [
+        ['one', true],
+        ['\n', false],
+        ['two', true],
+      ],
+      suggested: { active: true, open: true, options: ['alpha', 'alps'] },
+      undone: 'alps bx',
+    })
+  }, 30_000)
+
+  test('an IME’s composition is left to it, then drawn afresh as the widget’s runs', async () => {
+    const seen = await withPage({ body: RICH_FIELDS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineRichTextField } = await import('../src/rich-text-field.js')
+        defineRichTextField()
+      })
+      const story = page.locator('interact-rich-text-field#story [role="textbox"]')
+      await story.waitFor()
+      await story.click()
+      await page.keyboard.type('a')
+      await story.evaluate((element) => {
+        const run = element.querySelector('[data-part="run"]')
+        const text = run?.firstChild
+        if (!(text instanceof Text)) {
+          throw new TypeError('the run holds no text')
+        }
+        Reflect.set(globalThis, 'composedRun', run)
+        element.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }))
+        // What an IME does: it writes into the platform's tree itself, and the edit can't be canceled
+        text.data = 'aか'
+        element.dispatchEvent(
+          new InputEvent('input', { bubbles: true, data: 'か', inputType: 'insertCompositionText', isComposing: true }),
+        )
+      })
+      const during = await story.evaluate((element) => ({
+        same: element.querySelector('[data-part="run"]') === Reflect.get(globalThis, 'composedRun'),
+        text: element.textContent,
+      }))
+      await story.evaluate((element) => {
+        element.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'か' }))
+      })
+      const after = await story.evaluate((element) => {
+        const runs = [...element.querySelectorAll('[data-part="run"]')]
+        /** @type {unknown} */
+        const before = Reflect.get(globalThis, 'composedRun')
+        return {
+          renewed: runs.every((one) => one !== before),
+          runs: runs.map((one) => one.textContent),
+          stray: [...element.childNodes].filter(
+            (node) => !(node instanceof Element && (node.matches('[data-part="run"]') || node.localName === 'br')),
+          ).length,
+        }
+      })
+      return { ...after, during }
+    })
+    expect(seen).toEqual({
+      during: { same: true, text: 'aか' },
+      renewed: true,
+      runs: ['aか'],
+      stray: 0,
+    })
+  }, 30_000)
+})

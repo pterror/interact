@@ -5,6 +5,7 @@
 
 import {
   ITEM_HOLDER,
+  LINE_END,
   LIVE_REGION,
   anchorsOf,
   attributesOf,
@@ -76,7 +77,7 @@ function renderToString(view, options) {
       shadow: options.shadow,
     })
     const { field } = part
-    if (field !== null) {
+    if (field !== null && !field.rich) {
       // A field holds only its text: an input's is its `value` attribute (a void element), a textarea's its content (a newline first, which HTML drops, kept)
       return field.multiline
         ? element('textarea', attributes, escapeHtml(field.value.startsWith('\n') ? `\n${field.value}` : field.value))
@@ -89,6 +90,9 @@ function renderToString(view, options) {
         }
         if ('text' in child) {
           return escapeHtml(child.text)
+        }
+        if ('lineEnd' in child) {
+          return `<${LINE_END.tag}>`
         }
         if ('slot' in child) {
           return options.shadow

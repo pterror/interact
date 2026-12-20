@@ -149,6 +149,27 @@ async function typeInto(mounted, element, value) {
   await mounted.settled()
 }
 
+/**
+ * Types into a rich field as a person does: its caret put at the end of its text, then the platform's `beforeinput`,
+ * which the field takes in place of the platform's own edit
+ * @param {MountedReady} mounted - The widget
+ * @param {HTMLElement} element - The field
+ * @param {string} data - The text typed
+ * @returns {Promise<void>} When the widget has updated
+ */
+async function typeRich(mounted, element, data) {
+  const selection = element.ownerDocument.getSelection()
+  const range = element.ownerDocument.createRange()
+  range.selectNodeContents(element)
+  range.collapse(false)
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+  element.dispatchEvent(
+    new InputEvent('beforeinput', { bubbles: true, cancelable: true, composed: true, data, inputType: 'insertText' }),
+  )
+  await mounted.settled()
+}
+
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
@@ -255,6 +276,43 @@ const READY_CASES = [
       expect(commits).toEqual([{ type: 'commit', value: 'Ada' }])
     },
     widget: 'textField',
+  },
+  {
+    name: 'the rich text field is a textbox of runs, typing suggests words, and Down and Enter take one',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const note = await start({
+        defaultValue: 'al',
+        id: 'r',
+        label: 'Note',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+        words: ['alpha', 'alps', 'beta'],
+      })
+      const field = one(note, '[role="textbox"]')
+      expect(field.getAttribute('contenteditable')).toBe('true')
+      expect(field.getAttribute('aria-label')).toBe('Note')
+      expect(field.getAttribute('aria-autocomplete')).toBe('list')
+      expect(field.getAttribute('aria-haspopup')).toBe('listbox')
+      expect(all(note, part('run')).map((run) => run.textContent)).toEqual(['al'])
+      await focus(note, field)
+      await typeRich(note, field, 'p')
+      expect(told).toEqual(['alp'])
+      expect(all(note, part('run')).map((run) => run.textContent)).toEqual(['alp'])
+      const list = one(note, '[role="listbox"]')
+      expect(list.hidden).toBe(false)
+      const options = all(note, '[role="option"]')
+      expect(options.map((option) => option.textContent)).toEqual(['alpha', 'alps'])
+      expect(field.getAttribute('aria-controls')).toBe(list.id)
+      expect(field.getAttribute('aria-activedescendant')).toBe(options[0]?.id ?? null)
+      await press(note, 'ArrowDown')
+      expect(field.getAttribute('aria-activedescendant')).toBe(all(note, '[role="option"]')[1]?.id ?? null)
+      await press(note, 'Enter')
+      expect(told).toEqual(['alp', 'alps'])
+      expect(field.textContent).toBe('alps')
+      expect(one(note, '[role="listbox"]').hidden).toBe(true)
+    },
+    widget: 'richTextField',
   },
   {
     name: 'the dialog opens over the page with focus, and Escape closes it',

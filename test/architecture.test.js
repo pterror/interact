@@ -268,8 +268,11 @@ describe('C3: dependency inversion', () => {
 /** The abstractions R2's rule names besides the questions modules ask (docs/architecture.md, C3) */
 const NAMED_ABSTRACTIONS = ['Apply', 'InputSource', 'Layout', 'Renderer']
 
-/** The packages that hold implementations: behavior's local ones, and the renderers with their input sources */
-const IMPLEMENTING = [...BEHAVIOR, ...RENDERERS]
+/**
+ * The packages that hold implementations: behavior's local ones, the renderers with their input sources, and those
+ * over a library (lezer's Parse)
+ */
+const IMPLEMENTING = [...BEHAVIOR, ...RENDERERS, 'lezer']
 
 /** Where C3 puts the types it checks implementations against, which is in memory only */
 const C3_TYPES = `${ROOT}c3-types.js`

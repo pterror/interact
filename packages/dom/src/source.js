@@ -9,6 +9,7 @@
 import { isTextControl, keyInput, pointerInput, selectionOf, typedText, wheelInput } from './input.js'
 import { isShadowRoot } from './modality.js'
 import { padButtons } from './pads.js'
+import { isRichField, richEdit, richSelection, richText } from './rich.js'
 
 /** @import { Ref } from '@pterror/interact-behavior/view' */
 /** @import { DomInput, PointerInput } from './input.js' */
@@ -279,6 +280,84 @@ function inputSource(options) {
       }
     })
   }
+
+  /**
+   * The rich field an event happened in, as its part and element
+   * @param {Node | null} node - Where it happened
+   * @returns {Readonly<{ ref: Ref, element: HTMLElement }> | null} The field, or `null`
+   */
+  const richAt = (node) => {
+    for (let at = node; at !== null; at = at.parentNode) {
+      if (isRichField(at)) {
+        const ref = partOf(at)
+        return ref !== null && options.elementOf(ref) === at ? { element: at, ref } : null
+      }
+    }
+    return null
+  }
+  /**
+   * A rich field's text and selection as the DOM has them now, reported as an edit
+   * @param {Readonly<{ ref: Ref, element: HTMLElement }>} rich - The field
+   * @param {string} inputType - The kind of edit
+   * @param {boolean} composing - Whether a composition is under way
+   * @returns {void}
+   */
+  const richEdited = (rich, inputType, composing) => {
+    const value = richText(rich.element)
+    const selection = richSelection(rich.element) ?? { direction: 'none', end: value.length, start: value.length }
+    send({ composing, inputType, part: rich.ref, selection, type: 'edited', value })
+  }
+  // A rich field's edits are made by the widget, from what the platform says it is about to do: the platform makes
+  // only a composition's (which it can't be kept from making), reported as they are made. The text read is the one the
+  // last view drew, since every renderer draws a view before the next event is handled
+  listen(target, 'beforeinput', (event) => {
+    const rich = richAt(origin(event))
+    if (rich === null || !(event instanceof InputEvent)) {
+      return
+    }
+    const { inputType } = event
+    if (inputType.includes('Composition') || !event.cancelable) {
+      return
+    }
+    event.preventDefault()
+    const edit = richEdit(rich.element, event)
+    if (edit === null) {
+      richEdited(rich, inputType, false)
+      return
+    }
+    send({ composing: false, inputType, part: rich.ref, selection: edit.selection, type: 'edited', value: edit.value })
+  })
+  listen(target, 'input', (event) => {
+    const rich = richAt(origin(event))
+    if (rich !== null) {
+      const inputType = 'inputType' in event && typeof event.inputType === 'string' ? event.inputType : 'insertText'
+      richEdited(rich, inputType, 'isComposing' in event && event.isComposing === true)
+    }
+  })
+  for (const type of ['compositionstart', 'compositionend']) {
+    listen(target, type, (event) => {
+      const rich = richAt(origin(event))
+      if (rich === null) {
+        return
+      }
+      // What the composition left, whether or not an `input` said so before it ended
+      if (type === 'compositionend') {
+        richEdited(rich, 'insertCompositionText', false)
+      }
+      send({ composing: type === 'compositionstart', part: rich.ref, type: 'composing' })
+    })
+  }
+  listen(document, 'selectionchange', () => {
+    let focused = document.activeElement
+    while (focused?.shadowRoot?.activeElement !== null && focused?.shadowRoot?.activeElement !== undefined) {
+      focused = focused.shadowRoot.activeElement
+    }
+    const rich = isRichField(focused) ? richAt(focused) : null
+    const selection = rich === null ? null : richSelection(rich.element)
+    if (rich !== null && selection !== null) {
+      send({ part: rich.ref, selection, type: 'textSelected' })
+    }
+  })
   for (const type of ['select', 'selectionchange']) {
     listen(target, type, (event) => {
       const field = fieldOf(event)

@@ -1032,7 +1032,7 @@ local function step(s, input, host)
 end
 
 local function part(id, name, item)
-  return { aria = {}, content = {}, hidden = false, id = id, item = item, name = name, states = {} }
+  return { aria = {}, content = {}, hidden = false, id = id, inline = false, item = item, name = name, states = {} }
 end
 
 local function shift_of(s, item, rank)

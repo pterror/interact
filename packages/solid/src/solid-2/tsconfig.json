@@ -29,6 +29,7 @@
     "../text-field.js",
     "../spinbutton.js",
     "../combobox.js",
+    "../rich-text-field.js",
     "../solid-1/**"
   ]
 }

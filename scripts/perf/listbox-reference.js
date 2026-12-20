@@ -453,6 +453,7 @@ function part(id, name, item) {
     geometry: null,
     hidden: false,
     id,
+    inline: false,
     item,
     name,
     popup: null,

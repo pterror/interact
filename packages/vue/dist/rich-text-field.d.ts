@@ -1,0 +1,80 @@
+/**
+ * The rich text field (rich-text-field.js) as a component: a field the platform edits whose text is drawn in runs
+ * styled by its syntax tree, with suggestions in a listbox popup. `value` is its text: the app's when its prop is
+ * given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a
+ * change told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and
+ * `rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`
+ * are the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's
+ * parser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to
+ * answer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
+ * accessible name, where no visible label names it (a host names the elements outside that label and describe it
+ * `label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the
+ * `commit` event, its `value` the text.
+ *
+ * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
+ * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ */
+declare const RichTextField: import("vue").DefineSetupFnComponent<import("./ready.js").ReadyProps<Readonly<{
+    value?: string | undefined;
+    defaultValue?: string | undefined;
+    multiline?: boolean | undefined;
+    rules?: import("@pterror/interact-behavior/rule-runs").Rules | undefined;
+    words?: readonly string[] | undefined;
+    placeholder?: string | null | undefined;
+    readOnly?: boolean | undefined;
+    disabled?: boolean | undefined;
+    required?: boolean | undefined;
+    invalid?: boolean | undefined;
+    label?: string | null | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/rich-text-field-component").Implementations> | undefined;
+}>, Readonly<{
+    parse: ((text: string, edits: readonly import("@pterror/interact-behavior/apply-text").TextOp[]) => readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[]) | null;
+    suggest: ((collection: readonly string[], text: string, at: import("@pterror/interact-widgets/rich-text-field").i32, explicit: boolean) => import("@pterror/interact-behavior/suggestions").Suggestion | null) | null;
+    applyText: (value: string, op: import("@pterror/interact-behavior/apply-text").TextOp) => string;
+}>, import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>, Readonly<{
+    scope: string;
+    bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/rich-text-field").RichTextFieldCommand>[];
+}>>>;
+/**
+ * The rich text field (rich-text-field.js) as a component: a field the platform edits whose text is drawn in runs
+ * styled by its syntax tree, with suggestions in a listbox popup. `value` is its text: the app's when its prop is
+ * given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a
+ * change told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and
+ * `rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`
+ * are the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's
+ * parser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to
+ * answer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
+ * accessible name, where no visible label names it (a host names the elements outside that label and describe it
+ * `label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the
+ * `commit` event, its `value` the text.
+ *
+ * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
+ * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the
+ * live region after the parts, binding `liveRegion`.
+ */
+declare const useRichTextField: (props: () => import("./ready.js").ReadyProps<Readonly<{
+    value?: string | undefined;
+    defaultValue?: string | undefined;
+    multiline?: boolean | undefined;
+    rules?: import("@pterror/interact-behavior/rule-runs").Rules | undefined;
+    words?: readonly string[] | undefined;
+    placeholder?: string | null | undefined;
+    readOnly?: boolean | undefined;
+    disabled?: boolean | undefined;
+    required?: boolean | undefined;
+    invalid?: boolean | undefined;
+    label?: string | null | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/rich-text-field-component").Implementations> | undefined;
+}>, Readonly<{
+    parse: ((text: string, edits: readonly import("@pterror/interact-behavior/apply-text").TextOp[]) => readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[]) | null;
+    suggest: ((collection: readonly string[], text: string, at: import("@pterror/interact-widgets/rich-text-field").i32, explicit: boolean) => import("@pterror/interact-behavior/suggestions").Suggestion | null) | null;
+    applyText: (value: string, op: import("@pterror/interact-behavior/apply-text").TextOp) => string;
+}>, import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>, Readonly<{
+    scope: string;
+    bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/rich-text-field").RichTextFieldCommand>[];
+}>>) => Readonly<{
+    view: Readonly<import("vue").ShallowRef<import("@pterror/interact-behavior/view").View>>;
+    propsOf: (part: import("@pterror/interact-behavior/view").Part) => import("./ready.js").PartProps;
+    liveRegion: import("./ready.js").PartProps;
+}>;
+export { RichTextField, useRichTextField };

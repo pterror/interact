@@ -19,6 +19,7 @@ import {
 describe('packages', () => {
   test('depend outside the repo only on what they adapt', async () => {
     expect(outsideDependencies(await manifests())).toEqual([
+      '@pterror/interact-lezer -> @lezer/common',
       '@pterror/interact-markdown -> @codemirror/language',
       '@pterror/interact-markdown -> @codemirror/state',
       '@pterror/interact-markdown -> @codemirror/view',

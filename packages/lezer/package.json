@@ -1,0 +1,38 @@
+{
+  "name": "@pterror/interact-lezer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "interact's Parse implementation over lezer: a text's syntax tree from any lezer parser, parsed again only where the edits since the last tree touched it, as the plain nodes a rich text field's rules style.",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pterror/interact.git",
+    "directory": "packages/lezer"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.js",
+    "!src/test-*.js",
+    "dist",
+    "!dist/**/*.test.d.ts",
+    "!dist/test-*.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*.js"
+  },
+  "dependencies": {
+    "@pterror/interact-behavior": "workspace:*"
+  },
+  "devDependencies": {
+    "@lezer/common": "1.5.4",
+    "@lezer/markdown": "1.8.1",
+    "@pterror/interact-widgets": "workspace:*"
+  },
+  "peerDependencies": {
+    "@lezer/common": "^1.5.4"
+  }
+}
