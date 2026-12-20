@@ -27,7 +27,7 @@ import {
   keyOf,
   refOf,
 } from '@pterror/interact-dom/attributes'
-import { startComponent } from '@pterror/interact-dom/component'
+import { itemText, startComponent } from '@pterror/interact-dom/component'
 import { onMac } from '@pterror/interact-dom/input'
 import { domPlatform, elementById, partAttributes } from '@pterror/interact-dom/platform'
 // oxlint-disable-next-line import/no-namespace -- useId is Vue 3.5's; a named import of it fails to link on 3.3 and 3.4
@@ -392,7 +392,7 @@ function readyComponent(ready, name, props) {
                 key: `item ${child.collection} ${typeof child.item} ${String(child.item)}`,
               },
               drawItem === undefined
-                ? String(child.item)
+                ? itemText(ready.description, own, child.item)
                 : drawItem({ collection: child.collection, item: child.item }),
             )
           })

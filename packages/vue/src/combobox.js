@@ -37,6 +37,8 @@ const Combobox = /* @__PURE__ */ readyComponent(ready, 'Combobox', {
   ...hostProps,
   items: null,
   defaultItems: null,
+  itemLabels: null,
+  disabledItems: null,
   value: null,
   defaultValue: null,
   label: null,

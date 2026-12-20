@@ -31,9 +31,21 @@ const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     label: 'string',
     pause: 'number',
+    disabled: 'boolean',
   },
   empty: {},
-  props: ['items', 'defaultItems', 'value', 'defaultValue', 'label', 'pause', 'implementations'],
+  props: [
+    'items',
+    'defaultItems',
+    'itemLabels',
+    'disabledItems',
+    'value',
+    'defaultValue',
+    'label',
+    'pause',
+    'disabled',
+    'implementations',
+  ],
   tag: 'interact-select',
 })
 
@@ -75,6 +87,26 @@ function selectElement() {
       this[WRITE]('defaultItems', value)
     }
 
+    /** @returns {SelectProps['itemLabels']} Its `itemLabels` */
+    get itemLabels() {
+      return this[READ]('itemLabels')
+    }
+
+    /** @param {SelectProps['itemLabels']} value - Its `itemLabels` */
+    set itemLabels(value) {
+      this[WRITE]('itemLabels', value)
+    }
+
+    /** @returns {SelectProps['disabledItems']} Its `disabledItems` */
+    get disabledItems() {
+      return this[READ]('disabledItems')
+    }
+
+    /** @param {SelectProps['disabledItems']} value - Its `disabledItems` */
+    set disabledItems(value) {
+      this[WRITE]('disabledItems', value)
+    }
+
     /** @returns {SelectProps['value']} Its `value` */
     get value() {
       return this[READ]('value')
@@ -113,6 +145,16 @@ function selectElement() {
     /** @param {SelectProps['pause']} value - Its `pause` */
     set pause(value) {
       this[WRITE]('pause', value)
+    }
+
+    /** @returns {SelectProps['disabled']} Its `disabled` */
+    get disabled() {
+      return this[READ]('disabled')
+    }
+
+    /** @param {SelectProps['disabled']} value - Its `disabled` */
+    set disabled(value) {
+      this[WRITE]('disabled', value)
     }
 
     /** @returns {SelectProps['implementations']} Its `implementations` */

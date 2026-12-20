@@ -39,6 +39,8 @@ const FullListbox = /* @__PURE__ */ readyComponent(ready, 'FullListbox', {
   ...hostProps,
   items: null,
   defaultItems: null,
+  itemLabels: null,
+  disabledItems: null,
   selected: null,
   defaultSelected: null,
   active: null,

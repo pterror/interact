@@ -76,8 +76,9 @@ import { taken } from './routes.js'
  * yet settled applied); `null` lets that question leave the widget, for the host to answer. `gap` is given the options
  * drawn where the layout puts them, and lands a drag along `axis`. `drop` gives the order change a drag's drop makes,
  * which the listbox makes as the order's (`null` from it refuses the drop); let out, the drop is the host's, and the
- * order shown changes when the app's collection does. `applyOrder` and `applySelection` are the `apply` of the two
- * optimistic values
+ * order shown changes when the app's collection does. `disabled` says, in place, whether an option is disabled: it is
+ * neither toggled nor picked (a range or select-all still takes it in). `applyOrder` and `applySelection` are the
+ * `apply` of the two optimistic values
  * @template C, L
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
@@ -85,6 +86,7 @@ import { taken } from './routes.js'
  *   compare: ((collection: C, a: ItemId, b: ItemId) => i32 | null) | null,
  *   itemsAt: ((collection: C, from: i53, to: i53) => readonly ItemId[]) | null,
  *   locate: ((collection: C, item: ItemId) => i53 | null) | null,
+ *   disabled: (collection: C, item: ItemId) => boolean,
  *   gap: ((rects: readonly ItemRect[], axis: 'x' | 'y', point: Readonly<{ x: number, y: number }>) =>
  *     ListLanding | null) | null,
  *   drop: ((collection: C, item: ItemId, landing: ListLanding) => OrderOp | null) | null,
@@ -409,7 +411,7 @@ function timedCommand(w, impl, state, input) {
       return rangeNavigate(w, impl, state, { by: pageOf(state, input.command === 'pageNext'), type: 'by' }, [])
     }
     case 'toggle': {
-      return rangeToggled(impl, state, active, [])
+      return active !== null && impl.disabled(state.shown, active) ? [state, []] : rangeToggled(impl, state, active, [])
     }
     case 'extendNext':
     case 'extendPrevious': {
@@ -439,7 +441,7 @@ function timedCommand(w, impl, state, input) {
       return toTypeahead(w, impl, state, { from: active, now: input.now, text: input.text, type: 'type' }, [])
     }
     case 'pick': {
-      if (input.item === null) {
+      if (input.item === null || impl.disabled(state.shown, input.item)) {
         return [state, []]
       }
       const [moved, made] = rangeNavigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
@@ -771,14 +773,16 @@ function optionOf(impl, state, placed) {
   const place = impl.layout.place(state.layout, rank)
   const translate = shiftOf(impl, state, item, rank)
   const selected = rangeSelection.isSelected(state.selection, item)
+  const disabled = impl.disabled(state.shown, item)
   return {
     ...part(OPTION, 'option', item),
-    aria: { posinset: rank + 1, selected, setsize: state.count },
+    aria: { disabled: disabled ? true : null, posinset: rank + 1, selected, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
     geometry: { rect: place, span: null, translate },
     role: 'option',
     states: {
       active: item === navigation.active(state.navigation),
+      disabled,
       displaced: translate !== null && item !== drag.dragged(state.drag),
       dragging: item === drag.dragged(state.drag),
       selected,

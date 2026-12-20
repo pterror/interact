@@ -4,6 +4,7 @@
  */
 
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
+import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 
 import { tabsNeighbor } from './tabs-neighbor.js'
@@ -16,7 +17,12 @@ import { tabs } from './tabs.js'
  * The implementations the tabs are wired with here
  * @type {ListboxImplementations<IndexedItems>}
  */
-const indexedTabsImplementations = { applySelection: applyIndexedSet, itemsAt: indexedItemsAt, neighbor: tabsNeighbor }
+const indexedTabsImplementations = {
+  applySelection: applyIndexedSet,
+  disabled: indexedDisabled,
+  itemsAt: indexedItemsAt,
+  neighbor: tabsNeighbor,
+}
 
 const indexedTabs = tabs(indexedTabsImplementations)
 

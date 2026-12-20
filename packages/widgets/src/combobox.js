@@ -56,7 +56,8 @@ import { canceled, route, taken } from './routes.js'
  * The implementations a combobox over a collection `C`, laid out by data `L`, is wired with: the listbox's Neighbor,
  * ItemsAt and Locate, answered in place over the options the query found, and the layout (listbox-windowing.js);
  * Filter, the options of the app's collection a query finds, in place or (`null`) let out; Text, an option's text,
- * which accepting it writes into the field; and the `apply` of the value, as a selection of one
+ * which accepting it writes into the field; whether an option is disabled (never accepted); and the `apply` of the
+ * value, as a selection of one
  * @template C, L
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
@@ -65,6 +66,7 @@ import { canceled, route, taken } from './routes.js'
  *   layout: Layout<L>,
  *   filter: ((collection: C, query: string) => Found<C>) | null,
  *   text: (collection: C, item: ItemId) => string,
+ *   disabled: (collection: C, item: ItemId) => boolean,
  *   applySelection: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
  * }>} ComboboxImplementations
  */
@@ -336,7 +338,7 @@ function filtered(w, impl, state, out) {
  */
 function accepted(impl, state, item) {
   const closed = { ...state, inList: false, open: false }
-  if (item === null) {
+  if (item === null || impl.disabled(state.collection, item)) {
     return [closed, []]
   }
   const text = impl.text(state.collection, item)
@@ -437,7 +439,11 @@ function commanded(w, impl, state, input) {
       return [{ ...state, inList: false, open: false }, []]
     }
     case 'accept': {
-      return state.open ? accepted(impl, state, navigation.active(state.navigation)) : [state, []]
+      const active = navigation.active(state.navigation)
+      if (!state.open || (active !== null && impl.disabled(state.collection, active))) {
+        return [state, []]
+      }
+      return accepted(impl, state, active)
     }
     case 'escape': {
       if (state.open) {
@@ -451,7 +457,9 @@ function commanded(w, impl, state, input) {
         : [state, [{ type: 'keepDefault' }]]
     }
     case 'press': {
-      return state.open && input.item !== null ? accepted(impl, state, input.item) : [state, []]
+      return state.open && input.item !== null && !impl.disabled(state.collection, input.item)
+        ? accepted(impl, state, input.item)
+        : [state, []]
     }
     default: {
       return [state, []]
@@ -766,13 +774,19 @@ function activeOption(state) {
 function optionOf(impl, state, placed) {
   const { item, rank } = placed
   const active = item === navigation.active(state.navigation)
+  const disabled = impl.disabled(state.collection, item)
   return {
     ...part(OPTION, 'option', item),
-    aria: { posinset: rank + 1, selected: active, setsize: state.count },
+    aria: { disabled: disabled ? true : null, posinset: rank + 1, selected: active, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
     geometry: { rect: impl.layout.place(state.layout, rank), span: null, translate: null },
     role: 'option',
-    states: { active, chosen: selection.isSelected(state.selection, item), focused: active && state.inList },
+    states: {
+      active,
+      chosen: selection.isSelected(state.selection, item),
+      disabled,
+      focused: active && state.inList,
+    },
   }
 }
 

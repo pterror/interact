@@ -135,10 +135,19 @@ local function item_at(indexed, rank)
   return indexed.items[at + 1]
 end
 
-local function index_order(items, texts)
+-- columns: the items' labels, texts lowercased and whether each is disabled, rank by rank
+local function index_order(items, columns)
   local ranks = {}
   for at = #items, 1, -1 do ranks[key_of(items[at])] = at - 1 end
-  local made = { items = items, moves = {}, ranks = ranks, texts = texts, unique = true }
+  local made = {
+    disabled = columns.disabled,
+    items = items,
+    labels = columns.labels,
+    moves = {},
+    ranks = ranks,
+    texts = columns.texts,
+    unique = true,
+  }
   for at = 1, #items do
     if rank_of(made, items[at]) ~= at - 1 then
       made.unique = false
@@ -151,45 +160,60 @@ end
 -- The order now of indexed items with moves, indexed anew
 local function settled(value)
   local items, texts = copy(value.items), copy(value.texts)
+  local labels, disabled = copy(value.labels), copy(value.disabled)
   local moves = value.moves
   for step = 1, #moves do
     local move = moves[step]
     local from, to = move.from + 1, move.to + 1
-    local text = texts[from]
+    local text, label, off = texts[from], labels[from], disabled[from]
     if from < to then
       for at = from, to - 1 do
         items[at] = items[at + 1]
         texts[at] = texts[at + 1]
+        labels[at] = labels[at + 1]
+        disabled[at] = disabled[at + 1]
       end
     else
       for at = from, to + 1, -1 do
         items[at] = items[at - 1]
         texts[at] = texts[at - 1]
+        labels[at] = labels[at - 1]
+        disabled[at] = disabled[at - 1]
       end
     end
     items[to] = move.item
-    texts[to] = text
+    texts[to], labels[to], disabled[to] = text, label, off
   end
-  return index_order(items, texts)
+  return index_order(items, { disabled = disabled, labels = labels, texts = texts })
 end
 
 -- A reorder of items some of which are there twice, as apply-indexed-order.js makes it
 local function reordered_twice(value, op)
-  local items, texts, item = value.items, value.texts, op.item
-  local rest, rest_texts = {}, {}
+  local items, item = value.items, op.item
+  local rest = {}
   for i = 1, #items do
     if items[i] ~= item then rest[#rest + 1] = items[i] end
   end
-  for i = 1, #texts do
-    if items[i] ~= item then rest_texts[#rest_texts + 1] = texts[i] end
-  end
-  local text = texts[index_of(items, item)] or ""
+  local from = index_of(items, item)
   local at = index_of(rest, op.target) - 1
   if op.after then at = at + 1 end
   if at < 0 then at = max(#rest + at, 0) end
   table.insert(rest, at + 1, item)
-  table.insert(rest_texts, min(at + 1, #rest_texts + 1), text)
-  return index_order(rest, rest_texts)
+  local function moved(column, missing)
+    local kept = {}
+    for i = 1, #column do
+      if items[i] ~= item then kept[#kept + 1] = column[i] end
+    end
+    local one = column[from]
+    if one == nil then one = missing end
+    table.insert(kept, min(at + 1, #kept + 1), one)
+    return kept
+  end
+  return index_order(rest, {
+    disabled = moved(value.disabled, false),
+    labels = moved(value.labels, ""),
+    texts = moved(value.texts, ""),
+  })
 end
 
 -- A reorder applied to indexed items, as apply-indexed-order.js does: as a move over them where no item is there twice
@@ -1085,8 +1109,10 @@ local function view(s, params)
     option.content = { { collection = "options", item = item } }
     option.geometry = { rect = { height = height, x = 0, y = rank * height }, translate = translate }
     option.role = "option"
+    -- The workloads disable no option
     option.states = {
       active = item == active,
+      disabled = false,
       displaced = translate ~= nil and item ~= dragged,
       dragging = item == dragged,
       selected = selected,

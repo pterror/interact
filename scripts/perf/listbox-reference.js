@@ -483,10 +483,11 @@ function view(s, params) {
     content.push({
       part: {
         ...part('option', 'option', item),
-        aria: { posinset: rank + 1, selected, setsize: count },
+        // The workloads disable no option
+        aria: { disabled: null, posinset: rank + 1, selected, setsize: count },
         content: [{ collection: 'options', item }],
         role: 'option',
-        states: { active: isActive, selected },
+        states: { active: isActive, disabled: false, selected },
       },
     })
   }

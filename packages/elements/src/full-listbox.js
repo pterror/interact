@@ -44,6 +44,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
   props: [
     'items',
     'defaultItems',
+    'itemLabels',
+    'disabledItems',
     'selected',
     'defaultSelected',
     'active',
@@ -93,6 +95,26 @@ function fullListboxElement() {
     /** @param {FullListboxProps['defaultItems']} value - Its `defaultItems` */
     set defaultItems(value) {
       this[WRITE]('defaultItems', value)
+    }
+
+    /** @returns {FullListboxProps['itemLabels']} Its `itemLabels` */
+    get itemLabels() {
+      return this[READ]('itemLabels')
+    }
+
+    /** @param {FullListboxProps['itemLabels']} value - Its `itemLabels` */
+    set itemLabels(value) {
+      this[WRITE]('itemLabels', value)
+    }
+
+    /** @returns {FullListboxProps['disabledItems']} Its `disabledItems` */
+    get disabledItems() {
+      return this[READ]('disabledItems')
+    }
+
+    /** @param {FullListboxProps['disabledItems']} value - Its `disabledItems` */
+    set disabledItems(value) {
+      this[WRITE]('disabledItems', value)
     }
 
     /** @returns {FullListboxProps['selected']} Its `selected` */

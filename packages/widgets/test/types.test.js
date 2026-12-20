@@ -18,6 +18,7 @@ import { groupsDrop } from '@pterror/interact-behavior/groups-drop'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
 import { measuredRows } from '@pterror/interact-behavior/measured-rows'
+import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
 import { pointGap } from '@pterror/interact-behavior/point-gap'
 import { prefixFind } from '@pterror/interact-behavior/prefix-find'
 import { rows } from '@pterror/interact-behavior/rows'
@@ -29,6 +30,7 @@ const ARRAYS = {
   applyOrder,
   applySelection: applyIntervals,
   compare: arrayCompare,
+  disabled: noneDisabled,
   drop: arrayDrop,
   find: idPrefixFind,
   gap: halfGap,

@@ -53,6 +53,38 @@ function inputsOf(name) {
 }
 
 /**
+ * @param {unknown} value - An input or parameters
+ * @returns {unknown} The same, its collection (if it has one) indexed from its identities alone
+ */
+function plainCollection(value) {
+  if (typeof value !== 'object' || value === null || !('collection' in value)) {
+    return value
+  }
+  const { collection } = value
+  return typeof collection === 'object' &&
+    collection !== null &&
+    'items' in collection &&
+    Array.isArray(collection.items)
+    ? { ...value, collection: indexItems(collection.items) }
+    : value
+}
+
+/**
+ * The codegen's random runs of an indexed listbox, each collection indexed from its identities alone: the handwritten
+ * references are of listboxes with no option disabled and none labelled
+ * @param {string} name - The listbox
+ * @returns {Inputs} Its runs
+ */
+function plainRuns(name) {
+  const inputs = inputsOf(name)
+  return {
+    inputs: (pick, state) => inputs.inputs(pick, state).map((input) => plainCollection(input)),
+    params: (pick) => plainCollection(inputs.params(pick)),
+    reads: inputs.reads,
+  }
+}
+
+/**
  * A value with each of the runs' letters put for the identity it stands for, and each collection then indexed
  * @param {unknown} value - An input, parameters or a reader's argument
  * @param {ReadonlyMap<string, string | number>} identities - The identity of each letter
@@ -167,7 +199,7 @@ function plainRun(count, length, seed) {
 const WIDGETS = [
   {
     kinds: [
-      { name: 'random runs', runs: () => stateRuns(indexedFullListbox, inputsOf('indexedFullListbox'), 13, 200, 80) },
+      { name: 'random runs', runs: () => stateRuns(indexedFullListbox, plainRuns('indexedFullListbox'), 13, 200, 80) },
       {
         name: 'random runs over confusable identities',
         runs: () => stateRuns(indexedFullListbox, confusedRuns(inputsOf('arrayFullListbox')), 17, 200, 80),
@@ -188,7 +220,7 @@ const WIDGETS = [
   },
   {
     kinds: [
-      { name: 'random runs', runs: () => stateRuns(indexedListbox, inputsOf('indexedListbox'), 13, 200, 80) },
+      { name: 'random runs', runs: () => stateRuns(indexedListbox, plainRuns('indexedListbox'), 13, 200, 80) },
       {
         name: 'random runs over confusable identities',
         runs: () => stateRuns(indexedListbox, confusedRuns(inputsOf('arrayListbox')), 17, 200, 80),

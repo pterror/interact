@@ -16,14 +16,14 @@
  */
 
 import { ITEM_HOLDER, LIVE_REGION, anchorsOf, elementFor, idOf, keyOf, refOf } from '@pterror/interact-dom/attributes'
-import { startComponent, writeWhenTaken } from '@pterror/interact-dom/component'
+import { itemText, startComponent, writeWhenTaken } from '@pterror/interact-dom/component'
 import { onMac } from '@pterror/interact-dom/input'
 import { domPlatform, elementById, partAttributes } from '@pterror/interact-dom/platform'
 import { onDestroy, tick } from 'svelte'
 import { writable } from 'svelte/store'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
-/** @import { Part, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Child, Naming } from '@pterror/interact-dom/attributes' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
@@ -74,7 +74,7 @@ import { writable } from 'svelte/store'
 
 /**
  * A view as Svelte draws it: the view, and each part's attributes in it
- * @typedef {Readonly<{ view: View, attributesOf: (part: Part) => PartAttributes }>} Drawn
+ * @typedef {Readonly<{ view: View, attributesOf: (part: Part) => PartAttributes, label: (item: ItemId) => string }>} Drawn
  */
 
 /**
@@ -243,11 +243,13 @@ function prefixOf(id) {
  * @param {Naming} naming - The naming
  * @param {boolean} headless - Whether the app draws the parts (so each part's role is always among its attributes,
  *   and a button's `type` never is)
- * @returns {Drawn} The view and its parts' attributes
+ * @param {(item: ItemId) => string} label - The text an item is drawn as when the app draws none
+ * @returns {Drawn} The view, its parts' attributes, and its items' texts
  */
-function drawnOf(view, naming, headless) {
+function drawnOf(view, naming, headless, label) {
   const anchors = anchorsOf(view)
   return {
+    label,
     attributesOf: (part) => {
       const attributes = partAttributes(part, view, anchors, { naming, shadow: false })
       if (!headless) {
@@ -292,7 +294,12 @@ function readyRun(ready, options) {
     ready.description.widget({ ...ready.description.implementations, ...first.implementations }),
     ready.description.params(first),
   )
-  const drawn = writable(drawnOf(shown, naming, options.headless))
+  /**
+   * @param {ItemId} item - An item
+   * @returns {string} The text it is drawn as when the app draws none
+   */
+  const label = (item) => itemText(ready.description, options.props(), item)
+  const drawn = writable(drawnOf(shown, naming, options.headless, label))
   /** @type {ReturnType<typeof startComponent<ReadyProps<P, M, I, T>, M, A, W, I>> | null} */
   let running = null
   /** @type {Platform | null} */
@@ -320,7 +327,7 @@ function readyRun(ready, options) {
    */
   const show = (view) => {
     shown = view
-    drawn.set(drawnOf(view, naming, options.headless))
+    drawn.set(drawnOf(view, naming, options.headless, label))
     if (!adopting) {
       adopting = true
       void adoptLater()

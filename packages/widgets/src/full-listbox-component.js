@@ -7,11 +7,11 @@
  */
 
 import { applyOrder } from '@pterror/interact-behavior/apply-order'
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
 
 import { fullListboxMessages } from './full-listbox-messages.js'
 import { fullListbox } from './full-listbox.js'
 import { indexedFullListboxImplementations } from './indexed-full-listbox.js'
+import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 
 /** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
@@ -35,6 +35,8 @@ import { indexedFullListboxImplementations } from './indexed-full-listbox.js'
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
+ *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledItems?: readonly ItemId[] | undefined,
  *   selected?: readonly Interval[] | undefined,
  *   defaultSelected?: readonly Interval[] | undefined,
  *   active?: ItemId | null | undefined,
@@ -75,7 +77,7 @@ function paramsOf(props) {
   const items = itemsOf(props)
   return {
     active: props.active ?? null,
-    collection: indexItems(items),
+    collection: indexedOptions(items, props),
     count: items.length,
     end: (props.rows ?? ROWS) * height,
     label: props.label ?? null,
@@ -149,10 +151,11 @@ function applySelected(implementations, value, op) {
 
 /**
  * @param {readonly ItemId[]} value - The options, in order, as the app has them
+ * @param {FullListboxProps} props - The props: the options' labels, and those disabled
  * @returns {Input} The listbox told them
  */
-function itemsInput(value) {
-  return { collection: indexItems(value), count: value.length, type: 'collection' }
+function itemsInput(value, props) {
+  return { collection: indexedOptions(value, props), count: value.length, type: 'collection' }
 }
 
 /**
@@ -207,6 +210,7 @@ function wired(implementations) {
 const fullListboxComponent = {
   collection: 'options',
   implementations: indexedFullListboxImplementations,
+  itemLabel: optionLabel,
   messages: fullListboxMessages,
   params: paramsOf,
   values: {
@@ -214,6 +218,7 @@ const fullListboxComponent = {
       apply: applyItems,
       change: 'order',
       initial: itemsOf,
+      depends: optionsDepend,
       input: itemsInput,
       isChange: isOrderChange,
       read: itemsRead,

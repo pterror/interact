@@ -35,11 +35,13 @@ import { taken } from './routes.js'
 /**
  * The implementations a listbox over a collection `C` is wired with: its Neighbor, answered in place over the
  * collection as it shows, or `null`, which lets each question leave the widget; the options of ranks `from` up to `to`
- * of the collection (an ItemsAt, answered in place: every option is drawn); and the `apply` of the selection
+ * of the collection (an ItemsAt, answered in place: every option is drawn); whether an option is disabled (answered
+ * in place: a Neighbor passes over disabled options, and none is selected); and the `apply` of the selection
  * @template C
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
  *   itemsAt: (collection: C, from: i53, to: i53) => readonly ItemId[],
+ *   disabled: (collection: C, item: ItemId) => boolean,
  *   applySelection: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
  * }>} ListboxImplementations
  */
@@ -162,15 +164,19 @@ function ready(state, input) {
 }
 
 /**
- * Selects the option, or unselects it if it is selected
+ * Selects the option, or unselects it if it is selected; a disabled option is neither
  * @template C
+ * @param {ListboxImplementations<C>} impl - The implementations
  * @param {ListboxState<C>} state - The state
  * @param {ItemId | null} item - The option
  * @param {readonly ListboxEffect[]} out - Effects so far
  * @returns {Result<ListboxState<C>, ListboxEffect>} The state after
  */
-function toggled(state, item, out) {
-  return item === null ? [state, out] : toSelection(state, { item, type: 'toggle' }, out)
+function toggled(impl, state, item, out) {
+  if (item === null || impl.disabled(state.shown, item)) {
+    return [state, out]
+  }
+  return toSelection(state, { item, type: 'toggle' }, out)
 }
 
 /**
@@ -192,22 +198,23 @@ function commanded(w, impl, state, input) {
       return toNavigation(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
     }
     case 'toggle': {
-      return toggled(state, navigation.active(state.navigation), [])
+      return toggled(impl, state, navigation.active(state.navigation), [])
     }
     case 'selectAll': {
       if (!state.selection.multiple) {
         return [state, []]
       }
-      return toSelection(state, { items: impl.itemsAt(state.shown, 0, state.count), type: 'replace' }, [
+      const enabled = impl.itemsAt(state.shown, 0, state.count).filter((item) => !impl.disabled(state.shown, item))
+      return toSelection(state, { items: enabled, type: 'replace' }, [
         { message: 'selectedAll', type: 'announce', values: { count: state.count } },
       ])
     }
     case 'pick': {
-      if (input.item === null) {
+      if (input.item === null || impl.disabled(state.shown, input.item)) {
         return [state, []]
       }
       const [moved, made] = toNavigation(w, impl, state, { item: input.item, type: 'toItem' }, [])
-      return toggled(moved, input.item, made)
+      return toggled(impl, moved, input.item, made)
     }
     case 'cancel': {
       return toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
@@ -353,19 +360,21 @@ function selectionOf(state) {
 
 /**
  * @template C
+ * @param {ListboxImplementations<C>} impl - The implementations
  * @param {ListboxState<C>} state - The state
  * @param {ItemId} item - An option
  * @param {i53} rank - Its rank
  * @returns {Part} Its part
  */
-function optionOf(state, item, rank) {
+function optionOf(impl, state, item, rank) {
   const selected = selection.isSelected(state.selection, item)
+  const disabled = impl.disabled(state.shown, item)
   return {
     ...part(OPTION, 'option', item),
-    aria: { posinset: rank + 1, selected, setsize: state.count },
+    aria: { disabled: disabled ? true : null, posinset: rank + 1, selected, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
     role: 'option',
-    states: { active: item === navigation.active(state.navigation), selected },
+    states: { active: item === navigation.active(state.navigation), disabled, selected },
   }
 }
 
@@ -387,7 +396,7 @@ function viewOf(impl, state, params) {
   const root = {
     ...part(ROOT, 'listbox', null),
     aria: { activedescendant: activeRef, label: params.label, multiselectable: state.selection.multiple },
-    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(state, item, rank) })),
+    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(impl, state, item, rank) })),
     role: 'listbox',
     states: { failed: failed(state) !== null },
     tabindex: 0,

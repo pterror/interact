@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
+import { indexItems, indexOptions } from '@pterror/interact-behavior/indexed-items'
 import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'
 
 import { checkPure } from '../../behavior/test/test-purity.js'
@@ -24,7 +24,7 @@ const MANY = Array.from({ length: 25 }, (_, at) => `o${String(at)}`)
  * @returns {SelectParams<IndexedItems>} A select of the options (the fruit, when not given)
  */
 function paramsOf(value, options = FRUIT) {
-  return { collection: indexItems(options), count: options.length, label: 'Fruit', pause: 500, value }
+  return { collection: indexItems(options), count: options.length, disabled: false, label: 'Fruit', pause: 500, value }
 }
 
 /**
@@ -47,15 +47,17 @@ function optionsOf(list) {
  * A select run with its bindings, focused on its trigger
  * @param {ItemId | null} value - The option chosen at first
  * @param {readonly ItemId[]} options - The options (the fruit, when not given)
+ * @param {SelectParams<IndexedItems>} params - What it starts from (the options, when not given)
  * @returns {Readonly<{
  *   view: () => View,
  *   effects: unknown[],
  *   key: (pressed: string, alt?: boolean) => void,
  *   press: (part: string | null, item: ItemId | null) => void,
  *   focus: (part: string | null) => void,
+ *   send: (input: SelectInput<IndexedItems>) => void,
  * }>} The run
  */
-function started(value, options = FRUIT) {
+function started(value, options = FRUIT, params = paramsOf(value, options)) {
   /** @type {View[]} */
   const views = []
   /** @type {unknown[]} */
@@ -69,7 +71,7 @@ function started(value, options = FRUIT) {
     },
     implementations: {},
     now: () => 0,
-    params: paramsOf(value, options),
+    params,
     schedule: () => () => {},
     view: (view) => {
       views.push(view)
@@ -97,6 +99,7 @@ function started(value, options = FRUIT) {
   return {
     effects,
     focus,
+    send: run.send,
     key,
     press,
     view: () => {
@@ -240,6 +243,54 @@ describe('the select', () => {
     again.key('b')
     again.key('a')
     expect(partsOf(again.view())[0]?.aria['activedescendant']).toEqual({ item: 'banana', part: 'option' })
+  })
+
+  test('a disabled option says so; arrows, Home and End, typeahead and a press pass over it, and typeahead reads labels', () => {
+    const collection = indexOptions([
+      { disabled: true, id: 'a', label: 'Apple' },
+      { disabled: false, id: 'b', label: 'Banana' },
+      { disabled: true, id: 'c', label: 'Cherry' },
+      { disabled: false, id: 'd', label: 'Date' },
+    ])
+    const run = started('b', [], { ...paramsOf('b'), collection, count: 4 })
+    const options = () => optionsOf(partsOf(run.view())[1])
+    expect(options().map((option) => option.aria['disabled'])).toEqual([true, null, true, null])
+    expect(options().map((option) => option.states['disabled'])).toEqual([true, false, true, false])
+    run.key('ArrowDown')
+    run.key('ArrowDown')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'd', part: 'option' })
+    run.key('Home')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'b', part: 'option' })
+    run.press('option', 'c')
+    expect(partsOf(run.view())[1]?.hidden).toBe(false)
+    run.key('c')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'b', part: 'option' })
+    run.key('Escape')
+    const typed = started('b', [], { ...paramsOf('b'), collection, count: 4 })
+    typed.key('d')
+    expect(partsOf(typed.view())[0]?.aria['activedescendant']).toEqual({ item: 'd', part: 'option' })
+    expect(run.effects.filter((effect) => effect !== null && typeof effect === 'object' && 'op' in effect)).toEqual([])
+  })
+
+  test('disabled, it is out of the tab sequence, says so, closes, and takes no command until enabled again', () => {
+    const run = started('apple')
+    run.key('ArrowDown')
+    run.send({ params: { ...paramsOf('apple'), disabled: true }, type: 'params' })
+    const [trigger, list] = partsOf(run.view())
+    expect(trigger?.aria['disabled']).toBe(true)
+    expect(trigger?.tabindex).toBe(null)
+    expect(trigger?.states['disabled']).toBe(true)
+    expect(run.view().root.states['disabled']).toBe(true)
+    expect(list?.hidden).toBe(true)
+    run.key('ArrowDown')
+    run.key('c')
+    run.press('trigger', null)
+    expect(partsOf(run.view())[1]?.hidden).toBe(true)
+    run.send({ params: paramsOf('apple'), type: 'params' })
+    expect(partsOf(run.view())[0]?.tabindex).toBe(0)
+    run.key('ArrowDown')
+    expect(partsOf(run.view())[1]?.hidden).toBe(false)
+    expect(run.effects.filter((effect) => effect !== null && typeof effect === 'object' && 'op' in effect)).toEqual([])
   })
 
   test('C2: step, view and readers are pure', () => {

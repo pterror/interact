@@ -134,7 +134,7 @@ ${widget.values.map((value) => `  /** @type {${props.replace('./', '../')}['${va
 ${writer(widget.values)}
 </script>
 
-<Ready {ready} props={{ ...$$restProps${widget.values.map((value) => `, ${value}`).join('')} }} {write}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection}>{String(item)}</slot></svelte:fragment>${legacySlots(widget)}</Ready>
+<Ready {ready} props={{ ...$$restProps${widget.values.map((value) => `, ${value}`).join('')} }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment>${legacySlots(widget)}</Ready>
 `,
         ],
       ]

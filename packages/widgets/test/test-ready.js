@@ -406,6 +406,160 @@ const READY_CASES = [
     widget: 'select',
   },
   {
+    name: 'the select draws its options by their labels, typeahead finds them by label, and arrows pass over a disabled one',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const fruit = await start({
+        defaultItems: ['ap', 'ba', 'ch', 'da'],
+        defaultValue: 'ap',
+        disabledItems: ['ba'],
+        id: 'l',
+        itemLabels: { ap: 'Apple', ba: 'Banana', ch: 'Cherry', da: 'Date' },
+        label: 'Fruit',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const trigger = () => one(fruit, '[role="combobox"]')
+      const activeText = () => {
+        const active = trigger().getAttribute('aria-activedescendant')
+        return active === null ? null : shownText(one(fruit, `[id="${active}"]`))
+      }
+      expect(shownText(trigger())).toBe('Apple')
+      expect(all(fruit, '[role="option"]').map((option) => shownText(option))).toEqual([
+        'Apple',
+        'Banana',
+        'Cherry',
+        'Date',
+      ])
+      expect(all(fruit, '[role="option"]').map((option) => option.getAttribute('aria-disabled'))).toEqual([
+        null,
+        'true',
+        null,
+        null,
+      ])
+      await focus(fruit, trigger())
+      await press(fruit, 'ArrowDown')
+      expect(activeText()).toBe('Apple')
+      await press(fruit, 'ArrowDown')
+      expect(activeText()).toBe('Cherry')
+      await press(fruit, 'Home')
+      await press(fruit, 'ArrowDown')
+      expect(activeText()).toBe('Cherry')
+      await press(fruit, 'd')
+      expect(activeText()).toBe('Date')
+      await press(fruit, 'Enter')
+      expect(told).toEqual(['da'])
+      expect(shownText(trigger())).toBe('Date')
+    },
+    widget: 'select',
+  },
+  {
+    name: 'a disabled select is out of the tab sequence, says so, and neither opens nor changes; enabled again, it does',
+    run: async ({ start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      /** @type {ReadyProps} */
+      const props = {
+        defaultItems: ['apple', 'banana', 'cherry'],
+        defaultValue: 'apple',
+        disabled: false,
+        id: 'd',
+        label: 'Fruit',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      }
+      const fruit = await start(props)
+      const trigger = () => one(fruit, '[role="combobox"]')
+      /**
+       * @param {string} pressed - A key pressed on the trigger, whether or not it has focus
+       * @returns {Promise<void>} When the select has heard it
+       */
+      const key = async (pressed) => {
+        const init = { bubbles: true, cancelable: true, code: pressed, composed: true, key: pressed }
+        trigger().dispatchEvent(new KeyboardEvent('keydown', init))
+        trigger().dispatchEvent(new KeyboardEvent('keyup', init))
+        await fruit.settled()
+      }
+      await focus(fruit, trigger())
+      await key('ArrowDown')
+      expect(trigger().getAttribute('aria-expanded')).toBe('true')
+      fruit.update({ ...props, disabled: true })
+      await fruit.settled()
+      expect(trigger().getAttribute('aria-expanded')).toBe('false')
+      expect(trigger().getAttribute('aria-disabled')).toBe('true')
+      expect(trigger().hasAttribute('tabindex')).toBe(false)
+      await key('ArrowDown')
+      expect(trigger().getAttribute('aria-expanded')).toBe('false')
+      await key('c')
+      expect(trigger().getAttribute('aria-expanded')).toBe('false')
+      expect(shownText(trigger())).toBe('apple')
+      fruit.update({ ...props, disabled: false })
+      await fruit.settled()
+      expect(trigger().hasAttribute('aria-disabled')).toBe(false)
+      expect(trigger().getAttribute('tabindex')).toBe('0')
+      await key('ArrowDown')
+      await key('ArrowDown')
+      await key('Enter')
+      expect(told).toEqual(['banana'])
+    },
+    widget: 'select',
+  },
+  {
+    name: 'the tabs draw their labels, and the arrows pass over a disabled tab, which says so',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const settings = await start({
+        defaultItems: ['general', 'privacy', 'about'],
+        defaultValue: 'general',
+        disabledItems: ['privacy'],
+        id: 'u',
+        itemLabels: { about: 'About', general: 'General', privacy: 'Privacy' },
+        label: 'Settings',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const tabs = all(settings, '[role="tab"]')
+      expect(tabs.map((tab) => shownText(tab))).toEqual(['General', 'Privacy', 'About'])
+      expect(tabs.map((tab) => tab.getAttribute('aria-disabled'))).toEqual([null, 'true', null])
+      await focus(settings, one(settings, '[role="tab"]'))
+      await press(settings, 'ArrowRight')
+      await press(settings, 'ArrowRight')
+      expect(told).toEqual(['about', 'general'])
+    },
+    widget: 'tabs',
+  },
+  {
+    name: 'the combobox filters by its options’ labels, writes the label chosen, and passes over a disabled option',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const fruit = await start({
+        defaultItems: ['ap', 'apr', 'ba'],
+        defaultValue: null,
+        disabledItems: ['ap'],
+        id: 'g',
+        itemLabels: { ap: 'Apple', apr: 'Apricot', ba: 'Banana' },
+        label: 'Fruit',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const field = one(fruit, 'input')
+      if (!(field instanceof HTMLInputElement)) {
+        throw new TypeError('the combobox is no input')
+      }
+      await focus(fruit, field)
+      await typeInto(fruit, field, 'ap')
+      const options = all(fruit, '[role="option"]')
+      expect(options.map((option) => shownText(option))).toEqual(['Apple', 'Apricot'])
+      expect(options.map((option) => option.getAttribute('aria-disabled'))).toEqual(['true', null])
+      await press(fruit, 'ArrowDown')
+      const active = field.getAttribute('aria-activedescendant')
+      expect(active === null ? null : shownText(one(fruit, `[id="${active}"]`))).toBe('Apricot')
+      await press(fruit, 'Enter')
+      expect(told).toEqual(['apr'])
+      expect(field.value).toBe('Apricot')
+    },
+    widget: 'combobox',
+  },
+  {
     name: 'the select shows a change the app holds, goes back from it when refused, and keeps it when taken',
     run: async ({ press, start }) => {
       /** @type {((taken: boolean) => void)[]} */

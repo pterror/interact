@@ -3,7 +3,8 @@
  * thumb follows a real pointer pressed and dragged along its measured track, and its keys move it; a checkbox and a
  * button holding the app's content are pressed by a real pointer let go on them (not by one let go elsewhere) and by
  * their keys; a select opens its listbox in the top layer and chooses from it by a real pointer, keeping focus, and by
- * its keys; a dialog opens modal with focus in it and gives focus back as Escape closes it; axe-core finds no problem
+ * its keys, draws and finds its options by label, passes over a disabled one and is left out of the tab sequence while
+ * disabled; a dialog opens modal with focus in it and gives focus back as Escape closes it; axe-core finds no problem
  * with any of them.
  */
 
@@ -178,6 +179,74 @@ describe.each(BROWSERS)('the select element (%s)', (engine) => {
       outside: true,
       placeholder: '',
       problems: [],
+    })
+  }, 30_000)
+})
+
+/** Two selects in their own shadow roots between two buttons: one with labelled options, one disabled */
+const LABELLED_SELECTS = `<button id="before" type="button">Before</button>
+<interact-select id="labelled" label="Fruit"></interact-select>
+<interact-select id="off" label="Vegetable" disabled></interact-select>
+<button id="after" type="button">After</button>`
+
+describe.each(BROWSERS)('the select element’s labels and disabled options (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('draws and finds options by label, passes over and ignores a disabled one, and a disabled select is skipped', async () => {
+    const seen = await withPage({ body: LABELLED_SELECTS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineSelect } = await import('../src/select.js')
+        for (const select of document.querySelectorAll('interact-select')) {
+          Reflect.set(select, 'defaultItems', ['ap', 'ba', 'ch'])
+          Reflect.set(select, 'defaultValue', 'ap')
+          Reflect.set(select, 'itemLabels', { ap: 'Apple', ba: 'Banana', ch: 'Cherry' })
+          Reflect.set(select, 'disabledItems', ['ba'])
+        }
+        defineSelect()
+      })
+      const trigger = page.locator('#labelled').locator('[role="combobox"]')
+      const list = page.locator('#labelled').locator('[role="listbox"]')
+      await trigger.waitFor()
+      const shown = await trigger.textContent()
+      await trigger.click()
+      const problems = await audit(page, 'interact-select')
+      // Forced: Playwright waits for an element ARIA disables to be enabled before it clicks it
+      await list.locator('[role="option"]', { hasText: 'Banana' }).click({ force: true })
+      const afterDisabledPress = {
+        open: await list.evaluate((element) => element.matches(':popover-open')),
+        shown: await trigger.textContent(),
+      }
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('c')
+      await page.keyboard.press('Enter')
+      const typed = await trigger.textContent()
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowUp')
+      await page.keyboard.press('Enter')
+      const passedOver = await trigger.textContent()
+      await page.locator('#before').focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab')
+      const tabbedTo = await page.evaluate(() => document.activeElement?.id ?? null)
+      const off = page.locator('#off').locator('[role="combobox"]')
+      const disabled = await off.getAttribute('aria-disabled')
+      // Forced, as for the disabled option
+      await off.click({ force: true })
+      const offOpened = await page
+        .locator('#off')
+        .locator('[role="listbox"]')
+        .evaluate((element) => element.matches(':popover-open'))
+      return { afterDisabledPress, disabled, offOpened, passedOver, problems, shown, tabbedTo, typed }
+    })
+    expect(seen).toEqual({
+      afterDisabledPress: { open: true, shown: 'Apple' },
+      disabled: 'true',
+      offOpened: false,
+      passedOver: 'Apple',
+      problems: [],
+      shown: 'Apple',
+      tabbedTo: 'after',
+      typed: 'Cherry',
     })
   }, 30_000)
 })

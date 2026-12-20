@@ -5,7 +5,7 @@
  * three ways: the source, the generated JavaScript, and the generated Lua under LuaJIT, each giving one line per point.
  */
 
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
+import { indexItems, indexOptions } from '@pterror/interact-behavior/indexed-items'
 
 import { canon, LUA_CANON, random, toLua } from './test-data.js'
 
@@ -1831,15 +1831,26 @@ const LISTED = {
   },
 }
 
+/** The letters an indexed widget's runs disable, so moves, finds and choices pass over them */
+const DISABLED_LETTERS = new Set(['b', 'e'])
+
 /**
- * An input or parameters with the collection indexed, as an indexed listbox takes it
+ * An input or parameters with the collection indexed, as an indexed listbox takes it: each letter labelled by its
+ * capital (which typeahead and filters match lowercased, as they would the letter), some disabled
  * @param {unknown} value - An input or parameters
  * @returns {unknown} The same, with `collection` indexed if it is a list
  */
 function indexedCollection(value) {
-  return isRecord(value) && Array.isArray(value['collection'])
-    ? { ...value, collection: indexItems(value['collection'].flatMap((item) => itemOrNull(item) ?? [])) }
-    : value
+  if (!isRecord(value) || !Array.isArray(value['collection'])) {
+    return value
+  }
+  const items = value['collection'].flatMap((item) => itemOrNull(item) ?? [])
+  return {
+    ...value,
+    collection: indexOptions(
+      items.map((id) => ({ disabled: DISABLED_LETTERS.has(String(id)), id, label: String(id).toUpperCase() })),
+    ),
+  }
 }
 
 /**
@@ -1888,7 +1899,7 @@ const SELECT_RUNS = {
         command,
         item: pick.pick([null, 'gone', ...LETTERS]),
         now: 0,
-        text: '',
+        text: pick.pick(['', 'a', 'c', 'e']),
         type: 'command',
       })),
       { part: pick.chance(30) ? null : { item: null, part: 'trigger' }, type: 'focused' },
@@ -1897,6 +1908,7 @@ const SELECT_RUNS = {
       { items: LETTERS.filter(() => pick.chance(20)).slice(0, 1), type: 'selected' },
       { id, type: 'confirmed', value: 'selection' },
       { id, type: 'rejected', value: 'selection' },
+      { params: { disabled: pick.chance(20) }, type: 'params' },
       { type: 'stop' },
       { now: 0, type: 'time' },
       { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
@@ -1907,6 +1919,7 @@ const SELECT_RUNS = {
     return {
       collection,
       count: collection.length,
+      disabled: pick.chance(10),
       label: 'Letters',
       value: pick.chance(50) ? null : pick.pick(LETTERS),
     }

@@ -32,4 +32,4 @@
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, value }} {write}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection}>{String(item)}</slot></svelte:fragment><svelte:fragment slot="app" let:fill>{#if fill === 'increase'}<slot name="increase" />{/if}{#if fill === 'decrease'}<slot name="decrease" />{/if}</svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, value }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment><svelte:fragment slot="app" let:fill>{#if fill === 'increase'}<slot name="increase" />{/if}{#if fill === 'decrease'}<slot name="decrease" />{/if}</svelte:fragment></Ready>

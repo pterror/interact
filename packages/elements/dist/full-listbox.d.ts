@@ -48,6 +48,15 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
+            disabled: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
             gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
                 x: number;
                 y: number;
@@ -1787,6 +1796,15 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
+            disabled: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
             gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
                 x: number;
                 y: number;
@@ -1851,6 +1869,10 @@ declare const ready: Readonly<{
         params: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
@@ -1921,6 +1943,27 @@ declare const ready: Readonly<{
             label: string | null;
         }>) => import("@pterror/interact-widgets/full-listbox-component").Input) | undefined;
         slots?: readonly string[] | undefined;
+        itemLabel?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            label?: string | null | undefined;
+            rowHeight?: number | undefined;
+            rows?: number | undefined;
+            width?: number | undefined;
+            overscan?: number | undefined;
+            pause?: number | undefined;
+            threshold?: number | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, Readonly<{
+                height: number;
+            }>>> | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -1930,6 +1973,10 @@ declare const ready: Readonly<{
         initial: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
@@ -1947,6 +1994,10 @@ declare const ready: Readonly<{
         start: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
@@ -2006,6 +2057,15 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/full-listbox").i53 | null) | null;
+            disabled: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
             gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
                 x: number;
                 y: number;
@@ -2075,6 +2135,10 @@ declare const ready: Readonly<{
             settle: (props: Readonly<{
                 items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
                 defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                itemLabels?: Readonly<{
+                    [item: string]: string;
+                }> | undefined;
+                disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
                 selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
                 defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
                 active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;

@@ -9,9 +9,8 @@
  * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  */
 
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
-
 import { indexedTabsImplementations } from './indexed-tabs.js'
+import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { tabsMessages } from './tabs-messages.js'
 import { tabs } from './tabs.js'
 
@@ -31,6 +30,8 @@ import { tabs } from './tabs.js'
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
+ *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledItems?: readonly ItemId[] | undefined,
  *   value?: ItemId | null | undefined,
  *   defaultValue?: ItemId | null | undefined,
  *   vertical?: boolean | undefined,
@@ -68,7 +69,7 @@ function valueOf(props) {
 function paramsOf(props) {
   const items = itemsOf(props)
   return {
-    collection: indexItems(items),
+    collection: indexedOptions(items, props),
     count: items.length,
     direction: props.direction ?? 'ltr',
     label: props.label ?? null,
@@ -142,10 +143,11 @@ function applyValue(implementations, value, op) {
 
 /**
  * @param {readonly ItemId[]} value - The tabs, in order, as the app has them
+ * @param {TabsProps} props - The props: the tabs' labels, and those disabled
  * @returns {Input} The tabs told them
  */
-function itemsInput(value) {
-  return { collection: indexItems(value), count: value.length, type: 'collection' }
+function itemsInput(value, props) {
+  return { collection: indexedOptions(value, props), count: value.length, type: 'collection' }
 }
 
 /**
@@ -203,6 +205,7 @@ function wired(implementations) {
 const tabsComponent = {
   collection: 'tabs',
   implementations: indexedTabsImplementations,
+  itemLabel: optionLabel,
   messages: tabsMessages,
   params: paramsOf,
   paramsChanged: paramsInput,
@@ -212,6 +215,7 @@ const tabsComponent = {
       apply: applyItems,
       change: 'items',
       initial: itemsOf,
+      depends: optionsDepend,
       input: itemsInput,
       isChange: isItemsChange,
       read: itemsRead,

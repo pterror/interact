@@ -68,6 +68,24 @@ declare const ready: Readonly<{
             placeholder: string | null;
         }>) => import("@pterror/interact-widgets/spinbutton").SpinbuttonInput) | undefined;
         slots?: readonly string[] | undefined;
+        itemLabel?: ((props: Readonly<{
+            value?: number | null | undefined;
+            defaultValue?: number | null | undefined;
+            min?: number | null | undefined;
+            max?: number | null | undefined;
+            step?: number | undefined;
+            page?: number | undefined;
+            disabled?: boolean | undefined;
+            readOnly?: boolean | undefined;
+            required?: boolean | undefined;
+            invalid?: boolean | undefined;
+            buttons?: boolean | undefined;
+            increaseLabel?: string | undefined;
+            decreaseLabel?: string | undefined;
+            label?: string | null | undefined;
+            placeholder?: string | null | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/spinbutton").SpinbuttonImplementations> | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

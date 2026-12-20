@@ -8,6 +8,7 @@ import { applyIndexedOrder } from '@pterror/interact-behavior/apply-indexed-orde
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { indexedCompare } from '@pterror/interact-behavior/indexed-compare'
+import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedDrop } from '@pterror/interact-behavior/indexed-drop'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedLocate } from '@pterror/interact-behavior/indexed-locate'
@@ -28,6 +29,7 @@ const indexedFullListboxImplementations = {
   applyOrder: applyIndexedOrder,
   applySelection: applyIntervals,
   compare: indexedCompare,
+  disabled: indexedDisabled,
   drop: indexedDrop,
   find: indexedPrefixFind,
   gap: halfGap,

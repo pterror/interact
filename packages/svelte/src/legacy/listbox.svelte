@@ -31,4 +31,4 @@
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, items, selected }} {write}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection}>{String(item)}</slot></svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, items, selected }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>

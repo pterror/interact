@@ -22,7 +22,7 @@ import {
   keyOf,
   refOf,
 } from '@pterror/interact-dom/attributes'
-import { startComponent } from '@pterror/interact-dom/component'
+import { itemText, startComponent } from '@pterror/interact-dom/component'
 import { onMac } from '@pterror/interact-dom/input'
 import { domPlatform, elementById, partAttributes } from '@pterror/interact-dom/platform'
 import { createElement, Fragment, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from 'react'
@@ -379,7 +379,8 @@ function readyComponent(ready, displayName, _slots) {
   const Ready = (props) => {
     const { live, naming, view } = useReady(ready, props)
     const anchors = anchorsOf(view)
-    const drawItem = props.item ?? String
+    /** @type {(item: ItemId, collection: string) => ReactNode} */
+    const drawItem = props.item ?? ((item) => itemText(ready.description, props, item))
     /**
      * @param {Part} part - A part
      * @returns {ReactElement} It, and what it holds

@@ -322,7 +322,8 @@ local function view(s, params)
         item = item,
         name = "option",
         role = "option",
-        states = { active = is_active, selected = selected },
+        -- The workloads disable no option
+        states = { active = is_active, disabled = false, selected = selected },
       },
     }
   end

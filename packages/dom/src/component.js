@@ -12,7 +12,7 @@
  * it, as when a server answers: the widget shows it meanwhile, and goes back from it if it is refused.
  */
 
-/** @import { View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, View } from '@pterror/interact-behavior/view' */
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { DomInput } from './input.js' */
 /** @import { Messages } from './messages.js' */
@@ -22,15 +22,17 @@
 /**
  * A value a ready component binds, as its description gives it: the `value` its changes name; the value the app
  * passes in the props, if it does (`read`), and what the component starts its own from (`initial`); how a change
- * applies to it, under the implementations the widget is wired with; the widget told the app's value, and a change
- * settled; and which effects are changes to it
+ * applies to it, under the implementations the widget is wired with; the widget told the app's value (which may read
+ * other props too, those `depends` gives, so it is told again when they change), and a change settled; and which
+ * effects are changes to it
  * @template P, M, I, V, O
  * @typedef {Readonly<{
  *   change: string,
  *   read: (props: P) => V | undefined,
  *   initial: (props: P) => V,
  *   apply: (implementations: M, value: V, op: O) => V,
- *   input: (value: V) => I,
+ *   input: (value: V, props: P) => I,
+ *   depends?: ((props: P) => unknown) | undefined,
  *   settled: (id: i53, confirmed: boolean) => I,
  *   isChange: (effect: unknown) => effect is Readonly<{ id: i53, op: O }>,
  * }>} ValueSpec
@@ -114,6 +116,9 @@ function boundValue(prop, spec) {
       const passed = spec.read(props)
       let controlled = passed !== undefined
       let app = passed ?? spec.initial(props)
+      let latest = props
+      /** @type {unknown} */
+      let depended = spec.depends?.(props)
       /**
        * The changes told to the app and not settled, in order: each change's id and op, the value it makes (over the
        * ones before it), whether the app holds it (`wait`), and once what it waited on settles, whether it is taken
@@ -144,7 +149,7 @@ function boundValue(prop, spec) {
         told = told.filter((other) => other.id !== id)
         if (one !== undefined && taken) {
           app = spec.apply(implementations, app, one.op)
-          out.send(spec.input(app))
+          out.send(spec.input(app, latest))
         }
         out.send(spec.settled(id, taken))
       }
@@ -188,19 +193,25 @@ function boundValue(prop, spec) {
           } else if (!told.some((one) => one.id === id && one.held)) {
             told = told.filter((other) => other.id !== id)
             app = spec.apply(implementations, app, op)
-            out.send(spec.input(app))
+            out.send(spec.input(app, latest))
             out.send(spec.settled(id, true))
           }
           return true
         },
         settle: (next) => {
+          latest = next
           const now = spec.read(next)
+          const before = depended
+          depended = spec.depends?.(next)
+          if (!sameData(depended, before)) {
+            out.send(spec.input(now ?? app, next))
+          }
           const judged = told.filter((one) => !one.held || one.taken !== null)
           told = told.filter((one) => one.held && one.taken === null)
           if (now === undefined) {
             if (controlled && judged.length > 0) {
               app = judged.findLast((one) => !one.held || one.taken === true)?.value ?? app
-              out.send(spec.input(app))
+              out.send(spec.input(app, latest))
               for (const one of judged) {
                 out.send(spec.settled(one.id, !one.held || one.taken === true))
               }
@@ -213,7 +224,7 @@ function boundValue(prop, spec) {
           const reflected = plain.findLastIndex((one) => sameData(one.value, now))
           if (!sameData(now, app)) {
             app = now
-            out.send(spec.input(now))
+            out.send(spec.input(now, next))
           }
           for (const one of judged) {
             out.send(spec.settled(one.id, one.held ? one.taken === true : plain.indexOf(one) <= reflected))
@@ -264,8 +275,9 @@ function writeWhenTaken(change, write) {
 /**
  * A ready widget, as a component runs it: the widget made from its implementations, the ready implementations, the
  * widget's parameters from the component's props, for a widget whose steps read its parameters (a slider's scale) the
- * input telling it they changed, and the slots its view has (`default` the one a framework fills with children), which
- * the generated components are typed by
+ * input telling it they changed, the slots its view has (`default` the one a framework fills with children), which
+ * the generated components are typed by, and, for a widget whose items the host draws, the text an item is drawn as
+ * by default (its identity's, when it gives none)
  * @template P, M, A, W
  * @template [I=unknown]
  * @typedef {Readonly<{
@@ -274,6 +286,7 @@ function writeWhenTaken(change, write) {
  *   params: (props: P) => A,
  *   paramsChanged?: ((params: A) => I) | undefined,
  *   slots?: readonly string[] | undefined,
+ *   itemLabel?: ((props: P, item: ItemId) => string) | undefined,
  * }>} ComponentDescription
  */
 
@@ -398,6 +411,20 @@ function startComponent(options) {
 }
 
 /**
+ * The text a ready widget's item is drawn as when the app draws none: its label, as the description gives it, or its
+ * identity's text
+ * @template P
+ * @param {Readonly<{ itemLabel?: ((props: P, item: ItemId) => string) | undefined }>} description - The widget's
+ *   description
+ * @param {P} props - The component's props now
+ * @param {ItemId} item - The item
+ * @returns {string} The text
+ */
+function itemText(description, props, item) {
+  return description.itemLabel === undefined ? String(item) : description.itemLabel(props, item)
+}
+
+/**
  * The view a widget starts with, before it runs: what a server renders, and what a framework draws first and then
  * hydrates or starts the widget over
  * @template A, S
@@ -423,4 +450,4 @@ function readyWidget(ready) {
   return ready
 }
 
-export { boundValue, initialView, readyWidget, sameData, startComponent, writeWhenTaken }
+export { boundValue, initialView, itemText, readyWidget, sameData, startComponent, writeWhenTaken }

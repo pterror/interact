@@ -39,10 +39,13 @@ const Select = /* @__PURE__ */ readyComponent(ready, 'Select', {
   ...hostProps,
   items: null,
   defaultItems: null,
+  itemLabels: null,
+  disabledItems: null,
   value: null,
   defaultValue: null,
   label: null,
   pause: null,
+  disabled: { default: undefined, type: Boolean },
   implementations: null,
 })
 

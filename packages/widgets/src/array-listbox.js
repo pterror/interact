@@ -6,6 +6,7 @@
 import { applySet } from '@pterror/interact-behavior/apply-set'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
 import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
+import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
 
 import { listbox } from './listbox.js'
 
@@ -16,7 +17,12 @@ import { listbox } from './listbox.js'
  * The implementations the listbox is wired with here
  * @type {ListboxImplementations<readonly ItemId[]>}
  */
-const arrayListboxImplementations = { applySelection: applySet, itemsAt: arrayItemsAt, neighbor: arrayNeighbor }
+const arrayListboxImplementations = {
+  applySelection: applySet,
+  disabled: noneDisabled,
+  itemsAt: arrayItemsAt,
+  neighbor: arrayNeighbor,
+}
 
 const arrayListbox = listbox(arrayListboxImplementations)
 

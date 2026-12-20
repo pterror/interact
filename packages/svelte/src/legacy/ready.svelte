@@ -25,4 +25,4 @@
   onDestroy(run.destroy)
 </script>
 
-<Part drawn={$drawn} part={$drawn.view.root}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection} /></svelte:fragment><svelte:fragment slot="app" let:fill><slot name="app" {fill} /></svelte:fragment></Part><div {...LIVE_ATTRIBUTES} use:run.live></div>
+<Part drawn={$drawn} part={$drawn.view.root}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection} {label} /></svelte:fragment><svelte:fragment slot="app" let:fill><slot name="app" {fill} /></svelte:fragment></Part><div {...LIVE_ATTRIBUTES} use:run.live></div>

@@ -39,6 +39,7 @@ declare const ready: Readonly<{
             thumbLabels: readonly string[];
         }>) => import("@pterror/interact-widgets/slider").SliderInput) | undefined;
         slots?: readonly string[] | undefined;
+        itemLabel?: ((props: import("@pterror/interact-widgets/slider-component").SliderProps, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

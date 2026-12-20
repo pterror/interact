@@ -13,6 +13,7 @@ import { arrayLocate } from '@pterror/interact-behavior/array-locate'
 import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
+import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
 import { rows } from '@pterror/interact-behavior/rows'
 
 import { fullListbox } from '../src/full-listbox.js'
@@ -74,6 +75,7 @@ const lateListbox = fullListbox({
   applyOrder,
   applySelection: applyIntervals,
   compare: null,
+  disabled: noneDisabled,
   drop: arrayDrop,
   find: null,
   gap: halfGap,

@@ -41,6 +41,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
   props: [
     'items',
     'defaultItems',
+    'itemLabels',
+    'disabledItems',
     'value',
     'defaultValue',
     'label',
@@ -90,6 +92,26 @@ function comboboxElement() {
     /** @param {ComboboxProps['defaultItems']} value - Its `defaultItems` */
     set defaultItems(value) {
       this[WRITE]('defaultItems', value)
+    }
+
+    /** @returns {ComboboxProps['itemLabels']} Its `itemLabels` */
+    get itemLabels() {
+      return this[READ]('itemLabels')
+    }
+
+    /** @param {ComboboxProps['itemLabels']} value - Its `itemLabels` */
+    set itemLabels(value) {
+      this[WRITE]('itemLabels', value)
+    }
+
+    /** @returns {ComboboxProps['disabledItems']} Its `disabledItems` */
+    get disabledItems() {
+      return this[READ]('disabledItems')
+    }
+
+    /** @param {ComboboxProps['disabledItems']} value - Its `disabledItems` */
+    set disabledItems(value) {
+      this[WRITE]('disabledItems', value)
     }
 
     /** @returns {ComboboxProps['value']} Its `value` */

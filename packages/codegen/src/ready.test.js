@@ -21,7 +21,7 @@ describe('describeReady', () => {
     expect(listbox?.props).toContainEqual({ kind: 'boolean', name: 'multiple', optional: true })
     expect(listbox?.props).toContainEqual({ kind: 'other', name: 'items', optional: true })
     expect(listbox?.parts).toEqual([
-      { name: 'option', perItem: true, role: 'option', states: ['active', 'selected'] },
+      { name: 'option', perItem: true, role: 'option', states: ['active', 'disabled', 'selected'] },
       { name: 'listbox', perItem: false, role: 'listbox', states: ['failed'] },
     ])
   })
@@ -38,7 +38,12 @@ describe('describeReady', () => {
     expect(listbox?.values).toEqual(['items', 'selected'])
     expect(listbox?.props).toContainEqual({ kind: 'number', name: 'rowHeight', optional: true })
     expect(listbox?.parts).toEqual([
-      { name: 'option', perItem: true, role: 'option', states: ['active', 'displaced', 'dragging', 'selected'] },
+      {
+        name: 'option',
+        perItem: true,
+        role: 'option',
+        states: ['active', 'disabled', 'displaced', 'dragging', 'selected'],
+      },
       { name: 'sizer', perItem: false, role: 'none', states: [] },
       { name: 'listbox', perItem: false, role: 'listbox', states: ['dragging', 'failed', 'typing'] },
     ])

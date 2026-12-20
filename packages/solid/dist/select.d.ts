@@ -14,10 +14,15 @@
 declare const Select: (props: Readonly<{
     items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemLabels?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
     pause?: number | undefined;
+    disabled?: boolean | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }> & Readonly<{
     id?: string | undefined;
@@ -66,10 +71,15 @@ declare const Select: (props: Readonly<{
 declare const createSelect: (props: import("./ready.js").ReadyProps<Readonly<{
     items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemLabels?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
     pause?: number | undefined;
+    disabled?: boolean | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }>, import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];

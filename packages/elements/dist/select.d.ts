@@ -25,6 +25,7 @@ declare const ready: Readonly<{
                 value: import("@pterror/interact-behavior/view").ItemId | null;
                 label: string | null;
                 pause: number;
+                disabled: boolean;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -79,6 +80,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>, import("@pterror/interact-widgets/select").SelectEffect>;
             step: (state: Readonly<{
                 navigation: Readonly<{
@@ -134,6 +136,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>, input: import("@pterror/interact-widgets/select").SelectInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -196,6 +199,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>, import("@pterror/interact-widgets/select").SelectEffect>;
             view: (state: Readonly<{
                 navigation: Readonly<{
@@ -251,6 +255,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>, params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -265,6 +270,7 @@ declare const ready: Readonly<{
                 value: import("@pterror/interact-behavior/view").ItemId | null;
                 label: string | null;
                 pause: number;
+                disabled: boolean;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -324,6 +330,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             isOpen: (state: Readonly<{
                 navigation: Readonly<{
@@ -379,6 +386,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>) => boolean;
             value: (state: Readonly<{
                 navigation: Readonly<{
@@ -434,6 +442,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             typing: (state: Readonly<{
                 navigation: Readonly<{
@@ -489,6 +498,7 @@ declare const ready: Readonly<{
                 }>;
                 now: number;
                 open: boolean;
+                disabled: boolean;
             }>) => boolean;
         }>;
         implementations: import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
@@ -503,10 +513,15 @@ declare const ready: Readonly<{
         params: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
             pause?: number | undefined;
+            disabled?: boolean | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => Readonly<{
             collection: Readonly<{
@@ -522,6 +537,7 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -537,8 +553,23 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>) => import("@pterror/interact-widgets/select-component").Input) | undefined;
         slots?: readonly string[] | undefined;
+        itemLabel?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            label?: string | null | undefined;
+            pause?: number | undefined;
+            disabled?: boolean | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -548,19 +579,29 @@ declare const ready: Readonly<{
         initial: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
             pause?: number | undefined;
+            disabled?: boolean | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => unknown;
         start: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
             pause?: number | undefined;
+            disabled?: boolean | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, implementations: import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -579,10 +620,15 @@ declare const ready: Readonly<{
             settle: (props: Readonly<{
                 items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
                 defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                itemLabels?: Readonly<{
+                    [item: string]: string;
+                }> | undefined;
+                disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
                 value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 label?: string | null | undefined;
                 pause?: number | undefined;
+                disabled?: boolean | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
             }>) => void;
         }>;
@@ -606,6 +652,7 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -660,6 +707,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, import("@pterror/interact-widgets/select").SelectEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -715,6 +763,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, input: import("@pterror/interact-widgets/select").SelectInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -777,6 +826,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, import("@pterror/interact-widgets/select").SelectEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -832,6 +882,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -846,6 +897,7 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -905,6 +957,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         isOpen: (state: Readonly<{
             navigation: Readonly<{
@@ -960,6 +1013,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => boolean;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -1015,6 +1069,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         typing: (state: Readonly<{
             navigation: Readonly<{
@@ -1070,6 +1125,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => boolean;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -1085,6 +1141,7 @@ declare const ready: Readonly<{
         value: import("@pterror/interact-behavior/view").ItemId | null;
         label: string | null;
         pause: number;
+        disabled: boolean;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1105,6 +1162,7 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -1159,6 +1217,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, import("@pterror/interact-widgets/select").SelectEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -1214,6 +1273,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, input: import("@pterror/interact-widgets/select").SelectInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -1276,6 +1336,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, import("@pterror/interact-widgets/select").SelectEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -1331,6 +1392,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1345,6 +1407,7 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1404,6 +1467,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         isOpen: (state: Readonly<{
             navigation: Readonly<{
@@ -1459,6 +1523,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => boolean;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -1514,6 +1579,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         typing: (state: Readonly<{
             navigation: Readonly<{
@@ -1569,6 +1635,7 @@ declare const ready: Readonly<{
             }>;
             now: number;
             open: boolean;
+            disabled: boolean;
         }>) => boolean;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -1584,6 +1651,7 @@ declare const ready: Readonly<{
         value: import("@pterror/interact-behavior/view").ItemId | null;
         label: string | null;
         pause: number;
+        disabled: boolean;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -1614,6 +1682,7 @@ declare const ready: Readonly<{
             value: import("@pterror/interact-behavior/view").ItemId | null;
             label: string | null;
             pause: number;
+            disabled: boolean;
         }>) => void;
         stop: () => void;
     }>;

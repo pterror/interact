@@ -275,6 +275,15 @@ Implementations are passed in, so they aren't imported by the modules:
 implementations once codegen has run. A widget's parameters are values of the abstractions its modules own. That is the
 same rule design.md states for the modules today.
 
+Disabled is one concept across widgets: the `disabled` state on the part it holds for (and on the root, where the whole
+widget is), and `aria-disabled`. A disabled widget takes no command; a select disabled is out of the tab sequence, as
+HTML's is **(P)**. A disabled option or tab is a column of the collection the widget is given (behavior's IndexedItems,
+beside each item's label), so a collection answers whether an item is disabled as it answers a Neighbor or a Find: a
+Neighbor and a Find pass over disabled items, and the widget asks the implementation it was wired with (`disabled`)
+before it selects, chooses or accepts one. A range or select-all in the full listbox still takes disabled options in
+**(P)**. The ready components take them as `disabledItems` and the labels as `itemLabels`, by an item's identity's text
+**(P)**; a label is what typeahead and filters match and what an item is drawn as when the app draws none.
+
 ### Meaning and the view
 
 The view is the core's `View` and `Part` (role, ARIA, states, tabindex, hidden, popup, content), with these changes:

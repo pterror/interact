@@ -6,11 +6,10 @@
  * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  */
 
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
-
 import { indexedListboxImplementations } from './indexed-listbox.js'
 import { listboxMessages } from './listbox-messages.js'
 import { listbox } from './listbox.js'
+import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
@@ -28,6 +27,8 @@ import { listbox } from './listbox.js'
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
+ *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledItems?: readonly ItemId[] | undefined,
  *   selected?: readonly ItemId[] | undefined,
  *   defaultSelected?: readonly ItemId[] | undefined,
  *   active?: ItemId | null | undefined,
@@ -64,7 +65,7 @@ function paramsOf(props) {
   const items = itemsOf(props)
   return {
     active: props.active ?? null,
-    collection: indexItems(items),
+    collection: indexedOptions(items, props),
     count: items.length,
     label: props.label ?? null,
     multiple: props.multiple ?? false,
@@ -119,10 +120,11 @@ function applySelected(implementations, value, op) {
 
 /**
  * @param {readonly ItemId[]} value - The options, in order, as the app has them
+ * @param {ListboxProps} props - The props: the options' labels, and those disabled
  * @returns {Input} The listbox told them
  */
-function itemsInput(value) {
-  return { collection: indexItems(value), count: value.length, type: 'collection' }
+function itemsInput(value, props) {
+  return { collection: indexedOptions(value, props), count: value.length, type: 'collection' }
 }
 
 /**
@@ -180,6 +182,7 @@ function wired(implementations) {
 const listboxComponent = {
   collection: 'options',
   implementations: indexedListboxImplementations,
+  itemLabel: optionLabel,
   messages: listboxMessages,
   params: paramsOf,
   values: {
@@ -187,6 +190,7 @@ const listboxComponent = {
       apply: applyItems,
       change: 'items',
       initial: itemsOf,
+      depends: optionsDepend,
       input: itemsInput,
       isChange: isItemsChange,
       read: itemsRead,

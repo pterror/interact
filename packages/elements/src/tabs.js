@@ -39,6 +39,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
   props: [
     'items',
     'defaultItems',
+    'itemLabels',
+    'disabledItems',
     'value',
     'defaultValue',
     'vertical',
@@ -88,6 +90,26 @@ function tabsElement() {
     /** @param {TabsProps['defaultItems']} value - Its `defaultItems` */
     set defaultItems(value) {
       this[WRITE]('defaultItems', value)
+    }
+
+    /** @returns {TabsProps['itemLabels']} Its `itemLabels` */
+    get itemLabels() {
+      return this[READ]('itemLabels')
+    }
+
+    /** @param {TabsProps['itemLabels']} value - Its `itemLabels` */
+    set itemLabels(value) {
+      this[WRITE]('itemLabels', value)
+    }
+
+    /** @returns {TabsProps['disabledItems']} Its `disabledItems` */
+    get disabledItems() {
+      return this[READ]('disabledItems')
+    }
+
+    /** @param {TabsProps['disabledItems']} value - Its `disabledItems` */
+    set disabledItems(value) {
+      this[WRITE]('disabledItems', value)
     }
 
     /** @returns {TabsProps['value']} Its `value` */

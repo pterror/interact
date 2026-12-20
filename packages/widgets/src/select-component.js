@@ -8,9 +8,8 @@
  * options.
  */
 
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
-
 import { indexedSelectImplementations } from './indexed-select.js'
+import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { selectMessages } from './select-messages.js'
 import { select } from './select.js'
 
@@ -26,16 +25,22 @@ const PAUSE = 500
 
 /**
  * The select's props as a component. `items` are the options, in order (`defaultItems` where the component keeps them
- * itself); `value` the option chosen (`defaultValue` where the component keeps it); `label` its accessible name, if it
- * has no visible label; `pause` how long typed text is kept for typeahead (ms, 500 when not given); `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor
- * question leave the widget, for `hostImplementations` to answer)
+ * itself), `itemLabels` their labels by their identities' text (what typeahead matches and an option is drawn as by
+ * default; an option without one is labelled by that text), and `disabledItems` those that can't be chosen; `value`
+ * the option chosen (`defaultValue` where the component keeps it); `label` its accessible name, if it has no visible
+ * label; `pause` how long typed text is kept for typeahead (ms, 500 when not given); `disabled` whether the whole
+ * select is; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor question leave
+ * the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
+ *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledItems?: readonly ItemId[] | undefined,
  *   value?: ItemId | null | undefined,
  *   defaultValue?: ItemId | null | undefined,
  *   label?: string | null | undefined,
  *   pause?: number | undefined,
+ *   disabled?: boolean | undefined,
  *   implementations?: Partial<SelectImplementations<IndexedItems>> | undefined,
  * }>} SelectProps
  */
@@ -60,14 +65,23 @@ function valueOf(props) {
 }
 
 /**
+ * @param {SelectParams<IndexedItems>} params - New parameters
+ * @returns {Input} The select told them
+ */
+function paramsInput(params) {
+  return { params, type: 'params' }
+}
+
+/**
  * @param {SelectProps} props - The props
  * @returns {SelectParams<IndexedItems>} The select's parameters
  */
 function paramsOf(props) {
   const items = itemsOf(props)
   return {
-    collection: indexItems(items),
+    collection: indexedOptions(items, props),
     count: items.length,
+    disabled: props.disabled ?? false,
     label: props.label ?? null,
     pause: props.pause ?? PAUSE,
     value: valueOf(props),
@@ -129,10 +143,11 @@ function applyValue(implementations, value, op) {
 
 /**
  * @param {readonly ItemId[]} value - The options, in order, as the app has them
+ * @param {SelectProps} props - The props: the options' labels, and those disabled
  * @returns {Input} The select told them
  */
-function itemsInput(value) {
-  return { collection: indexItems(value), count: value.length, type: 'collection' }
+function itemsInput(value, props) {
+  return { collection: indexedOptions(value, props), count: value.length, type: 'collection' }
 }
 
 /**
@@ -190,14 +205,17 @@ function wired(implementations) {
 const selectComponent = {
   collection: 'options',
   implementations: indexedSelectImplementations,
+  itemLabel: optionLabel,
   messages: selectMessages,
   params: paramsOf,
+  paramsChanged: paramsInput,
   slots: ['default'],
   values: {
     items: {
       apply: applyItems,
       change: 'items',
       initial: itemsOf,
+      depends: optionsDepend,
       input: itemsInput,
       isChange: isItemsChange,
       read: itemsRead,

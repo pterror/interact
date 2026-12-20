@@ -39,6 +39,8 @@ const Listbox = /* @__PURE__ */ readyComponent(ready, 'Listbox', {
   ...hostProps,
   items: null,
   defaultItems: null,
+  itemLabels: null,
+  disabledItems: null,
   selected: null,
   defaultSelected: null,
   active: null,

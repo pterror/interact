@@ -25,7 +25,7 @@ import {
   keyOf,
   refOf,
 } from '@pterror/interact-dom/attributes'
-import { sameData, startComponent } from '@pterror/interact-dom/component'
+import { itemText, sameData, startComponent } from '@pterror/interact-dom/component'
 import { onMac } from '@pterror/interact-dom/input'
 import { domPlatform, elementById, partAttributes } from '@pterror/interact-dom/platform'
 import { createUniqueId, untrack } from 'solid-js'
@@ -441,7 +441,9 @@ function readyComponent(solid, ready, _slots) {
       }
       return solid.element(ITEM_HOLDER.tag, solid.attributes(ITEM_HOLDER.attributes), {
         get children() {
-          return (props.item ?? String)(child.item, child.collection)
+          return props.item === undefined
+            ? itemText(ready.description, props, child.item)
+            : props.item(child.item, child.collection)
         },
       })
     }

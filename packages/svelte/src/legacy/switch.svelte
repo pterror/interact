@@ -27,4 +27,4 @@
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, checked }} {write}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection}>{String(item)}</slot></svelte:fragment><svelte:fragment slot="app" let:fill>{#if fill === 'default'}<slot />{/if}</svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, checked }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment><svelte:fragment slot="app" let:fill>{#if fill === 'default'}<slot />{/if}</svelte:fragment></Ready>

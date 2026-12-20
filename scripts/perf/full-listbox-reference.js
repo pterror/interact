@@ -247,18 +247,24 @@ function rankNow(indexed, item) {
 }
 
 /**
+ * The columns indexed items carry beside their identities, rank by rank
+ * @typedef {Readonly<{ labels: readonly string[], texts: readonly string[], disabled: readonly boolean[] }>} Columns
+ */
+
+/**
  * @param {readonly ItemId[]} items - Items, in order
- * @param {readonly string[]} texts - Their texts lowercased
+ * @param {Columns} columns - Their labels, texts lowercased and whether each is disabled
  * @returns {IndexedItems} The items indexed, with no moves
  */
-function indexOrder(items, texts) {
+function indexOrder(items, columns) {
   const last = items.length - 1
   const ranks = Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+  const { disabled, labels, texts } = columns
   /** @type {IndexedItems} */
-  const made = { items, moves: [], ranks, texts, unique: true }
+  const made = { disabled, items, labels, moves: [], ranks, texts, unique: true }
   for (const [at, item] of items.entries()) {
     if (rankOf(made, item) !== at) {
-      return { items, moves: [], ranks, texts, unique: false }
+      return { ...made, unique: false }
     }
   }
   return made
@@ -270,20 +276,41 @@ function indexOrder(items, texts) {
  */
 function settled(value) {
   const items = [...value.items]
-  const texts = [...value.texts]
   for (const { from, item, to } of value.moves) {
-    const text = texts[from] ?? ''
     if (from < to) {
       items.copyWithin(from, from + 1, to + 1)
-      texts.copyWithin(from, from + 1, to + 1)
     } else {
       items.copyWithin(to + 1, to, from)
-      texts.copyWithin(to + 1, to, from)
     }
     items[to] = item
-    texts[to] = text
   }
-  return indexOrder(items, texts)
+  return indexOrder(items, {
+    disabled: movedColumn(value.disabled, value.moves),
+    labels: movedColumn(value.labels, value.moves),
+    texts: movedColumn(value.texts, value.moves),
+  })
+}
+
+/**
+ * @template T
+ * @param {readonly T[]} column - A column of indexed items, rank by rank
+ * @param {IndexedItems['moves']} moves - The moves made over them
+ * @returns {T[]} The column in the order after the moves
+ */
+function movedColumn(column, moves) {
+  const made = [...column]
+  for (const { from, to } of moves) {
+    const one = made[from]
+    if (from < to) {
+      made.copyWithin(from, from + 1, to + 1)
+    } else {
+      made.copyWithin(to + 1, to, from)
+    }
+    if (one !== undefined) {
+      made[to] = one
+    }
+  }
+  return made
 }
 
 /**
@@ -293,14 +320,27 @@ function settled(value) {
  * @returns {IndexedItems} The items after, indexed
  */
 function reorderedTwice(value, op) {
-  const { items, texts } = value
+  const { items } = value
   const rest = items.filter((one) => one !== op.item)
-  const restTexts = texts.filter((_, rank) => items[rank] !== op.item)
-  const text = texts[items.findIndex((one) => [op.item].includes(one))] ?? ''
+  const from = items.findIndex((one) => [op.item].includes(one))
   const at = rest.indexOf(op.target) + (op.after ? 1 : 0)
   rest.splice(at, 0, op.item)
-  restTexts.splice(at, 0, text)
-  return indexOrder(rest, restTexts)
+  /**
+   * @template T
+   * @param {readonly T[]} column - A column of the items
+   * @param {T} missing - What the item has in it when it isn't there
+   * @returns {T[]} The column in the order after
+   */
+  const moved = (column, missing) => {
+    const kept = column.filter((_, rank) => items[rank] !== op.item)
+    kept.splice(at, 0, column[from] ?? missing)
+    return kept
+  }
+  return indexOrder(rest, {
+    disabled: moved(value.disabled, false),
+    labels: moved(value.labels, ''),
+    texts: moved(value.texts, ''),
+  })
 }
 
 /**
@@ -1523,12 +1563,14 @@ function view(s, params) {
     content.push({
       part: {
         ...part('option', 'option', item),
-        aria: { posinset: rank + 1, selected, setsize: s.count },
+        // The workloads disable no option
+        aria: { disabled: null, posinset: rank + 1, selected, setsize: s.count },
         content: [{ collection: 'options', item }],
         geometry: { rect: { height, width: null, x: 0, y: rank * height }, span: null, translate },
         role: 'option',
         states: {
           active: item === active,
+          disabled: false,
           displaced: translate !== null && item !== dragged,
           dragging: item === dragged,
           selected,

@@ -26,6 +26,11 @@ declare const ready: Readonly<{
             triState: boolean;
         }>) => import("@pterror/interact-widgets/button").ButtonInput) | undefined;
         slots?: readonly string[] | undefined;
+        itemLabel?: ((props: Readonly<{
+            disabled?: boolean | undefined;
+            label?: string | null | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

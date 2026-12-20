@@ -36,7 +36,18 @@ const element = /* @__PURE__ */ readyElement(ready, {
     label: 'string',
   },
   empty: {},
-  props: ['items', 'defaultItems', 'selected', 'defaultSelected', 'active', 'multiple', 'label', 'implementations'],
+  props: [
+    'items',
+    'defaultItems',
+    'itemLabels',
+    'disabledItems',
+    'selected',
+    'defaultSelected',
+    'active',
+    'multiple',
+    'label',
+    'implementations',
+  ],
   tag: 'interact-listbox',
 })
 
@@ -74,6 +85,26 @@ function listboxElement() {
     /** @param {ListboxProps['defaultItems']} value - Its `defaultItems` */
     set defaultItems(value) {
       this[WRITE]('defaultItems', value)
+    }
+
+    /** @returns {ListboxProps['itemLabels']} Its `itemLabels` */
+    get itemLabels() {
+      return this[READ]('itemLabels')
+    }
+
+    /** @param {ListboxProps['itemLabels']} value - Its `itemLabels` */
+    set itemLabels(value) {
+      this[WRITE]('itemLabels', value)
+    }
+
+    /** @returns {ListboxProps['disabledItems']} Its `disabledItems` */
+    get disabledItems() {
+      return this[READ]('disabledItems')
+    }
+
+    /** @param {ListboxProps['disabledItems']} value - Its `disabledItems` */
+    set disabledItems(value) {
+      this[WRITE]('disabledItems', value)
     }
 
     /** @returns {ListboxProps['selected']} Its `selected` */

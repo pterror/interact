@@ -33,7 +33,7 @@
  * `messages` and `clock` are read when it starts.
  */
 
-import { startComponent, writeWhenTaken } from '@pterror/interact-dom/component'
+import { itemText, startComponent, writeWhenTaken } from '@pterror/interact-dom/component'
 import { onMac } from '@pterror/interact-dom/input'
 import { render } from '@pterror/interact-dom/render'
 import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/interact-dom/ssr'
@@ -304,7 +304,7 @@ function readyElement(ready, spec) {
         ready.description.widget({ ...ready.description.implementations, ...props.implementations }),
         ready.description.params(props),
       )
-      const item = options.item ?? ((one) => escapeHtml(String(one)))
+      const item = options.item ?? ((one) => escapeHtml(itemText(ready.description, props, one)))
       const fill = options.slot ?? (() => '')
       const drawn = renderToString(view, {
         item,
@@ -611,8 +611,11 @@ function elementClass(ready, spec) {
      * @returns {void}
      */
     #drawItem(holder, held) {
-      const draw = this.#item ?? String
-      holder.replaceChildren(draw(held.item, held.collection))
+      holder.replaceChildren(
+        this.#item === undefined
+          ? itemText(ready.description, this.#props, held.item)
+          : this.#item(held.item, held.collection),
+      )
     }
 
     /** @returns {void} */

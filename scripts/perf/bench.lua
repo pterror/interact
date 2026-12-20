@@ -46,18 +46,29 @@ local function names(count, seed)
   return made
 end
 
--- The names indexed, as indexed-items.js's indexItems indexes them: lowercasing is ASCII's, as the names are
+-- The names indexed, as indexed-items.js's indexItems indexes them: lowercasing is ASCII's, as the names are; each
+-- labelled by itself, none disabled
 local function index_items(items)
-  local texts, ranks = {}, {}
+  local texts, ranks, labels, disabled = {}, {}, {}, {}
   for rank = #items, 1, -1 do
     texts[rank] = items[rank]:lower()
+    labels[rank] = items[rank]
+    disabled[rank] = false
     ranks[items[rank]] = rank - 1
   end
   local unique = true
   for rank = 1, #items do
     if ranks[items[rank]] ~= rank - 1 then unique = false end
   end
-  return { items = items, moves = {}, ranks = ranks, texts = texts, unique = unique }
+  return {
+    disabled = disabled,
+    items = items,
+    labels = labels,
+    moves = {},
+    ranks = ranks,
+    texts = texts,
+    unique = unique,
+  }
 end
 
 local made = dofile(script_file)

@@ -589,6 +589,10 @@
               "name": "chosen"
             },
             {
+              "description": "A part in state `disabled` (`option`, `combobox`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `focused` (`option`), beside its own name",
               "name": "focused"
             },
@@ -603,10 +607,6 @@
             {
               "description": "A part in state `empty` (`listbox`), beside its own name",
               "name": "empty"
-            },
-            {
-              "description": "A part in state `disabled` (`combobox`), beside its own name",
-              "name": "disabled"
             }
           ],
           "cssStates": [
@@ -661,6 +661,22 @@
               "name": "defaultItems",
               "type": {
                 "text": "ComboboxProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "ComboboxProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "ComboboxProps['disabledItems']"
               }
             },
             {
@@ -1575,6 +1591,10 @@
               "name": "active"
             },
             {
+              "description": "A part in state `disabled` (`option`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `displaced` (`option`), beside its own name",
               "name": "displaced"
             },
@@ -1643,6 +1663,22 @@
               "name": "defaultItems",
               "type": {
                 "text": "FullListboxProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "FullListboxProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "FullListboxProps['disabledItems']"
               }
             },
             {
@@ -1941,6 +1977,10 @@
               "name": "active"
             },
             {
+              "description": "A part in state `disabled` (`option`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `selected` (`option`), beside its own name",
               "name": "selected"
             },
@@ -1989,6 +2029,22 @@
               "name": "defaultItems",
               "type": {
                 "text": "ListboxProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "ListboxProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "ListboxProps['disabledItems']"
               }
             },
             {
@@ -3062,6 +3118,14 @@
               }
             },
             {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -3095,6 +3159,10 @@
               "name": "chosen"
             },
             {
+              "description": "A part in state `disabled` (`option`, `trigger`, `select`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `open` (`trigger`, `select`), beside its own name",
               "name": "open"
             },
@@ -3108,6 +3176,10 @@
             }
           ],
           "cssStates": [
+            {
+              "description": "`trigger`, `select` is `disabled`",
+              "name": "disabled"
+            },
             {
               "description": "`trigger`, `select` is `open`",
               "name": "open"
@@ -3158,6 +3230,22 @@
               }
             },
             {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "SelectProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "SelectProps['disabledItems']"
+              }
+            },
+            {
               "description": "The bound value `value` now; a change to it is a `valuechange` event",
               "kind": "field",
               "name": "value",
@@ -3190,6 +3278,15 @@
                 "text": "SelectProps['pause']"
               },
               "attribute": "pause"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "SelectProps['disabled']"
+              },
+              "attribute": "disabled"
             },
             {
               "description": "The widget's `implementations`",
@@ -4614,6 +4711,10 @@
               "name": "active"
             },
             {
+              "description": "A part in state `disabled` (`tab`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `selected` (`tab`), beside its own name",
               "name": "selected"
             },
@@ -4678,6 +4779,22 @@
               "name": "defaultItems",
               "type": {
                 "text": "TabsProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "TabsProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "TabsProps['disabledItems']"
               }
             },
             {

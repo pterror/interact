@@ -47,6 +47,20 @@ declare const ready: Readonly<{
             label: string | null;
         }>) => import("@pterror/interact-widgets/text-field").TextFieldInput) | undefined;
         slots?: readonly string[] | undefined;
+        itemLabel?: ((props: Readonly<{
+            value?: string | undefined;
+            defaultValue?: string | undefined;
+            multiline?: boolean | undefined;
+            type?: import("@pterror/interact-widgets/text-field").TextFieldParams['type'] | undefined;
+            placeholder?: string | null | undefined;
+            autocomplete?: string | null | undefined;
+            readOnly?: boolean | undefined;
+            disabled?: boolean | undefined;
+            required?: boolean | undefined;
+            invalid?: boolean | undefined;
+            label?: string | null | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

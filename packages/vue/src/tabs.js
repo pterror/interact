@@ -40,6 +40,8 @@ const Tabs = /* @__PURE__ */ readyComponent(ready, 'Tabs', {
   ...hostProps,
   items: null,
   defaultItems: null,
+  itemLabels: null,
+  disabledItems: null,
   value: null,
   defaultValue: null,
   vertical: { default: undefined, type: Boolean },

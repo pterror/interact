@@ -50,10 +50,17 @@ import { taken } from './routes.js'
 
 /**
  * What a select starts from: the app's collection and how many options it has, the option chosen (`null`: none), its
- * accessible name, if it has no visible one, and how long typed text is kept for typeahead (ms)
+ * accessible name, if it has no visible one, how long typed text is kept for typeahead (ms), and whether it is
+ * disabled (as an HTML select is: out of the tab sequence, and nothing opens it or changes its value)
  * @template C
- * @typedef {Readonly<{ collection: C, count: i53, value: ItemId | null, label: string | null, pause: number }>}
- *   SelectParams
+ * @typedef {Readonly<{
+ *   collection: C,
+ *   count: i53,
+ *   value: ItemId | null,
+ *   label: string | null,
+ *   pause: number,
+ *   disabled: boolean,
+ * }>} SelectParams
  */
 
 /**
@@ -69,7 +76,8 @@ import { taken } from './routes.js'
 /**
  * The select's input: a command; focus moved by the platform; a raw pointer press (one outside the select closes it);
  * the app's values when they change (the collection, the option chosen, as a selection); a change settled, by its id;
- * `stop`, which gives up every question out; replies; and the runner's other input, which the select takes no notice of
+ * its parameters when they change (it reads whether it is disabled); `stop`, which gives up every question out;
+ * replies; and the runner's other input, which the select takes no notice of
  * @template C
  * @typedef {CommandInput<SelectCommand>
  *   | Readonly<{ type: 'focused', part: Ref | null }>
@@ -77,6 +85,7 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'collection', collection: C, count: i53 }>
  *   | Readonly<{ type: 'selected', items: readonly ItemId[] }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
+ *   | Readonly<{ type: 'params', params: SelectParams<C> }>
  *   | Readonly<{ type: 'stop' }>
  *   | Reply<ItemId | null>
  *   | Readonly<{ type: 'time', now: number }>
@@ -90,7 +99,8 @@ import { taken } from './routes.js'
  */
 
 /**
- * The listbox's state by field (listbox.js), typeahead's and the time last told, and whether the listbox is open
+ * The listbox's state by field (listbox.js), typeahead's and the time last told, whether the listbox is open, and
+ * whether the select is disabled
  * @template C
  * @typedef {Readonly<{
  *   navigation: NavigationState,
@@ -106,6 +116,7 @@ import { taken } from './routes.js'
  *   typeahead: TypeaheadState,
  *   now: number,
  *   open: boolean,
+ *   disabled: boolean,
  * }>} SelectState
  */
 
@@ -185,15 +196,17 @@ function ready(state, input) {
 }
 
 /**
- * Chooses an option, unless it is the one chosen, and closes
+ * Chooses an option, unless it is the one chosen or disabled, and closes (as focus leaving it does; a press on a
+ * disabled option leaves it open)
  * @template C
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {ItemId | null} item - The option
  * @returns {Result<SelectState<C>, SelectEffect>} The state after
  */
-function chosenOne(state, item) {
+function chosenOne(impl, state, item) {
   const closed = { ...state, open: false }
-  if (item === null || selection.isSelected(state.selection, item)) {
+  if (item === null || selection.isSelected(state.selection, item) || impl.disabled(state.shown, item)) {
     return [closed, []]
   }
   return toSelection(closed, { items: [item], type: 'replace' }, [])
@@ -261,11 +274,15 @@ function commanded(w, impl, state, input) {
       return toTypeahead(w, impl, open, { from, now: input.now, text: input.text, type: 'type' }, [])
     }
     case 'choose': {
-      return state.open ? chosenOne(state, navigation.active(state.navigation)) : [state, []]
+      const active = navigation.active(state.navigation)
+      if (!state.open || (active !== null && impl.disabled(state.shown, active))) {
+        return [state, []]
+      }
+      return chosenOne(impl, state, active)
     }
     case 'press': {
       if (input.item !== null) {
-        return state.open ? chosenOne(state, input.item) : [state, []]
+        return state.open && !impl.disabled(state.shown, input.item) ? chosenOne(impl, state, input.item) : [state, []]
       }
       return state.open ? [{ ...state, open: false }, []] : opened(w, impl, state, 0)
     }
@@ -317,6 +334,9 @@ function stepped(w, impl, state, input) {
   switch (input.type) {
     case 'command': {
       const timed = { ...state, now: Math.max(state.now, input.now) }
+      if (state.disabled) {
+        return [timed, []]
+      }
       if (!ready(timed, input)) {
         return [{ ...timed, waiting: [...timed.waiting, input] }, []]
       }
@@ -327,10 +347,24 @@ function stepped(w, impl, state, input) {
       if (!state.open || (input.part?.part ?? '') === TRIGGER) {
         return [moved, []]
       }
-      return chosenOne(moved, navigation.active(state.navigation))
+      return chosenOne(impl, moved, navigation.active(state.navigation))
     }
     case 'pointer': {
       return pressed(state, input)
+    }
+    case 'params': {
+      const { disabled } = input.params
+      if (!disabled || state.disabled) {
+        return [{ ...state, disabled }, []]
+      }
+      const [navigated, out] = toNavigation(
+        w,
+        impl,
+        { ...state, disabled, open: false, waiting: [] },
+        { type: 'stop' },
+        [],
+      )
+      return toTypeahead(w, impl, navigated, { type: 'stop' }, out)
     }
     case 'collection': {
       return [{ ...state, count: input.count, shown: input.collection }, []]
@@ -397,6 +431,7 @@ function init(params) {
     {
       chosen: optimistic.init({ last: 0 })[0],
       count: params.count,
+      disabled: params.disabled,
       focus: null,
       last: 0,
       navigation: navigation.init({ active: null })[0],
@@ -442,19 +477,21 @@ function activeOption(state) {
 
 /**
  * @template C
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {ItemId} item - An option
  * @param {i53} rank - Its rank
  * @returns {Part} Its part
  */
-function optionOf(state, item, rank) {
+function optionOf(impl, state, item, rank) {
   const active = item === navigation.active(state.navigation)
+  const disabled = impl.disabled(state.shown, item)
   return {
     ...part(OPTION, 'option', item),
-    aria: { posinset: rank + 1, selected: active, setsize: state.count },
+    aria: { disabled: disabled ? true : null, posinset: rank + 1, selected: active, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
     role: 'option',
-    states: { active, chosen: selection.isSelected(state.selection, item) },
+    states: { active, chosen: selection.isSelected(state.selection, item), disabled },
   }
 }
 
@@ -483,20 +520,21 @@ function viewOf(impl, state, params) {
       ...OUTSIDE,
       activedescendant: activeRef,
       controls: { item: null, part: LISTBOX },
+      disabled: state.disabled ? true : null,
       expanded: state.open,
       haspopup: 'listbox',
       label: params.label,
     },
     content: value === null ? [{ slot: 'default' }] : [{ collection: OPTIONS, item: value }],
     role: 'combobox',
-    states: { open: state.open },
-    tabindex: 0,
+    states: { disabled: state.disabled, open: state.open },
+    tabindex: state.disabled ? null : 0,
   }
   /** @type {Part} */
   const list = {
     ...part(LISTBOX, 'listbox', null),
     aria: { label: params.label, labelledby: OUTSIDE.labelledby },
-    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(state, item, rank) })),
+    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(impl, state, item, rank) })),
     hidden: !state.open,
     popup: { anchor: triggerRef, fallbacks: ['block-start'], modal: false, side: 'block-end' },
     role: 'listbox',
@@ -506,7 +544,7 @@ function viewOf(impl, state, params) {
   const root = {
     ...part(ROOT, 'select', null),
     content: [{ part: trigger }, { part: list }],
-    states: { open: state.open, typing: typing(state) },
+    states: { disabled: state.disabled, open: state.open, typing: typing(state) },
   }
   return { focus: state.focus, reveal: activeRef, root }
 }

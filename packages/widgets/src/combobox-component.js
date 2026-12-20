@@ -7,11 +7,10 @@
  * settles it; the combobox never changes the options.
  */
 
-import { indexItems } from '@pterror/interact-behavior/indexed-items'
-
 import { comboboxMessages } from './combobox-messages.js'
 import { combobox } from './combobox.js'
 import { indexedComboboxImplementations } from './indexed-combobox.js'
+import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
@@ -34,6 +33,8 @@ const VIEW = 320
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
+ *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledItems?: readonly ItemId[] | undefined,
  *   value?: ItemId | null | undefined,
  *   defaultValue?: ItemId | null | undefined,
  *   label?: string | null | undefined,
@@ -74,7 +75,7 @@ function valueOf(props) {
 function paramsOf(props) {
   const items = itemsOf(props)
   return {
-    collection: indexItems(items),
+    collection: indexedOptions(items, props),
     count: items.length,
     disabled: props.disabled ?? false,
     end: VIEW,
@@ -154,10 +155,11 @@ function applyValue(implementations, value, op) {
 
 /**
  * @param {readonly ItemId[]} value - The options, in order, as the app has them
+ * @param {ComboboxProps} props - The props: the options' labels, and those disabled
  * @returns {Input} The combobox told them
  */
-function itemsInput(value) {
-  return { collection: indexItems(value), count: value.length, type: 'collection' }
+function itemsInput(value, props) {
+  return { collection: indexedOptions(value, props), count: value.length, type: 'collection' }
 }
 
 /**
@@ -215,6 +217,7 @@ function wired(implementations) {
 const comboboxComponent = {
   collection: 'options',
   implementations: indexedComboboxImplementations,
+  itemLabel: optionLabel,
   messages: comboboxMessages,
   params: paramsOf,
   paramsChanged: paramsInput,
@@ -224,6 +227,7 @@ const comboboxComponent = {
       apply: applyItems,
       change: 'items',
       initial: itemsOf,
+      depends: optionsDepend,
       input: itemsInput,
       isChange: isItemsChange,
       read: itemsRead,

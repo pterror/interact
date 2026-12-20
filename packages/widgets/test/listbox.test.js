@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { applySet } from '@pterror/interact-behavior/apply-set'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
+import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
 
 import { arrayListbox } from '../src/array-listbox.js'
 import { listbox } from '../src/listbox.js'
@@ -22,7 +23,12 @@ function paramsOf(multiple) {
 }
 
 /** The listbox with every Neighbor question let out, for the host to answer */
-const lateListbox = listbox({ applySelection: applySet, itemsAt: arrayItemsAt, neighbor: null })
+const lateListbox = listbox({
+  applySelection: applySet,
+  disabled: noneDisabled,
+  itemsAt: arrayItemsAt,
+  neighbor: null,
+})
 
 /**
  * Runs a listbox in a test: its state, the effects it made, and its view

@@ -142,15 +142,16 @@ function ready(state, _input) {
 }
 
 /**
- * Selects a tab, unless it is selected already
+ * Selects a tab, unless it is selected already or disabled
  * @template C
+ * @param {ListboxImplementations<C>} impl - The implementations
  * @param {TabsState<C>} state - The state
  * @param {ItemId | null} item - The tab (`null`: none)
  * @param {readonly TabsEffect[]} out - Effects so far
  * @returns {Result<TabsState<C>, TabsEffect>} The state after
  */
-function activated(state, item, out) {
-  if (item === null || selection.isSelected(state.selection, item)) {
+function activated(impl, state, item, out) {
+  if (item === null || selection.isSelected(state.selection, item) || impl.disabled(state.shown, item)) {
     return [state, out]
   }
   return toSelection(state, { items: [item], type: 'replace' }, out)
@@ -171,7 +172,7 @@ function navigate(w, impl, state, input, out) {
   if (state.manual || navigation.moving(moved.navigation)) {
     return [moved, made]
   }
-  return activated(moved, navigation.active(moved.navigation), made)
+  return activated(impl, moved, navigation.active(moved.navigation), made)
 }
 
 /**
@@ -215,14 +216,14 @@ function commanded(w, impl, state, input) {
       return w.navigate(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
     }
     case 'activate': {
-      return activated(state, navigation.active(state.navigation), [])
+      return activated(impl, state, navigation.active(state.navigation), [])
     }
     case 'pick': {
-      if (input.item === null) {
+      if (input.item === null || impl.disabled(state.shown, input.item)) {
         return [state, []]
       }
       const [moved, made] = w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
-      return activated(moved, input.item, made)
+      return activated(impl, moved, input.item, made)
     }
     case 'remove': {
       const item = input.item ?? navigation.active(state.navigation)
@@ -371,12 +372,19 @@ function viewOf(impl, state, params) {
   /** @type {readonly Part[]} */
   const tabParts = items.map((item, /** @type {i53} */ rank) => {
     const selected = item === chosen
+    const disabled = impl.disabled(state.shown, item)
     return {
       ...part(TAB, 'tab', item),
-      aria: { controls: { item: null, part: PANEL }, posinset: rank + 1, selected, setsize: state.count },
+      aria: {
+        controls: { item: null, part: PANEL },
+        disabled: disabled ? true : null,
+        posinset: rank + 1,
+        selected,
+        setsize: state.count,
+      },
       content: [{ collection: TABS, item }],
       role: 'tab',
-      states: { active: item === active, selected },
+      states: { active: item === active, disabled, selected },
       tabindex: item === stop ? 0 : -1,
     }
   })

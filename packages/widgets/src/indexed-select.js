@@ -1,10 +1,11 @@
 /**
  * The select ready to use over options indexed from their identities in order (behavior's indexed-items.js), each
- * named by its identity: the indexed listbox's implementations and Find, so a move or a find costs the same however
+ * named by its label (its identity's text, without one): the indexed listbox's implementations and Find, so a move or a find costs the same however
  * many options there are.
  */
 
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
+import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedNeighbor } from '@pterror/interact-behavior/indexed-neighbor'
 import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-find'
@@ -20,6 +21,7 @@ import { select } from './select.js'
  */
 const indexedSelectImplementations = {
   applySelection: applyIndexedSet,
+  disabled: indexedDisabled,
   find: indexedPrefixFind,
   itemsAt: indexedItemsAt,
   neighbor: indexedNeighbor,
