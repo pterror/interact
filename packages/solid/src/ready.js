@@ -299,7 +299,6 @@ function runReady(solid, ready, props) {
     })
     drawn.live(live)
     platform = drawn
-    drawn.adopt(untrack(view))
     running = startComponent({
       carry: drawn.effect,
       changed: (prop, value, change) => {
@@ -329,6 +328,8 @@ function runReady(solid, ready, props) {
       values: ready.values,
       view: setView,
     })
+    // Once the component runs: the first draw reports focus already in the elements, which it would not hear before
+    drawn.adopt(untrack(view))
     return () => {
       running?.stop()
       running = undefined

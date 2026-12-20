@@ -317,6 +317,13 @@ function domPlatform(options) {
   /** @type {ReadonlySet<string>} */
   let statesShown = new Set()
   let drawing = false
+  let focusMoved = false
+  /**
+   * Where focus was last reported to be (the widget may draw focus elsewhere and keep it there, a listbox keeping it on
+   * itself while an option is pressed, say: a draw's end reports again only what it hasn't)
+   * @type {Ref | null}
+   */
+  let reported = null
   let stopped = false
 
   /**
@@ -386,15 +393,17 @@ function domPlatform(options) {
     const now = partOf(focusedElement(target.ownerDocument))
     if (!sameRef(now, told)) {
       told = now
+      reported = now
       send({ part: now, type: 'focused' })
     }
   }
 
   const source = inputSource({
     elementOf,
-    // While drawing, the draw's end reports it
     focusChanged: () => {
-      if (!drawing) {
+      if (drawing) {
+        focusMoved = true
+      } else {
         reportFocus()
       }
     },
@@ -715,9 +724,9 @@ function domPlatform(options) {
   }
 
   /**
-   * Ends a draw, reporting where focus is if the view drawn says otherwise: focus moved while drawing, or was in the
-   * widget's elements before it listened (a modal dialog around it focuses into it as it opens, before the framework
-   * starts the widget's platform), which no focus event will say
+   * Ends a draw, reporting where focus is if the view drawn says otherwise: focus moved while drawing, or is somewhere
+   * not yet reported, as where it was in the widget's elements before it listened (a modal dialog around it focuses
+   * into it as it opens, before the framework starts the widget's platform), which no focus event will say
    * @returns {void}
    */
   const end = () => {
@@ -725,7 +734,11 @@ function domPlatform(options) {
     for (const input of queued.splice(0)) {
       send(input)
     }
-    reportFocus()
+    const moved = focusMoved
+    focusMoved = false
+    if (moved || !sameRef(partOf(focusedElement(target.ownerDocument)), reported)) {
+      reportFocus()
+    }
   }
 
   return {
