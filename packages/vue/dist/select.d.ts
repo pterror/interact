@@ -17,24 +17,15 @@ declare const Select: import("vue").DefineSetupFnComponent<import("./ready.js").
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
-}>, Readonly<{
-    neighbor: ((collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        texts: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    itemsAt: (collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        texts: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-    applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-}>, import("@pterror/interact-widgets/select-component").Input, Readonly<{
+    pause?: number | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+}>, import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
+    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+    texts: readonly string[];
+    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+    unique: boolean;
+    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+}>>, import("@pterror/interact-widgets/select-component").Input, Readonly<{
     scope: string;
     bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/select").SelectCommand>[];
 }>>>;
@@ -57,24 +48,15 @@ declare const useSelect: (props: () => import("./ready.js").ReadyProps<Readonly<
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
-}>, Readonly<{
-    neighbor: ((collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        texts: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    itemsAt: (collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        texts: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-    applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-}>, import("@pterror/interact-widgets/select-component").Input, Readonly<{
+    pause?: number | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+}>, import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
+    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+    texts: readonly string[];
+    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+    unique: boolean;
+    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+}>>, import("@pterror/interact-widgets/select-component").Input, Readonly<{
     scope: string;
     bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/select").SelectCommand>[];
 }>>) => Readonly<{

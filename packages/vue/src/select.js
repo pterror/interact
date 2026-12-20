@@ -42,6 +42,7 @@ const Select = /* @__PURE__ */ readyComponent(ready, 'Select', {
   value: null,
   defaultValue: null,
   label: null,
+  pause: null,
   implementations: null,
 })
 

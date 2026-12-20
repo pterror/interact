@@ -5,19 +5,24 @@
  * Navigation moves the active option and selection keeps the one chosen, held optimistically until the app settles
  * the change, as in the listbox (listbox.js), whose module wiring this shares.
  *
- * Opening makes the option chosen active (the first, if none is). Choosing selects the active option and closes the
- * listbox; closing otherwise (`close`, focus leaving the trigger, a press outside) changes nothing. Which input makes
- * which command is the bindings' (select-bindings.js); nothing here names a key.
+ * Opening makes the option chosen active (the first, if none is), or the first or last option. Typing finds an option
+ * by typeahead (listbox-typeahead.js), opening the listbox first. Choosing selects the active option and closes the
+ * listbox, and so does focus leaving the trigger while it is open (Tab, which goes on to the next element); `close`
+ * and a press outside close it and change nothing. While the listbox is open, the option active is the one
+ * `aria-selected`, as in the APG's example; the option chosen has the `chosen` state. Which input makes which command
+ * is the bindings' (select-bindings.js); nothing here names a key.
  */
 
 import { navigation } from '@pterror/interact-behavior/navigation'
 import { optimistic } from '@pterror/interact-behavior/optimistic'
 import { selection } from '@pterror/interact-behavior/selection'
+import { typeahead } from '@pterror/interact-behavior/typeahead'
 import { part } from '@pterror/interact-behavior/view'
 
 import { drain } from './listbox-commands.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
+import { toTypeahead, typeaheadReady, typeaheadReply, typing } from './listbox-typeahead.js'
 import { taken } from './routes.js'
 
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
@@ -27,25 +32,38 @@ import { taken } from './routes.js'
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { ListboxImplementations } from './listbox.js' */
+/** @import { TypeaheadState } from '@pterror/interact-behavior/typeahead' */
+/** @import { TypeaheadOut } from './listbox-typeahead.js' */
 /** @import { Reply, Result, Route } from './routes.js' */
 
 /** @typedef {number} i32 */
 /** @typedef {number} i53 */
 
 /**
- * What a select starts from: the app's collection and how many options it has, the option chosen (`null`: none), and
- * its accessible name, if it has no visible one
+ * The implementations a select over a collection `C` is wired with: the listbox's, and its Find, answered in place
+ * over the collection as it shows, or `null`, which lets each question leave the widget
  * @template C
- * @typedef {Readonly<{ collection: C, count: i53, value: ItemId | null, label: string | null }>} SelectParams
+ * @typedef {ListboxImplementations<C> & Readonly<{
+ *   find: ((collection: C, prefix: string, from: ItemId | null, next: boolean) => ItemId | null) | null,
+ * }>} SelectImplementations
+ */
+
+/**
+ * What a select starts from: the app's collection and how many options it has, the option chosen (`null`: none), its
+ * accessible name, if it has no visible one, and how long typed text is kept for typeahead (ms)
+ * @template C
+ * @typedef {Readonly<{ collection: C, count: i53, value: ItemId | null, label: string | null, pause: number }>}
+ *   SelectParams
  */
 
 /**
  * The select's moves, which bindings give it. `open` opens the listbox; `openFirst` and `openLast` open it on the
- * first or last option; `next`, `previous`, `first` and `last` move the active option; `choose` chooses the active
- * option and closes; `press` chooses the command's option and closes, or with none (a press on the trigger) opens
- * the listbox or closes it; `close` closes without choosing
- * @typedef {'open' | 'openFirst' | 'openLast' | 'next' | 'previous' | 'first' | 'last' | 'choose' | 'press'
- *   | 'close'} SelectCommand
+ * first or last option; `next`, `previous`, `first` and `last` move the active option, and `pageNext` and
+ * `pagePrevious` ten options (or to the end); `type` types the command's text for typeahead, opening the listbox;
+ * `choose` chooses the active option and closes; `press` chooses the command's option and closes, or with none (a
+ * press on the trigger) opens the listbox or closes it; `close` closes without choosing
+ * @typedef {'open' | 'openFirst' | 'openLast' | 'next' | 'previous' | 'first' | 'last' | 'pageNext' | 'pagePrevious'
+ *   | 'type' | 'choose' | 'press' | 'close'} SelectCommand
  */
 
 /**
@@ -61,17 +79,18 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
  *   | Readonly<{ type: 'stop' }>
  *   | Reply<ItemId | null>
- *   | Readonly<{ type: 'time' | 'scrolled' | 'measured' }>} SelectInput
+ *   | Readonly<{ type: 'time', now: number }>
+ *   | Readonly<{ type: 'scrolled' | 'measured' }>} SelectInput
  */
 
 /**
  * What leaves the select: the questions it lets out and their cancels, the changes to the option chosen (as a
  * selection of one), and keeping a press on the listbox from moving focus off the trigger
- * @typedef {NavigationEffect | SelectionChangeEffect | Readonly<{ type: 'preventDefault' }>} SelectEffect
+ * @typedef {NavigationEffect | SelectionChangeEffect | TypeaheadOut | Readonly<{ type: 'preventDefault' }>} SelectEffect
  */
 
 /**
- * The listbox's state by field (listbox.js), and whether the listbox is open
+ * The listbox's state by field (listbox.js), typeahead's and the time last told, and whether the listbox is open
  * @template C
  * @typedef {Readonly<{
  *   navigation: NavigationState,
@@ -84,6 +103,8 @@ import { taken } from './routes.js'
  *   focus: Ref | null,
  *   routes: readonly Route[],
  *   last: i53,
+ *   typeahead: TypeaheadState,
+ *   now: number,
  *   open: boolean,
  * }>} SelectState
  */
@@ -94,7 +115,7 @@ import { taken } from './routes.js'
  * @typedef {Readonly<{
  *   navigate(
  *     w: SelectWiring<C>,
- *     impl: ListboxImplementations<C>,
+ *     impl: SelectImplementations<C>,
  *     state: SelectState<C>,
  *     input: NavigationInput,
  *     out: readonly SelectEffect[],
@@ -102,7 +123,7 @@ import { taken } from './routes.js'
  *   ready(state: SelectState<C>, input: CommandInput<SelectCommand>): boolean,
  *   commanded(
  *     w: SelectWiring<C>,
- *     impl: ListboxImplementations<C>,
+ *     impl: SelectImplementations<C>,
  *     state: SelectState<C>,
  *     input: CommandInput<SelectCommand>,
  *   ): Result<SelectState<C>, SelectEffect>,
@@ -119,6 +140,18 @@ const LISTBOX = 'listbox'
 const OPTION = 'option'
 /** The collection the host draws options' content from */
 const OPTIONS = 'options'
+/** How many options Page Up and Page Down move, as the APG's example does */
+const PAGE = 10
+
+/**
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @returns {ItemId | null} The option chosen, as it shows
+ */
+function chosenOf(state) {
+  const [value = null] = selection.selected(state.selection)
+  return value
+}
 
 /**
  * @param {SelectCommand} command - A command
@@ -130,6 +163,8 @@ function moves(command) {
     command === 'previous' ||
     command === 'first' ||
     command === 'last' ||
+    command === 'pageNext' ||
+    command === 'pagePrevious' ||
     command === 'open' ||
     command === 'openFirst' ||
     command === 'openLast' ||
@@ -141,10 +176,10 @@ function moves(command) {
  * @template C
  * @param {SelectState<C>} state - The state
  * @param {CommandInput<SelectCommand>} input - A command
- * @returns {boolean} Whether it can take effect now (`close` never waits)
+ * @returns {boolean} Whether it can take effect now (`close` never waits): no find is out, nor a move unless it is one
  */
 function ready(state, input) {
-  return input.command === 'close' || navigationReady(state, moves(input.command))
+  return input.command === 'close' || (typeaheadReady(state) && navigationReady(state, moves(input.command)))
 }
 
 /**
@@ -166,14 +201,14 @@ function chosenOne(state, item) {
  * Opens the listbox, the active option the one chosen (or the first, if none is), or at an edge
  * @template C
  * @param {SelectWiring<C>} w - The wiring
- * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {i32} edge - `1` the first option, `-1` the last, `0` the one chosen
  * @returns {Result<SelectState<C>, SelectEffect>} The state after
  */
 function opened(w, impl, state, edge) {
   const open = { ...state, open: true }
-  const [value = null] = selection.selected(state.selection)
+  const value = chosenOf(state)
   if (edge === 0 && value !== null) {
     return toNavigation(w, impl, open, { item: value, type: 'toItem' }, [])
   }
@@ -183,7 +218,7 @@ function opened(w, impl, state, edge) {
 /**
  * @template C
  * @param {SelectWiring<C>} w - The wiring
- * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {CommandInput<SelectCommand>} input - The command
  * @returns {Result<SelectState<C>, SelectEffect>} The state after
@@ -210,6 +245,18 @@ function commanded(w, impl, state, input) {
         return [state, []]
       }
       return toNavigation(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
+    }
+    case 'pageNext':
+    case 'pagePrevious': {
+      if (!state.open) {
+        return [state, []]
+      }
+      return toNavigation(w, impl, state, { by: input.command === 'pageNext' ? PAGE : -PAGE, type: 'by' }, [])
+    }
+    case 'type': {
+      const open = { ...state, open: true }
+      const from = state.open ? navigation.active(state.navigation) : chosenOf(state)
+      return toTypeahead(w, impl, open, { from, now: input.now, text: input.text, type: 'type' }, [])
     }
     case 'choose': {
       return state.open ? chosenOne(state, navigation.active(state.navigation)) : [state, []]
@@ -249,7 +296,7 @@ function pressed(state, input) {
 /**
  * @template C
  * @param {SelectWiring<C>} w - The wiring
- * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {SelectInput<C>} input - An input
  * @returns {Result<SelectState<C>, SelectEffect>} The state after, before the commands waiting take effect
@@ -260,18 +307,25 @@ function stepped(w, impl, state, input) {
     if (reply === null) {
       return [state, []]
     }
+    if (typeaheadReply(reply.found, reply.reply)) {
+      return toTypeahead(w, impl, reply.state, reply.reply, [])
+    }
     return navigationReply(reply.found, reply.reply) ? toNavigation(w, impl, reply.state, reply.reply, []) : [state, []]
   }
   switch (input.type) {
     case 'command': {
-      if (!ready(state, input)) {
-        return [{ ...state, waiting: [...state.waiting, input] }, []]
+      const timed = { ...state, now: Math.max(state.now, input.now) }
+      if (!ready(timed, input)) {
+        return [{ ...timed, waiting: [...timed.waiting, input] }, []]
       }
-      return commanded(w, impl, state, input)
+      return commanded(w, impl, timed, input)
     }
     case 'focused': {
-      const onTrigger = (input.part?.part ?? '') === TRIGGER
-      return [{ ...state, focus: input.part, open: state.open && onTrigger }, []]
+      const moved = { ...state, focus: input.part }
+      if (!state.open || (input.part?.part ?? '') === TRIGGER) {
+        return [moved, []]
+      }
+      return chosenOne(moved, navigation.active(state.navigation))
     }
     case 'pointer': {
       return pressed(state, input)
@@ -287,9 +341,13 @@ function stepped(w, impl, state, input) {
       return selectionSettled(impl, state, { id: input.id, type: input.type }, [])
     }
     case 'stop': {
-      return toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
+      const [navigated, out] = toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
+      return toTypeahead(w, impl, navigated, { type: 'stop' }, out)
     }
-    case 'time':
+    case 'time': {
+      const timed = { ...state, now: Math.max(state.now, input.now) }
+      return timed.waiting.length > 0 ? [timed, []] : toTypeahead(w, impl, timed, { now: input.now, type: 'time' }, [])
+    }
     case 'scrolled':
     case 'measured': {
       return [state, []]
@@ -305,7 +363,7 @@ const WIRING = { commanded, navigate: toNavigation, ready }
 
 /**
  * @template C
- * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {SelectInput<C>} input - An input
  * @returns {Result<SelectState<C>, SelectEffect>} The state after, and what leaves the select
@@ -314,7 +372,12 @@ function step(impl, state, input) {
   /** @type {SelectWiring<C>} */
   const w = WIRING
   const [next, out] = stepped(w, impl, state, input)
-  return drain(w, impl, next, out)
+  const [drained, made] = drain(w, impl, next, out)
+  // Once the commands that waited have all taken effect, typeahead is told the time it was held back from.
+  if (next.waiting.length > 0 && drained.waiting.length === 0) {
+    return toTypeahead(w, impl, drained, { now: drained.now, type: 'time' }, made)
+  }
+  return [drained, made]
 }
 
 /**
@@ -332,11 +395,13 @@ function init(params) {
       focus: null,
       last: 0,
       navigation: navigation.init({ active: null })[0],
+      now: 0,
       open: false,
       routes: [],
       selected,
       selection: selection.init({ multiple: false, selected })[0],
       shown: params.collection,
+      typeahead: typeahead.init({ pause: params.pause })[0],
       waiting: [],
     },
     [],
@@ -349,8 +414,7 @@ function init(params) {
  * @returns {ItemId | null} The option chosen, as it shows
  */
 function valueOf(state) {
-  const [value = null] = selection.selected(state.selection)
-  return value
+  return chosenOf(state)
 }
 
 /**
@@ -379,13 +443,13 @@ function activeOption(state) {
  * @returns {Part} Its part
  */
 function optionOf(state, item, rank) {
-  const selected = selection.isSelected(state.selection, item)
+  const active = item === navigation.active(state.navigation)
   return {
     ...part(OPTION, 'option', item),
-    aria: { posinset: rank + 1, selected, setsize: state.count },
+    aria: { posinset: rank + 1, selected: active, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
     role: 'option',
-    states: { active: item === navigation.active(state.navigation), selected },
+    states: { active, chosen: selection.isSelected(state.selection, item) },
   }
 }
 
@@ -394,7 +458,7 @@ function optionOf(state, item, rank) {
  * names the active option while the listbox is open; and the listbox in a popup below it (above, where it doesn't
  * fit), holding every option
  * @template C
- * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
  * @param {SelectParams<C>} params - What it started from: its label
  * @returns {View} The view
@@ -436,7 +500,7 @@ function viewOf(impl, state, params) {
   const root = {
     ...part(ROOT, 'select', null),
     content: [{ part: trigger }, { part: list }],
-    states: { open: state.open },
+    states: { open: state.open, typing: typing(state) },
   }
   return { focus: state.focus, reveal: activeRef, root }
 }
@@ -451,14 +515,15 @@ function viewOf(impl, state, params) {
  *   active: (state: SelectState<C>) => ItemId | null,
  *   isOpen: (state: SelectState<C>) => boolean,
  *   value: (state: SelectState<C>) => ItemId | null,
+ *   typing: (state: SelectState<C>) => boolean,
  * }>} Select
  */
 
 /**
  * The select, wired with its implementations
  * @template C
- * @param {ListboxImplementations<C>} implementations - The listbox's: how Neighbor questions are answered in place
- *   (`null`: they leave the widget), the options of the collection, and the `apply` of the selection
+ * @param {SelectImplementations<C>} implementations - How Neighbor and Find questions are answered in place (`null`:
+ *   they leave the widget), the options of the collection, and the `apply` of the selection
  * @returns {Select<C>} The widget
  */
 function select(implementations) {
@@ -467,6 +532,7 @@ function select(implementations) {
     init: (params) => init(params),
     isOpen,
     step: (state, input) => step(implementations, state, input),
+    typing: (state) => typing(state),
     value: valueOf,
     view: (state, params) => viewOf(implementations, state, params),
   }

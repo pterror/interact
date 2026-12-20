@@ -15,12 +15,16 @@ import { selectBindings, selectSyntax } from '../src/select-bindings.js'
 
 const FRUIT = ['apple', 'banana', 'cherry']
 
+/** Enough options to page through: 'o0' to 'o24' */
+const MANY = Array.from({ length: 25 }, (_, at) => `o${String(at)}`)
+
 /**
  * @param {ItemId | null} value - The option chosen
- * @returns {SelectParams<IndexedItems>} A select of the fruit
+ * @param {readonly ItemId[]} options - The options
+ * @returns {SelectParams<IndexedItems>} A select of the options (the fruit, when not given)
  */
-function paramsOf(value) {
-  return { collection: indexItems(FRUIT), count: FRUIT.length, label: 'Fruit', value }
+function paramsOf(value, options = FRUIT) {
+  return { collection: indexItems(options), count: options.length, label: 'Fruit', pause: 500, value }
 }
 
 /**
@@ -42,15 +46,16 @@ function optionsOf(list) {
 /**
  * A select run with its bindings, focused on its trigger
  * @param {ItemId | null} value - The option chosen at first
+ * @param {readonly ItemId[]} options - The options (the fruit, when not given)
  * @returns {Readonly<{
  *   view: () => View,
  *   effects: unknown[],
- *   key: (pressed: string) => void,
+ *   key: (pressed: string, alt?: boolean) => void,
  *   press: (part: string | null, item: ItemId | null) => void,
  *   focus: (part: string | null) => void,
  * }>} The run
  */
-function started(value) {
+function started(value, options = FRUIT) {
   /** @type {View[]} */
   const views = []
   /** @type {unknown[]} */
@@ -64,7 +69,7 @@ function started(value) {
     },
     implementations: {},
     now: () => 0,
-    params: paramsOf(value),
+    params: paramsOf(value, options),
     schedule: () => () => {},
     view: (view) => {
       views.push(view)
@@ -76,10 +81,10 @@ function started(value) {
     run.input({ part: part === null ? null : { item: null, part }, type: 'focused' })
   }
   focus('trigger')
-  /** @type {(pressed: string) => void} */
-  const key = (pressed) => {
-    const code = pressed === ' ' ? 'Space' : pressed
-    const base = { alt: false, code, ctrl: false, key: pressed, meta: false, now: 0, repeat: false, shift: false }
+  /** @type {(pressed: string, alt?: boolean) => void} */
+  const key = (pressed, alt = false) => {
+    const code = pressed === ' ' ? 'Space' : pressed.length === 1 ? `Key${pressed.toUpperCase()}` : pressed
+    const base = { alt, code, ctrl: false, key: pressed, meta: false, now: 0, repeat: false, shift: false }
     run.input({ ...base, type: 'keyDown' })
     run.input({ ...base, type: 'keyUp' })
   }
@@ -117,7 +122,8 @@ describe('the select', () => {
     expect(list?.role).toBe('listbox')
     expect(list?.hidden).toBe(true)
     expect(list?.popup?.anchor).toEqual({ item: null, part: 'trigger' })
-    expect(optionsOf(list).map((option) => option.aria['selected'])).toEqual([false, true, false])
+    expect(optionsOf(list).map((option) => option.states['chosen'])).toEqual([false, true, false])
+    expect(optionsOf(list).map((option) => option.aria['selected'])).toEqual([false, false, false])
   })
 
   test('shows the app’s default slot while no option is chosen', () => {
@@ -173,15 +179,67 @@ describe('the select', () => {
     ])
   })
 
-  test('a press outside, or focus leaving the trigger, closes it without choosing', () => {
+  test('a press outside closes it without choosing', () => {
     const run = started(null)
     run.key('ArrowDown')
     run.press(null, null)
-    expect(partsOf(run.view())[1]?.hidden).toBe(true)
-    run.key('ArrowDown')
     run.focus(null)
     expect(partsOf(run.view())[1]?.hidden).toBe(true)
     expect(run.effects).toEqual([])
+  })
+
+  test('Tab (focus leaving the trigger) chooses the active option and closes', () => {
+    const run = started(null)
+    run.key('ArrowDown')
+    run.key('ArrowDown')
+    run.focus(null)
+    expect(partsOf(run.view())[1]?.hidden).toBe(true)
+    expect(run.effects).toEqual([
+      { id: 1, op: { items: ['banana'], type: 'replace' }, type: 'change', value: 'selection' },
+    ])
+  })
+
+  test('closed, Up opens it on the first option, Alt+Down on the one chosen; open, Alt+Up chooses and closes', () => {
+    const run = started('cherry')
+    run.key('ArrowUp')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'apple', part: 'option' })
+    run.key('Escape')
+    run.key('ArrowDown', true)
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'cherry', part: 'option' })
+    run.key('ArrowUp')
+    expect(optionsOf(partsOf(run.view())[1]).map((option) => option.aria['selected'])).toEqual([false, true, false])
+    run.key('ArrowUp', true)
+    expect(partsOf(run.view())[1]?.hidden).toBe(true)
+    expect(run.effects).toEqual([
+      { id: 1, op: { items: ['banana'], type: 'replace' }, type: 'change', value: 'selection' },
+    ])
+  })
+
+  test('Page Down and Page Up move ten options, or to the end', () => {
+    const run = started(null, MANY)
+    run.key('Enter')
+    run.key('PageDown')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'o10', part: 'option' })
+    run.key('PageDown')
+    run.key('PageDown')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'o24', part: 'option' })
+    run.key('PageUp')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'o14', part: 'option' })
+  })
+
+  test('typing opens it on the first option matching, and goes on finding while it is open', () => {
+    const run = started('apple')
+    run.key('c')
+    expect(partsOf(run.view())[1]?.hidden).toBe(false)
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'cherry', part: 'option' })
+    expect(partsOf(run.view()).length).toBe(2)
+    run.key('h')
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'cherry', part: 'option' })
+    expect(run.view().root.states['typing']).toBe(true)
+    const again = started(null)
+    again.key('b')
+    again.key('a')
+    expect(partsOf(again.view())[0]?.aria['activedescendant']).toEqual({ item: 'banana', part: 'option' })
   })
 
   test('C2: step, view and readers are pure', () => {
@@ -194,6 +252,9 @@ describe('the select', () => {
       'previous',
       'first',
       'last',
+      'pageNext',
+      'pagePrevious',
+      'type',
       'choose',
       'press',
       'close',
@@ -203,7 +264,14 @@ describe('the select', () => {
       () => indexedSelect.init(params),
       (draw) => {
         const inputs = /** @type {readonly SelectInput<IndexedItems>[]} */ ([
-          { command: pick(draw, commands), item: pick(draw, [null, ...FRUIT]), now: 0, text: '', type: 'command' },
+          {
+            command: pick(draw, commands),
+            item: pick(draw, [null, ...FRUIT]),
+            now: below(draw, 2000),
+            text: pick(draw, ['a', 'b', 'c', ' ']),
+            type: 'command',
+          },
+          { now: below(draw, 2000), type: 'time' },
           { part: pick(draw, [null, { item: null, part: 'trigger' }]), type: 'focused' },
           { part: pick(draw, [null, 'trigger', 'option']), phase: pick(draw, ['down', 'up']), type: 'pointer' },
           { items: FRUIT.filter(() => below(draw, 3) === 0), type: 'selected' },

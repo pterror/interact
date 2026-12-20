@@ -10,22 +10,24 @@
 
 import { indexItems } from '@pterror/interact-behavior/indexed-items'
 
-import { indexedListboxImplementations } from './indexed-listbox.js'
+import { indexedSelectImplementations } from './indexed-select.js'
 import { selectMessages } from './select-messages.js'
 import { select } from './select.js'
 
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
-/** @import { ListboxImplementations } from './listbox.js' */
-/** @import { Select, SelectInput, SelectParams } from './select.js' */
+/** @import { Select, SelectImplementations, SelectInput, SelectParams } from './select.js' */
 
 /** @typedef {number} i53 */
+
+/** How long typed text is kept for typeahead when `pause` isn't given (ms) */
+const PAUSE = 500
 
 /**
  * The select's props as a component. `items` are the options, in order (`defaultItems` where the component keeps them
  * itself); `value` the option chosen (`defaultValue` where the component keeps it); `label` its accessible name, if it
- * has no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor
+ * has no visible label; `pause` how long typed text is kept for typeahead (ms, 500 when not given); `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor
  * question leave the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
@@ -33,11 +35,12 @@ import { select } from './select.js'
  *   value?: ItemId | null | undefined,
  *   defaultValue?: ItemId | null | undefined,
  *   label?: string | null | undefined,
- *   implementations?: Partial<ListboxImplementations<IndexedItems>> | undefined,
+ *   pause?: number | undefined,
+ *   implementations?: Partial<SelectImplementations<IndexedItems>> | undefined,
  * }>} SelectProps
  */
 
-/** @typedef {ListboxImplementations<IndexedItems>} Implementations */
+/** @typedef {SelectImplementations<IndexedItems>} Implementations */
 /** @typedef {SelectInput<IndexedItems>} Input */
 
 /**
@@ -62,7 +65,13 @@ function valueOf(props) {
  */
 function paramsOf(props) {
   const items = itemsOf(props)
-  return { collection: indexItems(items), count: items.length, label: props.label ?? null, value: valueOf(props) }
+  return {
+    collection: indexItems(items),
+    count: items.length,
+    label: props.label ?? null,
+    pause: props.pause ?? PAUSE,
+    value: valueOf(props),
+  }
 }
 
 /**
@@ -150,7 +159,7 @@ function valueSettled(id, confirmed) {
  * @returns {Input} An input the select takes no notice of
  */
 function itemsSettled(_id, _confirmed) {
-  return { type: 'time' }
+  return { type: 'measured' }
 }
 
 /**
@@ -180,7 +189,7 @@ function wired(implementations) {
 /** The select as a ready component */
 const selectComponent = {
   collection: 'options',
-  implementations: indexedListboxImplementations,
+  implementations: indexedSelectImplementations,
   messages: selectMessages,
   params: paramsOf,
   slots: ['default'],

@@ -30,9 +30,10 @@ const ready = /* @__PURE__ */ readyWidget({
 const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     label: 'string',
+    pause: 'number',
   },
   empty: {},
-  props: ['items', 'defaultItems', 'value', 'defaultValue', 'label', 'implementations'],
+  props: ['items', 'defaultItems', 'value', 'defaultValue', 'label', 'pause', 'implementations'],
   tag: 'interact-select',
 })
 
@@ -102,6 +103,16 @@ function selectElement() {
     /** @param {SelectProps['label']} value - Its `label` */
     set label(value) {
       this[WRITE]('label', value)
+    }
+
+    /** @returns {SelectProps['pause']} Its `pause` */
+    get pause() {
+      return this[READ]('pause')
+    }
+
+    /** @param {SelectProps['pause']} value - Its `pause` */
+    set pause(value) {
+      this[WRITE]('pause', value)
     }
 
     /** @returns {SelectProps['implementations']} Its `implementations` */

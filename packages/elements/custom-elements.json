@@ -2080,6 +2080,14 @@
               }
             },
             {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -2109,8 +2117,8 @@
               "name": "active"
             },
             {
-              "description": "A part in state `selected` (`option`), beside its own name",
-              "name": "selected"
+              "description": "A part in state `chosen` (`option`), beside its own name",
+              "name": "chosen"
             },
             {
               "description": "A part in state `open` (`trigger`, `select`), beside its own name",
@@ -2119,6 +2127,10 @@
             {
               "description": "A part in state `failed` (`listbox`), beside its own name",
               "name": "failed"
+            },
+            {
+              "description": "A part in state `typing` (`select`), beside its own name",
+              "name": "typing"
             }
           ],
           "cssStates": [
@@ -2129,6 +2141,10 @@
             {
               "description": "`listbox` is `failed`",
               "name": "failed"
+            },
+            {
+              "description": "`select` is `typing`",
+              "name": "typing"
             }
           ],
           "customElement": true,
@@ -2191,6 +2207,15 @@
                 "text": "SelectProps['label']"
               },
               "attribute": "label"
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "SelectProps['pause']"
+              },
+              "attribute": "pause"
             },
             {
               "description": "The widget's `implementations`",
