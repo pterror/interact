@@ -62,6 +62,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'overscan',
     'pause',
     'pages',
+    'columns',
     'implementations',
   ],
   tag: 'interact-tree',
@@ -77,6 +78,12 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * the app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or
  * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
+ *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of
+ * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
+ * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
+ * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
+ * (`action`, with `column`).
  *
  * As a custom element (`<interact-tree>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `selected` and `expanded` hold the value now, and a change to one is a cancelable
@@ -265,6 +272,16 @@ function treeElement() {
     /** @param {TreeProps['pages']} value - Its `pages` */
     set pages(value) {
       this[WRITE]('pages', value)
+    }
+
+    /** @returns {TreeProps['columns']} Its `columns` */
+    get columns() {
+      return this[READ]('columns')
+    }
+
+    /** @param {TreeProps['columns']} value - Its `columns` */
+    set columns(value) {
+      this[WRITE]('columns', value)
     }
 
     /** @returns {TreeProps['implementations']} Its `implementations` */

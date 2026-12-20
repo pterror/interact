@@ -9,6 +9,12 @@
  * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
  *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of
+ * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
+ * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
+ * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
+ * (`action`, with `column`).
+ *
  * Solid draws it (Solid 1.8+): each part as the element the DOM renderer would draw, so a server renders what the
  * client hydrates.
  */
@@ -35,6 +41,7 @@ declare const Tree: (props: Readonly<{
     overscan?: number | undefined;
     pause?: number | undefined;
     pages?: number | undefined;
+    columns?: readonly string[] | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
         height: number;
     }>>> | undefined;
@@ -114,6 +121,12 @@ declare const Tree: (props: Readonly<{
  * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
  *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of
+ * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
+ * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
+ * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
+ * (`action`, with `column`).
+ *
  * Headless (Solid 1.8+): the app draws each part of `view()` with its own markup, spreading `propsOf(part)` on it
  * (which follows that part as the view changes), and the live region after the parts, spreading `liveRegion`.
  */
@@ -140,6 +153,7 @@ declare const createTree: (props: import("./ready.js").ReadyProps<Readonly<{
     overscan?: number | undefined;
     pause?: number | undefined;
     pages?: number | undefined;
+    columns?: readonly string[] | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
         height: number;
     }>>> | undefined;

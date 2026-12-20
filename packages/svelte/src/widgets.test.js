@@ -73,6 +73,27 @@ function snippetOf(text) {
     : undefined
 }
 
+/**
+ * @param {unknown} value - A prop
+ * @returns {value is (item: unknown, collection: unknown) => unknown} Whether it is a drawing of items
+ */
+function isDrawing(value) {
+  return typeof value === 'function'
+}
+
+/**
+ * The app's drawing of items as a Svelte 5 snippet given the item and its collection
+ * @param {unknown} draw - The drawing: an item and its collection to text
+ * @returns {unknown} The snippet
+ */
+function itemSnippetOf(draw) {
+  return isDrawing(draw) && 'createRawSnippet' in svelte && typeof svelte.createRawSnippet === 'function'
+    ? svelte.createRawSnippet((/** @type {() => unknown} */ item, /** @type {() => unknown} */ collection) => ({
+        render: () => `<span>${String(draw(item(), collection()))}</span>`,
+      }))
+    : undefined
+}
+
 afterEach(() => {
   document.body.replaceChildren()
 })
@@ -138,7 +159,10 @@ const mount = (widget, into, props) => {
     for (const name of Object.keys(props)) {
       Object.defineProperty(read, name, {
         enumerable: true,
-        get: () => (name === 'children' ? snippetOf(Reflect.get(box.props, name)) : Reflect.get(box.props, name)),
+        get: () => {
+          const value = Reflect.get(box.props, name)
+          return name === 'children' ? snippetOf(value) : name === 'item' ? itemSnippetOf(value) : value
+        },
       })
     }
     // oxlint-disable-next-line typescript/no-unsafe-assignment -- Svelte types a mounted component's exports as any
@@ -160,7 +184,7 @@ const mount = (widget, into, props) => {
   if (!isLegacy(Component)) {
     throw new TypeError(`no component for ${widget}`)
   }
-  const { children: _children, ...legacyProps } = props
+  const { children: _children, item: _item, ...legacyProps } = props
   const legacy = new Component({ props: legacyProps, target: into })
   return {
     drawn: into,
@@ -171,7 +195,7 @@ const mount = (widget, into, props) => {
       legacy.$destroy()
     },
     update: (next) => {
-      const { children: _left, ...set } = next
+      const { children: _left, item: _drawn, ...set } = next
       legacy.$set(set)
     },
   }

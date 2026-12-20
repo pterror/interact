@@ -615,6 +615,18 @@ nodes stay focusable and can be opened and closed, but are not selected or activ
 press on its branch's `toggle` part opens or closes it, so each has one meaning; Enter opens or closes a branch and
 selects and activates any other node (the `action` effect), as the APG's examples do.
 
+With `columns` (the names of collections the host draws) the ready tree is the APG's treegrid: each node a `row` of
+`gridcell`s, one per column, each holding the host's drawing of the node in that column's collection (the toggle in the
+first), so a row can hold the app's own content (an avatar, a preview, a menu button) and not only text. Focus is on a
+row or one of its cells (`cell` -1 for the row), named as the active descendant as in the tree; the moves are the APG
+treegrid's: Right opens a closed row, goes from an open row or a leaf into its first cell and along the cells, stopping
+at the last; Left goes back along them, from the first cell to the row, then closes an open row or goes to the parent;
+Down, Up and the pages keep the column; Home and End go to the first and last rows from a row and to the row's ends from
+a cell; Ctrl with Home and End (`firstRow`, `lastRow`) go to the first and last rows, keeping the column. Enter on a
+cell tells the app the node and the column (`action` with `column`) **(P)**, so the app opens what the cell offers, a
+menu anchored to the cell among them; a press on a cell focuses it. Rows carry `aria-rowindex` and the treegrid
+`aria-colcount` and `aria-rowcount` (-1 while the top level has pages left to read). It has no column headers **(P)**.
+
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 
 pc-as-a-game's canvases: items anywhere, an item that holds other items, a canvas inside a canvas, an area that rotates,

@@ -570,7 +570,7 @@ declare const ready: Readonly<{
             multiple?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
-        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

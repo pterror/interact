@@ -393,7 +393,7 @@ function readyComponent(ready, name, props) {
                 key: `item ${child.collection} ${typeof child.item} ${String(child.item)}`,
               },
               drawItem === undefined
-                ? itemText(ready.description, own, child.item)
+                ? itemText(ready.description, own, child.item, child.collection)
                 : drawItem({ collection: child.collection, item: child.item }),
             )
           })

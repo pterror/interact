@@ -2089,7 +2089,7 @@ declare const ready: Readonly<{
             implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, Readonly<{
                 height: number;
             }>>> | undefined;
-        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

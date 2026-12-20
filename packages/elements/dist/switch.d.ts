@@ -22,7 +22,7 @@ declare const ready: Readonly<{
             triState: boolean;
         }>) => import("@pterror/interact-widgets/button").ButtonInput) | undefined;
         slots?: readonly string[] | undefined;
-        itemLabel?: ((props: import("@pterror/interact-widgets/switch-component").SwitchProps, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
+        itemLabel?: ((props: import("@pterror/interact-widgets/switch-component").SwitchProps, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

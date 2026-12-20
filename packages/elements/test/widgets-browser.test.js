@@ -1254,6 +1254,112 @@ describe.each(BROWSERS)('the tree element (%s)', (engine) => {
   }, 30_000)
 })
 
+/** A treegrid in its own shadow root, its rows laid out as rows of cells, between a button to Tab from and a field */
+const TREEGRID = `<style>
+  interact-tree::part(tree) { position: relative; overflow: auto; block-size: 160px; inline-size: 300px; }
+  interact-tree::part(row) { display: flex; }
+  interact-tree::part(cell) { flex: 1; }
+  interact-tree::part(toggle) { display: inline-block; inline-size: 16px; block-size: 16px; }
+</style>
+<button id="before" type="button">Before</button>
+<interact-tree id="files" label="Files" row-height="32"></interact-tree>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('draws the app’s cells, moves into and along a row by keys and a press, and passes an audit', async () => {
+    const seen = await withPage({ body: TREEGRID, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const files = document.querySelector('interact-tree')
+        if (files !== null) {
+          Object.assign(files, {
+            columns: ['name', 'size'],
+            defaultItems: ['docs', 'readme'],
+            item: (/** @type {unknown} */ item, /** @type {unknown} */ collection) =>
+              collection === 'size' ? `${String(item).length} kB` : String(item),
+            itemChildren: { docs: ['guide'] },
+          })
+          files.addEventListener('action', (event) => {
+            /** @type {unknown} */
+            const detail = event instanceof CustomEvent ? event.detail : null
+            document.body.dataset['actions'] = `${document.body.dataset['actions'] ?? ''}${JSON.stringify(detail)};`
+          })
+        }
+        const { defineTree } = await import('../src/tree.js')
+        defineTree()
+      })
+      await page.locator('interact-tree').locator('[role="treegrid"]').waitFor()
+      /** @returns {Promise<string>} What is active: a row's or a cell's role and text, or what has focus outside */
+      const where = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          const inner = outer?.shadowRoot?.activeElement ?? outer
+          const id = inner?.getAttribute('aria-activedescendant') ?? null
+          const node = id === null ? null : (outer?.shadowRoot?.getElementById(id) ?? null)
+          return node === null
+            ? (inner?.getAttribute('aria-label') ?? '')
+            : `${node.getAttribute('role') ?? ''} ${node.textContent}`
+        })
+      /** @returns {Promise<string[]>} The rows drawn, each its cells' texts and its level */
+      const rows = () =>
+        page
+          .locator('interact-tree')
+          .locator('[role="row"]')
+          .evaluateAll((/** @type {readonly Element[]} */ all) =>
+            all.map(
+              (row) =>
+                `${[...row.querySelectorAll('[role="gridcell"]')].map((cell) => cell.textContent).join('|')}@${row.getAttribute('aria-level') ?? ''}`,
+            ),
+          )
+      await page.locator('#before').focus()
+      /** @type {string[]} */
+      const path = []
+      for (const key of [
+        'Tab',
+        'ArrowRight',
+        'ArrowRight',
+        'ArrowRight',
+        'ArrowDown',
+        'Home',
+        'Control+End',
+        'Enter',
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+        // oxlint-disable-next-line no-await-in-loop -- where the treegrid is after this key
+        path.push(await where())
+      }
+      const opened = await rows()
+      await page.locator('interact-tree').locator('[role="row"]').nth(1).locator('[role="gridcell"]').nth(1).click()
+      const pressed = await where()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      const back = await where()
+      const problems = await audit(page, 'interact-tree')
+      const actions = await page.evaluate(() => document.body.dataset['actions'] ?? '')
+      return { actions, back, opened, path, pressed, problems }
+    })
+    expect(seen).toEqual({
+      actions: '{"column":"name","item":"readme","type":"action"};',
+      back: 'gridcell 5 kB',
+      opened: ['docs|4 kB@1', 'guide|5 kB@2', 'readme|6 kB@1'],
+      path: [
+        'row docs4 kB',
+        'row docs4 kB',
+        'gridcell docs',
+        'gridcell 4 kB',
+        'gridcell 5 kB',
+        'gridcell guide',
+        'gridcell readme',
+        'gridcell readme',
+      ],
+      pressed: 'gridcell 5 kB',
+      problems: [],
+    })
+  }, 30_000)
+})
+
 /** A grid in its own shadow root, scrolling in a box, between a button to Tab from and a field to Tab to */
 const GRID = `<style>
   interact-grid::part(grid) { position: relative; overflow: auto; block-size: 96px; inline-size: 300px; }

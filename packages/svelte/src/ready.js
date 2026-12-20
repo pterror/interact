@@ -74,7 +74,7 @@ import { writable } from 'svelte/store'
 
 /**
  * A view as Svelte draws it: the view, and each part's attributes in it
- * @typedef {Readonly<{ view: View, attributesOf: (part: Part) => PartAttributes, label: (item: ItemId) => string }>} Drawn
+ * @typedef {Readonly<{ view: View, attributesOf: (part: Part) => PartAttributes, label: (item: ItemId, collection: string) => string }>} Drawn
  */
 
 /**
@@ -246,7 +246,7 @@ function prefixOf(id) {
  * @param {Naming} naming - The naming
  * @param {boolean} headless - Whether the app draws the parts (so each part's role is always among its attributes,
  *   and a button's `type` never is)
- * @param {(item: ItemId) => string} label - The text an item is drawn as when the app draws none
+ * @param {(item: ItemId, collection: string) => string} label - The text an item of a collection is drawn as when the app draws none
  * @returns {Drawn} The view, its parts' attributes, and its items' texts
  */
 function drawnOf(view, naming, headless, label) {
@@ -299,9 +299,10 @@ function readyRun(ready, options) {
   )
   /**
    * @param {ItemId} item - An item
+   * @param {string} collection - Its collection
    * @returns {string} The text it is drawn as when the app draws none
    */
-  const label = (item) => itemText(ready.description, options.props(), item)
+  const label = (item, collection) => itemText(ready.description, options.props(), item, collection)
   const drawn = writable(drawnOf(shown, naming, options.headless, label))
   /** @type {ReturnType<typeof startComponent<ReadyProps<P, M, I, T>, M, A, W, I>> | null} */
   let running = null

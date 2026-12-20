@@ -443,7 +443,7 @@ function readyComponent(solid, ready, _slots) {
       return solid.element(ITEM_HOLDER.tag, solid.attributes(ITEM_HOLDER.attributes), {
         get children() {
           return props.item === undefined
-            ? itemText(ready.description, props, child.item)
+            ? itemText(ready.description, props, child.item, child.collection)
             : props.item(child.item, child.collection)
         },
       })

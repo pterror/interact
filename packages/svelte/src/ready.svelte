@@ -27,7 +27,7 @@
   onDestroy(run.destroy)
 </script>
 
-{#snippet inside(/** @type {import('@pterror/interact-behavior/view').Part} */ part)}{#each childrenOf(part) as child, at (childKey(child, at))}{#if 'part' in child}{@render draw(child.part)}{:else if 'text' in child}{child.text}{:else if 'lineEnd' in child}<br />{:else if 'slot' in child}{@const fill = slots[child.slot]}<span {...ITEM_ATTRIBUTES}>{#if fill}{@render fill()}{/if}</span>{:else}<span {...ITEM_ATTRIBUTES}>{#if item}{@render item(child.item, child.collection)}{:else}{$drawn.label(child.item)}{/if}</span>{/if}{/each}{/snippet}
+{#snippet inside(/** @type {import('@pterror/interact-behavior/view').Part} */ part)}{#each childrenOf(part) as child, at (childKey(child, at))}{#if 'part' in child}{@render draw(child.part)}{:else if 'text' in child}{child.text}{:else if 'lineEnd' in child}<br />{:else if 'slot' in child}{@const fill = slots[child.slot]}<span {...ITEM_ATTRIBUTES}>{#if fill}{@render fill()}{/if}</span>{:else}<span {...ITEM_ATTRIBUTES}>{#if item}{@render item(child.item, child.collection)}{:else}{$drawn.label(child.item, child.collection)}{/if}</span>{/if}{/each}{/snippet}
 
 {#snippet draw(/** @type {import('@pterror/interact-behavior/view').Part} */ part)}{#if tagOf(part) === 'button'}<button {...$drawn.attributesOf(part)}>{@render inside(part)}</button>{:else if tagOf(part) === 'input'}<input {...$drawn.attributesOf(part)} />{:else if tagOf(part) === 'textarea'}<textarea {...$drawn.attributesOf(part)}></textarea>{:else if tagOf(part) === 'span'}<span {...$drawn.attributesOf(part)}>{@render inside(part)}</span>{:else}<div {...$drawn.attributesOf(part)}>{@render inside(part)}</div>{/if}{/snippet}
 

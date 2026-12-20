@@ -380,7 +380,7 @@ function readyComponent(ready, displayName, _slots) {
     const { live, naming, view } = useReady(ready, props)
     const anchors = anchorsOf(view)
     /** @type {(item: ItemId, collection: string) => ReactNode} */
-    const drawItem = props.item ?? ((item) => itemText(ready.description, props, item))
+    const drawItem = props.item ?? ((item, collection) => itemText(ready.description, props, item, collection))
     /**
      * @param {Part} part - A part
      * @returns {ReactElement} It, and what it holds

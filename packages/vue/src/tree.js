@@ -37,6 +37,12 @@ const ready = /* @__PURE__ */ readyWidget({
  * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
  *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of
+ * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
+ * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
+ * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
+ * (`action`, with `column`).
+ *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
@@ -60,6 +66,7 @@ const Tree = /* @__PURE__ */ readyComponent(ready, 'Tree', {
   overscan: null,
   pause: null,
   pages: null,
+  columns: null,
   implementations: null,
 })
 
@@ -73,6 +80,12 @@ const Tree = /* @__PURE__ */ readyComponent(ready, 'Tree', {
  * the app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or
  * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
+ *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of
+ * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
+ * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
+ * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
+ * (`action`, with `column`).
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

@@ -7760,48 +7760,32 @@
           ],
           "cssParts": [
             {
-              "description": "The treeitem `treeitem`, one per item",
-              "name": "treeitem"
-            },
-            {
               "description": "The part `toggle`, one per item",
               "name": "toggle"
+            },
+            {
+              "description": "The gridcell `cell`, one per item",
+              "name": "cell"
             },
             {
               "description": "The none `sizer`",
               "name": "sizer"
             },
             {
-              "description": "The tree `tree`",
+              "description": "The part `tree`",
               "name": "tree"
             },
             {
-              "description": "A part in state `active` (`treeitem`), beside its own name",
-              "name": "active"
-            },
-            {
-              "description": "A part in state `branch` (`treeitem`), beside its own name",
-              "name": "branch"
-            },
-            {
-              "description": "A part in state `disabled` (`treeitem`), beside its own name",
-              "name": "disabled"
-            },
-            {
-              "description": "A part in state `expanded` (`treeitem`, `toggle`), beside its own name",
+              "description": "A part in state `expanded` (`toggle`), beside its own name",
               "name": "expanded"
             },
             {
-              "description": "A part in state `level` (`treeitem`), beside its own name",
-              "name": "level"
+              "description": "A part in state `active` (`cell`), beside its own name",
+              "name": "active"
             },
             {
-              "description": "A part in state `loading` (`treeitem`), beside its own name",
-              "name": "loading"
-            },
-            {
-              "description": "A part in state `selected` (`treeitem`), beside its own name",
-              "name": "selected"
+              "description": "A part in state `column` (`cell`), beside its own name",
+              "name": "column"
             },
             {
               "description": "A part in state `failed` (`tree`), beside its own name",
@@ -7831,7 +7815,7 @@
             }
           ],
           "customElement": true,
-          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.",
+          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.\n\nWith `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of\ncells, one per column, each drawn by the host from the collection the column names (by default the first column as\nthe node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch\nfrom its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column\n(`action`, with `column`).",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -8008,6 +7992,14 @@
                 "text": "TreeProps['pages']"
               },
               "attribute": "pages"
+            },
+            {
+              "description": "The widget's `columns`",
+              "kind": "field",
+              "name": "columns",
+              "type": {
+                "text": "TreeProps['columns']"
+              }
             },
             {
               "description": "The widget's `implementations`",

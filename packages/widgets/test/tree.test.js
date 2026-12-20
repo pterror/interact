@@ -50,6 +50,7 @@ function paramsOf(given = {}) {
   return {
     active: null,
     collection: FOOD,
+    columns: [],
     end: 20 * 32,
     expanded: [],
     label: 'Food',
@@ -203,7 +204,14 @@ describe('the tree', () => {
     const [state] = indexedTree.init(params)
     const view = indexedTree.view(state, params)
     expect(view.root.role).toBe('tree')
-    expect(view.root.aria).toEqual({ activedescendant: null, busy: null, label: 'Food', multiselectable: null })
+    expect(view.root.aria).toEqual({
+      activedescendant: null,
+      busy: null,
+      colcount: null,
+      label: 'Food',
+      multiselectable: null,
+      rowcount: null,
+    })
     expect(view.root.tabindex).toBe(0)
     expect(
       nodesIn(view).map((one) => [
@@ -543,12 +551,14 @@ describe('children read by the host, a page at a time', () => {
 
 describe('the tree’s steps', () => {
   test('are pure', () => {
-    const params = paramsOf({ expanded: ['fruit'], multiple: true })
+    const params = paramsOf({ columns: ['name', 'kind'], expanded: ['fruit'], multiple: true })
     const commands = /** @type {const} */ ([
       'next',
       'previous',
       'first',
       'last',
+      'firstRow',
+      'lastRow',
       'open',
       'close',
       'activate',
@@ -590,5 +600,224 @@ describe('the tree’s steps', () => {
       }),
       { inputs: 40, runs: 30 },
     )
+  })
+})
+
+/**
+ * @param {View} source - A view
+ * @returns {string} What the treegrid names active: the node and its part, a row or a cell
+ */
+function focusIn(source) {
+  const named = source.root.aria['activedescendant']
+  return named !== null && typeof named === 'object' && 'item' in named && 'part' in named
+    ? `${String(named.item)} ${named.part}`
+    : ''
+}
+
+/**
+ * @param {View} view - A view
+ * @returns {readonly Part[]} The rows drawn, in order
+ */
+function rowsIn(view) {
+  return partsUnder(view.root).filter((one) => one.role === 'row')
+}
+
+describe('the treegrid', () => {
+  const columns = ['name', 'kind', 'menu']
+
+  test('is a treegrid of rows of gridcells, each cell drawn from its column’s collection, the toggle in the first', () => {
+    const params = paramsOf({ columns, expanded: ['fruit'] })
+    const [state] = indexedTree.init(params)
+    const view = indexedTree.view(state, params)
+    expect(view.root.role).toBe('treegrid')
+    expect([view.root.aria['colcount'], view.root.aria['rowcount']]).toEqual([3, 6])
+    expect(nodesIn(view)).toEqual([])
+    expect(
+      rowsIn(view).map((one) => [
+        one.item,
+        one.aria['level'],
+        one.aria['posinset'],
+        one.aria['setsize'],
+        one.aria['expanded'],
+        one.aria['rowindex'],
+      ]),
+    ).toEqual([
+      ['fruit', 1, 1, 3, true, 1],
+      ['apple', 2, 1, 3, null, 2],
+      ['banana', 2, 2, 3, false, 3],
+      ['cherry', 2, 3, 3, null, 4],
+      ['vegetables', 1, 2, 3, false, 5],
+      ['grain', 1, 3, 3, null, 6],
+    ])
+    const banana = rowsIn(view).find((one) => one.item === 'banana')
+    expect(
+      banana?.content.map((one) =>
+        'part' in one
+          ? [
+              one.part.id,
+              one.part.role,
+              one.part.aria['colindex'],
+              one.part.content.map((held) => ('part' in held ? [held.part.name, held.part.aria] : held)),
+            ]
+          : one,
+      ),
+    ).toEqual([
+      ['cell-name', 'gridcell', 1, [['toggle', { hidden: true }], { collection: 'name', item: 'banana' }]],
+      ['cell-kind', 'gridcell', 2, [{ collection: 'kind', item: 'banana' }]],
+      ['cell-menu', 'gridcell', 3, [{ collection: 'menu', item: 'banana' }]],
+    ])
+  })
+
+  test('Right opens a closed row, goes from an open row or a leaf into its first cell, and along the cells to the last', () => {
+    const it = started(paramsOf({ columns }))
+    expect(focusIn(it.view())).toBe('fruit row')
+    it.key('ArrowRight')
+    expect([focusIn(it.view()), it.shown().length]).toEqual(['fruit row', 0])
+    expect(rowsIn(it.view()).map((one) => one.item)).toEqual([
+      'fruit',
+      'apple',
+      'banana',
+      'cherry',
+      'vegetables',
+      'grain',
+    ])
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('fruit cell-name')
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('fruit cell-menu')
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('fruit cell-menu')
+    const leaf = started(paramsOf({ active: 'grain', columns }))
+    leaf.key('ArrowRight')
+    expect(focusIn(leaf.view())).toBe('grain cell-name')
+  })
+
+  test('Left goes back along the cells, from the first to the row, closes an open row, and goes to a parent', () => {
+    const it = started(paramsOf({ active: 'apple', columns, expanded: ['fruit'] }))
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('apple cell-kind')
+    it.key('ArrowLeft')
+    expect(focusIn(it.view())).toBe('apple cell-name')
+    it.key('ArrowLeft')
+    expect(focusIn(it.view())).toBe('apple row')
+    it.key('ArrowLeft')
+    expect(focusIn(it.view())).toBe('fruit row')
+    it.key('ArrowLeft')
+    expect(rowsIn(it.view()).map((one) => one.item)).toEqual(['fruit', 'vegetables', 'grain'])
+    it.key('ArrowLeft')
+    expect(focusIn(it.view())).toBe('fruit row')
+  })
+
+  test('Down and Up keep a cell’s column, and a row’s focus on rows', () => {
+    const it = started(paramsOf({ columns, expanded: ['fruit'] }))
+    it.key('ArrowDown')
+    expect(focusIn(it.view())).toBe('apple row')
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    it.key('ArrowDown')
+    expect(focusIn(it.view())).toBe('banana cell-kind')
+    it.key('ArrowUp')
+    it.key('ArrowUp')
+    it.key('ArrowUp')
+    expect(focusIn(it.view())).toBe('fruit cell-kind')
+  })
+
+  test('Home and End go to the first and last rows from a row, and to the row’s first and last cells from a cell', () => {
+    const it = started(paramsOf({ active: 'vegetables', columns }))
+    it.key('End')
+    expect(focusIn(it.view())).toBe('grain row')
+    it.key('Home')
+    expect(focusIn(it.view())).toBe('fruit row')
+    it.key('End')
+    it.key('ArrowRight')
+    it.key('End')
+    expect(focusIn(it.view())).toBe('grain cell-menu')
+    it.key('Home')
+    expect(focusIn(it.view())).toBe('grain cell-name')
+  })
+
+  test('Ctrl with Home and End go to the first and last rows, keeping a cell’s column', () => {
+    const it = started(paramsOf({ active: 'vegetables', columns }))
+    it.key('End', { ctrl: true })
+    expect(focusIn(it.view())).toBe('grain row')
+    it.key('Home', { ctrl: true })
+    expect(focusIn(it.view())).toBe('fruit row')
+    it.key('End')
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    it.key('Home', { ctrl: true })
+    expect(focusIn(it.view())).toBe('fruit cell-menu')
+    it.key('End', { ctrl: true })
+    expect(focusIn(it.view())).toBe('grain cell-menu')
+  })
+
+  test('Page Down and Page Up move by the rows in view, keeping a cell’s column', () => {
+    const many = Array.from({ length: 50 }, (_, at) => `n${String(at)}`)
+    const it = started(paramsOf({ collection: { ...FOOD, roots: many }, columns, end: 10 * 32 }))
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    it.key('PageDown')
+    expect(focusIn(it.view())).toBe('n10 cell-kind')
+    it.key('PageUp')
+    expect(focusIn(it.view())).toBe('n0 cell-kind')
+  })
+
+  test('Enter on a cell tells the app its node and column, and on a row opens, closes or activates as the tree does', () => {
+    const it = started(paramsOf({ active: 'grain', columns }))
+    it.key('Enter')
+    expect(it.effects).toContainEqual({ item: 'grain', type: 'action' })
+    it.key('ArrowRight')
+    it.key('End')
+    it.key('Enter')
+    expect(it.effects).toContainEqual({ column: 'menu', item: 'grain', type: 'action' })
+    it.key('ArrowUp')
+    it.key('Enter')
+    expect(it.effects).toContainEqual({ column: 'menu', item: 'vegetables', type: 'action' })
+    expect(rowsIn(it.view()).map((one) => one.item)).toEqual(['fruit', 'vegetables', 'grain'])
+  })
+
+  test('a disabled node’s cell is reached and Enter on it tells the app nothing', () => {
+    const it = started(paramsOf({ active: 'pea', columns, expanded: ['vegetables'] }))
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('pea cell-name')
+    it.key('Enter')
+    expect(
+      it.effects.filter((one) => typeof one === 'object' && one !== null && 'type' in one && one.type === 'action'),
+    ).toEqual([])
+  })
+
+  test('a press on a cell focuses it and selects its node; a press on the row focuses the row', () => {
+    const it = started(paramsOf({ columns }))
+    it.press('cell-kind', 'grain')
+    expect([focusIn(it.view()), it.view().root.content.length]).toEqual(['grain cell-kind', 4])
+    expect(rowsIn(it.view()).find((one) => one.item === 'grain')?.aria['selected']).toBe(true)
+    it.press('row', 'vegetables')
+    expect(focusIn(it.view())).toBe('vegetables row')
+    it.press('toggle', 'fruit')
+    expect([focusIn(it.view()), rowsIn(it.view()).length]).toEqual(['vegetables row', 6])
+  })
+
+  test('columns changed keep focus on a cell that is still there', () => {
+    const params = paramsOf({ active: 'grain', columns })
+    const it = started(params)
+    it.key('ArrowRight')
+    it.key('End')
+    it.send({ params: { ...params, columns: ['name'] }, type: 'params' })
+    expect(focusIn(it.view())).toBe('grain cell-name')
+    it.send({ params: { ...params, columns: [] }, type: 'params' })
+    expect([it.view().root.role, focusIn(it.view())]).toEqual(['tree', 'grain treeitem'])
+  })
+})
+
+describe('the tree without columns', () => {
+  test('Ctrl with Home and End go to the first and last nodes', () => {
+    const it = started(paramsOf({ active: 'vegetables' }))
+    it.key('End', { ctrl: true })
+    expect(it.active()).toBe('grain')
+    it.key('Home', { ctrl: true })
+    expect(it.active()).toBe('fruit')
   })
 })

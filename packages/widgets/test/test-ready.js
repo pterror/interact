@@ -9,16 +9,17 @@ import { expect } from 'bun:test'
 
 /**
  * A component's props in React's shape: its widget's props, `on<Value>Change` told each change to a bound value,
- * `on<Event>` told each event, with the effect, and `children` the app's content for the default slot, as text,
- * which a framework gives the way it fills a default slot
+ * `on<Event>` told each event, with the effect, `children` the app's content for the default slot, as text, which a
+ * framework gives the way it fills a default slot, and `item` the app's drawing of an item of a collection, as text,
+ * which a framework gives the way it draws items
  * @typedef {Readonly<{ [prop: string]: unknown }>} ReadyProps
  */
 
 /**
  * A widget mounted: where its parts are drawn, whether a change the app takes no notice of (its callback returning
  * `false`, and no new props) is refused, as under React's controlled convention (Svelte's bound props take it);
- * whether the app's content for a slot is drawn (a test of Svelte 4 can't make a slot's content); new props from the
- * app, waiting until the framework has updated, and unmounting
+ * whether the app's content for a slot and its drawing of items are drawn (a test of Svelte 4 can't make a slot's
+ * content); new props from the app, waiting until the framework has updated, and unmounting
  * @typedef {Readonly<{
  *   drawn: Element | ShadowRoot,
  *   refuses: boolean,
@@ -638,6 +639,61 @@ const READY_CASES = [
       await press(food, 'ArrowLeft')
       expect(told.slice(3)).toEqual([[]])
       expect(nodes()).toHaveLength(2)
+    },
+    widget: 'tree',
+  },
+  {
+    name: 'the treegrid draws each cell from its column’s collection by the app’s drawing, and moves into and along a row',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const files = await start({
+        columns: ['name', 'size'],
+        defaultItems: ['docs', 'readme'],
+        id: 'tg',
+        item: (/** @type {unknown} */ item, /** @type {unknown} */ collection) =>
+          collection === 'size' ? `${String(item)} size` : `${String(item)} name`,
+        itemChildren: { docs: ['guide'] },
+        label: 'Files',
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+        onExpandedChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const grid = one(files, '[role="treegrid"]')
+      expect([grid.getAttribute('aria-label'), grid.getAttribute('aria-colcount')]).toEqual(['Files', '2'])
+      const rows = () => all(files, '[role="row"]')
+      const cellsOf = (/** @type {Element} */ row) =>
+        all(files, '[role="gridcell"]').filter((cell) => row.contains(cell))
+      // A Svelte 4 test can't fill the item slot, which draws its default: the label in the first column alone
+      const drawn = files.slotted ? ['docs name', 'docs size'] : ['docs', '']
+      expect(rows().map((row) => cellsOf(row).map((cell) => shownText(cell)))).toEqual([
+        drawn,
+        files.slotted ? ['readme name', 'readme size'] : ['readme', ''],
+      ])
+      expect(rows().map((row) => [row.getAttribute('aria-level'), row.getAttribute('aria-expanded')])).toEqual([
+        ['1', 'false'],
+        ['1', null],
+      ])
+      const active = () => {
+        const id = grid.getAttribute('aria-activedescendant')
+        const found = [...rows(), ...all(files, '[role="gridcell"]')].find((element) => element.id === id) ?? null
+        return found === null ? '' : `${found.getAttribute('role') ?? ''} ${shownText(found)}`
+      }
+      await focus(files, grid)
+      expect(active()).toBe(`row ${drawn.join('')}`)
+      await press(files, 'ArrowRight')
+      expect(told).toEqual([['docs']])
+      expect(rows()).toHaveLength(3)
+      await press(files, 'ArrowRight')
+      await press(files, 'ArrowRight')
+      expect(active()).toBe(`gridcell ${drawn[1] ?? ''}`)
+      await press(files, 'Enter')
+      expect(told.slice(1)).toEqual([{ column: 'size', item: 'docs', type: 'action' }])
+      await press(files, 'ArrowDown')
+      expect(active()).toBe(`gridcell ${files.slotted ? 'guide size' : ''}`)
+      await press(files, 'Home')
+      await press(files, 'ArrowLeft')
+      expect(active().startsWith('row ')).toBe(true)
+      expect(rows()[1]?.getAttribute('aria-level')).toBe('2')
     },
     widget: 'tree',
   },

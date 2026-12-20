@@ -6,6 +6,9 @@
  *
  * - Space selects or unselects the active node in a tree selecting one at most, too.
  * - Page Up and Page Down move by the nodes in view, as the full listbox's do.
+ * - Ctrl with Home and End go to the first and last nodes, as the treegrid's do
+ *   (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/#keyboardinteraction), where Home and End alone keep to the
+ *   row while focus is on a cell.
  * - Escape calls off the moves under way.
  * - A press activates on release (`Click:up`): on a node it makes it active and selects or unselects it, Ctrl (Meta
  *   on a Mac) with it too, and Shift with it selects from the anchor; on a branch's toggle it opens or closes the
@@ -48,6 +51,8 @@ const treeBindings = {
     bind('close', ['arrowleft'], [], []),
     bind('first', ['home'], [], []),
     bind('last', ['end'], [], []),
+    bind('firstRow', ['$mod+home'], [], []),
+    bind('lastRow', ['$mod+end'], [], []),
     bind('pageNext', ['pagedown'], [], []),
     bind('pagePrevious', ['pageup'], [], []),
     bind('activate', ['enter'], [], []),

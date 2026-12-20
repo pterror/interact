@@ -39,7 +39,7 @@ declare const ready: Readonly<{
             thumbLabels: readonly string[];
         }>) => import("@pterror/interact-widgets/slider").SliderInput) | undefined;
         slots?: readonly string[] | undefined;
-        itemLabel?: ((props: import("@pterror/interact-widgets/multi-thumb-slider-component").MultiThumbSliderProps, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
+        itemLabel?: ((props: import("@pterror/interact-widgets/multi-thumb-slider-component").MultiThumbSliderProps, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

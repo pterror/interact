@@ -8,6 +8,11 @@
  * active first (collapse.js). The nodes open and the nodes selected (one at most, or any number) are optimistic values
  * the app settles.
  *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/) instead: each node a
+ * `row` of `gridcell`s, one per column, each cell's content the host's drawing of the node in the collection the column
+ * names. Focus is on a row (`cell` -1) or on one of its cells, and the arrows, Home and End move by the APG's treegrid
+ * table: Right and Left go into and out of the cells, and open and close a branch from its row.
+ *
  * This file is the wiring: which part each input goes to, which parts follow which, and the view. Navigation,
  * typeahead and windowing are the listbox's wirings (listbox-navigation.js, listbox-typeahead.js,
  * listbox-windowing.js) over the nodes shown, indexed (behavior's indexed-items.js) each time they change. Every
@@ -39,7 +44,6 @@ import { route, taken } from './routes.js'
 /**
  * @import { Cursor, CursorPagesEffect, CursorPagesInput, CursorPagesState, Page } from '@pterror/interact-behavior/cursor-pages'
  */
-/** @import { PointerInput } from '@pterror/interact-behavior/drag' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
@@ -54,6 +58,7 @@ import { route, taken } from './routes.js'
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
 /** @import { Layout, Ranks, WindowingOut } from './listbox-windowing.js' */
+/** @import { PointerInput } from './run-with-bindings.js' */
 /** @import { Reply, Result, Route } from './routes.js' */
 
 /** @typedef {number} i32 */
@@ -86,7 +91,8 @@ import { route, taken } from './routes.js'
  * nodes can be selected (one at most otherwise). `layout` is the layout's data; `start`, `end` and `width` the pixels
  * in view along the tree and its width, until the renderer measures them; `overscan` how many screens to draw beyond
  * the view each way; `pause` how long typed text is kept (on the clock of the inputs' `now`); `pages` how many pages a
- * read of a branch asks for at once. `label` is the tree's accessible name, if it has no visible one
+ * read of a branch asks for at once. `label` is the tree's accessible name, if it has no visible one. `columns` names
+ * the collection each column's cells draw the nodes from, in order: with none it is a tree, with any a treegrid
  * @template C, L
  * @typedef {Readonly<{
  *   collection: C,
@@ -102,14 +108,19 @@ import { route, taken } from './routes.js'
  *   pause: number,
  *   pages: i53,
  *   label: string | null,
+ *   columns: readonly string[],
  * }>} TreeParams
  */
 
 /**
  * The tree's moves, which bindings give it. `next`, `previous`, `first`, `last`, `pageNext` and `pagePrevious` move
- * the active node among the nodes shown. `open` opens the active branch, or, open, moves to its first child; `close`
- * closes it, or moves from any other node to its parent. `activate` opens or closes the active branch, and selects any
- * other node (in a tree selecting one at most) and tells the app (`action`). `toggle` selects or unselects the active
+ * the active node among the nodes shown; `firstRow` and `lastRow` move it to the ends too. `open` opens the active
+ * branch, or, open, moves to its first child; `close` closes it, or moves from any other node to its parent.
+ * `activate` opens or closes the active branch, and selects any other node (in a tree selecting one at most) and tells
+ * the app (`action`). In a treegrid with focus on a cell, `next`, `previous`, the pages, `firstRow` and `lastRow` keep
+ * the column; `first` and `last` go to the row's first and last cells; `open` moves a cell on, and from a row that is
+ * open or no branch into its first cell; `close` moves a cell back, from the first cell to the row; `activate` tells
+ * the app the cell's node and column (`action`). A press on a cell focuses it. `toggle` selects or unselects the active
  * node; `toggleOpen` opens or closes the command's node, or the active one. `pick` makes the command's node active and
  * toggles it; `extendPick` makes it active and selects from the anchor (the node last toggled) to it. `extendNext` and
  * `extendPrevious` move the active node and toggle the node moved to; `extendToActive` selects from the anchor to the
@@ -125,6 +136,8 @@ import { route, taken } from './routes.js'
  *   | 'previous'
  *   | 'first'
  *   | 'last'
+ *   | 'firstRow'
+ *   | 'lastRow'
  *   | 'pageNext'
  *   | 'pagePrevious'
  *   | 'open'
@@ -154,7 +167,8 @@ import { route, taken } from './routes.js'
  */
 
 /**
- * The tree's input: a command; pointer input (which the tree leaves to its bindings); the renderer's facts; the time;
+ * The tree's input: a command; pointer input (which the tree leaves to its bindings, but for the part a press goes
+ * down on, which says which cell a press focuses); the renderer's facts; the time;
  * the app's values when they change (its data, the nodes selected, the nodes open); a change settled, by the value it
  * changed and its id; new parameters; `stop`, which gives up every question out; text input, which the tree has none
  * of; and replies
@@ -194,8 +208,8 @@ import { route, taken } from './routes.js'
 
 /**
  * What leaves the tree: the questions it lets out and their cancels (ids are the tree's), the changes to the nodes
- * selected and open, typeahead's timer, a node activated, and announcements, by message id (tree-messages.js words
- * them)
+ * selected and open, typeahead's timer, a node activated (in a treegrid, from a cell: with the cell's column), and
+ * announcements, by message id (tree-messages.js words them)
  * @typedef {NavigationEffect
  *   | TypeaheadOut
  *   | WindowingOut
@@ -205,6 +219,7 @@ import { route, taken } from './routes.js'
  *   | SelectionChangeEffect
  *   | ExpansionChangeEffect
  *   | Readonly<{ type: 'action', item: ItemId }>
+ *   | Readonly<{ type: 'action', item: ItemId, column: string }>
  *   | Readonly<{ type: 'announce', message: 'selectedAll', values: Readonly<{ count: i53 }> }>} TreeEffect
  */
 
@@ -249,7 +264,8 @@ import { route, taken } from './routes.js'
  * settled and the app's; the nodes open, the same; collapse; the nodes held, and the reading of the top level and of
  * each branch, by its text, with the branches read in the order first asked for; the reads let out. Then the app's data, the nodes shown as rows and indexed, how many, the
  * layout's data and the pixels in view, whether any number of nodes can be selected, the anchor of a range, the
- * commands waiting, focus, the time last told, the questions let out, and what the following parts were last told
+ * commands waiting, focus, the time last told, the questions let out, and what the following parts were last told.
+ * Then a treegrid's columns, the active node's cell (-1: its row), and the cell a press last went down on (-1: none)
  * @template C, L
  * @typedef {Readonly<{
  *   navigation: NavigationState,
@@ -286,6 +302,9 @@ import { route, taken } from './routes.js'
  *   routes: readonly Route[],
  *   last: i53,
  *   told: Told,
+ *   columns: readonly string[],
+ *   cell: i32,
+ *   pressed: i32,
  * }>} TreeState
  */
 
@@ -314,6 +333,10 @@ import { route, taken } from './routes.js'
 const ROOT = 'tree'
 /** The id of the nodes, one drawn per item */
 const ITEM = 'treeitem'
+/** The id of a treegrid's nodes, one row drawn per item */
+const ROW = 'row'
+/** What a treegrid's cell's id starts with, its column's name following */
+const CELL = 'cell-'
 /** The collection the host draws nodes' content from */
 const ITEMS = 'items'
 /** The parts that ask collapse's and the branches' readings' questions, in the routes */
@@ -751,17 +774,50 @@ function flipped(w, impl, state, row) {
 }
 
 /**
- * @param {TreeCommand} command - A command
- * @returns {boolean} Whether it moves the active node, which queues in navigation itself
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {boolean} Whether focus is on one of the active node's cells, not on a node or row
  */
-function moves(command) {
+function onCell(state) {
+  return state.cell >= 0 && state.cell < state.columns.length
+}
+
+/**
+ * Focus goes to one of the active node's cells, or its row (-1)
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {number} cell - The cell, which it keeps to the row's
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function toCell(state, cell) {
+  return [{ ...state, cell: Math.max(-1, Math.min(cell, state.columns.length - 1)) | 0 }, []]
+}
+
+/**
+ * @param {readonly string[]} columns - A treegrid's columns
+ * @param {string | null} id - A part's id
+ * @returns {i32} The column of the cell it is (-1: no cell)
+ */
+function columnOf(columns, id) {
+  return columns.findIndex((name) => `${CELL}${name}` === id) | 0
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {TreeCommand} command - A command
+ * @returns {boolean} Whether it moves the active node, which queues in navigation itself; `first` and `last` from a
+ *   cell move only within its row
+ */
+function moves(state, command) {
   return (
     command === 'next' ||
     command === 'previous' ||
-    command === 'first' ||
-    command === 'last' ||
+    command === 'firstRow' ||
+    command === 'lastRow' ||
     command === 'pageNext' ||
-    command === 'pagePrevious'
+    command === 'pagePrevious' ||
+    ((command === 'first' || command === 'last') && !onCell(state))
   )
 }
 
@@ -776,7 +832,7 @@ function ready(state, input) {
   return (
     command === 'cancel' ||
     command === 'retry' ||
-    (typeaheadReady(state) && navigationReady(state, moves(command)) && !collapse.closing(state.collapse))
+    (typeaheadReady(state) && navigationReady(state, moves(state, command)) && !collapse.closing(state.collapse))
   )
 }
 
@@ -798,18 +854,31 @@ function timedCommand(w, impl, state, input) {
     }
     case 'first':
     case 'last': {
+      if (onCell(state)) {
+        return toCell(state, input.command === 'first' ? 0 : state.columns.length - 1)
+      }
       return w.navigate(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
+    }
+    case 'firstRow':
+    case 'lastRow': {
+      return w.navigate(w, impl, state, { edge: input.command === 'firstRow' ? 1 : -1, type: 'edge' }, [])
     }
     case 'pageNext':
     case 'pagePrevious': {
       return w.navigate(w, impl, state, { by: pageOf(state, input.command === 'pageNext'), type: 'by' }, [])
     }
     case 'open': {
+      if (row !== null && onCell(state)) {
+        return toCell(state, state.cell + 1)
+      }
+      if (row !== null && row.branch && !row.open) {
+        return flipped(w, impl, state, row)
+      }
+      if (row !== null && state.columns.length > 0) {
+        return toCell(state, 0)
+      }
       if (row === null || !row.branch) {
         return [state, []]
-      }
-      if (!row.open) {
-        return flipped(w, impl, state, row)
       }
       const child = state.rows[rankIn(state.shown, row.item) + 1] ?? null
       return child !== null && child.parent === row.item
@@ -820,6 +889,9 @@ function timedCommand(w, impl, state, input) {
       if (row === null) {
         return [state, []]
       }
+      if (onCell(state)) {
+        return toCell(state, state.cell - 1)
+      }
       if (row.branch && row.open) {
         return flipped(w, impl, state, row)
       }
@@ -828,6 +900,10 @@ function timedCommand(w, impl, state, input) {
     case 'activate': {
       if (row === null) {
         return [state, []]
+      }
+      const column = onCell(state) ? (state.columns[state.cell] ?? null) : null
+      if (column !== null) {
+        return row.disabled ? [state, []] : [state, [{ column, item: row.item, type: 'action' }]]
       }
       if (row.branch) {
         return flipped(w, impl, state, row)
@@ -852,14 +928,26 @@ function timedCommand(w, impl, state, input) {
       if (input.item === null) {
         return [state, []]
       }
-      const [moved, made] = w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
+      const [moved, made] = w.navigate(
+        w,
+        impl,
+        { ...state, cell: state.pressed },
+        { item: input.item, type: 'toItem' },
+        [],
+      )
       return toggled(moved, input.item, made)
     }
     case 'extendPick': {
       if (input.item === null) {
         return [state, []]
       }
-      const [moved, made] = w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
+      const [moved, made] = w.navigate(
+        w,
+        impl,
+        { ...state, cell: state.pressed },
+        { item: input.item, type: 'toItem' },
+        [],
+      )
       const anchor = state.anchor ?? input.item
       return state.multiple ? selectAlso(moved, between(moved, anchor, input.item), made) : [moved, made]
     }
@@ -1148,16 +1236,21 @@ function stepped(w, impl, state, input) {
     }
     case 'params': {
       const { params } = input
+      const laid = sameColumns(params.columns, state.columns)
+        ? state
+        : { ...state, cell: Math.min(state.cell, params.columns.length - 1) | 0, columns: params.columns }
       if (params.multiple === state.multiple && params.pages === state.pages) {
-        return [state, []]
+        return [laid, []]
       }
       const [chosen] = selection.init({ multiple: params.multiple, selected: selection.selected(state.selection) })
-      return [{ ...state, multiple: params.multiple, pages: params.pages, selection: chosen }, []]
+      return [{ ...laid, multiple: params.multiple, pages: params.pages, selection: chosen }, []]
     }
     case 'stop': {
       return stopAll(w, impl, state)
     }
-    case 'pointer':
+    case 'pointer': {
+      return input.phase === 'down' ? [{ ...state, pressed: columnOf(state.columns, input.part) }, []] : [state, []]
+    }
     case 'edited':
     case 'composing':
     case 'textSelected': {
@@ -1167,6 +1260,15 @@ function stepped(w, impl, state, input) {
       return [state, []]
     }
   }
+}
+
+/**
+ * @param {readonly string[]} one - Columns
+ * @param {readonly string[]} other - Columns
+ * @returns {boolean} Whether they are the same, in the same order
+ */
+function sameColumns(one, other) {
+  return one.length === other.length && one.every((name, at) => name === (other[at] ?? null))
 }
 
 /**
@@ -1291,6 +1393,9 @@ function init(impl, params) {
     anchor: null,
     branches: {},
     cache: treeCache.init({})[0],
+    cell: -1,
+    columns: params.columns,
+    pressed: -1,
     held: [],
     chosen: optimistic.init({ last: 0 })[0],
     collapse: collapse.init({ last: 0 })[0],
@@ -1389,35 +1494,47 @@ function itemOf(impl, state, placed) {
   const disabled = row?.disabled ?? false
   const chosen = selection.isSelected(state.selection, item)
   const loading = open && readingOf(state, item)
+  const active = item === navigation.active(state.navigation)
   /** @type {readonly Content[]} */
-  const label = [{ collection: ITEMS, item }]
+  const toggle = branch
+    ? [
+        {
+          part: {
+            ...part('toggle', 'toggle', item),
+            aria: { hidden: true },
+            states: { expanded: open },
+          },
+        },
+      ]
+    : []
+  const grid = state.columns.length > 0
+  /** @type {readonly Content[]} */
+  const cells = state.columns.map((name, /** @type {i32} */ at) => ({
+    part: {
+      ...part(`${CELL}${name}`, 'cell', item),
+      aria: { colindex: at + 1 },
+      content: [...(at === 0 ? toggle : []), { collection: name, item }],
+      role: 'gridcell',
+      states: { active: active && state.cell === at, column: name },
+    },
+  }))
   return {
-    ...part(ITEM, 'treeitem', item),
+    ...part(grid ? ROW : ITEM, grid ? 'row' : 'treeitem', item),
     aria: {
       busy: loading ? true : null,
       disabled: disabled ? true : null,
       expanded: branch ? open : null,
       level: row === null ? 1 : row.level,
       posinset: row === null ? rank + 1 : row.posinset,
+      rowindex: grid ? rank + 1 : null,
       selected: state.multiple || chosen ? chosen : null,
       setsize: row === null ? state.count : row.setsize,
     },
-    content: branch
-      ? [
-          {
-            part: {
-              ...part('toggle', 'toggle', item),
-              aria: { hidden: true },
-              states: { expanded: open },
-            },
-          },
-          ...label,
-        ]
-      : label,
+    content: grid ? cells : [...toggle, { collection: ITEMS, item }],
     geometry: { rect: impl.layout.place(state.layout, rank), span: null, translate: null },
-    role: 'treeitem',
+    role: grid ? 'row' : 'treeitem',
     states: {
-      active: item === navigation.active(state.navigation),
+      active: active && (!grid || state.cell === -1),
       branch,
       disabled,
       expanded: open,
@@ -1441,8 +1558,10 @@ function viewOf(impl, state, params) {
   const current = navigation.active(state.navigation)
   const placed = windowing.drawn(state.windowing)
   const shown = current !== null && placed.some((one) => one.item === current)
+  const grid = state.columns.length > 0
+  const column = onCell(state) ? (state.columns[state.cell] ?? null) : null
   /** @type {Ref | null} */
-  const activeRef = shown ? { item: current, part: ITEM } : null
+  const activeRef = shown ? { item: current, part: column === null ? (grid ? ROW : ITEM) : `${CELL}${column}` } : null
   /** @type {Part} */
   const sizer = {
     ...part('sizer', 'sizer', null),
@@ -1459,11 +1578,13 @@ function viewOf(impl, state, params) {
     aria: {
       activedescendant: activeRef,
       busy: windowing.asking(state.windowing) || readingOf(state, null) ? true : null,
+      colcount: grid ? state.columns.length : null,
       label: params.label,
       multiselectable: state.multiple ? true : null,
+      rowcount: grid ? (cursorPages.ended(state.top) ? state.count : -1) : null,
     },
     content: [{ part: sizer }, ...placed.map((one) => ({ part: itemOf(impl, state, one) }))],
-    role: 'tree',
+    role: grid ? 'treegrid' : 'tree',
     states: {
       failed: failed(state) !== null,
       multiselectable: state.multiple,

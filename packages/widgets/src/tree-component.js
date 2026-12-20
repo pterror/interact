@@ -8,6 +8,12 @@
  * the app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or
  * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
+ *
+ * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of
+ * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
+ * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
+ * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
+ * (`action`, with `column`).
  */
 
 import { indexedTreeImplementations } from './indexed-tree.js'
@@ -31,8 +37,9 @@ import { tree } from './tree.js'
  * name, if it has no visible label; `rowHeight` a node's height and `rows` how many are in view until the renderer
  * measures the tree, and `width` its width until then (in the renderer's units: CSS pixels in the DOM); `overscan` how
  * many screens of nodes are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms);
- * `pages` how many pages a branch's read asks for at once; `implementations` the implementations to swap for the
- * ready ones (`null` lets a question leave the widget, for `hostImplementations` to answer)
+ * `pages` how many pages a branch's read asks for at once; `columns` the collections a treegrid's columns draw, in
+ * order (none: a tree); `implementations` the implementations to swap for the ready ones (`null` lets a question leave
+ * the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
@@ -52,6 +59,7 @@ import { tree } from './tree.js'
  *   overscan?: number | undefined,
  *   pause?: number | undefined,
  *   pages?: number | undefined,
+ *   columns?: readonly string[] | undefined,
  *   implementations?: Partial<TreeImplementations<NestedItems, Readonly<{ height: number }>>> | undefined,
  * }>} TreeProps
  */
@@ -97,6 +105,7 @@ function paramsOf(props) {
   return {
     active: props.active ?? null,
     collection: nestedOf(itemsOf(props), props),
+    columns: props.columns ?? [],
     end: (props.rows ?? ROWS) * height,
     expanded: props.expanded ?? props.defaultExpanded ?? [],
     label: props.label ?? null,
@@ -283,6 +292,17 @@ function expandedRead(props) {
 }
 
 /**
+ * @param {TreeProps} props - The props
+ * @param {ItemId} item - A node
+ * @param {string} collection - The collection it is drawn from: the tree's, or a treegrid column's
+ * @returns {string} Its text where the host draws none: its label in the tree and a treegrid's first column
+ */
+function nodeText(props, item, collection) {
+  const first = props.columns?.[0] ?? 'items'
+  return collection === 'items' || collection === first ? optionLabel(props, item) : ''
+}
+
+/**
  * @param {Implementations} implementations - The implementations
  * @returns {Tree<NestedItems, Readonly<{ height: number }>>} The tree wired with them
  */
@@ -294,7 +314,7 @@ function wired(implementations) {
 const treeComponent = {
   collection: 'items',
   implementations: indexedTreeImplementations,
-  itemLabel: optionLabel,
+  itemLabel: nodeText,
   messages: treeMessages,
   params: paramsOf,
   paramsChanged: paramsInput,

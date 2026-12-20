@@ -85,7 +85,7 @@ declare const ready: Readonly<{
             label?: string | null | undefined;
             placeholder?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/spinbutton").SpinbuttonImplementations> | undefined;
-        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

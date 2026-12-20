@@ -304,7 +304,8 @@ function readyElement(ready, spec) {
         ready.description.widget({ ...ready.description.implementations, ...props.implementations }),
         ready.description.params(props),
       )
-      const item = options.item ?? ((one) => escapeHtml(itemText(ready.description, props, one)))
+      const item =
+        options.item ?? ((one, collection) => escapeHtml(itemText(ready.description, props, one, collection)))
       const fill = options.slot ?? (() => '')
       const drawn = renderToString(view, {
         item,
@@ -613,7 +614,7 @@ function elementClass(ready, spec) {
     #drawItem(holder, held) {
       holder.replaceChildren(
         this.#item === undefined
-          ? itemText(ready.description, this.#props, held.item)
+          ? itemText(ready.description, this.#props, held.item, held.collection)
           : this.#item(held.item, held.collection),
       )
     }

@@ -286,7 +286,7 @@ function writeWhenTaken(change, write) {
  *   params: (props: P) => A,
  *   paramsChanged?: ((params: A) => I) | undefined,
  *   slots?: readonly string[] | undefined,
- *   itemLabel?: ((props: P, item: ItemId) => string) | undefined,
+ *   itemLabel?: ((props: P, item: ItemId, collection: string) => string) | undefined,
  * }>} ComponentDescription
  */
 
@@ -414,14 +414,15 @@ function startComponent(options) {
  * The text a ready widget's item is drawn as when the app draws none: its label, as the description gives it, or its
  * identity's text
  * @template P
- * @param {Readonly<{ itemLabel?: ((props: P, item: ItemId) => string) | undefined }>} description - The widget's
+ * @param {Readonly<{ itemLabel?: ((props: P, item: ItemId, collection: string) => string) | undefined }>} description - The widget's
  *   description
  * @param {P} props - The component's props now
  * @param {ItemId} item - The item
+ * @param {string} collection - The collection it is drawn from
  * @returns {string} The text
  */
-function itemText(description, props, item) {
-  return description.itemLabel === undefined ? String(item) : description.itemLabel(props, item)
+function itemText(description, props, item, collection) {
+  return description.itemLabel === undefined ? String(item) : description.itemLabel(props, item, collection)
 }
 
 /**

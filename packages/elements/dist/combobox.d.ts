@@ -1511,7 +1511,7 @@ declare const ready: Readonly<{
             invalid?: boolean | undefined;
             rowHeight?: number | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/combobox").ComboboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/combobox-component").Rows>> | undefined;
-        }>, item: import("@pterror/interact-behavior/view").ItemId) => string) | undefined;
+        }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
