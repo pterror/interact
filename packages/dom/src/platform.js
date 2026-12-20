@@ -245,7 +245,9 @@ function composedParent(node) {
 
 /**
  * Brings a rich field into line with the view: what a composition left in it that no renderer drew (text it put
- * beside the runs) is taken out, and its selection is put where the view says while it has focus
+ * beside the runs, an element it made) is taken out, and its selection is put where the view says while it has focus.
+ * A stray text node is emptied, not removed, and comments stay: a framework keeps its places among the runs by empty
+ * text nodes (Svelte 4) or comments (Vue, Svelte 5), and later inserts before them.
  * @param {HTMLElement} element - The field's element
  * @param {TextSelection | null} want - The selection the view gives
  * @param {boolean} focused - Whether it has focus
@@ -253,11 +255,15 @@ function composedParent(node) {
  * @returns {void}
  */
 function applyRich(element, want, focused, drawn) {
-  const stray = [...element.childNodes].filter(
-    (child) => !(child instanceof Element && (drawn.has(child) || child.localName === LINE_END.tag)),
-  )
-  for (const child of stray) {
-    child.remove()
+  const children = [...element.childNodes]
+  for (const child of children) {
+    if (child instanceof Text) {
+      if (child.data !== '') {
+        child.data = ''
+      }
+    } else if (child instanceof Element && !drawn.has(child) && child.localName !== LINE_END.tag) {
+      child.remove()
+    }
   }
   const now = focused && want !== null ? richSelection(element) : null
   const differs =

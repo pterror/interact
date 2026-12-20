@@ -291,15 +291,6 @@ async function startFocused(start, props, control) {
   }
 }
 
-/**
- * @param {string} widget - A standalone control's widget
- * @returns {ReadyProps} What it holds before the text a case types into it: a rich field some, since Svelte 4's
- *   legacy component throws drawing the first run into an empty one in happy-dom
- */
-function typedAfter(widget) {
-  return widget === 'richTextField' ? { defaultValue: 'a' } : {}
-}
-
 /** @type {readonly ReadyCase[]} */
 const FOCUSED_FIRST_CASES = DISABLED_CONTROLS.map((control) => ({
   name: `the ${control.widget} takes keys when focus was in it before it listened`,
@@ -307,11 +298,7 @@ const FOCUSED_FIRST_CASES = DISABLED_CONTROLS.map((control) => ({
     /** @type {unknown[]} */
     const told = []
     const callbacks = Object.fromEntries(control.told.map((name) => [name, () => told.push(name)]))
-    const mounted = await startFocused(
-      start,
-      { ...control.props, ...callbacks, ...typedAfter(control.widget), id: 'x' },
-      control.control,
-    )
+    const mounted = await startFocused(start, { ...control.props, ...callbacks, id: 'x' }, control.control)
     const element = one(mounted, control.control)
     const root = mounted.drawn.getRootNode()
     expect('activeElement' in root ? root.activeElement : null).toBe(element)
@@ -334,7 +321,7 @@ const DETACHED_CASES = DISABLED_CONTROLS.map((control) => ({
     /** @type {unknown[]} */
     const told = []
     const callbacks = Object.fromEntries(control.told.map((name) => [name, () => told.push(name)]))
-    const mounted = await start({ ...control.props, ...callbacks, ...typedAfter(control.widget), id: 'x' }, true)
+    const mounted = await start({ ...control.props, ...callbacks, id: 'x' }, true)
     const element = one(mounted, control.control)
     expect(element.ownerDocument).toBe(document)
     await focus(mounted, element)
