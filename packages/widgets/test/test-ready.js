@@ -8,18 +8,21 @@
 import { expect } from 'bun:test'
 
 /**
- * A component's props in React's shape: its widget's props, `on<Value>Change` told each change to a bound value, and
- * `on<Event>` told each event, with the effect
+ * A component's props in React's shape: its widget's props, `on<Value>Change` told each change to a bound value,
+ * `on<Event>` told each event, with the effect, and `children` the app's content for the default slot, as text,
+ * which a framework gives the way it fills a default slot
  * @typedef {Readonly<{ [prop: string]: unknown }>} ReadyProps
  */
 
 /**
  * A widget mounted: where its parts are drawn, whether a change the app takes no notice of (its callback returning
- * `false`, and no new props) is refused, as under React's controlled convention (Svelte's bound props take it); new
- * props from the app, waiting until the framework has updated, and unmounting
+ * `false`, and no new props) is refused, as under React's controlled convention (Svelte's bound props take it);
+ * whether the app's content for a slot is drawn (a test of Svelte 4 can't make a slot's content); new props from the
+ * app, waiting until the framework has updated, and unmounting
  * @typedef {Readonly<{
  *   drawn: Element | ShadowRoot,
  *   refuses: boolean,
+ *   slotted: boolean,
  *   update: (props: ReadyProps) => void,
  *   settled: () => Promise<void>,
  *   stop: () => void,
@@ -97,6 +100,32 @@ function one(mounted, selector) {
 }
 
 /**
+ * @param {Node} node - A node
+ * @returns {node is HTMLSlotElement} Whether it is a `<slot>` (by its name: happy-dom has no global for its class)
+ */
+function isSlot(node) {
+  return node instanceof Element && node.localName === 'slot'
+}
+
+/**
+ * The text an element shows, with what fills its slots in place of each `<slot>`
+ * @param {Node} node - The element
+ * @returns {string} Its text
+ */
+function shownText(node) {
+  if (isSlot(node)) {
+    return node
+      .assignedNodes()
+      .map((child) => shownText(child))
+      .join('')
+  }
+  if (node.nodeType === node.TEXT_NODE) {
+    return node.textContent ?? ''
+  }
+  return [...node.childNodes].map((child) => shownText(child)).join('')
+}
+
+/**
  * Focuses an element and lets the widget hear of it
  * @param {MountedReady} mounted - The widget
  * @param {HTMLElement} element - The element
@@ -109,6 +138,89 @@ async function focus(mounted, element) {
 
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
+  {
+    name: 'the button draws the app’s content, and tells the app each press',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const save = await start({
+        children: 'Save',
+        disabled: false,
+        id: 'b',
+        onPress: (/** @type {unknown} */ effect) => told.push(effect),
+      })
+      const element = one(save, 'button')
+      expect(element.matches(part('button'))).toBe(true)
+      if (save.slotted) {
+        expect(shownText(element)).toBe('Save')
+      }
+      await focus(save, element)
+      await press(save, 'Enter')
+      await press(save, ' ')
+      expect(told).toEqual([{ type: 'press' }, { type: 'press' }])
+      save.update({ children: 'Save', disabled: true, id: 'b', onPress: () => told.push('disabled') })
+      await save.settled()
+      await press(save, 'Enter')
+      expect(told).toHaveLength(2)
+      expect(one(save, 'button').getAttribute('aria-disabled')).toBe('true')
+    },
+    widget: 'button',
+  },
+  {
+    name: 'the toggle button keeps its own state, flipped by a press and told to the app',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const bold = await start({
+        children: 'Bold',
+        id: 't',
+        onPressedChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      expect(one(bold, 'button').getAttribute('aria-pressed')).toBe('false')
+      await focus(bold, one(bold, 'button'))
+      await press(bold, 'Enter')
+      expect(one(bold, 'button').getAttribute('aria-pressed')).toBe('true')
+      expect(told).toEqual([true])
+    },
+    widget: 'toggleButton',
+  },
+  {
+    name: 'the checkbox goes from mixed to checked on Space, and is named by the app’s content',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const remember = await start({
+        children: 'All',
+        defaultChecked: 'mixed',
+        id: 'c',
+        onCheckedChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const box = one(remember, '[role="checkbox"]')
+      expect(box.getAttribute('aria-checked')).toBe('mixed')
+      expect(box.getAttribute('tabindex')).toBe('0')
+      if (remember.slotted) {
+        expect(shownText(box)).toBe('All')
+      }
+      await focus(remember, box)
+      await press(remember, ' ')
+      expect(one(remember, '[role="checkbox"]').getAttribute('aria-checked')).toBe('true')
+      expect(told).toEqual([true])
+    },
+    widget: 'checkbox',
+  },
+  {
+    name: "the switch shows the app's state, and goes back to it when the app refuses a change",
+    run: async ({ press, start }) => {
+      const wifi = await start({ checked: true, id: 'w', onCheckedChange: () => false })
+      const control = one(wifi, '[role="switch"]')
+      await focus(wifi, control)
+      await press(wifi, 'Enter')
+      if (wifi.refuses) {
+        expect(one(wifi, '[role="switch"]').getAttribute('aria-checked')).toBe('true')
+      }
+    },
+    widget: 'switch',
+  },
   {
     name: 'the slider keeps its own number, moved by its keys and told to the app',
     run: async ({ press, start }) => {
@@ -220,7 +332,7 @@ async function runCase(mount, ready) {
       if (!(focused instanceof HTMLElement)) {
         throw new TypeError('nothing has focus')
       }
-      const init = { bubbles: true, cancelable: true, code: key, composed: true, key }
+      const init = { bubbles: true, cancelable: true, code: key === ' ' ? 'Space' : key, composed: true, key }
       focused.dispatchEvent(new KeyboardEvent('keydown', init))
       focused.dispatchEvent(new KeyboardEvent('keyup', init))
       await widget.settled()

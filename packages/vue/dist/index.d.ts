@@ -6,4 +6,8 @@ export { FullListbox, useFullListbox } from './full-listbox.js';
 export { Listbox, useListbox } from './listbox.js';
 export { Slider, useSlider } from './slider.js';
 export { MultiThumbSlider, useMultiThumbSlider } from './multi-thumb-slider.js';
+export { Button, useButton } from './button.js';
+export { ToggleButton, useToggleButton } from './toggle-button.js';
+export { Checkbox, useCheckbox } from './checkbox.js';
+export { Switch, useSwitch } from './switch.js';
 export { hostProps, readyComponent, readyComposable } from './ready.js';

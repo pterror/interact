@@ -9,14 +9,25 @@ import { afterEach, describe, test } from 'bun:test'
 import { READY_CASES, runCase } from '@pterror/interact-widgets/test/test-ready'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 
+import { Button } from './button.js'
+import { Checkbox } from './checkbox.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
 import { Slider } from './slider.js'
+import { Switch } from './switch.js'
+import { ToggleButton } from './toggle-button.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
 /** @import { Component } from 'vue' */
 
 /** @type {Readonly<Record<string, Component>>} */
-const COMPONENTS = { multiThumbSlider: MultiThumbSlider, slider: Slider }
+const COMPONENTS = {
+  button: Button,
+  checkbox: Checkbox,
+  multiThumbSlider: MultiThumbSlider,
+  slider: Slider,
+  switch: Switch,
+  toggleButton: ToggleButton,
+}
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -33,14 +44,15 @@ async function settled() {
 }
 
 /**
- * Props in React's shape as Vue's: `on<Value>Change` as the listener of `update:<value>`
+ * Props in React's shape as Vue's: `on<Value>Change` as the listener of `update:<value>`, and `children` (the default
+ * slot's) left to the slot
  * @param {ReadyProps} props - The props
  * @returns {ReadyProps} Vue's
  */
 function vueProps(props) {
   /** @type {Record<string, unknown>} */
   const vue = {}
-  for (const name of Object.keys(props)) {
+  for (const name of Object.keys(props).filter((one) => one !== 'children')) {
     const bound = /^on(?<value>[A-Z]\w*)Change$/u.exec(name)?.groups?.['value']
     vue[bound === undefined ? name : `onUpdate:${bound.charAt(0).toLowerCase()}${bound.slice(1)}`] = props[name]
   }
@@ -54,11 +66,17 @@ const mount = (widget, into, props) => {
     throw new TypeError(`no component for ${widget}`)
   }
   const state = shallowRef(props)
-  const app = createApp({ render: () => h(component, vueProps(state.value)) })
+  const app = createApp({
+    render: () => {
+      const { children } = state.value
+      return h(component, vueProps(state.value), typeof children === 'string' ? { default: () => children } : {})
+    },
+  })
   app.mount(into)
   return {
     drawn: into,
     refuses: true,
+    slotted: true,
     settled,
     stop: () => {
       app.unmount()

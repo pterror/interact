@@ -6,4 +6,8 @@ export { defineFullListbox, fullListboxElement, fullListboxHTML } from './full-l
 export { defineListbox, listboxElement, listboxHTML } from './listbox.js';
 export { defineSlider, sliderElement, sliderHTML } from './slider.js';
 export { defineMultiThumbSlider, multiThumbSliderElement, multiThumbSliderHTML } from './multi-thumb-slider.js';
+export { defineButton, buttonElement, buttonHTML } from './button.js';
+export { defineToggleButton, toggleButtonElement, toggleButtonHTML } from './toggle-button.js';
+export { defineCheckbox, checkboxElement, checkboxHTML } from './checkbox.js';
+export { defineSwitch, switchElement, switchHTML } from './switch.js';
 export { readyElement } from './ready.js';

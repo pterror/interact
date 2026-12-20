@@ -5,6 +5,464 @@
         {
           "attributes": [
             {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The button of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/button/): the app's content, which a press\n(Enter, Space, or the pointer let go on it) tells the app as `press`. `button` is its one part, drawn as a `<button>`.",
+          "events": [],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "ButtonProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "ButtonProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "ButtonProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "ButtonElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-button"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "buttonElement",
+          "return": {
+            "type": {
+              "text": "new () => ButtonElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-button`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineButton",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "buttonHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "ButtonProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/button.js",
+            "name": "buttonElement"
+          },
+          "kind": "js",
+          "name": "buttonElement"
+        },
+        {
+          "declaration": {
+            "module": "src/button.js",
+            "name": "defineButton"
+          },
+          "kind": "js",
+          "name": "defineButton"
+        },
+        {
+          "declaration": {
+            "module": "src/button.js",
+            "name": "buttonHTML"
+          },
+          "kind": "js",
+          "name": "buttonHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/button.js",
+            "name": "ButtonElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-button"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/button.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The checkbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/): checked, not, or (the\nthird state) `mixed`. `checked` is its state: the app's when its prop is given, and the component's own otherwise,\nstarting from `defaultChecked` (not checked when neither is given). A press (Space, or the pointer let go on it)\nflips it, a mixed one becoming checked, a change told to the app, which settles it. `checkbox` is its one part,\nholding the app's content, which names it.",
+          "events": [
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: CheckboxProps['checked'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "CheckboxProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "CheckboxProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "CheckboxProps['implementations']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "CheckboxProps['checked']"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "CheckboxProps['defaultChecked']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "CheckboxElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-checkbox"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "checkboxElement",
+          "return": {
+            "type": {
+              "text": "new () => CheckboxElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-checkbox`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineCheckbox",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "checkboxHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "CheckboxProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/checkbox.js",
+            "name": "checkboxElement"
+          },
+          "kind": "js",
+          "name": "checkboxElement"
+        },
+        {
+          "declaration": {
+            "module": "src/checkbox.js",
+            "name": "defineCheckbox"
+          },
+          "kind": "js",
+          "name": "defineCheckbox"
+        },
+        {
+          "declaration": {
+            "module": "src/checkbox.js",
+            "name": "checkboxHTML"
+          },
+          "kind": "js",
+          "name": "checkboxHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/checkbox.js",
+            "name": "CheckboxElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-checkbox"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/checkbox.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",
@@ -1438,6 +1896,524 @@
       ],
       "kind": "javascript-module",
       "path": "src/slider.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "fieldName": "checked",
+              "name": "checked",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "fieldName": "defaultChecked",
+              "name": "default-checked",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The switch of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/switch/): on or off. `checked` is its\nstate: the app's when its prop is given, and the component's own otherwise, starting from `defaultChecked` (off\nwhen neither is given). A press (Enter, Space, or the pointer let go on it) flips it, a change told to the app,\nwhich settles it. `switch` is its one part, holding the app's content, which names it.",
+          "events": [
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: SwitchProps['checked'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "SwitchProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "SwitchProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "SwitchProps['implementations']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "SwitchProps['checked']"
+              },
+              "attribute": "checked"
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "SwitchProps['defaultChecked']"
+              },
+              "attribute": "default-checked"
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "SwitchElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-switch"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "switchElement",
+          "return": {
+            "type": {
+              "text": "new () => SwitchElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-switch`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineSwitch",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "switchHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "SwitchProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/switch.js",
+            "name": "switchElement"
+          },
+          "kind": "js",
+          "name": "switchElement"
+        },
+        {
+          "declaration": {
+            "module": "src/switch.js",
+            "name": "defineSwitch"
+          },
+          "kind": "js",
+          "name": "defineSwitch"
+        },
+        {
+          "declaration": {
+            "module": "src/switch.js",
+            "name": "switchHTML"
+          },
+          "kind": "js",
+          "name": "switchHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/switch.js",
+            "name": "SwitchElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-switch"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/switch.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The bound value `pressed` now; a change to it is a `pressedchange` event",
+              "fieldName": "pressed",
+              "name": "pressed",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `defaultPressed`",
+              "fieldName": "defaultPressed",
+              "name": "default-pressed",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The toggle button of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/button/): a button that is pressed\nor not, as `aria-pressed` says. `pressed` is its state: the app's when its prop is given, and the component's own\notherwise, starting from `defaultPressed` (not pressed when neither is given). A press (Enter, Space, or the\npointer let go on it) flips it, a change told to the app, which settles it. `button` is its one part, drawn as a\n`<button>` holding the app's content.",
+          "events": [
+            {
+              "description": "`pressed` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "pressedchange",
+              "type": {
+                "text": "CustomEvent<{ value: ToggleButtonProps['pressed'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "ToggleButtonProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "ToggleButtonProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "ToggleButtonProps['implementations']"
+              }
+            },
+            {
+              "description": "The bound value `pressed` now; a change to it is a `pressedchange` event",
+              "kind": "field",
+              "name": "pressed",
+              "type": {
+                "text": "ToggleButtonProps['pressed']"
+              },
+              "attribute": "pressed"
+            },
+            {
+              "description": "The widget's `defaultPressed`",
+              "kind": "field",
+              "name": "defaultPressed",
+              "type": {
+                "text": "ToggleButtonProps['defaultPressed']"
+              },
+              "attribute": "default-pressed"
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "ToggleButtonElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-toggle-button"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "toggleButtonElement",
+          "return": {
+            "type": {
+              "text": "new () => ToggleButtonElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-toggle-button`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineToggleButton",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "toggleButtonHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "ToggleButtonProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/toggle-button.js",
+            "name": "toggleButtonElement"
+          },
+          "kind": "js",
+          "name": "toggleButtonElement"
+        },
+        {
+          "declaration": {
+            "module": "src/toggle-button.js",
+            "name": "defineToggleButton"
+          },
+          "kind": "js",
+          "name": "defineToggleButton"
+        },
+        {
+          "declaration": {
+            "module": "src/toggle-button.js",
+            "name": "toggleButtonHTML"
+          },
+          "kind": "js",
+          "name": "toggleButtonHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/toggle-button.js",
+            "name": "ToggleButtonElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-toggle-button"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/toggle-button.js"
     }
   ],
   "schemaVersion": "2.1.0"

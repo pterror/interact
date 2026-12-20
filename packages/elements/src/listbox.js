@@ -30,7 +30,7 @@ const ready = /* @__PURE__ */ readyWidget({
 /** @typedef {PropsOf<typeof ready>} ListboxProps */
 /** @typedef {ElementOf<typeof ready>} ListboxElement */
 
-const listbox = /* @__PURE__ */ readyElement(ready, {
+const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     multiple: 'boolean',
     label: 'string',
@@ -55,7 +55,7 @@ const listbox = /* @__PURE__ */ readyElement(ready, {
  * @returns {new () => ListboxElement} The element's class, made anew each call, for the app to define
  */
 function listboxElement() {
-  return class ListboxElement extends listbox.base() {
+  return class ListboxElement extends element.base() {
     /** @returns {ListboxProps['items']} Its `items` */
     get items() {
       return this[READ]('items')
@@ -160,7 +160,7 @@ function defineListbox(registry = customElements, tag = 'interact-listbox') {
  * @returns {string} The HTML
  */
 function listboxHTML(props, options) {
-  return listbox.html(props, options)
+  return element.html(props, options)
 }
 
 export { defineListbox, listboxElement, listboxHTML }

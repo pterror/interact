@@ -1,0 +1,297 @@
+/**
+ * The button of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/button/) and the controls a press flips:
+ * the toggle button (a button with `aria-pressed`), the checkbox (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/,
+ * two states or three, `mixed` the third) and the switch (https://www.w3.org/WAI/ARIA/apg/patterns/switch/). Each is
+ * one part holding the app's content (its default slot), which names it unless `label` does.
+ *
+ * `press` is a press from the keyboard, and `pointerPress` the pointer's release: the latter counts only when the
+ * pointer came up on the control, as the platform's activation does (one pressed there and let go elsewhere does
+ * nothing). `arm` is a key going down that a press as it comes up completes: it does nothing, and binding it keeps
+ * the key from the platform (Space would scroll the page). A button tells the app `press`; the others flip their bound value, held optimistically until the app
+ * settles the change. Which input makes which command is the bindings' (button-bindings.js); nothing here names a key.
+ */
+
+import { optimistic } from '@pterror/interact-behavior/optimistic'
+import { part } from '@pterror/interact-behavior/view'
+
+/** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
+/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { CommandInput } from './listbox-commands.js' */
+/** @import { Result } from './routes.js' */
+
+/** @typedef {number} i32 */
+/** @typedef {number} i53 */
+
+/**
+ * A control's state: on or off, or (a checkbox's third) mixed
+ * @typedef {boolean | 'mixed'} Checked
+ */
+
+/**
+ * What a control starts from: its state (the app's; a button has none, and takes `false`), whether it is disabled,
+ * and its accessible name when its content doesn't give it one
+ * @typedef {Readonly<{ checked: Checked, disabled: boolean, label: string | null }>} ButtonParams
+ */
+
+/**
+ * A control's commands: a press from the keyboard, the pointer's release, and a key going down that a press completes
+ * @typedef {'press' | 'pointerPress' | 'arm'} ButtonCommand
+ */
+
+/**
+ * Pointer input, as much of it as a control reads
+ * @typedef {Readonly<{
+ *   type: 'pointer',
+ *   phase: 'down' | 'move' | 'up' | 'cancel' | 'lost',
+ *   pointer: i32,
+ *   button: number,
+ *   part: string | null,
+ *   item: ItemId | null,
+ * }>} ButtonPointer
+ */
+
+/**
+ * A control's input: a command; pointer input; the app's state when it changes; a change settled, by its id; new
+ * parameters; and the runner's other input, which a control takes no notice of
+ * @typedef {CommandInput<ButtonCommand>
+ *   | ButtonPointer
+ *   | Readonly<{ type: 'value', checked: Checked }>
+ *   | Readonly<{ type: 'confirmed' | 'rejected', value: string, id: i53 }>
+ *   | Readonly<{ type: 'params', params: ButtonParams }>
+ *   | Readonly<{ type: 'focused', part: Ref | null }>
+ *   | Readonly<{ type: 'measured' | 'time' | 'scrolled' | 'stop' }>} ButtonInput
+ */
+
+/**
+ * What leaves a control: a button's press, or a change to a control's state (named by `value`, the bound value it is),
+ * with its id
+ * @typedef {Readonly<{ type: 'press' }>
+ *   | Readonly<{ type: 'change', value: string, id: i53, op: Readonly<{ set: Checked }> }>} ButtonEffect
+ */
+
+/**
+ * A control's state: the app's state, the changes it hasn't settled, the state shown, whether it is disabled, whether
+ * it has focus, and whether the pointer last came up on it
+ * @typedef {Readonly<{
+ *   app: Checked,
+ *   changes: OptimisticState<Readonly<{ set: Checked }>>,
+ *   checked: Checked,
+ *   disabled: boolean,
+ *   focused: boolean,
+ *   upOn: boolean,
+ * }>} ButtonState
+ */
+
+/**
+ * What makes a control the kind it is: its role, the part's name, and the ARIA state its state is (`null` for a
+ * button, which has none), and the bound value a change is to
+ * @typedef {Readonly<{
+ *   role: 'button' | 'checkbox' | 'switch',
+ *   name: string,
+ *   state: 'pressed' | 'checked' | null,
+ *   value: string,
+ * }>} ButtonKind
+ */
+
+/**
+ * A control
+ * @typedef {Readonly<{
+ *   init: (params: ButtonParams) => Result<ButtonState, ButtonEffect>,
+ *   step: (state: ButtonState, input: ButtonInput) => Result<ButtonState, ButtonEffect>,
+ *   view: (state: ButtonState, params: ButtonParams) => View,
+ *   checked: (state: ButtonState) => Checked,
+ * }>} Button
+ */
+
+/** The id of the one part */
+const ROOT = 'control'
+
+/**
+ * @param {Checked} checked - A state
+ * @returns {boolean} The state a press flips it to: mixed goes on
+ */
+function flipped(checked) {
+  return checked !== true
+}
+
+/**
+ * What shows: the last change the app hasn't settled, else the app's state
+ * @param {ButtonState} state - The state
+ * @returns {ButtonState} It, showing that
+ */
+function shown(state) {
+  const last = optimistic.unsettled(state.changes).at(-1)
+  return { ...state, checked: last === undefined ? state.app : last.op.set }
+}
+
+/**
+ * A press: a button tells the app, the others flip
+ * @param {ButtonKind} kind - The kind
+ * @param {ButtonState} state - The state
+ * @returns {Result<ButtonState, ButtonEffect>} The state after, and what leaves the control
+ */
+function pressed(kind, state) {
+  if (state.disabled) {
+    return [state, []]
+  }
+  if (kind.state === null) {
+    return [state, [{ type: 'press' }]]
+  }
+  const [changes, made] = optimistic.step(state.changes, { op: { set: flipped(state.checked) }, type: 'change' })
+  /** @type {readonly ButtonEffect[]} */
+  const told = made.map((change) => ({ id: change.id, op: change.op, type: 'change', value: kind.value }))
+  return [shown({ ...state, changes }), told]
+}
+
+/**
+ * @param {ButtonKind} kind - The kind
+ * @param {ButtonState} state - The state
+ * @param {ButtonInput} input - An input
+ * @returns {Result<ButtonState, ButtonEffect>} The state after, and what leaves the control
+ */
+function step(kind, state, input) {
+  switch (input.type) {
+    case 'command': {
+      if (input.command === 'arm' || (input.command === 'pointerPress' && !state.upOn)) {
+        return [state, []]
+      }
+      return pressed(kind, { ...state, upOn: false })
+    }
+    case 'pointer': {
+      return input.phase === 'up' ? [{ ...state, upOn: input.part === ROOT }, []] : [state, []]
+    }
+    case 'value': {
+      return [shown({ ...state, app: input.checked }), []]
+    }
+    case 'confirmed':
+    case 'rejected': {
+      const [changes] = optimistic.step(state.changes, { id: input.id, type: input.type })
+      return [shown({ ...state, changes }), []]
+    }
+    case 'params': {
+      return [{ ...state, disabled: input.params.disabled }, []]
+    }
+    case 'focused': {
+      return [{ ...state, focused: (input.part?.part ?? '') === ROOT }, []]
+    }
+    case 'measured':
+    case 'time':
+    case 'scrolled':
+    case 'stop': {
+      return [state, []]
+    }
+    default: {
+      return [state, []]
+    }
+  }
+}
+
+/**
+ * @param {ButtonParams} params - What it starts from
+ * @returns {Result<ButtonState, ButtonEffect>} The first state
+ */
+function init(params) {
+  return [
+    {
+      app: params.checked,
+      changes: optimistic.init({ last: 0 })[0],
+      checked: params.checked,
+      disabled: params.disabled,
+      focused: false,
+      upOn: false,
+    },
+    [],
+  ]
+}
+
+/**
+ * The view: the control, holding the app's content
+ * @param {ButtonKind} kind - The kind
+ * @param {ButtonState} state - The state
+ * @param {ButtonParams} params - What it started from: the name
+ * @returns {View} The view
+ */
+function viewOf(kind, state, params) {
+  const on = kind.state === null ? null : state.checked
+  /** @type {Part} */
+  const root = {
+    ...part(ROOT, kind.name, null),
+    aria: {
+      checked: kind.state === 'checked' ? on : null,
+      disabled: state.disabled,
+      label: params.label,
+      pressed: kind.state === 'pressed' ? on : null,
+    },
+    content: [{ slot: 'default' }],
+    role: kind.role,
+    states: { checked: on, disabled: state.disabled },
+    tabindex: kind.role === 'button' ? null : 0,
+  }
+  return { focus: state.focused ? { item: null, part: ROOT } : null, reveal: null, root }
+}
+
+/**
+ * @param {ButtonState} state - The state
+ * @returns {Checked} The state shown
+ */
+function checkedOf(state) {
+  return state.checked
+}
+
+/** @type {ButtonKind} */
+const BUTTON = { name: 'button', role: 'button', state: null, value: '' }
+
+/** @type {ButtonKind} */
+const TOGGLE_BUTTON = { name: 'button', role: 'button', state: 'pressed', value: 'pressed' }
+
+/** @type {ButtonKind} */
+const CHECKBOX = { name: 'checkbox', role: 'checkbox', state: 'checked', value: 'checked' }
+
+/** @type {ButtonKind} */
+const SWITCH = { name: 'switch', role: 'switch', state: 'checked', value: 'checked' }
+
+/**
+ * The button: a press is told to the app
+ * @type {Button}
+ */
+const button = {
+  checked: checkedOf,
+  init: (params) => init(params),
+  step: (state, input) => step(BUTTON, state, input),
+  view: (state, params) => viewOf(BUTTON, state, params),
+}
+
+/**
+ * The toggle button: a press flips `pressed`
+ * @type {Button}
+ */
+const toggleButton = {
+  checked: checkedOf,
+  init: (params) => init(params),
+  step: (state, input) => step(TOGGLE_BUTTON, state, input),
+  view: (state, params) => viewOf(TOGGLE_BUTTON, state, params),
+}
+
+/**
+ * The checkbox: a press flips `checked`, a mixed one going on
+ * @type {Button}
+ */
+const checkbox = {
+  checked: checkedOf,
+  init: (params) => init(params),
+  step: (state, input) => step(CHECKBOX, state, input),
+  view: (state, params) => viewOf(CHECKBOX, state, params),
+}
+
+/**
+ * The switch: a press flips `checked`
+ * @type {Button}
+ */
+const switchWidget = {
+  checked: checkedOf,
+  init: (params) => init(params),
+  step: (state, input) => step(SWITCH, state, input),
+  view: (state, params) => viewOf(SWITCH, state, params),
+}
+
+export { button, checkbox, switchWidget, toggleButton }

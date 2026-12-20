@@ -17,9 +17,13 @@ import { bindings, rebinding, schemeTable, schemes } from '@pterror/interact-bin
 import {
   arrayFullListbox,
   arrayListbox,
+  button,
+  checkbox,
   defaultSlider,
   indexedFullListbox,
   indexedListbox,
+  switchWidget,
+  toggleButton,
 } from '@pterror/interact-widgets'
 import ts from 'typescript'
 
@@ -111,6 +115,8 @@ const MODULES = [
     arrayListbox,
     bindings,
     bits,
+    button,
+    checkbox,
     count,
     defaultSlider,
     drag,
@@ -123,6 +129,8 @@ const MODULES = [
     rangeSelection,
     rebinding,
     reorder,
+    switchWidget,
+    toggleButton,
     route,
     scrollAnchor,
     search,

@@ -27,7 +27,7 @@ const ready = /* @__PURE__ */ readyWidget({
 /** @typedef {PropsOf<typeof ready>} SliderProps */
 /** @typedef {ElementOf<typeof ready>} SliderElement */
 
-const slider = /* @__PURE__ */ readyElement(ready, {
+const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     min: 'number',
     max: 'number',
@@ -58,7 +58,7 @@ const slider = /* @__PURE__ */ readyElement(ready, {
  * @returns {new () => SliderElement} The element's class, made anew each call, for the app to define
  */
 function sliderElement() {
-  return class SliderElement extends slider.base() {
+  return class SliderElement extends element.base() {
     /** @returns {SliderProps['min']} Its `min` */
     get min() {
       return this[READ]('min')
@@ -183,7 +183,7 @@ function defineSlider(registry = customElements, tag = 'interact-slider') {
  * @returns {string} The HTML
  */
 function sliderHTML(props, options) {
-  return slider.html(props, options)
+  return element.html(props, options)
 }
 
 export { defineSlider, sliderElement, sliderHTML }

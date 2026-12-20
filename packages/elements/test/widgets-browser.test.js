@@ -1,7 +1,8 @@
 /**
  * The ready widgets beside the listbox as custom elements in real browsers, where the page lays them out: a slider's
- * thumb follows a real pointer pressed and dragged along its measured track, and its keys move it; axe-core finds no
- * problem with it.
+ * thumb follows a real pointer pressed and dragged along its measured track, and its keys move it; a checkbox and a
+ * button holding the app's content are pressed by a real pointer let go on them (not by one let go elsewhere) and by
+ * their keys; axe-core finds no problem with any of them.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -59,6 +60,68 @@ describe.each(BROWSERS)('the slider element (%s)', (engine) => {
       afterKey: '4',
       afterPress: '8',
       problems: [],
+    })
+  }, 30_000)
+})
+
+/** A checkbox in light DOM and a button in its own shadow root, each holding the app's content */
+const CONTROLS = `<interact-checkbox light id="remember">Remember me</interact-checkbox>
+<p>Elsewhere</p>
+<interact-button id="save"><b>Save</b></interact-button>`
+
+describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('are pressed by a pointer let go on them and by their keys', async () => {
+    const seen = await withPage({ body: CONTROLS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const [checkbox, button] = await Promise.all([import('../src/checkbox.js'), import('../src/button.js')])
+        checkbox.defineCheckbox()
+        button.defineButton()
+        const save = document.querySelector('interact-button')
+        save?.addEventListener('press', () => {
+          document.body.dataset['presses'] = String(Number(document.body.dataset['presses'] ?? '0') + 1)
+        })
+      })
+      const box = page.locator('[role="checkbox"]')
+      await box.waitFor()
+      await box.click()
+      const clicked = await box.getAttribute('aria-checked')
+      const where = await box.boundingBox()
+      const away = await page.locator('p').boundingBox()
+      if (where === null || away === null) {
+        throw new Error('nothing to press')
+      }
+      await page.mouse.move(where.x + 5, where.y + 5)
+      await page.mouse.down()
+      await page.mouse.move(away.x + 5, away.y + 5, { steps: 3 })
+      await page.mouse.up()
+      const draggedOff = await box.getAttribute('aria-checked')
+      await box.focus()
+      await page.keyboard.press('Space')
+      const spaced = await box.getAttribute('aria-checked')
+      const save = page.locator('interact-button').locator('button')
+      await save.click()
+      await save.focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Space')
+      const presses = await page.evaluate(() => document.body.dataset['presses'] ?? '0')
+      return {
+        clicked,
+        draggedOff,
+        presses,
+        problems: await audit(page, 'interact-checkbox, interact-button'),
+        named: await save.evaluate((element) => element.textContent),
+        spaced,
+      }
+    })
+    expect(seen).toEqual({
+      clicked: 'true',
+      draggedOff: 'true',
+      named: '',
+      presses: '3',
+      problems: [],
+      spaced: 'false',
     })
   }, 30_000)
 })

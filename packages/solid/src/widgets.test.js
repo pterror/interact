@@ -8,12 +8,19 @@ import { afterEach, describe, test } from 'bun:test'
 import { READY_CASES, runCase } from '@pterror/interact-widgets/test/test-ready'
 import { createComponent, createRoot } from 'solid-js'
 
-import { MultiThumbSlider, Slider, adapter, flush, insert } from '#test-solid'
+import { Button, Checkbox, MultiThumbSlider, Slider, Switch, ToggleButton, adapter, flush, insert } from '#test-solid'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
 
 /** @type {Readonly<Record<string, unknown>>} */
-const COMPONENTS = { multiThumbSlider: MultiThumbSlider, slider: Slider }
+const COMPONENTS = {
+  button: Button,
+  checkbox: Checkbox,
+  multiThumbSlider: MultiThumbSlider,
+  slider: Slider,
+  switch: Switch,
+  toggleButton: ToggleButton,
+}
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -70,6 +77,7 @@ const mount = (widget, into, props) => {
   return {
     drawn: into,
     refuses: true,
+    slotted: true,
     settled,
     stop,
     update: (next) => {

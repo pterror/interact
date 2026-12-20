@@ -8,8 +8,12 @@ import { afterEach, describe, test } from 'bun:test'
 
 import { READY_CASES, runCase, tell } from '@pterror/interact-widgets/test/test-ready'
 
+import { defineButton } from '../src/button.js'
+import { defineCheckbox } from '../src/checkbox.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
 import { defineSlider } from '../src/slider.js'
+import { defineSwitch } from '../src/switch.js'
+import { defineToggleButton } from '../src/toggle-button.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
 
@@ -17,10 +21,21 @@ import { defineSlider } from '../src/slider.js'
  * The elements' tags, by widget, each defined
  * @type {Readonly<Record<string, string>>}
  */
-const TAGS = { multiThumbSlider: 'interact-multi-thumb-slider', slider: 'interact-slider' }
+const TAGS = {
+  button: 'interact-button',
+  checkbox: 'interact-checkbox',
+  multiThumbSlider: 'interact-multi-thumb-slider',
+  slider: 'interact-slider',
+  switch: 'interact-switch',
+  toggleButton: 'interact-toggle-button',
+}
 
 defineMultiThumbSlider()
 defineSlider()
+defineButton()
+defineCheckbox()
+defineSwitch()
+defineToggleButton()
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -49,12 +64,12 @@ function eventOf(prop) {
 
 /**
  * @param {ReadyProps} props - The props
- * @returns {ReadyProps} Those that aren't callbacks
+ * @returns {ReadyProps} Those that aren't callbacks or content
  */
 function propertiesOf(props) {
   /** @type {Record<string, unknown>} */
   const properties = {}
-  for (const name of Object.keys(props).filter((one) => !/^on[A-Z]/u.test(one))) {
+  for (const name of Object.keys(props).filter((one) => one !== 'children' && !/^on[A-Z]/u.test(one))) {
     properties[name] = props[name]
   }
   return properties
@@ -100,11 +115,16 @@ function mounting(light) {
     for (const name of Object.keys(props).filter((one) => /^on[A-Z]/u.test(one))) {
       element.addEventListener(eventOf(name), heard)
     }
+    const { children } = props
+    if (typeof children === 'string') {
+      element.append(children)
+    }
     Object.assign(element, propertiesOf(props))
     into.append(element)
     return {
       drawn: element.shadowRoot ?? element,
       refuses: true,
+      slotted: true,
       settled,
       stop: () => {
         element.remove()

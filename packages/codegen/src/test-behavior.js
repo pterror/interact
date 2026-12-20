@@ -815,6 +815,60 @@ function steppedNumbers(pick) {
 }
 
 /**
+ * A control's parameters, the button's and the others a press flips
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The parameters
+ */
+function buttonParams(pick) {
+  return {
+    checked: pick.pick([false, true, 'mixed']),
+    disabled: pick.chance(20),
+    label: pick.pick([null, 'Close']),
+  }
+}
+
+/**
+ * A control's entry: its inputs, its parameters, and what is read of it
+ * @returns {Inputs} The entry
+ */
+function buttonEntry() {
+  return {
+    inputs: (/** @type {Random} */ pick, /** @type {unknown} */ state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      return [
+        ...['press', 'pointerPress', 'arm'].map((command) => ({
+          command,
+          item: null,
+          now: 0,
+          text: '',
+          type: 'command',
+        })),
+        {
+          button: 0,
+          item: null,
+          part: pick.pick(['control', null]),
+          phase: pick.pick(['down', 'up', 'up', 'cancel']),
+          pointer: 1,
+          type: 'pointer',
+        },
+        { part: pick.chance(30) ? null : { item: null, part: 'control' }, type: 'focused' },
+        { checked: pick.pick([false, true, 'mixed']), type: 'value' },
+        { id, type: 'confirmed', value: 'checked' },
+        { id, type: 'rejected', value: 'checked' },
+        { params: buttonParams(pick), type: 'params' },
+        { now: 0, type: 'time' },
+      ]
+    },
+    params: buttonParams,
+    reads: () => [
+      ...plainReads(['checked']),
+      { args: [{ checked: false, disabled: false, label: 'Close' }], reader: 'view' },
+    ],
+  }
+}
+
+/**
  * Parameters for the slider: steppedValues' scale and numbers, either orientation, now and then disabled
  * @param {Random} pick - Choices
  * @returns {Readonly<Record<string, unknown>>} The parameters
@@ -1154,6 +1208,10 @@ const LISTED = {
     params: (pick) => ({ end: 50 + pick.int(10), start: pick.int(10) }),
     reads: () => plainReads(['anchor', 'failed', 'start']),
   },
+  button: buttonEntry(),
+  checkbox: buttonEntry(),
+  switchWidget: buttonEntry(),
+  toggleButton: buttonEntry(),
   defaultSlider: {
     inputs: (pick, state) => {
       const changes = isRecord(state) ? count(state['changes'], 'last') : 0

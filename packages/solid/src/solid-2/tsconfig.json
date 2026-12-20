@@ -18,6 +18,10 @@
     "../listbox.js",
     "../slider.js",
     "../multi-thumb-slider.js",
+    "../button.js",
+    "../toggle-button.js",
+    "../checkbox.js",
+    "../switch.js",
     "../solid-1/**"
   ]
 }

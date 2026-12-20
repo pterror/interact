@@ -27,7 +27,7 @@ const ready = /* @__PURE__ */ readyWidget({
 /** @typedef {PropsOf<typeof ready>} MultiThumbSliderProps */
 /** @typedef {ElementOf<typeof ready>} MultiThumbSliderElement */
 
-const multiThumbSlider = /* @__PURE__ */ readyElement(ready, {
+const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     min: 'number',
     max: 'number',
@@ -70,7 +70,7 @@ const multiThumbSlider = /* @__PURE__ */ readyElement(ready, {
  * @returns {new () => MultiThumbSliderElement} The element's class, made anew each call, for the app to define
  */
 function multiThumbSliderElement() {
-  return class MultiThumbSliderElement extends multiThumbSlider.base() {
+  return class MultiThumbSliderElement extends element.base() {
     /** @returns {MultiThumbSliderProps['min']} Its `min` */
     get min() {
       return this[READ]('min')
@@ -205,7 +205,7 @@ function defineMultiThumbSlider(registry = customElements, tag = 'interact-multi
  * @returns {string} The HTML
  */
 function multiThumbSliderHTML(props, options) {
-  return multiThumbSlider.html(props, options)
+  return element.html(props, options)
 }
 
 export { defineMultiThumbSlider, multiThumbSliderElement, multiThumbSliderHTML }

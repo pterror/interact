@@ -118,7 +118,7 @@ function elementModule(widget, header) {
     .map((prop) => `    ${prop.name}: '${prop.kind}',`)
     .join('\n')
   const element = wrapped(
-    `As a custom element (\`<${tagOf(widget)}>\`): each prop is a property, and those an attribute can give an attribute too, in kebab case. ${widget.values.map((value) => `\`${value}\``).join(' and ')} hold the value now, and a change to one is a cancelable ${widget.values.map((value) => `\`${changeEvent(value)}\``).join(' or ')} event (\`detail.value\` the value after it), which the property takes unless the event is canceled. It draws in a shadow root of its own, or into itself with the \`light\` attribute; server HTML (\`${widget.name}HTML\`) is hydrated where it draws.`,
+    `As a custom element (\`<${tagOf(widget)}>\`): each prop is a property, and those an attribute can give an attribute too, in kebab case.${widget.values.length === 0 ? '' : ` ${widget.values.map((value) => `\`${value}\``).join(' and ')} hold the value now, and a change to one is a cancelable ${widget.values.map((value) => `\`${changeEvent(value)}\``).join(' or ')} event (\`detail.value\` the value after it), which the property takes unless the event is canceled.`} It draws in a shadow root of its own, or into itself with the \`light\` attribute; server HTML (\`${widget.name}HTML\`) is hydrated where it draws.`,
   )
   const doc = `${widget.doc}\n\n${element}`
   return `${header}
@@ -133,7 +133,7 @@ ${record.statement}
 /** @typedef {PropsOf<typeof ready>} ${props} */
 /** @typedef {ElementOf<typeof ready>} ${name}Element */
 
-const ${widget.name} = /* @__PURE__ */ readyElement(ready, {
+const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
 ${attributes}
   },
@@ -144,7 +144,7 @@ ${attributes}
 
 ${docComment(`${doc}\n@returns {new () => ${name}Element} The element's class, made anew each call, for the app to define`)}
 function ${widget.name}Element() {
-  return class ${name}Element extends ${widget.name}.base() {
+  return class ${name}Element extends element.base() {
 ${accessors}
   }
 }
@@ -171,7 +171,7 @@ function define${name}(registry = customElements, tag = '${tagOf(widget)}') {
  * @returns {string} The HTML
  */
 function ${widget.name}HTML(props, options) {
-  return ${widget.name}.html(props, options)
+  return element.html(props, options)
 }
 
 export { define${name}, ${widget.name}Element, ${widget.name}HTML }
@@ -283,7 +283,13 @@ function elementsManifest(widgets) {
             ...HOST.map(([field, text, description]) => ({ description, kind: 'field', name: field, type: { text } })),
           ],
           name,
-          slots: [],
+          slots: widget.slots.map((slot) => ({
+            description:
+              slot === 'default'
+                ? "The default slot: the element's children without a `slot` attribute"
+                : `The \`${slot}\` slot: the element's children with \`slot="${slot}"\``,
+            name: slot === 'default' ? '' : slot,
+          })),
           superclass: { name: 'HTMLElement', package: 'global:' },
           tagName: tagOf(widget),
         },

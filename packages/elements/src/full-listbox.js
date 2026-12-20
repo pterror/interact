@@ -30,7 +30,7 @@ const ready = /* @__PURE__ */ readyWidget({
 /** @typedef {PropsOf<typeof ready>} FullListboxProps */
 /** @typedef {ElementOf<typeof ready>} FullListboxElement */
 
-const fullListbox = /* @__PURE__ */ readyElement(ready, {
+const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     label: 'string',
     rowHeight: 'number',
@@ -74,7 +74,7 @@ const fullListbox = /* @__PURE__ */ readyElement(ready, {
  * @returns {new () => FullListboxElement} The element's class, made anew each call, for the app to define
  */
 function fullListboxElement() {
-  return class FullListboxElement extends fullListbox.base() {
+  return class FullListboxElement extends element.base() {
     /** @returns {FullListboxProps['items']} Its `items` */
     get items() {
       return this[READ]('items')
@@ -229,7 +229,7 @@ function defineFullListbox(registry = customElements, tag = 'interact-full-listb
  * @returns {string} The HTML
  */
 function fullListboxHTML(props, options) {
-  return fullListbox.html(props, options)
+  return element.html(props, options)
 }
 
 export { defineFullListbox, fullListboxElement, fullListboxHTML }

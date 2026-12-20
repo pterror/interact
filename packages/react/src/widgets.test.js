@@ -9,13 +9,24 @@ import { READY_CASES, runCase } from '@pterror/interact-widgets/test/test-ready'
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { Button } from './button.js'
+import { Checkbox } from './checkbox.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
 import { Slider } from './slider.js'
+import { Switch } from './switch.js'
+import { ToggleButton } from './toggle-button.js'
 
 /** @import { MountReady } from '@pterror/interact-widgets/test/test-ready' */
 
 /** @type {Readonly<Record<string, unknown>>} */
-const COMPONENTS = { multiThumbSlider: MultiThumbSlider, slider: Slider }
+const COMPONENTS = {
+  button: Button,
+  checkbox: Checkbox,
+  multiThumbSlider: MultiThumbSlider,
+  slider: Slider,
+  switch: Switch,
+  toggleButton: ToggleButton,
+}
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -54,6 +65,7 @@ const mount = (widget, into, props) => {
   return {
     drawn: into,
     refuses: true,
+    slotted: true,
     settled,
     stop: () => {
       root.unmount()

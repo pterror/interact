@@ -17,11 +17,33 @@ const out = await compiled('client')
 const under = MAJOR >= 5 ? '' : 'legacy/'
 const { reactive } = MAJOR >= 5 ? await load(`${out}/test-props.svelte.js`) : {}
 
+const { default: Button } = await load(`${out}/${under}button.svelte.js`)
+const { default: Checkbox } = await load(`${out}/${under}checkbox.svelte.js`)
 const { default: MultiThumbSlider } = await load(`${out}/${under}multi-thumb-slider.svelte.js`)
 const { default: Slider } = await load(`${out}/${under}slider.svelte.js`)
+const { default: Switch } = await load(`${out}/${under}switch.svelte.js`)
+const { default: ToggleButton } = await load(`${out}/${under}toggle-button.svelte.js`)
 
 /** @type {Readonly<Record<string, unknown>>} */
-const COMPONENTS = { multiThumbSlider: MultiThumbSlider, slider: Slider }
+const COMPONENTS = {
+  button: Button,
+  checkbox: Checkbox,
+  multiThumbSlider: MultiThumbSlider,
+  slider: Slider,
+  switch: Switch,
+  toggleButton: ToggleButton,
+}
+
+/**
+ * The app's text as a Svelte 5 snippet, the way an app's markup fills a default slot
+ * @param {unknown} text - The text
+ * @returns {unknown} The snippet
+ */
+function snippetOf(text) {
+  return 'createRawSnippet' in svelte && typeof svelte.createRawSnippet === 'function'
+    ? svelte.createRawSnippet(() => ({ render: () => `<span>${String(text)}</span>` }))
+    : undefined
+}
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -86,13 +108,17 @@ const mount = (widget, into, props) => {
     /** @type {Record<string, unknown>} */
     const read = {}
     for (const name of Object.keys(props)) {
-      Object.defineProperty(read, name, { enumerable: true, get: () => Reflect.get(box.props, name) })
+      Object.defineProperty(read, name, {
+        enumerable: true,
+        get: () => (name === 'children' ? snippetOf(Reflect.get(box.props, name)) : Reflect.get(box.props, name)),
+      })
     }
     // oxlint-disable-next-line typescript/no-unsafe-assignment -- Svelte types a mounted component's exports as any
     const mounted = svelte.mount(Component, { props: read, target: into })
     return {
       drawn: into,
       refuses: false,
+      slotted: true,
       settled,
       stop: () => {
         // oxlint-disable-next-line typescript/no-unsafe-argument -- Svelte types a mounted component's exports as any
@@ -106,16 +132,19 @@ const mount = (widget, into, props) => {
   if (!isLegacy(Component)) {
     throw new TypeError(`no component for ${widget}`)
   }
-  const legacy = new Component({ props, target: into })
+  const { children: _children, ...legacyProps } = props
+  const legacy = new Component({ props: legacyProps, target: into })
   return {
     drawn: into,
     refuses: false,
+    slotted: false,
     settled,
     stop: () => {
       legacy.$destroy()
     },
     update: (next) => {
-      legacy.$set(next)
+      const { children: _left, ...set } = next
+      legacy.$set(set)
     },
   }
 }
