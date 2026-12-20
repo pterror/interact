@@ -282,8 +282,8 @@ function domPlatform(options) {
   let restoreTo = null
   /** @type {Element | null} The modal popup that closed last, until focus is brought into line */
   let closedModal = null
-  /** @type {Element | null} The modal popup that opened last, until focus is brought into line */
-  let openedModal = null
+  /** @type {Element | null} The popup that opened last, until focus is brought into line */
+  let openedPopup = null
   /** @type {WeakSet<Element>} The fields an IME composition is under way in, whose text is the IME's until it ends */
   const composing = new WeakSet()
   /** @type {ReadonlySet<string>} */
@@ -464,6 +464,7 @@ function domPlatform(options) {
       const focused = focusedElement(document)
       if (!part.hidden && !open && typeof element.showPopover === 'function') {
         element.showPopover()
+        openedPopup = element
       } else if (part.hidden && open) {
         element.hidePopover()
       }
@@ -472,7 +473,6 @@ function domPlatform(options) {
         const giveBack = inertOutside(element, new Set(live === null ? [] : [live]))
         const unlock = lockScroll(document)
         const untrap = trapTab(element)
-        openedModal = element
         record.modal = {
           restore: focused,
           undo: () => {
@@ -495,18 +495,18 @@ function domPlatform(options) {
    * Brings focus into line with the view. A view that gives no part focus leaves focus where it is, except that when a
    * modal popup closed with focus in it (or focus was lost with it), focus goes back to where it was before the popup
    * opened (which may be outside the widget, where no view can name it). Focus in a popup just hidden is still there
-   * until the browser moves it off, later. A view giving focus to a modal popup just opened gives it to what the popup
-   * delegates it to (modality.js)
+   * until the browser moves it off, later. A view giving focus to a popup just opened, modal or not, gives it to what
+   * the popup delegates it to (modality.js), as a dialog opening does
    * @param {View} view - The view
    * @returns {void}
    */
   const applyFocus = (view) => {
     const restore = restoreTo
     const closed = closedModal
-    const opened = openedModal
+    const opened = openedPopup
     restoreTo = null
     closedModal = null
-    openedModal = null
+    openedPopup = null
     const focused = focusedElement(document)
     if (view.focus === null) {
       const lost =

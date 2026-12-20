@@ -15,6 +15,7 @@ import { Combobox } from './combobox.js'
 import { Dialog } from './dialog.js'
 import { Disclosure } from './disclosure.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
+import { Popup } from './popup.js'
 import { RichTextField } from './rich-text-field.js'
 import { Select } from './select.js'
 import { Slider } from './slider.js'
@@ -41,6 +42,7 @@ const COMPONENTS = {
   richTextField: RichTextField,
   tabs: Tabs,
   toolbar: Toolbar,
+  popup: Popup,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

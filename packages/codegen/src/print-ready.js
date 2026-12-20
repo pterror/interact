@@ -38,7 +38,8 @@ function docComment(text, indent = '') {
 
 /**
  * The statement making a ready widget's record (`ready`), from its description, its default bindings and their key
- * syntax: what every framework's generated module for it starts with
+ * syntax: what every framework's generated module for it starts with. Its default tables are `<name>Tables` where its
+ * bindings module exports them, else its one table `<name>Bindings`
  * @param {ReadyWidget} widget - The widget
  * @returns {Readonly<{ imports: readonly string[], statement: string }>} What it imports, and the statement
  */
@@ -50,7 +51,7 @@ function readyRecord(widget) {
     imports: [
       "import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'",
       `import { ${widget.values.length === 0 ? '' : 'boundValue, '}initialView, readyWidget } from '@pterror/interact-dom/component'`,
-      `import { ${bindings}, ${syntax} } from '@pterror/interact-widgets'`,
+      `import { ${bindings}, ${syntax}${widget.tables ? `, ${widget.name}Tables` : ''} } from '@pterror/interact-widgets'`,
       `import { ${description} } from '${widget.module}'`,
       "import { runWithBindings } from '@pterror/interact-widgets/run-with-bindings'",
     ],
@@ -62,7 +63,7 @@ function readyRecord(widget) {
     const [bound] = bindings.init({
       ...defaultTiming,
       syntax: { ...${syntax}, mac: host.mac },
-      tables: host.tables ?? [${bindings}],
+      tables: host.tables ?? ${widget.tables ? `${widget.name}Tables` : `[${bindings}]`},
     })
     return runWithBindings({ ...host, bindings, bound, params, widget })
   },

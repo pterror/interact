@@ -830,6 +830,40 @@ const READY_CASES = [
     widget: 'disclosure',
   },
   {
+    name: 'the popup opens its non-modal dialog with focus when its button is pressed, and Escape gives focus back',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const filters = await start({
+        children: 'Body',
+        id: 'f',
+        label: 'Filters',
+        onOpenChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const trigger = one(filters, 'button')
+      const shown = one(filters, '[role="dialog"]')
+      expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      expect(trigger.getAttribute('aria-controls')).toBe(shown.id)
+      expect(shown.getAttribute('aria-modal')).toBe(null)
+      expect(shown.getAttribute('aria-label')).toBe('Filters')
+      expect(shown.hidden).toBe(true)
+      await focus(filters, trigger)
+      await press(filters, 'Enter')
+      expect(told).toEqual([true])
+      expect(one(filters, 'button').getAttribute('aria-expanded')).toBe('true')
+      const open = one(filters, '[role="dialog"]')
+      expect(open.hidden).toBe(false)
+      const root = filters.drawn.getRootNode()
+      expect('activeElement' in root ? root.activeElement : null).toBe(open)
+      await press(filters, 'Escape')
+      expect(told).toEqual([true, false])
+      expect(one(filters, '[role="dialog"]').hidden).toBe(true)
+      expect('activeElement' in root ? root.activeElement : null).toBe(one(filters, 'button'))
+    },
+    widget: 'popup',
+  },
+  {
     name: 'the button draws the app’s content, and tells the app each press',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

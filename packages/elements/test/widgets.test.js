@@ -14,6 +14,7 @@ import { defineCombobox } from '../src/combobox.js'
 import { defineDialog } from '../src/dialog.js'
 import { defineDisclosure } from '../src/disclosure.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
+import { definePopup } from '../src/popup.js'
 import { defineRichTextField } from '../src/rich-text-field.js'
 import { defineSelect } from '../src/select.js'
 import { defineSlider } from '../src/slider.js'
@@ -42,6 +43,7 @@ const TAGS = {
   richTextField: 'interact-rich-text-field',
   tabs: 'interact-tabs',
   toolbar: 'interact-toolbar',
+  popup: 'interact-popup',
   multiThumbSlider: 'interact-multi-thumb-slider',
   slider: 'interact-slider',
   switch: 'interact-switch',
@@ -61,6 +63,7 @@ defineTextField()
 defineRichTextField()
 defineTabs()
 defineToolbar()
+definePopup()
 defineSwitch()
 defineToggleButton()
 

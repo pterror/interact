@@ -830,3 +830,66 @@ describe.each(BROWSERS)('the toolbar element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A popup whose dialog holds two fields, between two buttons to Tab from and to */
+const POPUP = `<button id="before" type="button">Before</button>
+<interact-popup id="filters" label="Filters"><span slot="trigger">Filters</span><input id="from" aria-label="From"><input
+id="to" aria-label="To"></interact-popup>
+<button id="after" type="button">After</button>`
+
+describe.each(BROWSERS)('the popup element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('opens over the page with focus on its first field and nothing inert; Escape, Tab out and a press outside close it', async () => {
+    const seen = await withPage({ body: POPUP, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { definePopup } = await import('../src/popup.js')
+        definePopup()
+      })
+      const trigger = page.locator('interact-popup').locator('button')
+      const shown = page.locator('interact-popup').locator('[role="dialog"]')
+      await trigger.waitFor()
+      /** @returns {Promise<string | null>} The id of the element with focus, inside the popup's shadow root or not */
+      const focused = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          return (outer?.shadowRoot?.activeElement ?? outer)?.id ?? null
+        })
+      /** @returns {Promise<boolean>} Whether the dialog is shown */
+      const isShown = () => shown.evaluate((element) => element.matches(':popover-open'))
+      await trigger.click()
+      await shown.waitFor()
+      const opened = {
+        expanded: await trigger.getAttribute('aria-expanded'),
+        focused: await focused(),
+        inert: await page.locator('#after').evaluate((element) => element.closest('[inert]') !== null),
+        problems: await audit(page, 'interact-popup'),
+        topLayer: await isShown(),
+      }
+      await page.keyboard.press('Tab')
+      const inside = await focused()
+      await page.keyboard.press('Escape')
+      await shown.waitFor({ state: 'hidden' })
+      const escaped = { focused: await focused(), shown: await isShown() }
+      await page.keyboard.press('Enter')
+      await shown.waitFor()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab')
+      await shown.waitFor({ state: 'hidden' })
+      const tabbedOut = { focused: await focused(), shown: await isShown() }
+      await trigger.click()
+      await shown.waitFor()
+      await page.locator('#before').click()
+      await shown.waitFor({ state: 'hidden' })
+      const pressedOutside = { focused: await focused(), shown: await isShown() }
+      return { escaped, inside, opened, pressedOutside, tabbedOut }
+    })
+    expect(seen).toEqual({
+      escaped: { focused: 'filters-trigger', shown: false },
+      inside: 'to',
+      opened: { expanded: 'true', focused: 'from', inert: false, problems: [], topLayer: true },
+      pressedOutside: { focused: 'before', shown: false },
+      tabbedOut: { focused: 'after', shown: false },
+    })
+  }, 30_000)
+})

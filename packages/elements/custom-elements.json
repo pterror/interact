@@ -2661,6 +2661,298 @@
         {
           "attributes": [
             {
+              "description": "The bound value `open` now; a change to it is a `openchange` event",
+              "fieldName": "open",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `defaultOpen`",
+              "fieldName": "defaultOpen",
+              "name": "default-open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `titled`",
+              "fieldName": "titled",
+              "name": "titled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "A non-modal popup: a button holding the app's `trigger` slot that shows and hides a non-modal dialog against it,\nover the page, holding the app's children. `open` is its state: the app's when its prop is given, and the\ncomponent's own otherwise, starting from `defaultOpen` (closed when neither is given). A press on the button opens it\nand gives the dialog focus; a press on it again, Escape (giving focus back to the button), a press outside it and\nfocus leaving it close it, each a change told to the app, which settles it. With `titled`, the app's `title` slot\nnames the dialog; `label` is its accessible name where it has no title. `disabled` takes the button out of the tab\nsequence, and nothing opens it.",
+          "events": [
+            {
+              "description": "`open` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "openchange",
+              "type": {
+                "text": "CustomEvent<{ value: PopupProps['open'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `open` now; a change to it is a `openchange` event",
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "PopupProps['open']"
+              },
+              "attribute": "open"
+            },
+            {
+              "description": "The widget's `defaultOpen`",
+              "kind": "field",
+              "name": "defaultOpen",
+              "type": {
+                "text": "PopupProps['defaultOpen']"
+              },
+              "attribute": "default-open"
+            },
+            {
+              "description": "The widget's `titled`",
+              "kind": "field",
+              "name": "titled",
+              "type": {
+                "text": "PopupProps['titled']"
+              },
+              "attribute": "titled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "PopupProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "PopupProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "PopupProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "PopupElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            },
+            {
+              "description": "The `trigger` slot: the element's children with `slot=\"trigger\"`",
+              "name": "trigger"
+            },
+            {
+              "description": "The `title` slot: the element's children with `slot=\"title\"`",
+              "name": "title"
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-popup"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "popupElement",
+          "return": {
+            "type": {
+              "text": "new () => PopupElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-popup`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "definePopup",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "popupHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "PopupProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/popup.js",
+            "name": "popupElement"
+          },
+          "kind": "js",
+          "name": "popupElement"
+        },
+        {
+          "declaration": {
+            "module": "src/popup.js",
+            "name": "definePopup"
+          },
+          "kind": "js",
+          "name": "definePopup"
+        },
+        {
+          "declaration": {
+            "module": "src/popup.js",
+            "name": "popupHTML"
+          },
+          "kind": "js",
+          "name": "popupHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/popup.js",
+            "name": "PopupElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-popup"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/popup.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The bound value `value` now; a change to it is a `valuechange` event",
               "fieldName": "value",
               "name": "value",

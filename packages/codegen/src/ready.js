@@ -32,7 +32,9 @@ import { hasNull, isBoolean, isNumber, isString, nonNullable } from './types.js'
 
 /**
  * A ready widget, read for its components: its name (`listbox`), the module that describes it and the name it exports,
- * what that module says it is, its props, the props that are bound values, its view's parts, and its view's slots
+ * what that module says it is, its props, the props that are bound values, its view's parts, its view's slots, and
+ * whether its default bindings are tables in more than one scope (its bindings module exports `<name>Tables`, all of
+ * them) or the one table `<name>Bindings`
  * @typedef {Readonly<{
  *   name: string,
  *   module: string,
@@ -42,6 +44,7 @@ import { hasNull, isBoolean, isNumber, isString, nonNullable } from './types.js'
  *   values: readonly string[],
  *   parts: readonly PartInfo[],
  *   slots: readonly string[],
+ *   tables: boolean,
  * }>} ReadyWidget
  */
 
@@ -192,6 +195,17 @@ function partsIn(file) {
 }
 
 /**
+ * @param {ts.TypeChecker} checker - The checker
+ * @param {ts.SourceFile | undefined} bindings - A widget's bindings module, if it has one
+ * @param {string} name - The widget's name
+ * @returns {boolean} Whether the module exports `<name>Tables`
+ */
+function exportsTables(checker, bindings, name) {
+  const symbol = bindings === undefined ? undefined : checker.getSymbolAtLocation(bindings)
+  return symbol !== undefined && checker.getExportsOfModule(symbol).some((one) => one.name === `${name}Tables`)
+}
+
+/**
  * Reads the ready widgets a package describes as components
  * @param {Source} source - The package's program
  * @param {readonly string[]} files - The modules describing them, absolute (`…/listbox-component.js`)
@@ -264,6 +278,7 @@ function describeReady(source, files, specifier) {
         slots === null || !ts.isArrayLiteralExpression(slots)
           ? []
           : slots.elements.flatMap((element) => (ts.isStringLiteral(element) ? [element.text] : [])),
+      tables: exportsTables(checker, program.getSourceFile(path.replace(/-component\.js$/u, '-bindings.js')), camel),
       values: values.properties.flatMap((property) => (property.name === undefined ? [] : [property.name.getText()])),
     })
   }

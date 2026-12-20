@@ -1381,6 +1381,35 @@ const LISTED = {
     ],
   },
   disclosure: buttonEntry(),
+  popup: {
+    inputs: (pick, state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      const parts = [null, { item: null, part: 'trigger' }, { item: null, part: 'content' }]
+      return [
+        ...['press', 'pointerPress', 'arm', 'close'].map((command) => ({
+          command,
+          item: null,
+          now: 0,
+          text: '',
+          type: 'command',
+        })),
+        { part: pick.pick([null, 'trigger', 'content']), phase: pick.pick(['down', 'up']), type: 'pointer' },
+        { open: pick.chance(50), type: 'value' },
+        { id, type: 'confirmed', value: 'open' },
+        { id, type: 'rejected', value: 'open' },
+        { params: { disabled: pick.chance(20), label: 'Filters', open: false, titled: false }, type: 'params' },
+        { part: pick.pick(parts), type: 'focused' },
+        { now: 0, type: 'time' },
+      ]
+    },
+    params: (pick) => ({ disabled: pick.chance(20), label: 'Filters', open: pick.chance(50), titled: pick.chance(50) }),
+    reads: () => [
+      ...plainReads(['isOpen']),
+      { args: [{ disabled: false, label: 'Filters', open: false, titled: false }], reader: 'view' },
+      { args: [{ disabled: true, label: null, open: true, titled: true }], reader: 'view' },
+    ],
+  },
   textField: {
     inputs: (pick, state) => {
       const changes = isRecord(state) ? count(state['changes'], 'last') : 0
