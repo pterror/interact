@@ -22,6 +22,15 @@ afterEach(() => {
 })
 
 /**
+ * Keeps an event from the widget's listeners
+ * @param {Event} event - The event
+ * @returns {void}
+ */
+function unheard(event) {
+  event.stopPropagation()
+}
+
+/**
  * A view of one field, focused
  * @param {Partial<Field>} given - What differs from an empty one-line field
  * @returns {View} The view
@@ -138,6 +147,33 @@ describe('a field', () => {
       selection: { direction: 'none', end: 2, start: 0 },
       type: 'textSelected',
     })
+    run.stop()
+  })
+
+  test('is left as the person changed it since the view was made, and put back where an edit reported is refused', () => {
+    const caret = { direction: /** @type {const} */ ('none'), end: 3, start: 3 }
+    const run = drawn(fieldView({ selection: caret, value: 'Ada' }))
+    const element = run.element()
+    element.focus()
+    // The whole text selected, unreported (a browser fires `select` in a task of its own, after a view may be drawn):
+    // a view drawn now, made before, keeps it
+    document.addEventListener('select', unheard, { capture: true })
+    element.setSelectionRange(0, 3)
+    document.removeEventListener('select', unheard, { capture: true })
+    run.draw(fieldView({ selection: caret, value: 'Ada' }))
+    expect([element.selectionStart, element.selectionEnd]).toEqual([0, 3])
+    // The whole text replaced, unreported: kept too
+    element.value = 'Grace'
+    run.draw(fieldView({ selection: caret, value: 'Ada' }))
+    expect(element.value).toBe('Grace')
+    // Reported, and refused: the view's text again
+    element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }))
+    run.draw(fieldView({ selection: caret, value: 'Ada' }))
+    expect(element.value).toBe('Ada')
+    // A view that changes the text writes it, whatever the person changed
+    element.value = 'Ad'
+    run.draw(fieldView({ selection: caret, value: 'Ada Lovelace' }))
+    expect(element.value).toBe('Ada Lovelace')
     run.stop()
   })
 

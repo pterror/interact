@@ -12,7 +12,7 @@
 
 import { LINE_END, attributesOf, idOf, keyOf, refOf, sameRef } from './attributes.js'
 import { hostStates } from './hooks.js'
-import { isTextControl, originOf } from './input.js'
+import { isTextControl, originOf, selectionOf } from './input.js'
 import { wording } from './messages.js'
 import { focusDelegate, inertOutside, isShadowRoot, lockScroll, trapTab } from './modality.js'
 import { isRichField, richSelection, selectRich } from './rich.js'
@@ -59,6 +59,33 @@ import { inputSource, isSourceEffect } from './source.js'
  *   placed: boolean,
  * }} Placed
  */
+
+/**
+ * What a field's element is known to hold: the text and selection the view drawn last gave it, and the text and
+ * selection it had as it was last drawn or reported. The element holding other than it was known to has been changed
+ * by the person (or a script acting for them) since, in an edit not yet reported or not yet answered
+ * @typedef {{
+ *   drawn: Readonly<{ value: string, selection: TextSelection | null }>,
+ *   value: string,
+ *   selection: TextSelection,
+ * }} FieldKnown
+ */
+
+/**
+ * @param {TextSelection | null} one - A selection
+ * @param {TextSelection | null} other - Another
+ * @returns {boolean} Whether they are the same
+ */
+function sameSelection(one, other) {
+  return (
+    one === other ||
+    (one !== null &&
+      other !== null &&
+      one.start === other.start &&
+      one.end === other.end &&
+      one.direction === other.direction)
+  )
+}
 
 /**
  * The platform's side of a renderer
@@ -286,6 +313,8 @@ function domPlatform(options) {
   let openedPopup = null
   /** @type {WeakSet<Element>} The fields an IME composition is under way in, whose text is the IME's until it ends */
   const composing = new WeakSet()
+  /** @type {WeakMap<Element, FieldKnown>} */
+  const fieldsKnown = new WeakMap()
   /** @type {ReadonlySet<string>} */
   let statesShown = new Set()
   let drawing = false
@@ -306,6 +335,17 @@ function domPlatform(options) {
         composing.add(element)
       } else if (element !== null) {
         composing.delete(element)
+      }
+    }
+    if (input.type === 'edited' || input.type === 'textSelected') {
+      const element = elementOf(input.part)
+      const was = element === null ? undefined : fieldsKnown.get(element)
+      if (element !== null && was !== undefined) {
+        fieldsKnown.set(element, {
+          ...was,
+          selection: input.selection,
+          value: input.type === 'edited' ? input.value : was.value,
+        })
       }
     }
     if (drawing) {
@@ -551,20 +591,45 @@ function domPlatform(options) {
       if (field === null || !isTextControl(element) || composing.has(element)) {
         continue
       }
-      if (element.value !== field.value) {
-        element.value = field.value
-      }
-      const want = field.selection
-      if (want !== null && focused === element) {
-        const differs =
-          element.selectionStart !== want.start ||
-          element.selectionEnd !== want.end ||
-          (want.direction !== 'none' && element.selectionDirection !== want.direction)
-        if (differs) {
-          element.setSelectionRange(want.start, want.end, want.direction)
-        }
+      applyField(element, field.value, field.selection, focused === element)
+    }
+  }
+
+  /**
+   * Brings a field's text and selection into line with the view's, as an input under a framework's control is: where
+   * the view changed them, or the element holds what it was known to (an edit reported and refused, say); not where
+   * the person changed the element since and the view doesn't know yet (Playwright's `fill()` selects the whole text
+   * and then inserts the new, as a person replacing it does, and a view drawn in between still has the old)
+   * @param {HTMLInputElement | HTMLTextAreaElement} element - The field's element
+   * @param {string} value - The view's text
+   * @param {TextSelection | null} want - The view's selection, if it gives one
+   * @param {boolean} focused - Whether the element has focus (a field without focus keeps no selection the person sees)
+   * @returns {void}
+   */
+  const applyField = (element, value, want, focused) => {
+    const was = fieldsKnown.get(element)
+    const valueMoved = was?.drawn.value !== value
+    const valueKept = was !== undefined && element.value !== was.value && !valueMoved
+    const wrote = element.value !== value && !valueKept
+    if (wrote) {
+      element.value = value
+    }
+    const selectionMoved = was === undefined || !sameSelection(was.drawn.selection, want)
+    const selectionKept = was !== undefined && !sameSelection(selectionOf(element), was.selection) && !selectionMoved
+    if (want !== null && focused && (wrote || !selectionKept)) {
+      const differs =
+        element.selectionStart !== want.start ||
+        element.selectionEnd !== want.end ||
+        (want.direction !== 'none' && element.selectionDirection !== want.direction)
+      if (differs) {
+        element.setSelectionRange(want.start, want.end, want.direction)
       }
     }
+    fieldsKnown.set(element, {
+      drawn: { selection: want, value },
+      selection: selectionKept && !wrote ? was.selection : selectionOf(element),
+      value: valueKept ? was.value : element.value,
+    })
   }
 
   /**

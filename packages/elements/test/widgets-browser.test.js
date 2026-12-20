@@ -402,6 +402,27 @@ describe.each(BROWSERS)('the text field element (%s)', (engine) => {
       selection: [1, 1],
     })
   }, 30_000)
+
+  test('takes a replacement of its whole text, as fill() makes, in place of the text it had', async () => {
+    const seen = await withPage({ body: FIELDS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineTextField } = await import('../src/text-field.js')
+        for (const field of document.querySelectorAll('interact-text-field')) {
+          Reflect.set(field, 'defaultValue', field.id === 'name' ? 'Ada' : 'one\ntwo')
+        }
+        defineTextField()
+      })
+      const name = page.locator('interact-text-field#name').locator('input')
+      const notes = page.locator('interact-text-field#notes').locator('textarea')
+      await name.waitFor({ state: 'attached' })
+      await name.fill('Grace')
+      await notes.fill('three')
+      await name.fill('Grace Hopper')
+      await page.keyboard.press('Tab')
+      return { name: await name.inputValue(), notes: await notes.inputValue() }
+    })
+    expect(seen).toEqual({ name: 'Grace Hopper', notes: 'three' })
+  }, 30_000)
 })
 
 /** A bounded spinbutton with its buttons and no number yet, an unbounded one in light DOM, and a field to Tab to */
@@ -631,6 +652,36 @@ const RICH_FIELDS = `<interact-rich-text-field id="note" label="Note"></interact
 
 describe.each(BROWSERS)('the rich text field element (%s)', (engine) => {
   const moduleUrl = import.meta.url
+
+  test('takes a replacement of its whole text, as fill() makes, in place of the text it had', async () => {
+    const seen = await withPage({ body: RICH_FIELDS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineRichTextField } = await import('../src/rich-text-field.js')
+        for (const field of document.querySelectorAll('interact-rich-text-field')) {
+          Reflect.set(field, 'defaultValue', field.id === 'note' ? 'alpha' : 'one\ntwo')
+        }
+        defineRichTextField()
+      })
+      const note = page.locator('interact-rich-text-field#note').locator('[role="textbox"]')
+      const story = page.locator('interact-rich-text-field#story').locator('[role="textbox"]')
+      await note.waitFor()
+      // Playwright's WebKit fills no contenteditable in a shadow root, the platform's own included: it selects nothing
+      // there, and inserts nowhere
+      const shadowed = engine !== 'webkit'
+      if (shadowed) {
+        await note.fill('beta')
+      }
+      await story.fill('three')
+      if (shadowed) {
+        await note.fill('beta gamma')
+      }
+      await page.keyboard.press('Tab')
+      // A rich field's closing line break holds no text, as innerText would say it does
+      const [noted, told] = [await note.textContent(), await story.textContent()]
+      return { note: noted, story: told }
+    })
+    expect(seen).toEqual({ note: engine === 'webkit' ? 'alpha' : 'beta gamma', story: 'three' })
+  }, 30_000)
 
   test('takes typing, deleting, undo and suggestions by the keyboard, and draws its text in runs', async () => {
     const seen = await withPage({ body: RICH_FIELDS, engine, moduleUrl }, async (page) => {
