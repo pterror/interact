@@ -15,6 +15,7 @@ export { defineSelect, selectElement, selectHTML } from './select.js';
 export { defineTabs, tabsElement, tabsHTML } from './tabs.js';
 export { defineToolbar, toolbarElement, toolbarHTML } from './toolbar.js';
 export { defineTree, treeElement, treeHTML } from './tree.js';
+export { defineGrid, gridElement, gridHTML } from './grid.js';
 export { definePopup, popupElement, popupHTML } from './popup.js';
 export { defineMenuButton, menuButtonElement, menuButtonHTML } from './menu-button.js';
 export { defineMenubar, menubarElement, menubarHTML } from './menubar.js';

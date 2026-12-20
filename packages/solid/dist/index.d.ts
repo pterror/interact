@@ -18,6 +18,7 @@ export { Select, createSelect } from './select.js';
 export { Tabs, createTabs } from './tabs.js';
 export { Toolbar, createToolbar } from './toolbar.js';
 export { Tree, createTree } from './tree.js';
+export { Grid, createGrid } from './grid.js';
 export { Popup, createPopup } from './popup.js';
 export { MenuButton, createMenuButton } from './menu-button.js';
 export { Menubar, createMenubar } from './menubar.js';

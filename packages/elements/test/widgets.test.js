@@ -13,6 +13,7 @@ import { defineCheckbox } from '../src/checkbox.js'
 import { defineCombobox } from '../src/combobox.js'
 import { defineDialog } from '../src/dialog.js'
 import { defineDisclosure } from '../src/disclosure.js'
+import { defineGrid } from '../src/grid.js'
 import { defineMenuButton } from '../src/menu-button.js'
 import { defineMenubar } from '../src/menubar.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
@@ -47,6 +48,7 @@ const TAGS = {
   tabs: 'interact-tabs',
   toolbar: 'interact-toolbar',
   tree: 'interact-tree',
+  grid: 'interact-grid',
   popup: 'interact-popup',
   menuButton: 'interact-menu-button',
   menubar: 'interact-menubar',
@@ -70,6 +72,7 @@ defineRichTextField()
 defineTabs()
 defineToolbar()
 defineTree()
+defineGrid()
 definePopup()
 defineMenuButton()
 defineMenubar()

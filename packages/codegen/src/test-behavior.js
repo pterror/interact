@@ -2435,6 +2435,90 @@ const TREE_RUNS = {
   ],
 }
 
+/** Every command of the grid */
+const GRID_COMMANDS = [
+  'next',
+  'previous',
+  'down',
+  'up',
+  'rowStart',
+  'rowEnd',
+  'first',
+  'last',
+  'pageNext',
+  'pagePrevious',
+  'toggle',
+  'activate',
+  'pick',
+  'pickActions',
+  'selectAll',
+  'type',
+  'cancel',
+]
+
+/**
+ * A grid's parameters at random: letters in rows of one to four, with actions or none, measured into columns or not
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The parameters
+ */
+function gridParams(pick) {
+  const collection = LETTERS.filter(() => pick.chance(80))
+  return {
+    actions: pick.chance(50) ? 'More' : null,
+    actionsOpen: pick.pick([null, ...LETTERS]),
+    active: null,
+    collection,
+    columnWidth: pick.chance(30) ? 3 : 0,
+    count: collection.length,
+    end: 3 + pick.int(10),
+    label: 'Letters',
+    layout: { columns: 1 + pick.int(4), height: 2 },
+    multiple: pick.chance(50),
+    overscan: pick.int(2),
+    pause: 500,
+    selected: LETTERS.filter(() => pick.chance(20)),
+    start: 0,
+    width: 10,
+  }
+}
+
+/**
+ * Random runs of a grid over a list of letters: each command, the app's values, settles, the renderer's facts, new
+ * parameters and replies
+ * @type {Inputs}
+ */
+const GRID_RUNS = {
+  inputs: (pick, state) => {
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(chosen + 1)
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return [
+      ...GRID_COMMANDS.map((command) => ({
+        command,
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        now: pick.int(2000),
+        text: pick.pick(['a', 'b', 'c', ' ']),
+        type: 'command',
+      })),
+      { part: pick.chance(30) ? null : { item: null, part: 'grid' }, type: 'focused' },
+      { collection, count: collection.length, type: 'collection' },
+      { items: LETTERS.filter(() => pick.chance(30)), type: 'selected' },
+      { id, type: 'confirmed', value: 'selection' },
+      { id, type: 'rejected', value: 'selection' },
+      { byPerson: true, item: null, part: 'grid', type: 'scrolled', x: 0, y: pick.int(10) },
+      { height: 2 + pick.int(10), item: null, part: 'grid', type: 'measured', width: pick.int(14) },
+      { params: gridParams(pick), type: 'params' },
+      { type: 'stop' },
+      { now: pick.int(4000), type: 'time' },
+    ]
+  },
+  params: gridParams,
+  reads: () => [
+    ...plainReads(['active', 'cell', 'selection', 'drawn', 'failed', 'typing']),
+    { args: [{ ...gridParams(random(7)), label: 'Grid' }], reader: 'view' },
+  ],
+}
+
 /** How each module's runs are made, the indexed listboxes' too */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
@@ -2447,6 +2531,7 @@ const INPUTS = {
   indexedToolbar: indexedRuns(TOOLBAR_RUNS),
   indexedMenu: MENU_RUNS,
   indexedTree: TREE_RUNS,
+  indexedGrid: indexedRuns(GRID_RUNS),
   collapse: COLLAPSE_RUNS,
   cursorPages: CURSOR_PAGES_RUNS,
   treeCache: TREE_CACHE_RUNS,

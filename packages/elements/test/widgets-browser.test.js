@@ -1253,3 +1253,96 @@ describe.each(BROWSERS)('the tree element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A grid in its own shadow root, scrolling in a box, between a button to Tab from and a field to Tab to */
+const GRID = `<style>
+  interact-grid::part(grid) { position: relative; overflow: auto; block-size: 96px; inline-size: 300px; }
+  interact-grid::part(row) { display: flex; }
+  interact-grid::part(cell), interact-grid::part(actions) { inline-size: 50px; }
+</style>
+<button id="before" type="button">Before</button>
+<interact-grid id="letters" label="Letters" row-height="32" columns="2" actions="More"></interact-grid>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the grid element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('is one stop in the tab order, moves among its cells in two dimensions, asks for actions, and passes an audit', async () => {
+    const seen = await withPage({ body: GRID, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const letters = document.querySelector('interact-grid')
+        if (letters !== null) {
+          Object.assign(letters, {
+            defaultItems: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'],
+            disabledItems: ['c'],
+            itemLabels: { a: 'Alpha', b: 'Bravo', c: 'Charlie', d: 'Delta', e: 'Echo', k: 'Kilo' },
+          })
+          for (const type of ['action', 'actions']) {
+            letters.addEventListener(type, (event) => {
+              /** @type {unknown} */
+              const detail = event instanceof CustomEvent ? event.detail : null
+              document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''}${JSON.stringify(detail)};`
+            })
+          }
+        }
+        const { defineGrid } = await import('../src/grid.js')
+        defineGrid()
+      })
+      const grid = page.locator('interact-grid').locator('[role="grid"]')
+      await grid.waitFor()
+      /** @returns {Promise<string>} The active cell's text, or what has focus outside the grid */
+      const where = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          const inner = outer?.shadowRoot?.activeElement ?? outer
+          const id = inner?.getAttribute('aria-activedescendant') ?? null
+          const cell = id === null ? null : (outer?.shadowRoot?.getElementById(id) ?? null)
+          return cell === null
+            ? (inner?.getAttribute('aria-label') ?? '')
+            : `${cell.textContent}@${cell.getAttribute('aria-colindex') ?? ''}`
+        })
+      await page.locator('#before').focus()
+      /** @type {string[]} */
+      const path = []
+      const keys = [
+        'Tab',
+        'ArrowRight',
+        'ArrowRight',
+        'ArrowDown',
+        'ArrowLeft',
+        'End',
+        'Home',
+        'Control+End',
+        'PageUp',
+        'k',
+      ]
+      for (const key of keys) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+        // oxlint-disable-next-line no-await-in-loop -- where the grid is after this key
+        path.push(await where())
+      }
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('Enter')
+      await page.locator('interact-grid').locator('[role="gridcell"][aria-haspopup="menu"]').first().click()
+      const selected = await page.locator('interact-grid').locator('[aria-selected="true"]').allTextContents()
+      const rows = await page.locator('interact-grid').locator('[role="row"]').count()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      const back = await where()
+      const problems = await audit(page, 'interact-grid')
+      const told = await page.evaluate(() => document.body.dataset['told'] ?? '')
+      return { back, path, problems, rows, selected, told }
+    })
+    expect(seen).toEqual({
+      back: 'More@4',
+      path: ['Alpha@1', 'More@2', 'Bravo@3', 'Delta@3', 'More@2', 'More@4', 'Charlie@1', 'More@2', 'More@2', 'Kilo@1'],
+      problems: [],
+      rows: 6,
+      selected: ['Kilo'],
+      told: '{"item":"k","type":"actions"};{"item":"k","type":"action"};{"item":"b","type":"actions"};',
+    })
+  }, 30_000)
+})

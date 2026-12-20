@@ -431,6 +431,20 @@ column count as an Observable; and `widthOf`, an element's width as an Observabl
 `move.by(∓columns)`; Left/Right are ±1 and run on across rows **(P)**. Semantics stay a listbox **(P)**; `role=grid`
 would add a `rowMount` (Mount grouping by rank and column count), nothing else.
 
+**The ready grid (`widgets`' `grid`).** The APG's layout grid over the full listbox's windowing: `role=grid` holding
+`row`s of `gridcell`s, each item a cell, laid out by `gridRows` (rows of a number of columns, from the host's `columns`
+or as many `columnWidth`s as the measured width holds), so windowing draws whole rows and each row carries
+`aria-rowindex` and each cell `aria-colindex`, as ARIA asks where not every row is in the DOM. The moves are over the
+items' ranks: Right and Left go cell by cell and run on across rows **(P)**, as case 9 has it; Down and Up keep the cell
+and stop at the first and last rows, Down into a shorter last row landing on its last item **(P)**; Home and End go to
+the row's ends, Ctrl with them to the grid's; Page Down and Page Up by the rows in view, at most to the last or first
+row **(P)**. With `actions` (the menu button's name), each item has an actions cell after its own, `aria-haspopup=menu`,
+and Enter or a press on it asks the app for the item's actions (`actions`), which the app opens in its own menu anchored
+to that cell, and tells the grid which item's are open (`actionsOpen`, `aria-expanded`) **(P)**: the menu is a menu
+widget of its own, not built into the grid. Enter on an item's own cell activates it (`action`) and, selecting one at
+most, selects it; Space toggles it; Ctrl with A selects every item where any number can be. A disabled item stays
+focusable and is neither selected, activated nor has its actions asked for.
+
 **Changed:** Step began as `after(k)`/`before(k)`. Moving by a row of columns or a page would have been many calls (many
 round trips to a server) and a loop in `move`, so it became `step(k, n)`.
 

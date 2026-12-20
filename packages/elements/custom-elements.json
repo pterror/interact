@@ -1988,6 +1988,503 @@
               }
             },
             {
+              "description": "The widget's `columns`",
+              "fieldName": "columns",
+              "name": "columns",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `columnWidth`",
+              "fieldName": "columnWidth",
+              "name": "column-width",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "fieldName": "rowHeight",
+              "name": "row-height",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `rows`",
+              "fieldName": "rows",
+              "name": "rows",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `width`",
+              "fieldName": "width",
+              "name": "width",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `overscan`",
+              "fieldName": "overscan",
+              "name": "overscan",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `actions`",
+              "fieldName": "actions",
+              "name": "actions",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The gridcell `cell`, one per item",
+              "name": "cell"
+            },
+            {
+              "description": "The gridcell `actions`, one per item",
+              "name": "actions"
+            },
+            {
+              "description": "The row `row`, one per item",
+              "name": "row"
+            },
+            {
+              "description": "The none `sizer`",
+              "name": "sizer"
+            },
+            {
+              "description": "The grid `grid`",
+              "name": "grid"
+            },
+            {
+              "description": "A part in state `active` (`cell`, `actions`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `disabled` (`cell`, `actions`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `selected` (`cell`), beside its own name",
+              "name": "selected"
+            },
+            {
+              "description": "A part in state `expanded` (`actions`), beside its own name",
+              "name": "expanded"
+            },
+            {
+              "description": "A part in state `failed` (`grid`), beside its own name",
+              "name": "failed"
+            },
+            {
+              "description": "A part in state `multiselectable` (`grid`), beside its own name",
+              "name": "multiselectable"
+            },
+            {
+              "description": "A part in state `typing` (`grid`), beside its own name",
+              "name": "typing"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`grid` is `failed`",
+              "name": "failed"
+            },
+            {
+              "description": "`grid` is `multiselectable`",
+              "name": "multiselectable"
+            },
+            {
+              "description": "`grid` is `typing`",
+              "name": "typing"
+            }
+          ],
+          "customElement": true,
+          "description": "The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's\nitems in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view\ndrawn. `items` is the items' identities in order and `selected` the items selected (one at most, unless\n`multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and the\ncomponent's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app\n(`action`, its `item` the item). With `actions`, the name of a menu button, each item has an actions cell after its\nown: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app\nopens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item\n(`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never\nchanges the items.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: GridProps['items'] }>"
+              }
+            },
+            {
+              "description": "`selected` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "selectedchange",
+              "type": {
+                "text": "CustomEvent<{ value: GridProps['selected'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "GridProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "GridProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "GridProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "GridProps['disabledItems']"
+              }
+            },
+            {
+              "description": "The bound value `selected` now; a change to it is a `selectedchange` event",
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "GridProps['selected']"
+              }
+            },
+            {
+              "description": "The widget's `defaultSelected`",
+              "kind": "field",
+              "name": "defaultSelected",
+              "type": {
+                "text": "GridProps['defaultSelected']"
+              }
+            },
+            {
+              "description": "The widget's `multiple`",
+              "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "GridProps['multiple']"
+              },
+              "attribute": "multiple"
+            },
+            {
+              "description": "The widget's `active`",
+              "kind": "field",
+              "name": "active",
+              "type": {
+                "text": "GridProps['active']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "GridProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `columns`",
+              "kind": "field",
+              "name": "columns",
+              "type": {
+                "text": "GridProps['columns']"
+              },
+              "attribute": "columns"
+            },
+            {
+              "description": "The widget's `columnWidth`",
+              "kind": "field",
+              "name": "columnWidth",
+              "type": {
+                "text": "GridProps['columnWidth']"
+              },
+              "attribute": "column-width"
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "kind": "field",
+              "name": "rowHeight",
+              "type": {
+                "text": "GridProps['rowHeight']"
+              },
+              "attribute": "row-height"
+            },
+            {
+              "description": "The widget's `rows`",
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "GridProps['rows']"
+              },
+              "attribute": "rows"
+            },
+            {
+              "description": "The widget's `width`",
+              "kind": "field",
+              "name": "width",
+              "type": {
+                "text": "GridProps['width']"
+              },
+              "attribute": "width"
+            },
+            {
+              "description": "The widget's `overscan`",
+              "kind": "field",
+              "name": "overscan",
+              "type": {
+                "text": "GridProps['overscan']"
+              },
+              "attribute": "overscan"
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "GridProps['pause']"
+              },
+              "attribute": "pause"
+            },
+            {
+              "description": "The widget's `actions`",
+              "kind": "field",
+              "name": "actions",
+              "type": {
+                "text": "GridProps['actions']"
+              },
+              "attribute": "actions"
+            },
+            {
+              "description": "The widget's `actionsOpen`",
+              "kind": "field",
+              "name": "actionsOpen",
+              "type": {
+                "text": "GridProps['actionsOpen']"
+              }
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "GridProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "GridElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-grid"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "gridElement",
+          "return": {
+            "type": {
+              "text": "new () => GridElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-grid`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineGrid",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "gridHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "GridProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/grid.js",
+            "name": "gridElement"
+          },
+          "kind": "js",
+          "name": "gridElement"
+        },
+        {
+          "declaration": {
+            "module": "src/grid.js",
+            "name": "defineGrid"
+          },
+          "kind": "js",
+          "name": "defineGrid"
+        },
+        {
+          "declaration": {
+            "module": "src/grid.js",
+            "name": "gridHTML"
+          },
+          "kind": "js",
+          "name": "gridHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/grid.js",
+            "name": "GridElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-grid"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/grid.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `multiple`",
+              "fieldName": "multiple",
+              "name": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {

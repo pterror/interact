@@ -642,6 +642,58 @@ const READY_CASES = [
     widget: 'tree',
   },
   {
+    name: 'the grid moves among its cells in two dimensions, selects and activates an item, and asks for its actions',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const letters = await start({
+        actions: 'More',
+        columns: 2,
+        defaultItems: ['a', 'b', 'c'],
+        id: 'g',
+        itemLabels: { a: 'Alpha', b: 'Bravo', c: 'Charlie' },
+        label: 'Letters',
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+        onActions: (/** @type {unknown} */ effect) => told.push(effect),
+        onSelectedChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const grid = one(letters, '[role="grid"]')
+      expect(grid.getAttribute('aria-label')).toBe('Letters')
+      expect(grid.getAttribute('aria-colcount')).toBe('4')
+      expect(grid.getAttribute('aria-rowcount')).toBe('2')
+      expect(
+        all(letters, '[role="row"]').map(
+          (row) => all(letters, '[role="gridcell"]').filter((c) => row.contains(c)).length,
+        ),
+      ).toEqual([4, 2])
+      const active = () => {
+        const id = grid.getAttribute('aria-activedescendant')
+        const cell = all(letters, '[role="gridcell"]').find((found) => found.id === id) ?? null
+        return cell === null ? '' : `${shownText(cell)}${cell.getAttribute('aria-haspopup') === 'menu' ? '…' : ''}`
+      }
+      await focus(letters, grid)
+      expect(active()).toBe('Alpha')
+      /** @type {string[]} */
+      const path = []
+      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'End', 'Home']) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await press(letters, key)
+        path.push(active())
+      }
+      expect(path).toEqual(['More…', 'Bravo', 'Charlie', 'More…', 'More…', 'More…', 'Alpha'])
+      await press(letters, 'Enter')
+      expect(told).toEqual([{ item: 'a', type: 'action' }, ['a']])
+      expect(one(letters, '[role="gridcell"][aria-selected="true"]').textContent).toBe('Alpha')
+      await press(letters, 'ArrowDown')
+      await press(letters, 'ArrowRight')
+      await press(letters, 'Enter')
+      expect(told.slice(2)).toEqual([{ item: 'c', type: 'actions' }])
+      await press(letters, 'b')
+      expect(active()).toBe('Bravo')
+    },
+    widget: 'grid',
+  },
+  {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

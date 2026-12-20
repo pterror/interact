@@ -1,0 +1,404 @@
+import { describe, expect, test } from 'bun:test'
+
+import { indexOptions } from '@pterror/interact-behavior/indexed-items'
+import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'
+
+import { checkPure } from '../../behavior/test/test-purity.js'
+import { below, pick } from '../../behavior/test/test-random.js'
+import { gridSyntax, gridTables } from '../src/grid-bindings.js'
+import { grid } from '../src/grid.js'
+import { indexedGrid, indexedGridImplementations } from '../src/indexed-grid.js'
+import { runWithBindings } from '../src/run-with-bindings.js'
+
+/** @import { Implementation } from '@pterror/interact-behavior/host' */
+/** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
+/** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
+/** @import { GridInput, GridParams } from '../src/grid.js' */
+
+const LETTERS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf']
+
+/**
+ * @param {readonly string[]} items - The items, in order, each labelled by its text with a capital
+ * @param {readonly string[]} disabled - Those disabled
+ * @returns {IndexedItems} The items indexed
+ */
+function indexed(items, disabled = []) {
+  return indexOptions(
+    items.map((id) => ({
+      disabled: disabled.includes(id),
+      id,
+      label: `${id.slice(0, 1).toUpperCase()}${id.slice(1)}`,
+    })),
+  )
+}
+
+/**
+ * @param {Partial<GridParams<IndexedItems>>} given - What differs from the defaults
+ * @returns {GridParams<IndexedItems>} Seven letters in rows of three, with actions, 10 rows in view
+ */
+function paramsOf(given = {}) {
+  return {
+    actions: 'More',
+    actionsOpen: null,
+    active: null,
+    collection: indexed(LETTERS),
+    columnWidth: 0,
+    count: LETTERS.length,
+    end: 10 * 32,
+    label: 'Letters',
+    layout: { columns: 3, height: 32 },
+    multiple: false,
+    overscan: 1,
+    pause: 500,
+    selected: [],
+    start: 0,
+    width: 300,
+    ...given,
+  }
+}
+
+/**
+ * @param {Part} holder - A part
+ * @returns {readonly Part[]} Every part under it, in order
+ */
+function partsUnder(holder) {
+  return holder.content.flatMap((content) => ('part' in content ? [content.part, ...partsUnder(content.part)] : []))
+}
+
+/**
+ * @param {View} view - A view
+ * @returns {string} The active cell: its item, and `+` after it for its actions cell
+ */
+function activeIn(view) {
+  const named = view.root.aria['activedescendant']
+  if (named === null || typeof named !== 'object' || !('item' in named)) {
+    return ''
+  }
+  return `${String(named.item)}${named.part === 'actions' ? '+' : ''}`
+}
+
+/**
+ * A grid run: the cells and rows drawn, the effects, keys pressed (each giving the active cell after), presses on a
+ * part, the items selected, input sent past the bindings, and the view
+ * @typedef {Readonly<{
+ *   cells: () => readonly Part[],
+ *   effects: unknown[],
+ *   key: (pressed: string, ctrl?: boolean) => string,
+ *   keys: (pressed: readonly string[]) => readonly string[],
+ *   press: (part: string, item: ItemId, ctrl?: boolean) => void,
+ *   rows: () => readonly Part[],
+ *   selected: () => readonly ItemId[],
+ *   send: (input: GridInput<IndexedItems>) => void,
+ *   view: () => View,
+ * }>} Run
+ */
+
+/**
+ * A grid run with its bindings, focus on the grid
+ * @param {GridParams<IndexedItems>} params - The parameters
+ * @param {typeof indexedGrid} widget - The grid, wired
+ * @param {Readonly<{ [question: string]: Implementation<GridInput<IndexedItems>> }>} implementations - The host's
+ *   implementations
+ * @returns {Run} The run
+ */
+function started(params, widget = indexedGrid, implementations = {}) {
+  /** @type {View[]} */
+  const views = []
+  /** @type {unknown[]} */
+  const effects = []
+  const [bound] = bindings.init({ ...defaultTiming, syntax: { ...gridSyntax, mac: false }, tables: gridTables })
+  const run = runWithBindings({
+    bindings,
+    bound,
+    effect: (effect) => {
+      effects.push(effect)
+    },
+    implementations,
+    now: () => 0,
+    params,
+    schedule: () => () => {},
+    view: (view) => {
+      views.push(view)
+    },
+    widget,
+  })
+  /** @type {() => View} */
+  const view = () => {
+    const last = views.at(-1)
+    if (last === undefined) {
+      throw new Error('No view drawn')
+    }
+    return last
+  }
+  run.input({ part: { item: null, part: 'grid' }, type: 'focused' })
+  /**
+   * @param {string} pressed - The key
+   * @param {'keyDown' | 'keyUp'} type - Down or up
+   * @param {boolean} ctrl - Whether Ctrl is held
+   */
+  const send = (pressed, type, ctrl) => {
+    const code = pressed === ' ' ? 'Space' : pressed.length === 1 ? `Key${pressed.toUpperCase()}` : pressed
+    run.input({ alt: false, code, ctrl, key: pressed, meta: false, now: 0, repeat: false, shift: false, type })
+  }
+  /** @type {(pressed: string, ctrl?: boolean) => string} */
+  const key = (pressed, ctrl = false) => {
+    send(pressed, 'keyDown', ctrl)
+    send(pressed, 'keyUp', ctrl)
+    return activeIn(view())
+  }
+  return {
+    cells: () => partsUnder(view().root).filter((one) => one.role === 'gridcell'),
+    effects,
+    key,
+    keys: (/** @type {readonly string[]} */ pressed) => pressed.map((one) => key(one)),
+    press: (/** @type {string} */ part, /** @type {ItemId} */ item, ctrl = false) => {
+      const base = { alt: false, button: 0, ctrl, item, kind: 'mouse', meta: false, now: 0, part, shift: false }
+      run.input({ ...base, phase: 'down', pointer: 1, type: 'pointer', x: 0, y: 0 })
+      run.input({ ...base, phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 0 })
+    },
+    rows: () => partsUnder(view().root).filter((one) => one.role === 'row'),
+    selected: () =>
+      partsUnder(view().root).flatMap((one) =>
+        one.role === 'gridcell' && one.aria['selected'] === true && one.item !== null ? [one.item] : [],
+      ),
+    send: run.send,
+    view,
+  }
+}
+
+/**
+ * @param {readonly unknown[]} effects - What left the grid
+ * @returns {unknown[]} What it told the app about an item
+ */
+function toldOf(effects) {
+  return effects.filter((one) => typeof one === 'object' && one !== null && 'item' in one)
+}
+
+describe('the grid', () => {
+  test('is a grid of rows of cells, each item a cell and its actions a menu button cell after it', () => {
+    const it = started(paramsOf())
+    const { root } = it.view()
+    expect(root.role).toBe('grid')
+    expect(root.tabindex).toBe(0)
+    expect(root.aria).toMatchObject({ colcount: 6, label: 'Letters', multiselectable: false, rowcount: 3 })
+    expect(it.rows().map((row) => [row.aria['rowindex'], row.content.length])).toEqual([
+      [1, 6],
+      [2, 6],
+      [3, 2],
+    ])
+    const [first, actions] = it.cells()
+    expect(first?.aria).toEqual({ colindex: 1, disabled: null, selected: false })
+    expect(first?.content).toEqual([{ collection: 'items', item: 'alpha' }])
+    expect(actions?.aria).toEqual({ colindex: 2, disabled: null, expanded: false, haspopup: 'menu' })
+    expect(actions?.content).toEqual([{ text: 'More' }])
+  })
+
+  test('focus coming to it makes the first cell active', () => {
+    expect(activeIn(started(paramsOf()).view())).toBe('alpha')
+  })
+
+  test('Right and Left move cell by cell, running on across rows and stopping at the ends', () => {
+    const it = started(paramsOf())
+    expect(
+      it.keys(['ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']),
+    ).toEqual(['alpha', 'alpha+', 'bravo', 'bravo+', 'charlie', 'charlie+', 'delta'])
+    expect(it.keys(['ArrowLeft', 'ArrowLeft'])).toEqual(['charlie+', 'charlie'])
+    it.key('End', true)
+    expect(it.keys(['ArrowRight', 'ArrowLeft'])).toEqual(['golf+', 'golf'])
+  })
+
+  test('Down and Up keep the cell, stop at the first and last rows, and Down into a shorter row goes to its last', () => {
+    const it = started(paramsOf())
+    expect(it.keys(['ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp'])).toEqual([
+      'alpha',
+      'delta',
+      'golf',
+      'golf',
+      'delta',
+    ])
+    it.keys(['ArrowRight', 'ArrowRight', 'ArrowRight'])
+    expect(it.keys(['ArrowDown', 'ArrowUp'])).toEqual(['golf+', 'delta+'])
+  })
+
+  test('Home and End go to the row’s first and last cells, Ctrl with them to the grid’s', () => {
+    const it = started(paramsOf())
+    it.key('ArrowDown')
+    expect(it.keys(['End', 'Home'])).toEqual(['foxtrot+', 'delta'])
+    expect(it.key('End', true)).toBe('golf+')
+    expect(it.key('End')).toBe('golf+')
+    expect(it.key('Home', true)).toBe('alpha')
+  })
+
+  test('Page Down and Page Up move by the rows in view, keeping the column, to the last or first row at most', () => {
+    const many = Array.from({ length: 100 }, (_, at) => `n${String(at).padStart(2, '0')}`)
+    const it = started(
+      paramsOf({ collection: indexed(many), count: 100, end: 4 * 32, layout: { columns: 10, height: 32 } }),
+    )
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    expect(it.keys(['PageDown', 'PageDown', 'PageDown', 'PageUp'])).toEqual(['n41', 'n81', 'n91', 'n51'])
+  })
+
+  test('typed text moves to the next item whose label starts with it, onto its own cell', () => {
+    const it = started(paramsOf())
+    it.key('ArrowRight')
+    expect(it.key('e')).toBe('echo')
+  })
+
+  test('Enter activates the item, selecting it, and on its actions cell asks the app for its actions', () => {
+    const it = started(paramsOf())
+    it.key('Enter')
+    expect(it.selected()).toEqual(['alpha'])
+    it.key('ArrowRight')
+    it.key('Enter')
+    expect(toldOf(it.effects)).toEqual([
+      { item: 'alpha', type: 'action' },
+      { item: 'alpha', type: 'actions' },
+    ])
+  })
+
+  test('a press on an item’s cell makes it active and selects it; a press on its actions cell asks for them', () => {
+    const it = started(paramsOf())
+    it.press('cell', 'echo')
+    expect(activeIn(it.view())).toBe('echo')
+    expect(it.selected()).toEqual(['echo'])
+    it.press('actions', 'bravo')
+    expect(activeIn(it.view())).toBe('bravo+')
+    expect(it.effects.at(-1)).toEqual({ item: 'bravo', type: 'actions' })
+  })
+
+  test('the actions cell says whether the app has its menu open', () => {
+    const it = started(paramsOf())
+    it.send({ params: paramsOf({ actionsOpen: 'bravo' }), type: 'params' })
+    expect(it.cells().find((one) => one.id === 'actions' && one.item === 'bravo')?.aria['expanded']).toBe(true)
+  })
+
+  test('with no actions, each item is one cell', () => {
+    const it = started(paramsOf({ actions: null }))
+    expect(it.view().root.aria['colcount']).toBe(3)
+    expect(it.keys(['ArrowRight', 'End'])).toEqual(['bravo', 'charlie'])
+  })
+
+  test('as many columns as its width holds, with a column width', () => {
+    const it = started(paramsOf({ actions: null, columnWidth: 100 }))
+    it.send({ height: 320, item: null, part: 'grid', type: 'measured', width: 250 })
+    expect(it.rows().map((row) => row.content.length)).toEqual([2, 2, 2, 1])
+    expect(it.key('ArrowDown')).toBe('charlie')
+  })
+
+  test('only the rows near the view are drawn, and the active item’s wherever it is', () => {
+    const many = Array.from({ length: 3000 }, (_, at) => `n${String(at)}`)
+    const it = started(paramsOf({ collection: indexed(many), count: 3000, end: 5 * 32 }))
+    expect(it.rows().length).toBe(10)
+    it.key('End', true)
+    const last = it.rows().at(-1)
+    expect(last?.aria['rowindex']).toBe(1000)
+    expect(last?.geometry?.rect).toEqual({ height: 32, width: null, x: 0, y: 999 * 32 })
+  })
+})
+
+describe('the grid selecting any number of items', () => {
+  test('Space toggles the active item, Enter activates without selecting, and Ctrl with A selects every item', () => {
+    const it = started(paramsOf({ multiple: true }))
+    expect(it.view().root.aria['multiselectable']).toBe(true)
+    it.key(' ')
+    it.key('ArrowDown')
+    it.key(' ')
+    expect(it.selected()).toEqual(['alpha', 'delta'])
+    it.key('Enter')
+    expect(it.selected()).toEqual(['alpha', 'delta'])
+    it.key('a', true)
+    expect(it.selected()).toEqual(LETTERS)
+  })
+
+  test('Ctrl with A does nothing selecting one at most', () => {
+    const it = started(paramsOf())
+    it.key('a', true)
+    expect(it.selected()).toEqual([])
+  })
+})
+
+describe('a disabled item', () => {
+  test('is reached and says so, and is neither selected, activated nor has its actions asked for', () => {
+    const it = started(paramsOf({ collection: indexed(LETTERS, ['bravo']), multiple: true }))
+    it.keys(['ArrowRight', 'ArrowRight'])
+    expect(activeIn(it.view())).toBe('bravo')
+    it.key(' ')
+    it.key('Enter')
+    it.key('ArrowRight')
+    it.key('Enter')
+    it.key('a', true)
+    expect(it.selected()).not.toContain('bravo')
+    expect(toldOf(it.effects)).toEqual([])
+    const cells = it.cells().filter((one) => one.item === 'bravo')
+    expect(cells.map((one) => one.aria['disabled'])).toEqual([true, true])
+  })
+})
+
+describe('the grid over a host answering late', () => {
+  test('a move waits for its answer, and the commands after it wait behind it', () => {
+    /** @type {((value: ItemId | null) => void)[]} */
+    const answers = []
+    const late = grid({ ...indexedGridImplementations, neighbor: null })
+    const it = started(paramsOf({ actions: null }), late, {
+      neighbor: (question, reply) => {
+        answers.push((value) => {
+          reply({ answer: question.id, more: false, value })
+        })
+        return undefined
+      },
+    })
+    answers.shift()?.('alpha')
+    it.key('ArrowDown')
+    it.key('Enter')
+    expect(it.selected()).toEqual([])
+    answers.shift()?.('delta')
+    expect(activeIn(it.view())).toBe('delta')
+    expect(it.selected()).toEqual(['delta'])
+  })
+})
+
+describe('the grid’s modules', () => {
+  test('are pure', () => {
+    const params = paramsOf({ multiple: true })
+    const commands = /** @type {const} */ ([
+      'next',
+      'previous',
+      'down',
+      'up',
+      'rowStart',
+      'rowEnd',
+      'first',
+      'last',
+      'pageNext',
+      'pagePrevious',
+      'toggle',
+      'activate',
+      'pick',
+      'pickActions',
+      'selectAll',
+      'type',
+      'cancel',
+    ])
+    const items = [...LETTERS, null]
+    checkPure(
+      indexedGrid,
+      () => indexedGrid.init(params),
+      /** @type {(draw: () => number) => GridInput<IndexedItems>} */
+      (draw) => ({
+        command: pick(draw, commands),
+        item: pick(draw, items),
+        now: below(draw, 2000),
+        text: pick(draw, ['a', 'b', 'e', 'g']),
+        type: /** @type {const} */ ('command'),
+      }),
+      (state) => ({
+        active: indexedGrid.active(state),
+        cell: indexedGrid.cell(state),
+        selection: indexedGrid.selection(state),
+        view: indexedGrid.view(state, params),
+      }),
+      { inputs: 40, runs: 30 },
+    )
+  })
+})
