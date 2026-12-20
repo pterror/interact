@@ -1480,6 +1480,11 @@ const LISTED = {
     params: (pick) => ({ moves: pick.int(5) }),
     reads: () => [],
   },
+  stale: {
+    inputs: (pick) => [{ held: pick.chance(50), relabel: pick.chance(50), type: 'bump' }],
+    params: (pick) => ({ v: pick.int(10) }),
+    reads: () => [],
+  },
   tally: {
     inputs: (pick) => [{ by: pick.int(7) - 3, type: 'add' }],
     params: (pick) => ({ n: pick.int(10) }),

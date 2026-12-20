@@ -733,15 +733,22 @@ function rewrite(fn, info, tools) {
   }
 
   /**
-   * Whether a read was moved before an earlier change already, itself or the field read of it that was moved: it reads
-   * the record as it was then
+   * Whether a read was moved before an earlier change already, itself or an expression around it that was moved (a
+   * field read of it, a call that only reads it), into a local still in scope: it reads the record as it was then
    * @param {Expr} expr - A read of a local
    * @returns {boolean} Whether it was
    */
   const movedAlready = (expr) => {
-    const up = parents.get(expr)?.parent
-    const temp = up?.kind === 'field' && up.object === expr ? replaced.get(up) : undefined
-    return replaced.has(expr) || (temp?.kind === 'local' && movedInScope.has(temp.binding))
+    if (replaced.has(expr)) {
+      return true
+    }
+    for (let up = parents.get(expr)?.parent; up !== undefined; up = parents.get(up)?.parent) {
+      const temp = replaced.get(up)
+      if (temp !== undefined) {
+        return temp.kind === 'local' && movedInScope.has(temp.binding)
+      }
+    }
+    return false
   }
 
   /** The locals reads were moved into that are in scope where the rewriting is: a block's go out of scope with it */
@@ -974,6 +981,31 @@ function rewrite(fn, info, tools) {
           stale.add(binding)
         }
       }
+    }
+    /** @type {Set<Expr>} */
+    const aroundSite = new Set()
+    for (let up = parents.get(site); up !== undefined; up = parents.get(up.parent)) {
+      aroundSite.add(up.parent)
+    }
+    // A record read before the change and handed to a call that runs after it is read changed (a record around the
+    // change is planned by its reads after it, and its later fields)
+    const heldOver = order.slice(0, at).some((expr) => {
+      if (expr.kind !== 'local' || !stale.has(expr.binding) || movedAlready(expr) || otherBranch.has(expr)) {
+        return false
+      }
+      const parent = parents.get(expr)?.parent
+      const read = parent?.kind === 'field' && parent.object === expr ? parent : expr
+      const holder = read === expr ? parent : parents.get(read)?.parent
+      const changedRead = read === expr || (read.kind === 'field' && writes.has(read.name))
+      return (
+        changedRead &&
+        holder !== undefined &&
+        aroundSite.has(holder) &&
+        (holder.kind === 'call' || holder.kind === 'method')
+      )
+    })
+    if (heldOver) {
+      return null
     }
     const inStmt = order
       .slice(at + 1)

@@ -2,7 +2,7 @@
  * Modules for the generator's tests, not library modules: what the packages' modules don't use (a `let` changed in a
  * loop, bitwise operators over any number, records a state owns nested in it and changed by spreads, a test over the
  * effects a call made, `??` over a result or `null`, `includes` over a slice, an `init` taking nothing, the length of a call's
- * effects, a step's result held whole, a dictionary with one key set, in place and copied, its values `null` too, and
+ * effects, a step's result held whole, a dictionary with one key set, in place and copied, a call reading a record whole after a field of it is changed in place, its values `null` too, and
  * `Math.round` of halves either side of 0)
  */
 
@@ -152,6 +152,81 @@ function nestInit(params) {
 }
 
 const nest = { init: nestInit, step: nestStep }
+
+/** @typedef {Readonly<{ v: number }>} Counter */
+/** @typedef {Readonly<{ counter: Counter, label: string }>} StaleState */
+/** @typedef {Readonly<{ type: 'bump', relabel: boolean, held: boolean }>} StaleInput */
+/** @typedef {Readonly<{ type: 'bumped', was: number, now: number }>} Bumped */
+
+/**
+ * @param {Counter} counter - A counter
+ * @returns {Counter} It one up
+ */
+function bumped(counter) {
+  return { ...counter, v: counter.v + 1 }
+}
+
+/**
+ * @param {Counter} counter - A counter
+ * @returns {readonly number[]} Its number, alone
+ */
+function numbersOf(counter) {
+  return [counter.v]
+}
+
+/**
+ * @param {StaleState} state - The state
+ * @returns {number} Its counter's number, read through a call, as a reader of another module's state reads it
+ */
+function counterOf(state) {
+  const [v = 0] = numbersOf(state.counter)
+  return v
+}
+
+/**
+ * @param {StaleState} state - The state
+ * @param {boolean} relabel - Whether its label is made anew
+ * @returns {StaleState} The state, a new one where relabeled
+ */
+function relabeled(state, relabel) {
+  return relabel ? { ...state, label: `${state.label}!` } : state
+}
+
+/**
+ * @param {StaleState} state - The state
+ * @param {number} v - A number
+ * @returns {StaleState} The state, labeled where its counter's number isn't the one given
+ */
+function labeledUnless(state, v) {
+  return v === state.counter.v ? state : { ...state, label: 'moved' }
+}
+
+/**
+ * A field the state owns changed in place by a call, the state read whole by a call afterwards, inside a returned
+ * effect evaluated after the state's own spread: the read moves before the first change, not only the last. Held: the
+ * state handed to a call before an argument that spreads it, which the call must get unchanged
+ * @param {StaleState} state - The state
+ * @param {StaleInput} input - Whether the label is made anew first, and whether the state is held
+ * @returns {Result<StaleState, Bumped>} The state; what the counter was and is
+ */
+function staleStep(state, input) {
+  const after = relabeled(state, input.relabel)
+  const counter = bumped(after.counter)
+  if (input.held) {
+    return [labeledUnless(after, counterOf({ ...after, counter })), []]
+  }
+  return [{ ...after, counter }, [{ now: counter.v, type: 'bumped', was: counterOf(after) }]]
+}
+
+/**
+ * @param {Readonly<{ v: number }>} params - Where the counter starts
+ * @returns {Result<StaleState, Bumped>} The state
+ */
+function staleInit(params) {
+  return [{ counter: { v: params.v }, label: '' }, []]
+}
+
+const stale = { init: staleInit, step: staleStep }
 
 /** @typedef {Readonly<{ n: number, evens: number }>} TallyState */
 /** @typedef {Readonly<{ type: 'add', by: number }>} TallyInput */
@@ -430,4 +505,4 @@ function logged(state) {
 
 const keys = { init: keysInit, keptHas, log: logged, own: ownValue, step: keysStep, value: keyValue }
 
-export { bits, count, keys, nest, route, search, tally }
+export { bits, count, keys, nest, route, search, stale, tally }
