@@ -321,3 +321,68 @@ describe('dictionaries', () => {
     ).toEqual([expect.stringContaining("a dictionary's values are never `null`")])
   })
 })
+
+/**
+ * What the subset checker says about a widget a factory wires with a record of implementations of a type
+ * @param {string} type - The record's type: `twice` and `named` are its fields
+ * @returns {readonly string[]} The diagnostics
+ */
+function wired(type) {
+  const widget = `
+/** @typedef {Readonly<{ n: number }>} S */
+/** @typedef {Readonly<{ type: 'go' }>} I */
+/** @typedef {Readonly<{ twice: (n: number) => number }>} Twice */
+/** @typedef {${type}} Impl */
+/**
+ * @param {Impl} impl - The implementations
+ * @param {S} state - The state
+ * @param {I} _input - The input
+ * @returns {readonly [S, readonly never[]]} The result
+ */
+function step(impl, state, _input) {
+  return [{ n: impl.twice(state.n) + impl.named('a').length }, []]
+}
+
+/**
+ * @param {Impl} implementations - The implementations
+ * @returns {Readonly<{ init: (n: number) => readonly [S, readonly never[]], step: (state: S, input: I) => readonly [S, readonly never[]] }>} The widget
+ */
+function made(implementations) {
+  return {
+    init: (n) => [{ n }, []],
+    step: (state, input) => step(implementations, state, input),
+  }
+}
+
+/**
+ * @param {number} n - A number
+ * @returns {number} Twice it
+ */
+function twice(n) {
+  return n * 2
+}
+
+/**
+ * @param {string} name - A name
+ * @returns {string} The name
+ */
+function named(name) {
+  return name
+}
+
+/** @type {Impl} */
+const implementations = { named, twice }
+
+export const widget = made(implementations)
+`
+  const source = loadFiles({ '/w/index.js': "export { widget } from './widget.js'\n", '/w/widget.js': widget })
+  return lower(source, '/w/index.js', '/w/').diagnostics
+}
+
+describe('a widget wired with implementations', () => {
+  test('reads a record whose type joins records (`A & B`) as it reads one record', () => {
+    const flat = 'Readonly<{ twice: (n: number) => number, named: (name: string) => string }>'
+    expect(wired(flat)).toEqual([])
+    expect(wired('Twice & Readonly<{ named: (name: string) => string }>')).toEqual([])
+  })
+})

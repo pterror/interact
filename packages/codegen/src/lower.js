@@ -1703,7 +1703,9 @@ function holdsFunction(checker, type, seen) {
     if (isCallable(member)) {
       return true
     }
-    if ((member.flags & ts.TypeFlags.Object) === 0) {
+    // An intersection of records (`A & B`) holds the properties of each; one with a type parameter is no record
+    const records = member.isIntersection() && member.types.every((one) => (one.flags & ts.TypeFlags.Object) !== 0)
+    if ((member.flags & ts.TypeFlags.Object) === 0 && !records) {
       return false
     }
     if (checker.isArrayType(member) || checker.isTupleType(member)) {
