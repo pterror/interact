@@ -22,7 +22,7 @@ import { threadEffects } from './accumulators.js'
 import { splitDataUse } from './data.js'
 import { ownedFields } from './fields.js'
 import { local } from './ir.js'
-import { capital, normalize } from './normalize.js'
+import { capital, chooseBlocks, normalize } from './normalize.js'
 import { fieldsOf, tupleOf } from './types.js'
 import {
   bindingsOf,
@@ -150,6 +150,9 @@ function plan(widget, checker) {
     return resultEntries.has(fn) || isResult(returns) ? 'result' : null
   }
   const entries = [widget.init, widget.step, ...widget.readers.map((reader) => reader.fn)]
+  for (const fn of postOrder(entries, (one) => one)) {
+    fn.body = chooseBlocks(fn.body, context)
+  }
   threadEffects(
     entries,
     postOrder(entries, (one) => one),

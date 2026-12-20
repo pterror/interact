@@ -1,6 +1,7 @@
 /**
  * Rewrites a function into a form the planner reads, keeping what it computes: a step's result chosen by a condition
- * becomes a choice of `return`s; a call in tail position of a function that takes a step's result is inlined; a local
+ * becomes a choice of `return`s, and one bound (`const [next, out] = c ? a : b`) a choice of blocks, each binding its
+ * branch and running the rest of the block (`chooseBlocks`, which runs first, before effects are threaded); a call in tail position of a function that takes a step's result is inlined; a local
  * record used only for its fields becomes one local per field; a local that is a literal becomes a module constant.
  */
 
@@ -48,6 +49,96 @@ function normalize(fn, context) {
  */
 function block(stmts, context, fn) {
   return stmts.flatMap((stmt) => statement(stmt, context, fn))
+}
+
+/**
+ * Each step's result a block binds chosen by a condition (`const [next, out] = c ? a : b`), and what follows it in
+ * the block, made a choice of blocks: each binds its branch, and runs the rest of the block
+ * @param {readonly Stmt[]} stmts - A block
+ * @param {Context} context - What normalizing needs
+ * @returns {Stmt[]} The block
+ */
+function chooseBlocks(stmts, context) {
+  const at = stmts.findIndex((stmt) => chosenResult(stmt, context) !== null)
+  const chosen = at === -1 ? null : chosenResult(stmts[at], context)
+  if (chosen === null) {
+    return stmts.map((stmt) => mapBlocks(stmt, (inner) => chooseBlocks(inner, context)))
+  }
+  const { pattern, stmt, value } = chosen
+  const rest = stmts.slice(at + 1)
+  /** @type {Map<Binding, Binding>} */
+  const renamed = new Map()
+  // The branch not taken first gets locals of its own, so that no local is bound twice
+  const [falseConst, ...falseRest] = [{ ...stmt, pattern, value: value.whenFalse }, ...rest].map((one) =>
+    renameStmt(one, renamed, context),
+  )
+  const whenFalse = falseConst === undefined ? falseRest : [...bindEach(falseConst), ...falseRest]
+  return [
+    ...stmts.slice(0, at).map((one) => mapBlocks(one, (inner) => chooseBlocks(inner, context))),
+    {
+      at: stmt.at,
+      kind: 'if',
+      test: value.test,
+      whenFalse: chooseBlocks(whenFalse, context),
+      whenTrue: chooseBlocks([...bindEach({ ...stmt, pattern, value: value.whenTrue }), ...rest], context),
+    },
+  ]
+}
+
+/**
+ * A branch's `const` whose result is written out (`const [next, out] = [state, [...out, effect]]`), bound one element at
+ * a time, as effects are threaded through a result made in place
+ * @param {Stmt} stmt - The `const`
+ * @returns {Stmt[]} It, or a `const` per element
+ */
+function bindEach(stmt) {
+  if (stmt.kind !== 'const' || stmt.pattern.kind !== 'tuple' || stmt.value.kind !== 'array') {
+    return [stmt]
+  }
+  const { items } = stmt.value
+  const patterns = stmt.pattern.items
+  /** @type {Stmt[]} */
+  const each = []
+  for (const [at, item] of items.entries()) {
+    const one = patterns[at]
+    if (item.spread || one === null || one === undefined || one.kind !== 'bind') {
+      return [stmt]
+    }
+    each.push({ at: stmt.at, kind: 'const', pattern: one, value: item.value })
+  }
+  return items.length === patterns.length ? each : [stmt]
+}
+
+/**
+ * @param {Expr} expr - A conditional's branch
+ * @param {Context} context - What normalizing needs
+ * @returns {boolean} Whether a branch of it, through the conditionals in it, is a step's result. One written out isn't
+ *   typed as one unless something gives it the type (`[state, out]` is an array)
+ */
+function hasResult(expr, context) {
+  if (expr.kind === 'conditional') {
+    return hasResult(expr.whenTrue, context) || hasResult(expr.whenFalse, context)
+  }
+  return context.isResult(expr.type)
+}
+
+/**
+ * A `const` binding a step's result chosen by a condition, destructured
+ * @param {Stmt | undefined} stmt - A statement
+ * @param {Context} context - What normalizing needs
+ * @returns {Readonly<{ stmt: Stmt & { kind: 'const' }, pattern: Pattern, value: Expr & { kind: 'conditional' } }> | null} It, its pattern
+ *   and the condition, or `null` if it is none
+ */
+function chosenResult(stmt, context) {
+  if (
+    stmt?.kind !== 'const' ||
+    stmt.pattern.kind !== 'tuple' ||
+    stmt.value.kind !== 'conditional' ||
+    !(context.isResult(stmt.pattern.type) || hasResult(stmt.value, context))
+  ) {
+    return null
+  }
+  return { pattern: stmt.pattern, stmt, value: stmt.value }
 }
 
 /**
@@ -1234,4 +1325,4 @@ function capital(name) {
   return `${name.slice(0, 1).toUpperCase()}${name.slice(1)}`
 }
 
-export { capital, normalize }
+export { capital, chooseBlocks, normalize }

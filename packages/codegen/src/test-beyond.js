@@ -376,7 +376,21 @@ function twice(state, by, out) {
 }
 
 /**
- * Adds, then as many as the first addition said, then twice more after what the second said
+ * Adds by one way or another, the result held from a conditional, then once more
+ * @param {CountState} state - The count
+ * @param {i32} by - What is added
+ * @param {readonly Counted[]} out - Effects so far
+ * @returns {Result<CountState, Counted>} The count; what it came to
+ */
+function either(state, by, out) {
+  /** @type {Counted} */
+  const said = { n: by, type: 'counted' }
+  const [mid, made] = by > 1 ? [state, out] : by < -1 ? [{ ...state, n: by }, [...out, said]] : bump(state, by, out)
+  return bump(mid, 1, made)
+}
+
+/**
+ * Adds, then as many as the first addition said, then twice more after what the second said, then either way
  * @param {CountState} state - The count
  * @param {CountInput} input - What is added
  * @returns {Result<CountState, Counted>} The count; what it came to, each time
@@ -385,7 +399,8 @@ function countStep(state, input) {
   const [next, made] = counted(state, input.by)
   const result = counted(next, made.length | 0)
   const [last, more] = twice(result[0], input.by, result[1])
-  return [{ ...last, calls: (last.calls + 1) | 0 }, [...made, ...more]]
+  const [end, most] = either(last, input.by, more)
+  return [{ ...end, calls: (end.calls + 1) | 0 }, [...made, ...most]]
 }
 
 /**
