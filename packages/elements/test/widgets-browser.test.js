@@ -1437,6 +1437,87 @@ describe.each(BROWSERS)('the feed element (%s)', (engine) => {
   }, 30_000)
 })
 
+/** Tabs in their own shadow root, laid out across the page, each 80 px wide */
+const TABS = `<style>
+  interact-tabs::part(tablist) { display: flex; }
+  interact-tabs::part(tab) { inline-size: 80px; display: flex; justify-content: space-between; }
+</style>
+<interact-tabs id="docs" label="Documents" removable reorderable>Panel</interact-tabs>`
+
+describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('closes a tab by its control and by Delete, moves one by Alt with the arrows and by a drag, and passes an audit', async () => {
+    const seen = await withPage({ body: TABS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const docs = document.querySelector('interact-tabs')
+        if (docs !== null) {
+          Object.assign(docs, {
+            defaultItems: ['a', 'b', 'c', 'd'],
+            defaultValue: 'a',
+            itemLabels: { a: 'Alpha', b: 'Beta', c: 'Gamma', d: 'Delta' },
+          })
+          /** @type {unknown[]} */
+          const heard = []
+          Reflect.set(docs, 'heard', heard)
+          docs.addEventListener('remove', (event) => {
+            heard.push(event instanceof CustomEvent ? Reflect.get(event.detail, 'item') : null)
+          })
+        }
+        const { defineTabs } = await import('../src/tabs.js')
+        defineTabs()
+      })
+      const tabs = page.locator('interact-tabs').locator('[role="tab"]')
+      await tabs.first().waitFor()
+      /** @returns {Promise<readonly string[]>} The tabs' names, in order */
+      const names = () =>
+        tabs.evaluateAll((/** @type {readonly Element[]} */ all) => all.map((tab) => tab.textContent.replace('×', '')))
+      /** @returns {Promise<string>} The name of the tab with focus */
+      const focused = () =>
+        page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.textContent.replace('×', '') ?? '')
+      await tabs.nth(2).locator('[aria-hidden="true"]').click()
+      const closed = await focused()
+      await tabs.first().focus()
+      await page.keyboard.press('Alt+ArrowRight')
+      const moved = { focus: await focused(), names: await names() }
+      const from = await tabs.nth(3).boundingBox()
+      const onto = await tabs.first().boundingBox()
+      if (from === null || onto === null) {
+        throw new Error('The tabs are not laid out')
+      }
+      await page.mouse.move(from.x + 20, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(onto.x + 20, onto.y + onto.height / 2, { steps: 4 })
+      await page.mouse.up()
+      const dragged = {
+        names: await names(),
+        selected: await page
+          .locator('interact-tabs')
+          .locator('[role="tab"][aria-selected="true"]')
+          .evaluate((tab) => tab.textContent.replace('×', '')),
+      }
+      await page.keyboard.press('Delete')
+      const problems = await audit(page, 'interact-tabs')
+      return {
+        closed,
+        dragged,
+        heard: await page.evaluate(
+          () => /** @type {unknown} */ (Reflect.get(document.querySelector('interact-tabs') ?? {}, 'heard')),
+        ),
+        moved,
+        problems,
+      }
+    })
+    expect(seen).toEqual({
+      closed: 'Alpha',
+      dragged: { names: ['Delta', 'Beta', 'Alpha', 'Gamma'], selected: 'Alpha' },
+      heard: ['c', 'a'],
+      moved: { focus: 'Alpha', names: ['Beta', 'Alpha', 'Gamma', 'Delta'] },
+      problems: [],
+    })
+  }, 30_000)
+})
+
 /** A grid in its own shadow root, scrolling in a box, between a button to Tab from and a field to Tab to */
 const GRID = `<style>
   interact-grid::part(grid) { position: relative; overflow: auto; block-size: 96px; inline-size: 300px; }

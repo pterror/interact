@@ -7,7 +7,9 @@
   `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
   direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
   tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
-  (the `remove` event, its `item` the tab); the tabs never change the tabs.
+  (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
+  themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
+  a tab dragged onto another takes its place: a change to `items` the app settles.
 
   Svelte draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
   Each bound value is a bindable prop (`bind:items`), and `on<Value>Change` is told each change.

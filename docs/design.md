@@ -357,6 +357,21 @@ lands by, the dragged item itself being nowhere), so it now takes any Landing an
 - Typing: a Gap made by a generic call inside the options (`gap: gaps({...})`) can leave the landing's type uninferred
   (TypeScript fixes it before the call is checked); a Gap made beforehand (`const gap = gaps(...)`) is inferred.
 
+**The ready tabs' close and reordering (`widgets`' `tabs`, `removable`, `reorderable`).** Where the app lets tabs be
+removed, Delete asks it to remove the tab in the tab order (the APG's optional key), and each tab holds a close control
+a press on removes that tab. The control is `aria-hidden` and takes no focus: a tab may hold no interactive content
+(axe's `nested-interactive`), and a tablist may own only tabs, so assistive technology removes a tab by Delete, which
+the tab doesn't announce **(P)**. Closing a tab other than the one in the tab order leaves focus where it is; closing
+the tab selected selects the one after it (before it, for the last). Where the app lets tabs be reordered, Alt with the
+arrow keys along the tablist moves the tab in the tab order by a place, and Alt with Home and End to an end **(P)**: the
+APG has no keys for it, and these are the full listbox's turned to the tablist's direction; Alt with Left and Right is
+also history in some browsers, whose shortcut a headless browser test can't show held back. A tab pressed and dragged
+onto another takes its place, after it if it was after it, and the release activates nothing **(P)**: no tab moves aside
+while dragging, and no gap is measured, since the tabs have no layout of their own (the drag's states, `dragging` on the
+tablist and `dragged` and `over` on the tabs, are the app's to draw). Each move is a change to the order, held
+optimistically until the app settles it, as the full listbox's (listbox-order.js), and announced (`moved`). The tab in
+the tab order is the one active, or, while none is, the one selected; moves and Delete take it, as focus is on it.
+
 ## Case 8: long lists, drawn only partly (windowing)
 
 **Changed:** `arrayList` first answered every question (Step, RenderedKeys, Compare, ...). Case 2 would have added

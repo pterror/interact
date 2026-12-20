@@ -2,49 +2,16 @@ import type { ElementOf, PropsOf, ServerOptions } from './ready.js';
 /** @import { ElementOf, PropsOf, ServerOptions } from './ready.js' */
 declare const ready: Readonly<{
     description: Readonly<{
-        widget: (implementations: Readonly<{
-            neighbor: ((collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-            itemsAt: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-            disabled: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
-            group: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
-            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-        }>) => Readonly<{
+        widget: (implementations: import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>>) => Readonly<{
             init: (params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -62,6 +29,7 @@ declare const ready: Readonly<{
                 direction: 'ltr' | 'rtl';
                 manual: boolean;
                 removable: boolean;
+                reorderable: boolean;
                 label: string | null;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
@@ -87,6 +55,28 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
+                order: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'reorder';
+                            item: import("@pterror/interact-behavior/apply-order").ItemId;
+                            target: import("@pterror/interact-behavior/apply-order").ItemId;
+                            after: boolean;
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -108,6 +98,8 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
                 manual: boolean;
+                reorderable: boolean;
+                drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
             }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
             step: (state: Readonly<{
                 navigation: Readonly<{
@@ -133,6 +125,28 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
+                order: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'reorder';
+                            item: import("@pterror/interact-behavior/apply-order").ItemId;
+                            target: import("@pterror/interact-behavior/apply-order").ItemId;
+                            after: boolean;
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -154,6 +168,8 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
                 manual: boolean;
+                reorderable: boolean;
+                drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
             }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -187,6 +203,28 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
+                order: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'reorder';
+                            item: import("@pterror/interact-behavior/apply-order").ItemId;
+                            target: import("@pterror/interact-behavior/apply-order").ItemId;
+                            after: boolean;
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -208,6 +246,8 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
                 manual: boolean;
+                reorderable: boolean;
+                drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
             }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
             view: (state: Readonly<{
                 navigation: Readonly<{
@@ -233,6 +273,28 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
+                order: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'reorder';
+                            item: import("@pterror/interact-behavior/apply-order").ItemId;
+                            target: import("@pterror/interact-behavior/apply-order").ItemId;
+                            after: boolean;
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -254,6 +316,8 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
                 manual: boolean;
+                reorderable: boolean;
+                drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
             }>, params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -271,6 +335,7 @@ declare const ready: Readonly<{
                 direction: 'ltr' | 'rtl';
                 manual: boolean;
                 removable: boolean;
+                reorderable: boolean;
                 label: string | null;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
@@ -301,6 +366,28 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
+                order: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'reorder';
+                            item: import("@pterror/interact-behavior/apply-order").ItemId;
+                            target: import("@pterror/interact-behavior/apply-order").ItemId;
+                            after: boolean;
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -322,6 +409,8 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
                 manual: boolean;
+                reorderable: boolean;
+                drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             value: (state: Readonly<{
                 navigation: Readonly<{
@@ -347,6 +436,28 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
+                order: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'reorder';
+                            item: import("@pterror/interact-behavior/apply-order").ItemId;
+                            target: import("@pterror/interact-behavior/apply-order").ItemId;
+                            after: boolean;
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                collection: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -368,51 +479,20 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
                 manual: boolean;
+                reorderable: boolean;
+                drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
         }>;
-        implementations: Readonly<{
-            neighbor: ((collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-            itemsAt: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-            disabled: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
-            group: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
-            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-        }>;
+        implementations: import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>>;
         params: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
             defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
@@ -426,8 +506,9 @@ declare const ready: Readonly<{
             direction?: 'ltr' | 'rtl' | undefined;
             manual?: boolean | undefined;
             removable?: boolean | undefined;
+            reorderable?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -445,6 +526,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>;
         paramsChanged?: ((params: Readonly<{
@@ -464,6 +546,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/tabs-component").Input) | undefined;
         slots?: readonly string[] | undefined;
@@ -480,8 +563,9 @@ declare const ready: Readonly<{
             direction?: 'ltr' | 'rtl' | undefined;
             manual?: boolean | undefined;
             removable?: boolean | undefined;
+            reorderable?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
@@ -502,8 +586,9 @@ declare const ready: Readonly<{
             direction?: 'ltr' | 'rtl' | undefined;
             manual?: boolean | undefined;
             removable?: boolean | undefined;
+            reorderable?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => unknown;
         start: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
@@ -518,51 +603,19 @@ declare const ready: Readonly<{
             direction?: 'ltr' | 'rtl' | undefined;
             manual?: boolean | undefined;
             removable?: boolean | undefined;
+            reorderable?: boolean | undefined;
             label?: string | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
-        }>, implementations: Readonly<{
-            neighbor: ((collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-            itemsAt: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-            disabled: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
-            group: (collection: Readonly<{
-                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-                labels: readonly string[];
-                texts: readonly string[];
-                disabled: readonly boolean[];
-                groups: readonly string[];
-                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-                unique: boolean;
-                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
-            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-        }>, out: Readonly<{
+            implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+        }>, implementations: import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/tabs-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
@@ -581,8 +634,9 @@ declare const ready: Readonly<{
                 direction?: 'ltr' | 'rtl' | undefined;
                 manual?: boolean | undefined;
                 removable?: boolean | undefined;
+                reorderable?: boolean | undefined;
                 label?: string | null | undefined;
-                implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+                implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
             }>) => void;
         }>;
     }>[];
@@ -608,6 +662,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
@@ -633,6 +688,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -654,6 +731,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -679,6 +758,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -700,6 +801,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -733,6 +836,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -754,6 +879,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -779,6 +906,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -800,6 +949,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -817,6 +968,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
@@ -847,6 +999,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -868,6 +1042,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -893,6 +1069,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -914,6 +1112,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -932,6 +1132,7 @@ declare const ready: Readonly<{
         direction: 'ltr' | 'rtl';
         manual: boolean;
         removable: boolean;
+        reorderable: boolean;
         label: string | null;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
@@ -956,6 +1157,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
@@ -981,6 +1183,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1002,6 +1226,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -1027,6 +1253,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1048,6 +1296,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -1081,6 +1331,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1102,6 +1374,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -1127,6 +1401,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1148,6 +1444,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1165,6 +1463,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
@@ -1195,6 +1494,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1216,6 +1537,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -1241,6 +1564,28 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
+            order: Readonly<{
+                changes: readonly Readonly<{
+                    id: import("@pterror/interact-behavior/optimistic").i53;
+                    op: Readonly<{
+                        type: 'reorder';
+                        item: import("@pterror/interact-behavior/apply-order").ItemId;
+                        target: import("@pterror/interact-behavior/apply-order").ItemId;
+                        after: boolean;
+                    }>;
+                }>[];
+                last: import("@pterror/interact-behavior/optimistic").i53;
+            }>;
+            collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1262,6 +1607,8 @@ declare const ready: Readonly<{
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
             manual: boolean;
+            reorderable: boolean;
+            drag: import("@pterror/interact-widgets/tabs").TabDrag | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -1280,6 +1627,7 @@ declare const ready: Readonly<{
         direction: 'ltr' | 'rtl';
         manual: boolean;
         removable: boolean;
+        reorderable: boolean;
         label: string | null;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
@@ -1314,6 +1662,7 @@ declare const ready: Readonly<{
             direction: 'ltr' | 'rtl';
             manual: boolean;
             removable: boolean;
+            reorderable: boolean;
             label: string | null;
         }>) => void;
         stop: () => void;
@@ -1329,7 +1678,9 @@ export type TabsElement = ElementOf<typeof ready>;
  * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
- * (the `remove` event, its `item` the tab); the tabs never change the tabs.
+ * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
+ * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
+ * a tab dragged onto another takes its place: a change to `items` the app settles.
  *
  * As a custom element (`<interact-tabs>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `value` hold the value now, and a change to one is a cancelable `itemschange` or

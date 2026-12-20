@@ -7,7 +7,7 @@ import { checkPure } from '../../behavior/test/test-purity.js'
 import { below, pick } from '../../behavior/test/test-random.js'
 import { indexedTabs } from '../src/indexed-tabs.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
-import { tabsBindings, tabsSyntax } from '../src/tabs-bindings.js'
+import { tabsSyntax, tabsTables } from '../src/tabs-bindings.js'
 import { tabsNeighbor } from '../src/tabs-neighbor.js'
 
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
@@ -30,6 +30,7 @@ function paramsOf(value, vertical, more = {}) {
     label: 'Settings',
     manual: false,
     removable: false,
+    reorderable: false,
     value,
     vertical,
     ...more,
@@ -52,8 +53,10 @@ function partsIn(holder) {
  * @returns {Readonly<{
  *   view: () => View,
  *   effects: unknown[],
- *   key: (pressed: string) => void,
- *   press: (item: ItemId) => void,
+ *   key: (pressed: string, alt?: boolean) => void,
+ *   press: (item: ItemId, part?: string) => void,
+ *   point: (phase: 'down' | 'move' | 'up' | 'cancel', item: ItemId | null, part?: string | null) => void,
+ *   input: (input: TabsInput<IndexedItems>) => void,
  * }>} The run
  */
 function started(value, vertical, more = {}) {
@@ -61,7 +64,7 @@ function started(value, vertical, more = {}) {
   const views = []
   /** @type {unknown[]} */
   const effects = []
-  const [bound] = bindings.init({ ...defaultTiming, syntax: { ...tabsSyntax, mac: false }, tables: [tabsBindings] })
+  const [bound] = bindings.init({ ...defaultTiming, syntax: { ...tabsSyntax, mac: false }, tables: tabsTables })
   const run = runWithBindings({
     bindings,
     bound,
@@ -78,10 +81,10 @@ function started(value, vertical, more = {}) {
     widget: indexedTabs,
   })
   run.input({ part: { item: value ?? 'general', part: 'tab' }, type: 'focused' })
-  /** @type {(pressed: string) => void} */
-  const key = (pressed) => {
+  /** @type {(pressed: string, alt?: boolean) => void} */
+  const key = (pressed, alt = false) => {
     const base = {
-      alt: false,
+      alt,
       code: pressed === ' ' ? 'Space' : pressed,
       ctrl: false,
       key: pressed,
@@ -93,9 +96,9 @@ function started(value, vertical, more = {}) {
     run.input({ ...base, type: 'keyDown' })
     run.input({ ...base, type: 'keyUp' })
   }
-  /** @type {(item: ItemId) => void} */
-  const press = (item) => {
-    const base = {
+  /** @type {(phase: 'down' | 'move' | 'up' | 'cancel', item: ItemId | null, part?: string | null) => void} */
+  const point = (phase, item, part = 'tab') => {
+    run.input({
       alt: false,
       button: 0,
       ctrl: false,
@@ -103,15 +106,27 @@ function started(value, vertical, more = {}) {
       kind: 'mouse',
       meta: false,
       now: 0,
-      part: 'tab',
+      part,
+      phase,
       pointer: 1,
-    }
-    run.input({ ...base, phase: 'down', shift: false, type: 'pointer', x: 0, y: 0 })
-    run.input({ ...base, phase: 'up', shift: false, type: 'pointer', x: 0, y: 0 })
+      shift: false,
+      type: 'pointer',
+      x: 0,
+      y: 0,
+    })
+  }
+  /** @type {(item: ItemId, part?: string) => void} */
+  const press = (item, part = 'tab') => {
+    point('down', item, part)
+    point('up', item, part)
   }
   return {
     effects,
+    input: (input) => {
+      run.send(input)
+    },
     key,
+    point,
     press,
     view: () => {
       const last = views.at(-1)
@@ -121,6 +136,31 @@ function started(value, vertical, more = {}) {
       return last
     },
   }
+}
+
+/**
+ * @param {View} view - A view of the tabs
+ * @returns {readonly (ItemId | null)[]} The tabs, in the order drawn
+ */
+function tabsIn(view) {
+  return partsIn(partsIn(view.root)[0]).map((tab) => tab.item)
+}
+
+/**
+ * @param {readonly unknown[]} effects - What the tabs made
+ * @returns {readonly unknown[]} The changes to the order they made, as `[item, target, after]`
+ */
+function movesIn(effects) {
+  return effects.flatMap((effect) => {
+    if (typeof effect !== 'object' || effect === null || !('value' in effect) || effect.value !== 'order') {
+      return []
+    }
+    /** @type {unknown} */
+    const op = Reflect.get(effect, 'op')
+    return typeof op === 'object' && op !== null
+      ? [[Reflect.get(op, 'item'), Reflect.get(op, 'target'), Reflect.get(op, 'after')]]
+      : []
+  })
 }
 
 /**
@@ -134,6 +174,8 @@ function chosenIn(effects) {
     if (
       typeof effect === 'object' &&
       effect !== null &&
+      'value' in effect &&
+      effect.value === 'selection' &&
       'op' in effect &&
       typeof effect.op === 'object' &&
       effect.op !== null
@@ -238,6 +280,136 @@ describe('the tabs', () => {
     expect(kept.effects).toEqual([])
   })
 
+  test('where tabs can be removed, each holds a close control hidden from assistive technology', () => {
+    const view = started('general', false, { removable: true }).view()
+    const [close] = partsIn(partsIn(partsIn(view.root)[0])[1])
+    expect(close).toMatchObject({ aria: { hidden: true }, content: [{ text: '×' }], id: 'close', item: 'privacy' })
+    expect(partsIn(partsIn(partsIn(started('general', false).view().root)[0])[1])).toEqual([])
+  })
+
+  test('a press on a close control asks to remove its tab, leaving focus and the selection where they are', () => {
+    const run = started('general', false, { removable: true })
+    run.press('privacy', 'close')
+    expect(run.effects).toEqual([{ item: 'privacy', type: 'remove' }])
+    expect(run.view().focus).toEqual({ item: 'general', part: 'tab' })
+  })
+
+  test('closing the tab selected while another is active selects the one after it (before it, for the last)', () => {
+    const run = started('general', false, { manual: true, removable: true })
+    run.key('ArrowRight')
+    run.press('general', 'close')
+    expect(chosenIn(run.effects)).toEqual(['privacy'])
+    expect(run.effects.at(-1)).toEqual({ item: 'general', type: 'remove' })
+    expect(run.view().focus).toEqual({ item: 'privacy', part: 'tab' })
+  })
+
+  test('where tabs can be reordered, Alt with Right and Left moves the tab active, held until the app settles', () => {
+    const run = started('privacy', false, { reorderable: true })
+    run.key('ArrowRight', true)
+    expect(tabsIn(run.view())).toEqual(['general', 'about', 'privacy'])
+    expect(run.view().focus).toEqual({ item: 'privacy', part: 'tab' })
+    expect(run.effects.at(-1)).toEqual({
+      message: 'moved',
+      type: 'announce',
+      values: { after: true, item: 'privacy', target: 'about' },
+    })
+    run.key('ArrowRight', true)
+    run.key('ArrowLeft', true)
+    run.key('ArrowLeft', true)
+    expect(movesIn(run.effects)).toEqual([
+      ['privacy', 'about', true],
+      ['privacy', 'about', false],
+      ['privacy', 'general', false],
+    ])
+    expect(tabsIn(run.view())).toEqual(['privacy', 'general', 'about'])
+    expect(chosenIn(run.effects)).toEqual([])
+    run.input({ id: 3, type: 'rejected', value: 'order' })
+    expect(tabsIn(run.view())).toEqual(['general', 'privacy', 'about'])
+  })
+
+  test('Alt with Home and End moves the tab active to an end', () => {
+    const run = started('privacy', false, { reorderable: true })
+    run.key('End', true)
+    expect(tabsIn(run.view())).toEqual(['general', 'about', 'privacy'])
+    run.key('Home', true)
+    expect(tabsIn(run.view())).toEqual(['privacy', 'general', 'about'])
+    run.key('Home', true)
+    expect(movesIn(run.effects)).toEqual([
+      ['privacy', 'about', true],
+      ['privacy', 'general', false],
+    ])
+  })
+
+  test('reordering follows the tablist: Alt with Down and Up down the page, Left and Right turned round in rtl', () => {
+    const down = started('general', true, { reorderable: true })
+    down.key('ArrowDown', true)
+    down.key('ArrowRight', true)
+    expect(movesIn(down.effects)).toEqual([['general', 'privacy', true]])
+    const rtl = started('general', false, { direction: 'rtl', reorderable: true })
+    rtl.key('ArrowLeft', true)
+    rtl.key('ArrowRight', true)
+    expect(movesIn(rtl.effects)).toEqual([
+      ['general', 'privacy', true],
+      ['general', 'privacy', false],
+    ])
+  })
+
+  test('where tabs cannot be reordered, Alt with the arrows, Home and End does nothing', () => {
+    const run = started('privacy', false)
+    for (const pressed of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+      run.key(pressed, true)
+    }
+    expect(run.effects).toEqual([])
+  })
+
+  test('a tab dragged onto another takes its place, its release selecting nothing', () => {
+    const run = started('general', false, { reorderable: true })
+    run.point('down', 'general')
+    run.point('move', 'privacy')
+    run.point('move', 'about')
+    const [tablist] = partsIn(run.view().root)
+    expect(tablist?.states['dragging']).toBe(true)
+    expect(partsIn(tablist).map((tab) => [tab.states['dragged'], tab.states['over']])).toEqual([
+      [true, false],
+      [false, false],
+      [false, true],
+    ])
+    run.point('up', 'about')
+    expect(tabsIn(run.view())).toEqual(['privacy', 'about', 'general'])
+    expect(run.effects[0]).toEqual({ pointer: 1, type: 'suppressActivation' })
+    run.point('down', 'about')
+    run.point('move', 'privacy')
+    run.point('up', 'privacy')
+    expect(movesIn(run.effects)).toEqual([
+      ['general', 'about', true],
+      ['about', 'privacy', false],
+    ])
+    expect(chosenIn(run.effects)).toEqual([])
+  })
+
+  test('a drag back onto its own tab, out of the tablist, or canceled moves nothing', () => {
+    const run = started('general', false, { reorderable: true })
+    run.point('down', 'general')
+    run.point('move', 'about')
+    run.point('move', 'general')
+    run.point('up', 'general')
+    run.point('down', 'general')
+    run.point('move', 'about')
+    run.point('move', null, null)
+    run.point('up', null, null)
+    run.point('down', 'general')
+    run.point('move', 'about')
+    run.point('cancel', 'about')
+    expect(movesIn(run.effects)).toEqual([])
+    run.press('about')
+    expect(chosenIn(run.effects)).toEqual(['about'])
+    const fixed = started('general', false)
+    fixed.point('down', 'general')
+    fixed.point('move', 'about')
+    fixed.point('up', 'about')
+    expect(movesIn(fixed.effects)).toEqual([])
+  })
+
   test('the Neighbor wraps at the ends, and from no tab stops at an edge', () => {
     const indexed = indexItems(PAGES)
     expect(tabsNeighbor(indexed, 'about', 1)).toBe('general')
@@ -261,8 +433,20 @@ describe('the tabs', () => {
   })
 
   test('C2: step, view and readers are pure', () => {
-    const params = paramsOf('general', false)
-    const commands = /** @type {const} */ (['next', 'previous', 'first', 'last', 'activate', 'pick', 'remove'])
+    const params = paramsOf('general', false, { removable: true, reorderable: true })
+    const commands = /** @type {const} */ ([
+      'next',
+      'previous',
+      'first',
+      'last',
+      'activate',
+      'pick',
+      'remove',
+      'moveNext',
+      'movePrevious',
+      'moveFirst',
+      'moveLast',
+    ])
     checkPure(
       indexedTabs,
       () => indexedTabs.init(params),
@@ -271,11 +455,30 @@ describe('the tabs', () => {
           { command: pick(draw, commands), item: pick(draw, [null, ...PAGES]), now: 0, text: '', type: 'command' },
           { part: pick(draw, [null, { item: 'about', part: 'tab' }]), type: 'focused' },
           { items: PAGES.filter(() => below(draw, 3) === 0).slice(0, 1), type: 'selected' },
-          { params: paramsOf('general', false, { manual: below(draw, 2) === 0 }), type: 'params' },
+          {
+            params: paramsOf('general', false, { manual: below(draw, 2) === 0, reorderable: below(draw, 2) === 0 }),
+            type: 'params',
+          },
           {
             id: 1 + below(draw, 4),
             type: pick(draw, /** @type {const} */ (['confirmed', 'rejected'])),
-            value: 'selection',
+            value: pick(draw, /** @type {const} */ (['selection', 'order'])),
+          },
+          {
+            alt: false,
+            button: 0,
+            ctrl: false,
+            item: pick(draw, [null, ...PAGES]),
+            kind: 'mouse',
+            meta: false,
+            now: 0,
+            part: pick(draw, [null, 'tab', 'close']),
+            phase: pick(draw, /** @type {const} */ (['down', 'move', 'up', 'cancel'])),
+            pointer: 1,
+            shift: false,
+            type: 'pointer',
+            x: 0,
+            y: 0,
           },
         ])
         return pick(draw, inputs)

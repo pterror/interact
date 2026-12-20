@@ -1,8 +1,10 @@
 /**
  * The tabs ready to use over tabs indexed from their identities in order (behavior's indexed-items.js), each named by
- * its identity: the indexed listbox's implementations, but a Neighbor that wraps at the ends.
+ * its identity: the indexed listbox's implementations, but a Neighbor that wraps at the ends, and the indexed order's
+ * `apply`.
  */
 
+import { applyIndexedOrder } from '@pterror/interact-behavior/apply-indexed-order'
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
 import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
@@ -12,13 +14,14 @@ import { tabsNeighbor } from './tabs-neighbor.js'
 import { tabs } from './tabs.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
-/** @import { ListboxImplementations } from './listbox.js' */
+/** @import { TabsImplementations } from './tabs.js' */
 
 /**
  * The implementations the tabs are wired with here
- * @type {ListboxImplementations<IndexedItems>}
+ * @type {TabsImplementations<IndexedItems>}
  */
 const indexedTabsImplementations = {
+  applyOrder: applyIndexedOrder,
   applySelection: applyIndexedSet,
   disabled: indexedDisabled,
   group: noneGrouped,

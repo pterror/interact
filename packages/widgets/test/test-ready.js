@@ -37,10 +37,10 @@ import { expect } from 'bun:test'
 
 /**
  * What a case is given: mounting its widget (each mounted widget is unmounted after the case; `detached`, in a
- * document of its own, then moved into the page's), and pressing a key on what has focus
+ * document of its own, then moved into the page's), and pressing a key on what has focus, with Alt held if `alt`
  * @typedef {Readonly<{
  *   start: (props: ReadyProps, detached?: boolean) => Promise<MountedReady>,
- *   press: (mounted: MountedReady, key: string) => Promise<void>,
+ *   press: (mounted: MountedReady, key: string, alt?: boolean) => Promise<void>,
  * }>} CaseTools
  */
 
@@ -558,6 +558,42 @@ const READY_CASES = [
       await press(settings, 'ArrowLeft')
       await press(settings, 'ArrowLeft')
       expect(told).toEqual(['privacy', 'general', 'about'])
+    },
+    widget: 'tabs',
+  },
+  {
+    name: 'the tabs hold close controls, ask to remove a tab by Delete, and move the tab active by Alt with the arrows',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const settings = await start({
+        children: 'Panel',
+        defaultItems: ['general', 'privacy', 'about'],
+        defaultValue: 'privacy',
+        id: 'r',
+        label: 'Settings',
+        onItemsChange: (/** @type {unknown} */ value) => told.push(value),
+        onRemove: (/** @type {unknown} */ effect) => told.push(effect),
+        removable: true,
+        reorderable: true,
+      })
+      const closes = all(settings, '[role="tab"] [aria-hidden]')
+      expect(closes.map((close) => [close.getAttribute('aria-hidden'), shownText(close)])).toEqual([
+        ['true', '×'],
+        ['true', '×'],
+        ['true', '×'],
+      ])
+      await focus(settings, one(settings, '[role="tab"][aria-selected="true"]'))
+      await press(settings, 'ArrowRight', true)
+      expect(told).toEqual([['general', 'about', 'privacy']])
+      const tabs = all(settings, '[role="tab"]')
+      expect(tabs.map((tab) => tab.getAttribute('aria-posinset'))).toEqual(['1', '2', '3'])
+      expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true'])
+      const root = settings.drawn.getRootNode()
+      expect('activeElement' in root ? root.activeElement : null).toBe(tabs[2])
+      await press(settings, 'Home', true)
+      await press(settings, 'Delete')
+      expect(told.slice(1)).toEqual([['privacy', 'general', 'about'], { item: 'privacy', type: 'remove' }])
     },
     widget: 'tabs',
   },
@@ -1479,14 +1515,21 @@ async function runCase(mount, ready) {
   const mounted = []
   /** @type {CaseTools} */
   const tools = {
-    press: async (widget, key) => {
+    press: async (widget, key, alt = false) => {
       const root = widget.drawn.getRootNode()
       /** @type {unknown} */
       const focused = 'activeElement' in root ? root.activeElement : null
       if (!(focused instanceof HTMLElement)) {
         throw new TypeError('nothing has focus')
       }
-      const init = { bubbles: true, cancelable: true, code: key === ' ' ? 'Space' : key, composed: true, key }
+      const init = {
+        altKey: alt,
+        bubbles: true,
+        cancelable: true,
+        code: key === ' ' ? 'Space' : key,
+        composed: true,
+        key,
+      }
       focused.dispatchEvent(new KeyboardEvent('keydown', init))
       focused.dispatchEvent(new KeyboardEvent('keyup', init))
       await widget.settled()

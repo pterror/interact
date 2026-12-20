@@ -6,7 +6,9 @@
  * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
- * (the `remove` event, its `item` the tab); the tabs never change the tabs.
+ * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
+ * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
+ * a tab dragged onto another takes its place: a change to `items` the app settles.
  *
  * Solid draws it (Solid 1.8+): each part as the element the DOM renderer would draw, so a server renders what the
  * client hydrates.
@@ -25,8 +27,9 @@ declare const Tabs: (props: Readonly<{
     direction?: 'ltr' | 'rtl' | undefined;
     manual?: boolean | undefined;
     removable?: boolean | undefined;
+    reorderable?: boolean | undefined;
     label?: string | null | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }> & Readonly<{
     id?: string | undefined;
     partIds?: Readonly<{
@@ -45,49 +48,16 @@ declare const Tabs: (props: Readonly<{
     messages?: import("@pterror/interact-dom/messages").Messages | undefined;
     clock?: import("./ready.js").Clock | undefined;
 }> & Readonly<{
-    implementations?: Partial<Readonly<{
-        neighbor: ((collection: Readonly<{
-            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-            labels: readonly string[];
-            texts: readonly string[];
-            disabled: readonly boolean[];
-            groups: readonly string[];
-            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-            unique: boolean;
-            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-        }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-        itemsAt: (collection: Readonly<{
-            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-            labels: readonly string[];
-            texts: readonly string[];
-            disabled: readonly boolean[];
-            groups: readonly string[];
-            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-            unique: boolean;
-            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-        }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-        disabled: (collection: Readonly<{
-            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-            labels: readonly string[];
-            texts: readonly string[];
-            disabled: readonly boolean[];
-            groups: readonly string[];
-            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-            unique: boolean;
-            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-        }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
-        group: (collection: Readonly<{
-            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-            labels: readonly string[];
-            texts: readonly string[];
-            disabled: readonly boolean[];
-            groups: readonly string[];
-            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-            unique: boolean;
-            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-        }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
-        applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-    }>> | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("./adapter.js").SolidElement) | undefined;
 }> & Readonly<{
@@ -101,7 +71,9 @@ declare const Tabs: (props: Readonly<{
  * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
- * (the `remove` event, its `item` the tab); the tabs never change the tabs.
+ * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
+ * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
+ * a tab dragged onto another takes its place: a change to `items` the app settles.
  *
  * Headless (Solid 1.8+): the app draws each part of `view()` with its own markup, spreading `propsOf(part)` on it
  * (which follows that part as the view changes), and the live region after the parts, spreading `liveRegion`.
@@ -119,51 +91,19 @@ declare const createTabs: (props: import("./ready.js").ReadyProps<Readonly<{
     direction?: 'ltr' | 'rtl' | undefined;
     manual?: boolean | undefined;
     removable?: boolean | undefined;
+    reorderable?: boolean | undefined;
     label?: string | null | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
-}>, Readonly<{
-    neighbor: ((collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        labels: readonly string[];
-        texts: readonly string[];
-        disabled: readonly boolean[];
-        groups: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
-    itemsAt: (collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        labels: readonly string[];
-        texts: readonly string[];
-        disabled: readonly boolean[];
-        groups: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, from: import("@pterror/interact-widgets/listbox").i53, to: import("@pterror/interact-widgets/listbox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
-    disabled: (collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        labels: readonly string[];
-        texts: readonly string[];
-        disabled: readonly boolean[];
-        groups: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
-    group: (collection: Readonly<{
-        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
-        labels: readonly string[];
-        texts: readonly string[];
-        disabled: readonly boolean[];
-        groups: readonly string[];
-        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
-        unique: boolean;
-        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
-    applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
-}>, import("@pterror/interact-widgets/tabs-component").Input, Readonly<{
+    implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+}>, import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
+    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+    labels: readonly string[];
+    texts: readonly string[];
+    disabled: readonly boolean[];
+    groups: readonly string[];
+    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+    unique: boolean;
+    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+}>>, import("@pterror/interact-widgets/tabs-component").Input, Readonly<{
     scope: string;
     bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/tabs").TabsCommand>[];
 }>>) => Readonly<{

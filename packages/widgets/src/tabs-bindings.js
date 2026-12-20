@@ -3,10 +3,14 @@
  * (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction), every row, and the pointer. Its scope is the
  * tablist's part name, the conditions its states: a tablist across the page moves with Left and Right (turned round
  * where it is written right to left, its `rtl` state), one down it with Up and Down (`vertical`); Delete removes a
- * tab only where the app lets it (`removable`). Where the APG leaves a choice open:
+ * tab only where the app lets it (`removable`), and a press on a tab's close control, in its own scope, removes that
+ * tab. Where the APG leaves a choice open:
  *
  * - Enter and Space select the tab active, which, with automatic activation, is already selected.
  * - A press selects on release (`Click:up`).
+ * - Where the app lets tabs be reordered (`reorderable`), Alt with the keys that move along the tablist moves the tab
+ *   active, and Alt with Home and End moves it to an end: the APG has no keys for it, and these are the full
+ *   listbox's (listbox-reorder-bindings.js) turned to the tablist's direction.
  *
  * The app uses the table as it is, rebinds it through `rebinding` (by each binding's id), or replaces it.
  */
@@ -44,12 +48,32 @@ const tabsBindings = {
     bind('last', ['end'], [], []),
     bind('activate', ['enter', 'space'], [], []),
     bindIn('remove', 'remove', ['delete'], ['removable'], []),
+    bindIn('moveNext', 'moveNext', ['alt+arrowright'], ['reorderable'], ['vertical', 'rtl']),
+    bindIn('movePrevious', 'movePrevious', ['alt+arrowleft'], ['reorderable'], ['vertical', 'rtl']),
+    bindIn('moveNextLeft', 'moveNext', ['alt+arrowleft'], ['reorderable', 'rtl'], []),
+    bindIn('movePreviousRight', 'movePrevious', ['alt+arrowright'], ['reorderable', 'rtl'], []),
+    bindIn('moveDown', 'moveNext', ['alt+arrowdown'], ['reorderable', 'vertical'], []),
+    bindIn('moveUp', 'movePrevious', ['alt+arrowup'], ['reorderable', 'vertical'], []),
+    bindIn('moveFirst', 'moveFirst', ['alt+home'], ['reorderable'], []),
+    bindIn('moveLast', 'moveLast', ['alt+end'], ['reorderable'], []),
     bind('pick', [], ['Click:up'], []),
   ],
   scope: 'tablist',
 }
 
+/**
+ * A close control's bindings, in its scope
+ * @type {Readonly<{ scope: string, bindings: readonly ListboxBinding<TabsCommand>[] }>}
+ */
+const tabsCloseBindings = {
+  bindings: [{ ...bind('remove', [], ['Click:up'], []), id: 'close' }],
+  scope: 'close',
+}
+
+/** The tabs' tables: the tablist's, and its close controls' */
+const tabsTables = [tabsBindings, tabsCloseBindings]
+
 /** The key syntax the table is written in */
 const tabsSyntax = { aliases: false, printable: false, symbols: false }
 
-export { tabsBindings, tabsSyntax }
+export { tabsBindings, tabsCloseBindings, tabsSyntax, tabsTables }

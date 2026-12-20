@@ -6,19 +6,23 @@
  * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
- * (the `remove` event, its `item` the tab); the tabs never change the tabs.
+ * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
+ * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
+ * a tab dragged onto another takes its place: a change to `items` the app settles.
  */
+
+import { applyOrder } from '@pterror/interact-behavior/apply-order'
 
 import { indexedTabsImplementations } from './indexed-tabs.js'
 import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { tabsMessages } from './tabs-messages.js'
 import { tabs } from './tabs.js'
 
+/** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
-/** @import { ListboxImplementations } from './listbox.js' */
-/** @import { Tabs, TabsInput, TabsParams } from './tabs.js' */
+/** @import { Tabs, TabsImplementations, TabsInput, TabsParams } from './tabs.js' */
 
 /** @typedef {number} i53 */
 
@@ -38,12 +42,13 @@ import { tabs } from './tabs.js'
  *   direction?: 'ltr' | 'rtl' | undefined,
  *   manual?: boolean | undefined,
  *   removable?: boolean | undefined,
+ *   reorderable?: boolean | undefined,
  *   label?: string | null | undefined,
- *   implementations?: Partial<ListboxImplementations<IndexedItems>> | undefined,
+ *   implementations?: Partial<TabsImplementations<IndexedItems>> | undefined,
  * }>} TabsProps
  */
 
-/** @typedef {ListboxImplementations<IndexedItems>} Implementations */
+/** @typedef {TabsImplementations<IndexedItems>} Implementations */
 /** @typedef {TabsInput<IndexedItems>} Input */
 
 /**
@@ -75,6 +80,7 @@ function paramsOf(props) {
     label: props.label ?? null,
     manual: props.manual ?? false,
     removable: props.removable ?? false,
+    reorderable: props.reorderable ?? false,
     value: valueOf(props),
     vertical: props.vertical ?? false,
   }
@@ -90,16 +96,17 @@ function paramsInput(params) {
 
 /**
  * @param {unknown} effect - An effect the tabs made
- * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the tab selected
+ * @param {'order' | 'selection'} value - A value
+ * @returns {boolean} Whether it is a change to that value
  */
-function isValueChange(effect) {
+function isChangeTo(effect, value) {
   return (
     typeof effect === 'object' &&
     effect !== null &&
     'type' in effect &&
     effect.type === 'change' &&
     'value' in effect &&
-    effect.value === 'selection' &&
+    effect.value === value &&
     'id' in effect &&
     typeof effect.id === 'number' &&
     'op' in effect
@@ -107,20 +114,29 @@ function isValueChange(effect) {
 }
 
 /**
- * @param {unknown} _effect - An effect the tabs made
- * @returns {_effect is Readonly<{ id: i53, op: never }>} Whether it is a change to the tabs: the tabs make none
+ * @param {unknown} effect - An effect the tabs made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the tab selected
  */
-function isItemsChange(_effect) {
-  return false
+function isValueChange(effect) {
+  return isChangeTo(effect, 'selection')
 }
 
 /**
- * @param {Implementations} _implementations - The implementations the tabs are wired with
- * @param {readonly ItemId[]} value - The tabs, in order
- * @returns {readonly ItemId[]} The same tabs: the tabs make no change to them
+ * @param {unknown} effect - An effect the tabs made
+ * @returns {effect is Readonly<{ id: i53, op: OrderOp }>} Whether it is a change to the tabs' order
  */
-function applyItems(_implementations, value) {
-  return value
+function isItemsChange(effect) {
+  return isChangeTo(effect, 'order')
+}
+
+/**
+ * @param {Implementations} _implementations - The implementations the tabs are wired with, over the tabs indexed
+ * @param {readonly ItemId[]} value - The tabs, in order
+ * @param {OrderOp} op - A reorder
+ * @returns {readonly ItemId[]} The tabs after it
+ */
+function applyItems(_implementations, value, op) {
+  return applyOrder(value, op)
 }
 
 /**
@@ -168,13 +184,12 @@ function valueSettled(id, confirmed) {
 }
 
 /**
- * Never called: the component settles only changes the tabs tell, and it tells none to the tabs
- * @param {i53} _id - A change to the tabs
- * @param {boolean} _confirmed - Whether the app took it
- * @returns {Input} An input the tabs takes no notice of
+ * @param {i53} id - A change to the tabs' order
+ * @param {boolean} confirmed - Whether the app took it
+ * @returns {Input} The tabs told it was confirmed or refused
  */
-function itemsSettled(_id, _confirmed) {
-  return { type: 'time' }
+function itemsSettled(id, confirmed) {
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'order' }
 }
 
 /**
@@ -213,7 +228,7 @@ const tabsComponent = {
   values: {
     items: {
       apply: applyItems,
-      change: 'items',
+      change: 'order',
       initial: itemsOf,
       depends: optionsDepend,
       input: itemsInput,

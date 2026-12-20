@@ -2070,6 +2070,21 @@ const COMBOBOX_RUNS = {
   ],
 }
 
+/** Every command of the tabs */
+const TABS_COMMANDS = [
+  'next',
+  'previous',
+  'first',
+  'last',
+  'activate',
+  'pick',
+  'remove',
+  'moveNext',
+  'movePrevious',
+  'moveFirst',
+  'moveLast',
+]
+
 /**
  * Random runs of tabs over a list of letters, as the select's are made
  * @type {Inputs}
@@ -2078,9 +2093,10 @@ const TABS_RUNS = {
   inputs: (pick, state) => {
     const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
     const id = 1 + pick.int(chosen + 1)
+    const ordered = isRecord(state) ? count(state['order'], 'last') : 0
     const collection = LETTERS.filter(() => pick.chance(80))
     return [
-      ...['next', 'previous', 'first', 'last', 'pick'].map((command) => ({
+      ...TABS_COMMANDS.map((command) => ({
         command,
         item: pick.pick([null, 'gone', ...LETTERS]),
         now: 0,
@@ -2092,6 +2108,27 @@ const TABS_RUNS = {
       { items: LETTERS.filter(() => pick.chance(20)).slice(0, 1), type: 'selected' },
       { id, type: 'confirmed', value: 'selection' },
       { id, type: 'rejected', value: 'selection' },
+      { id: 1 + pick.int(ordered + 1), type: pick.pick(['confirmed', 'rejected']), value: 'order' },
+      {
+        alt: false,
+        button: pick.pick([0, 0, 1]),
+        ctrl: false,
+        item: pick.pick([null, ...LETTERS]),
+        kind: 'mouse',
+        meta: false,
+        now: 0,
+        part: pick.pick([null, 'tab', 'close']),
+        phase: pick.pick(['down', 'move', 'move', 'up', 'cancel', 'lost']),
+        shift: false,
+        x: 0,
+        y: 0,
+        pointer: 1 + pick.int(2),
+        type: 'pointer',
+      },
+      {
+        params: { label: 'Letters', manual: pick.chance(50), reorderable: pick.chance(70), vertical: false },
+        type: 'params',
+      },
       { type: 'stop' },
       { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
     ]
@@ -2102,11 +2139,18 @@ const TABS_RUNS = {
       collection,
       count: collection.length,
       label: 'Letters',
+      manual: pick.chance(30),
+      removable: pick.chance(50),
+      reorderable: pick.chance(70),
       value: pick.chance(50) ? null : pick.pick(LETTERS),
       vertical: pick.chance(50),
     }
   },
-  reads: () => [...plainReads(['active', 'value']), { args: [{ label: 'Letters', vertical: false }], reader: 'view' }],
+  reads: () => [
+    ...plainReads(['active', 'value']),
+    { args: [{ label: 'Letters', vertical: false }], reader: 'view' },
+    { args: [{ label: 'Letters', removable: true, reorderable: true, vertical: true }], reader: 'view' },
+  ],
 }
 
 /** The items of the menus the menus' runs are over */
