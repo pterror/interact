@@ -11,8 +11,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { BROWSERS, BROWSER_SETUP_MS, audit, startBrowsers, stopBrowsers, withPage } from './browser.js'
 
-/** How long scrolling, measuring and drawing get to settle after a step */
-const SETTLE_MS = 150
+/**
+ * How many frames scrolling, measuring and drawing get to settle after a step, at most. What shows (the tree's state
+ * and the entries in view, where each is) is taken as settled once it has stayed the same over two frames, so a step
+ * costs a few frames however loaded the machine is, where a fixed wait is too short on a loaded one
+ */
+const SETTLE_FRAMES = 240
 
 beforeAll(startBrowsers, BROWSER_SETUP_MS)
 afterAll(stopBrowsers, BROWSER_SETUP_MS)
@@ -23,11 +27,41 @@ afterAll(stopBrowsers, BROWSER_SETUP_MS)
  * @returns {Promise<OverviewState>} What shows
  */
 async function snapshot(page) {
-  await page.waitForTimeout(SETTLE_MS)
+  await settle(page)
   return page.evaluate(async () => {
     const overview = await import('./page-overview.js')
     return overview.overviewState()
   })
+}
+
+/**
+ * Waits for what shows to settle
+ * @param {Page} page - The page
+ * @returns {Promise<void>} When it has stayed the same over two frames
+ * @throws {Error} If it hasn't within SETTLE_FRAMES
+ */
+async function settle(page) {
+  await page.evaluate(async (frames) => {
+    const overview = await import('./page-overview.js')
+    const shown = () => JSON.stringify([overview.overviewState(), overview.topsInView()])
+    let last = shown()
+    let same = 0
+    for (let left = frames; left > 0 && same < 2; left -= 1) {
+      /** @type {PromiseWithResolvers<void>} */
+      const next = Promise.withResolvers()
+      requestAnimationFrame(() => {
+        next.resolve()
+      })
+      // oxlint-disable-next-line no-await-in-loop -- one frame after another
+      await next.promise
+      const now = shown()
+      same = now === last ? same + 1 : 0
+      last = now
+    }
+    if (same < 2) {
+      throw new Error(`what shows did not settle in ${String(frames)} frames`)
+    }
+  }, SETTLE_FRAMES)
 }
 
 /**
@@ -170,7 +204,7 @@ describe.each(BROWSERS)('worldbuilding overview (%s)', (engine) => {
         overview.mountOverview()
         overview.scrollToFraction(0.5)
       })
-      await page.waitForTimeout(SETTLE_MS * 2)
+      await settle(page)
       const tops = async () =>
         page.evaluate(async () => {
           const overview = await import('./page-overview.js')
@@ -196,7 +230,7 @@ describe.each(BROWSERS)('worldbuilding overview (%s)', (engine) => {
           { close, key: region ?? '' },
         )
         // oxlint-disable-next-line no-await-in-loop -- each change is made and looked at before the next
-        await page.waitForTimeout(SETTLE_MS)
+        await settle(page)
         // oxlint-disable-next-line no-await-in-loop -- each change is made and looked at before the next
         expect(await tops()).toEqual(before)
       }
@@ -209,7 +243,7 @@ describe.each(BROWSERS)('worldbuilding overview (%s)', (engine) => {
         const overview = await import('./page-overview.js')
         overview.mountOverview()
       })
-      await page.waitForTimeout(SETTLE_MS)
+      await settle(page)
       const head = async (/** @type {string} */ key) => {
         const id = await page.evaluate(async (occurrence) => {
           const overview = await import('./page-overview.js')
@@ -259,7 +293,7 @@ describe.each(BROWSERS)('worldbuilding overview (%s)', (engine) => {
         overview.mountOverview()
         overview.scrollToFraction(0.5)
       })
-      await page.waitForTimeout(SETTLE_MS * 2)
+      await settle(page)
       const tops = async () =>
         page.evaluate(async () => {
           const overview = await import('./page-overview.js')
@@ -294,7 +328,7 @@ describe.each(BROWSERS)('worldbuilding overview (%s)', (engine) => {
         )
         moved += kind === 'insert' ? count : -count
         // oxlint-disable-next-line no-await-in-loop -- each edit is made and looked at before the next
-        await page.waitForTimeout(SETTLE_MS)
+        await settle(page)
         // oxlint-disable-next-line no-await-in-loop -- each edit is made and looked at before the next
         const after = await tops()
         expect(after.map(({ text, top }) => [text, top])).toEqual(before.map(({ text, top }) => [text, top]))
