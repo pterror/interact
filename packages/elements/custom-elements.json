@@ -680,6 +680,22 @@
               }
             },
             {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "ComboboxProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "ComboboxProps['groupLabels']"
+              }
+            },
+            {
               "description": "The bound value `value` now; a change to it is a `valuechange` event",
               "kind": "field",
               "name": "value",
@@ -1682,6 +1698,22 @@
               }
             },
             {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "FullListboxProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "FullListboxProps['groupLabels']"
+              }
+            },
+            {
               "description": "The bound value `selected` now; a change to it is a `selectedchange` event",
               "kind": "field",
               "name": "selected",
@@ -2045,6 +2077,22 @@
               "name": "disabledItems",
               "type": {
                 "text": "ListboxProps['disabledItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "ListboxProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "ListboxProps['groupLabels']"
               }
             },
             {

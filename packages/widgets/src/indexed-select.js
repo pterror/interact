@@ -9,6 +9,7 @@ import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedNeighbor } from '@pterror/interact-behavior/indexed-neighbor'
 import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-find'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 
 import { select } from './select.js'
 
@@ -22,6 +23,7 @@ import { select } from './select.js'
 const indexedSelectImplementations = {
   applySelection: applyIndexedSet,
   disabled: indexedDisabled,
+  group: noneGrouped,
   find: indexedPrefixFind,
   itemsAt: indexedItemsAt,
   neighbor: indexedNeighbor,

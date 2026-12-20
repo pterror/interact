@@ -90,6 +90,7 @@ function fullParams(collection, count) {
     collection,
     count,
     end: ROW * ROWS,
+    groupLabels: {},
     label: 'Names',
     layout: { height: ROW },
     overscan: 1,
@@ -240,7 +241,15 @@ function listboxWorkload(count, length, options = {}) {
   const collection = names(count, 11)
   const indexed = indexItems(collection)
   /** @type {PlainParams} */
-  const params = { active: null, collection: indexed, count, label: 'Names', multiple: true, selected: [] }
+  const params = {
+    active: null,
+    collection: indexed,
+    count,
+    groupLabels: {},
+    label: 'Names',
+    multiple: true,
+    selected: [],
+  }
   /** @type {PlainInput[]} */
   const inputs = []
   /** @type {{ id: number, op: SetOp }[]} */

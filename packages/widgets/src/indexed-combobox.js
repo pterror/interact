@@ -7,6 +7,7 @@
 
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
 import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
+import { indexedGroup } from '@pterror/interact-behavior/indexed-group'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedLabel } from '@pterror/interact-behavior/indexed-label'
 import { indexedLocate } from '@pterror/interact-behavior/indexed-locate'
@@ -26,6 +27,7 @@ import { combobox } from './combobox.js'
 const indexedComboboxImplementations = {
   applySelection: applyIndexedSet,
   disabled: indexedDisabled,
+  group: indexedGroup,
   filter: indexedWordFilter,
   itemsAt: indexedItemsAt,
   layout: rows,

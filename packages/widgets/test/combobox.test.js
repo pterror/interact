@@ -32,6 +32,7 @@ function paramsOf(value, options = FRUIT) {
     disabled: false,
     end: 320,
     invalid: false,
+    groupLabels: {},
     label: 'Fruit',
     layout: { height: 32 },
     overscan: 1,

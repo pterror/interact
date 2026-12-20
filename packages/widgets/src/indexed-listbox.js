@@ -6,6 +6,7 @@
 
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
 import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
+import { indexedGroup } from '@pterror/interact-behavior/indexed-group'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedNeighbor } from '@pterror/interact-behavior/indexed-neighbor'
 
@@ -21,6 +22,7 @@ import { listbox } from './listbox.js'
 const indexedListboxImplementations = {
   applySelection: applyIndexedSet,
   disabled: indexedDisabled,
+  group: indexedGroup,
   itemsAt: indexedItemsAt,
   neighbor: indexedNeighbor,
 }

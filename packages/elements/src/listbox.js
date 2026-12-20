@@ -41,6 +41,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'defaultItems',
     'itemLabels',
     'disabledItems',
+    'itemGroups',
+    'groupLabels',
     'selected',
     'defaultSelected',
     'active',
@@ -105,6 +107,26 @@ function listboxElement() {
     /** @param {ListboxProps['disabledItems']} value - Its `disabledItems` */
     set disabledItems(value) {
       this[WRITE]('disabledItems', value)
+    }
+
+    /** @returns {ListboxProps['itemGroups']} Its `itemGroups` */
+    get itemGroups() {
+      return this[READ]('itemGroups')
+    }
+
+    /** @param {ListboxProps['itemGroups']} value - Its `itemGroups` */
+    set itemGroups(value) {
+      this[WRITE]('itemGroups', value)
+    }
+
+    /** @returns {ListboxProps['groupLabels']} Its `groupLabels` */
+    get groupLabels() {
+      return this[READ]('groupLabels')
+    }
+
+    /** @param {ListboxProps['groupLabels']} value - Its `groupLabels` */
+    set groupLabels(value) {
+      this[WRITE]('groupLabels', value)
     }
 
     /** @returns {ListboxProps['selected']} Its `selected` */

@@ -567,6 +567,58 @@ describe.each(BROWSERS)('the combobox element (%s)', (engine) => {
       typed: { open: true, shown: ['banana', 'blackberry'] },
     })
   }, 30_000)
+
+  test('draws each group’s options under its header, in rows of their own, and passes an audit', async () => {
+    const seen = await withPage({ body: COMBOBOX, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineCombobox } = await import('../src/combobox.js')
+        const fruit = document.querySelector('interact-combobox')
+        if (fruit !== null) {
+          Reflect.set(fruit, 'defaultItems', ['any', 'lemon', 'lime', 'cherry'])
+          Reflect.set(fruit, 'itemGroups', { cherry: 'berry', lemon: 'citrus', lime: 'citrus' })
+          Reflect.set(fruit, 'groupLabels', { berry: 'Berries', citrus: 'Citrus' })
+        }
+        defineCombobox()
+      })
+      const field = page.locator('interact-combobox').locator('input')
+      const list = page.locator('interact-combobox').locator('[role="listbox"]')
+      await field.waitFor()
+      await field.click()
+      await page.keyboard.press('ArrowDown')
+      const problems = await audit(page, 'interact-combobox')
+      // Each header and option by its text, with its top and bottom edges from the first one's top
+      const rows = await list.evaluate((element) => {
+        const placed = [...element.querySelectorAll('[role="option"], [role="group"] > [id]')].toSorted(
+          (one, other) => one.getBoundingClientRect().top - other.getBoundingClientRect().top,
+        )
+        const first = placed[0]?.getBoundingClientRect().top ?? 0
+        return placed.map((one) => [
+          one.textContent.trim(),
+          Math.round(one.getBoundingClientRect().top - first),
+          Math.round(one.getBoundingClientRect().bottom - first),
+        ])
+      })
+      const names = await list.evaluate((element) =>
+        [...element.querySelectorAll('[role="group"]')].map((group) => {
+          const id = group.getAttribute('aria-labelledby') ?? ''
+          return (group.querySelector(`[id="${CSS.escape(id)}"]`)?.textContent ?? '').trim()
+        }),
+      )
+      return { names, problems, rows }
+    })
+    expect(seen).toEqual({
+      names: ['Citrus', 'Berries'],
+      problems: [],
+      rows: [
+        ['any', 0, 32],
+        ['Citrus', 32, 64],
+        ['lemon', 64, 96],
+        ['lime', 96, 128],
+        ['Berries', 128, 160],
+        ['cherry', 160, 192],
+      ],
+    })
+  }, 30_000)
 })
 
 /**

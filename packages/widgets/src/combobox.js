@@ -27,6 +27,7 @@ import { visibleRanks } from '@pterror/interact-behavior/visible-ranks'
 import { windowing } from '@pterror/interact-behavior/windowing'
 
 import { drain } from './listbox-commands.js'
+import { groupPart, groupPieces, groupedExtent, groupedPlace, withRuns } from './listbox-groups.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
 import { ranksEffect, ranksReply, toRanks, toWindowing, windowingReply } from './listbox-windowing.js'
@@ -35,13 +36,14 @@ import { canceled, route, taken } from './routes.js'
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
 /** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
-/** @import { Outside, Part, Ref, TextSelection, View, ItemId } from '@pterror/interact-behavior/view' */
+/** @import { Content, Outside, Part, Ref, TextSelection, View, ItemId } from '@pterror/interact-behavior/view' */
 /** @import { VisibleRanksState } from '@pterror/interact-behavior/visible-ranks' */
 /** @import { ItemsAtValue, LocateValue, Placed, WindowingState } from '@pterror/interact-behavior/windowing' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { Layout, Ranks, WindowingOut } from './listbox-windowing.js' */
 /** @import { Reply, Result, Route } from './routes.js' */
+/** @import { Run } from './listbox-groups.js' */
 
 /** @typedef {number} i32 */
 /** @typedef {number} i53 */
@@ -56,7 +58,8 @@ import { canceled, route, taken } from './routes.js'
  * The implementations a combobox over a collection `C`, laid out by data `L`, is wired with: the listbox's Neighbor,
  * ItemsAt and Locate, answered in place over the options the query found, and the layout (listbox-windowing.js);
  * Filter, the options of the app's collection a query finds, in place or (`null`) let out; Text, an option's text,
- * which accepting it writes into the field; whether an option is disabled (never accepted); and the `apply` of the
+ * which accepting it writes into the field; whether an option is disabled (never accepted); its group
+ * (listbox-groups.js); and the `apply` of the
  * value, as a selection of one
  * @template C, L
  * @typedef {Readonly<{
@@ -67,6 +70,7 @@ import { canceled, route, taken } from './routes.js'
  *   filter: ((collection: C, query: string) => Found<C>) | null,
  *   text: (collection: C, item: ItemId) => string,
  *   disabled: (collection: C, item: ItemId) => boolean,
+ *   group: (collection: C, item: ItemId) => string,
  *   applySelection: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
  * }>} ComboboxImplementations
  */
@@ -75,7 +79,7 @@ import { canceled, route, taken } from './routes.js'
  * What a combobox starts from: the app's collection and how many options it has, the option that is its value (`null`:
  * none), the layout's data, the pixels in view along the listbox and its width until the renderer measures them, how
  * many screens to draw beyond the view each way, its accessible name where no visible label names it, its
- * placeholder, and whether it is disabled, read-only, required or invalid
+ * placeholder, whether it is disabled, read-only, required or invalid, and each group's label (listbox-groups.js)
  * @template C, L
  * @typedef {Readonly<{
  *   collection: C,
@@ -87,6 +91,7 @@ import { canceled, route, taken } from './routes.js'
  *   width: number,
  *   overscan: i53,
  *   label: string | null,
+ *   groupLabels: Readonly<Record<string, string>>,
  *   placeholder: string | null,
  *   disabled: boolean,
  *   readOnly: boolean,
@@ -176,6 +181,7 @@ import { canceled, route, taken } from './routes.js'
  *   collection: C,
  *   total: i53,
  *   shown: C,
+ *   runs: readonly Run[],
  *   count: i53,
  *   text: string,
  *   textSelection: TextSelection | null,
@@ -299,7 +305,7 @@ function ready(state, input) {
  * @returns {Result<ComboboxState<C, L>, ComboboxEffect>} The state after
  */
 function foundAll(w, impl, state, found, out) {
-  const narrowed = { ...state, asked: NONE, count: found.count, inList: false, shown: found.collection }
+  const narrowed = withRuns(impl, { ...state, asked: NONE, count: found.count, inList: false, shown: found.collection })
   const [counted, made] = toRanks(impl, narrowed, { count: found.count, type: 'count' }, out)
   const [windowed, more] = toWindowing(impl, counted, { type: 'changed' }, made)
   /** @type {readonly ComboboxEffect[]} */
@@ -711,6 +717,7 @@ function init(impl, params) {
     query: '',
     ranks,
     routes: [],
+    runs: [],
     selected,
     selection: selection.init({ multiple: false, selected })[0],
     shown: params.collection,
@@ -725,7 +732,7 @@ function init(impl, params) {
     windowing: windowing.init({ overscan: params.overscan })[0],
   }
   /** @type {Result<ComboboxState<C, L>, ComboboxEffect>} */
-  const initial = [state, []]
+  const initial = [withRuns(impl, state), []]
   const [first, out] = asked.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
   return follow(impl, first, out)
 }
@@ -790,7 +797,7 @@ function optionOf(impl, state, placed) {
     ...part(OPTION, 'option', item),
     aria: { disabled: disabled ? true : null, posinset: rank + 1, selected: active, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
-    geometry: { rect: impl.layout.place(state.layout, rank), span: null, translate: null },
+    geometry: { rect: groupedPlace(impl.layout, state.layout, state.runs, rank), span: null, translate: null },
     role: 'option',
     states: {
       active,
@@ -799,6 +806,24 @@ function optionOf(impl, state, placed) {
       focused: active && state.inList,
     },
   }
+}
+
+/**
+ * The options drawn, each run of a group's in a group under its header (listbox-groups.js)
+ * @template C, L
+ * @param {ComboboxImplementations<C, L>} impl - The implementations
+ * @param {ComboboxState<C, L>} state - The state
+ * @param {readonly Placed[]} placed - The options drawn
+ * @param {Readonly<Record<string, string>>} labels - Each group's label
+ * @returns {readonly Content[]} Their parts
+ */
+function optionParts(impl, state, placed, labels) {
+  return groupPieces(state.runs, placed, labels).flatMap((piece) => {
+    const options = piece.placed.map((one) => ({ part: optionOf(impl, state, one) }))
+    return piece.group === ''
+      ? options
+      : [{ part: groupPart(piece, impl.layout.place(state.layout, piece.row), options) }]
+  })
 }
 
 /**
@@ -847,7 +872,7 @@ function viewOf(impl, state, params) {
   const sizer = {
     ...part('sizer', 'sizer', null),
     geometry: {
-      rect: { height: impl.layout.extent(state.layout, state.count).height, width: 0, x: 0, y: 0 },
+      rect: { height: groupedExtent(impl.layout, state.layout, state.runs, state.count).height, width: 0, x: 0, y: 0 },
       span: null,
       translate: null,
     },
@@ -857,7 +882,7 @@ function viewOf(impl, state, params) {
   const list = {
     ...part(LISTBOX, 'listbox', null),
     aria: { busy: windowing.asking(state.windowing) || state.asked !== NONE ? true : null, label: params.label },
-    content: [{ part: sizer }, ...placed.map((one) => ({ part: optionOf(impl, state, one) }))],
+    content: [{ part: sizer }, ...optionParts(impl, state, placed, params.groupLabels)],
     hidden: !state.open,
     popup: { anchor: fieldRef, fallbacks: ['block-start'], modal: false, side: 'block-end' },
     role: 'listbox',

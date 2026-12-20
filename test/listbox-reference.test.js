@@ -143,7 +143,7 @@ function workloadRun(script, readers, options) {
   const reads = [
     ...readers.map((reader) => ({ args: [], reader })),
     ...options.map((item) => ({ args: [item], reader: 'isSelected' })),
-    { args: [{ label: params.label }], reader: 'view' },
+    { args: [{ groupLabels: {}, label: params.label }], reader: 'view' },
   ]
   return { first: reads, params, steps: inputs.map((input) => ({ input, reads })) }
 }

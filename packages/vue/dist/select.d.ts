@@ -29,6 +29,7 @@ declare const Select: import("vue").DefineSetupFnComponent<import("./ready.js").
     labels: readonly string[];
     texts: readonly string[];
     disabled: readonly boolean[];
+    groups: readonly string[];
     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
     unique: boolean;
     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -67,6 +68,7 @@ declare const useSelect: (props: () => import("./ready.js").ReadyProps<Readonly<
     labels: readonly string[];
     texts: readonly string[];
     disabled: readonly boolean[];
+    groups: readonly string[];
     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
     unique: boolean;
     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];

@@ -13,6 +13,7 @@ import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
 import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 import { rows } from '@pterror/interact-behavior/rows'
 
 import { fullListbox } from './full-listbox.js'
@@ -29,6 +30,7 @@ const arrayFullListboxImplementations = {
   applySelection: applyIntervals,
   compare: arrayCompare,
   disabled: noneDisabled,
+  group: noneGrouped,
   drop: arrayDrop,
   find: idPrefixFind,
   gap: halfGap,

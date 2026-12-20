@@ -40,6 +40,8 @@ const Combobox = /* @__PURE__ */ readyComponent(ready, 'Combobox', {
   defaultItems: null,
   itemLabels: null,
   disabledItems: null,
+  itemGroups: null,
+  groupLabels: null,
   value: null,
   defaultValue: null,
   label: null,

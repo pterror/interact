@@ -5,7 +5,7 @@
  * three ways: the source, the generated JavaScript, and the generated Lua under LuaJIT, each giving one line per point.
  */
 
-import { indexItems, indexOptions } from '@pterror/interact-behavior/indexed-items'
+import { indexGroupedOptions, indexItems } from '@pterror/interact-behavior/indexed-items'
 import { menuParams } from '@pterror/interact-widgets/menu-parts'
 
 import { canon, LUA_CANON, random, toLua } from './test-data.js'
@@ -711,12 +711,21 @@ const LISTBOX_COMMANDS = [
 /** Every command of the plain listbox */
 const PLAIN_LISTBOX_COMMANDS = ['next', 'previous', 'first', 'last', 'toggle', 'selectAll', 'pick', 'cancel']
 
+/** The groups the letters of an indexed widget's runs are in: runs of two, one group labelled and one by its name */
+/** @type {Readonly<Record<string, string>>} */
+const LETTER_GROUPS = { a: 'first', b: 'first', f: 'later', g: 'later' }
+
+/** Each group's label, one left out */
+/** @type {Readonly<Record<string, string>>} */
+const GROUP_LABELS = { first: 'First' }
+
 /** A listbox's parameters, those its runs don't choose: rows two units high, the view as wide as ten */
 const LISTBOX_PARAMS = {
   active: null,
   collection: [],
   count: 0,
   end: 6,
+  groupLabels: GROUP_LABELS,
   label: 'Letters',
   layout: { height: 2 },
   overscan: 1,
@@ -1134,6 +1143,7 @@ const LISTED = {
         active: pick.chance(50) ? null : pick.pick(LETTERS),
         collection,
         count: collection.length,
+        groupLabels: GROUP_LABELS,
         label: 'Letters',
         multiple: pick.chance(50),
         selected: LETTERS.filter(() => pick.chance(20)),
@@ -1142,7 +1152,7 @@ const LISTED = {
     reads: () => [
       ...plainReads(['active', 'failed', 'selection']),
       ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' })),
-      { args: [{ label: 'Letters', multiple: true }], reader: 'view' },
+      { args: [{ groupLabels: GROUP_LABELS, label: 'Letters', multiple: true }], reader: 'view' },
     ],
   },
   bindings: {
@@ -1884,8 +1894,13 @@ function indexedCollection(value) {
   const items = value['collection'].flatMap((item) => itemOrNull(item) ?? [])
   return {
     ...value,
-    collection: indexOptions(
-      items.map((id) => ({ disabled: DISABLED_LETTERS.has(String(id)), id, label: String(id).toUpperCase() })),
+    collection: indexGroupedOptions(
+      items.map((id) => ({
+        disabled: DISABLED_LETTERS.has(String(id)),
+        group: Object.hasOwn(LETTER_GROUPS, String(id)) ? (LETTER_GROUPS[String(id)] ?? '') : '',
+        id,
+        label: String(id).toUpperCase(),
+      })),
     ),
   }
 }
@@ -1957,11 +1972,15 @@ const SELECT_RUNS = {
       collection,
       count: collection.length,
       disabled: pick.chance(10),
+      groupLabels: GROUP_LABELS,
       label: 'Letters',
       value: pick.chance(50) ? null : pick.pick(LETTERS),
     }
   },
-  reads: () => [...plainReads(['active', 'isOpen', 'value']), { args: [{ label: 'Letters' }], reader: 'view' }],
+  reads: () => [
+    ...plainReads(['active', 'isOpen', 'value']),
+    { args: [{ groupLabels: GROUP_LABELS, label: 'Letters' }], reader: 'view' },
+  ],
 }
 
 /**
@@ -1973,6 +1992,7 @@ const COMBOBOX_VIEW = {
   count: LETTERS.length,
   disabled: false,
   end: 4,
+  groupLabels: GROUP_LABELS,
   invalid: false,
   label: 'Letters',
   layout: { height: 1 },

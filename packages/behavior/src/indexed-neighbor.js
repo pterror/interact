@@ -21,8 +21,9 @@
 /**
  * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
  * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (which the indexed Neighbor
- * and Find count as any other: none is chosen, selected or activated), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
- * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
+ * and Find count as any other: none is chosen, selected or activated), `groups` each one's group (`''`, or no entry:
+ * none; listbox-groups.js), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share it, and
+ * `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
  * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
  * index has moves
  * @typedef {Readonly<{
@@ -30,6 +31,7 @@
  *   labels: readonly string[],
  *   texts: readonly string[],
  *   disabled: readonly boolean[],
+ *   groups: readonly string[],
  *   ranks: Readonly<Record<string, i53>>,
  *   unique: boolean,
  *   moves: readonly Move[],

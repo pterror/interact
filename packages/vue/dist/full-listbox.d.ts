@@ -15,6 +15,12 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
     selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
     defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
     active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
@@ -34,6 +40,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -43,6 +50,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -52,6 +60,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -61,6 +70,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -70,6 +80,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -79,10 +90,21 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+    group: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
     gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
         x: number;
         y: number;
@@ -92,6 +114,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -125,6 +148,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -138,6 +162,7 @@ declare const FullListbox: import("vue").DefineSetupFnComponent<import("./ready.
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -165,6 +190,12 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
     selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
     defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
     active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
@@ -184,6 +215,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -193,6 +225,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -202,6 +235,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -211,6 +245,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -220,6 +255,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -229,10 +265,21 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+    group: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
     gap: ((rects: readonly import("@pterror/interact-behavior/half-gap").ItemRect[], axis: 'x' | 'y', point: Readonly<{
         x: number;
         y: number;
@@ -242,6 +289,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -275,6 +323,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -288,6 +337,7 @@ declare const useFullListbox: (props: () => import("./ready.js").ReadyProps<Read
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];

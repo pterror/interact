@@ -57,6 +57,7 @@ started = runWithBindings({
     collection: OPTIONS,
     count: OPTIONS.length,
     end: 5 * HEIGHT,
+    groupLabels: {},
     label: 'Fruit',
     layout: { height: HEIGHT },
     overscan: 1,

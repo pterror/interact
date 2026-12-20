@@ -19,6 +19,7 @@ import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
 import { measuredRows } from '@pterror/interact-behavior/measured-rows'
 import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 import { pointGap } from '@pterror/interact-behavior/point-gap'
 import { prefixFind } from '@pterror/interact-behavior/prefix-find'
 import { rows } from '@pterror/interact-behavior/rows'
@@ -31,6 +32,7 @@ const ARRAYS = {
   applySelection: applyIntervals,
   compare: arrayCompare,
   disabled: noneDisabled,
+  group: noneGrouped,
   drop: arrayDrop,
   find: idPrefixFind,
   gap: halfGap,
@@ -49,6 +51,7 @@ test('swapping an implementation is one parameter, inferred; the wrong shape is 
     collection: ['a', 'b'],
     count: 2,
     end: 40,
+    groupLabels: {},
     label: null,
     layout: measuredRows.empty(20),
     overscan: 1,

@@ -41,6 +41,8 @@ const FullListbox = /* @__PURE__ */ readyComponent(ready, 'FullListbox', {
   defaultItems: null,
   itemLabels: null,
   disabledItems: null,
+  itemGroups: null,
+  groupLabels: null,
   selected: null,
   defaultSelected: null,
   active: null,

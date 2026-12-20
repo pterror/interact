@@ -135,12 +135,13 @@ local function item_at(indexed, rank)
   return indexed.items[at + 1]
 end
 
--- columns: the items' labels, texts lowercased and whether each is disabled, rank by rank
+-- columns: the items' labels, texts lowercased, whether each is disabled and their groups, rank by rank
 local function index_order(items, columns)
   local ranks = {}
   for at = #items, 1, -1 do ranks[key_of(items[at])] = at - 1 end
   local made = {
     disabled = columns.disabled,
+    groups = columns.groups,
     items = items,
     labels = columns.labels,
     moves = {},
@@ -160,18 +161,19 @@ end
 -- The order now of indexed items with moves, indexed anew
 local function settled(value)
   local items, texts = copy(value.items), copy(value.texts)
-  local labels, disabled = copy(value.labels), copy(value.disabled)
+  local labels, disabled, groups = copy(value.labels), copy(value.disabled), copy(value.groups)
   local moves = value.moves
   for step = 1, #moves do
     local move = moves[step]
     local from, to = move.from + 1, move.to + 1
-    local text, label, off = texts[from], labels[from], disabled[from]
+    local text, label, off, group = texts[from], labels[from], disabled[from], groups[from]
     if from < to then
       for at = from, to - 1 do
         items[at] = items[at + 1]
         texts[at] = texts[at + 1]
         labels[at] = labels[at + 1]
         disabled[at] = disabled[at + 1]
+        groups[at] = groups[at + 1]
       end
     else
       for at = from, to + 1, -1 do
@@ -179,12 +181,13 @@ local function settled(value)
         texts[at] = texts[at - 1]
         labels[at] = labels[at - 1]
         disabled[at] = disabled[at - 1]
+        groups[at] = groups[at - 1]
       end
     end
     items[to] = move.item
-    texts[to], labels[to], disabled[to] = text, label, off
+    texts[to], labels[to], disabled[to], groups[to] = text, label, off, group
   end
-  return index_order(items, { disabled = disabled, labels = labels, texts = texts })
+  return index_order(items, { disabled = disabled, groups = groups, labels = labels, texts = texts })
 end
 
 -- A reorder of items some of which are there twice, as apply-indexed-order.js makes it
@@ -211,6 +214,7 @@ local function reordered_twice(value, op)
   end
   return index_order(rest, {
     disabled = moved(value.disabled, false),
+    groups = #value.groups == 0 and {} or moved(value.groups, ""),
     labels = moved(value.labels, ""),
     texts = moved(value.texts, ""),
   })

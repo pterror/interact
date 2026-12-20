@@ -14,6 +14,7 @@ import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { idPrefixFind } from '@pterror/interact-behavior/id-prefix-find'
 import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 import { rows } from '@pterror/interact-behavior/rows'
 
 import { fullListbox } from '../src/full-listbox.js'
@@ -76,6 +77,7 @@ const lateListbox = fullListbox({
   applySelection: applyIntervals,
   compare: null,
   disabled: noneDisabled,
+  group: noneGrouped,
   drop: arrayDrop,
   find: null,
   gap: halfGap,
@@ -97,6 +99,7 @@ function paramsFor(height, width) {
     collection: ITEMS,
     count: ITEMS.length,
     end: 5 * height,
+    groupLabels: {},
     label: 'Fruit',
     layout: { height },
     overscan: 1,

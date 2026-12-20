@@ -28,6 +28,7 @@ import { windowing } from '@pterror/interact-behavior/windowing'
 
 import { drain } from './listbox-commands.js'
 import { dragReply, dragging, shiftOf, toDrag } from './listbox-drag.js'
+import { groupPart, groupPieces, groupedExtent, groupedPlace, withRuns } from './listbox-groups.js'
 import { navigationReady, navigationReply } from './listbox-navigation.js'
 import { orderSettled, showOrder } from './listbox-order.js'
 import {
@@ -56,7 +57,7 @@ import { taken } from './routes.js'
  */
 /** @import { ReorderState } from '@pterror/interact-behavior/reorder' */
 /** @import { TypeaheadState } from '@pterror/interact-behavior/typeahead' */
-/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { VisibleRanksState } from '@pterror/interact-behavior/visible-ranks' */
 /** @import { ItemsAtValue, LocateValue, Placed, WindowingState } from '@pterror/interact-behavior/windowing' */
 /** @import { CommandInput } from './listbox-commands.js' */
@@ -67,6 +68,7 @@ import { taken } from './routes.js'
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
 /** @import { Layout, Ranks, WindowingOut } from './listbox-windowing.js' */
 /** @import { Reply, Result, Route } from './routes.js' */
+/** @import { Run } from './listbox-groups.js' */
 
 /** @typedef {number} i32 */
 /** @typedef {number} i53 */
@@ -79,8 +81,8 @@ import { taken } from './routes.js'
  * which the listbox makes as the order's (`null` from it refuses the drop); let out, the drop is the host's, and the
  * order shown changes when the app's collection does. `disabled` says, in place, whether an option is disabled: it is
  * neither toggled nor picked, and a range or select-all passes over it where ItemsAt (and, for a range, Locate) answers in
- * place. `applyOrder` and `applySelection` are the
- * `apply` of the two optimistic values
+ * place. `group` says, in place, each option's group, its run drawn under a header (listbox-groups.js; ItemsAt let out:
+ * none). `applyOrder` and `applySelection` are the `apply` of the two optimistic values
  * @template C, L
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
@@ -89,6 +91,7 @@ import { taken } from './routes.js'
  *   itemsAt: ((collection: C, from: i53, to: i53) => readonly ItemId[]) | null,
  *   locate: ((collection: C, item: ItemId) => i53 | null) | null,
  *   disabled: (collection: C, item: ItemId) => boolean,
+ *   group: (collection: C, item: ItemId) => string,
  *   gap: ((rects: readonly ItemRect[], axis: 'x' | 'y', point: Readonly<{ x: number, y: number }>) =>
  *     ListLanding | null) | null,
  *   drop: ((collection: C, item: ItemId, landing: ListLanding) => OrderOp | null) | null,
@@ -104,7 +107,7 @@ import { taken } from './routes.js'
  * in view along the list and the list's width, until the renderer measures them. `overscan` is how many screens to
  * draw beyond the view each way, `pause` how long typed text is kept, `threshold` how far a press moves before it drags
  * (in the renderer's units, on the clock of the inputs' `now`). `label` is the listbox's accessible name, if it has no
- * visible one
+ * visible one, and `groupLabels` each group's label (listbox-groups.js)
  * @template C, L
  * @typedef {Readonly<{
  *   collection: C,
@@ -119,6 +122,7 @@ import { taken } from './routes.js'
  *   pause: number,
  *   threshold: number,
  *   label: string | null,
+ *   groupLabels: Readonly<Record<string, string>>,
  * }>} FullListboxParams
  */
 
@@ -233,6 +237,7 @@ import { taken } from './routes.js'
  *   chosen: OptimisticState<IntervalOp>,
  *   collection: C,
  *   shown: C,
+ *   runs: readonly Run[],
  *   count: i53,
  *   selected: readonly Interval[],
  *   layout: L,
@@ -305,7 +310,7 @@ function sameItems(one, other) {
  * @returns {Result<FullListboxState<C, L>, FullListboxEffect>} The state after
  */
 function orderChanged(w, impl, state, out) {
-  const shown = showOrder(impl, state)
+  const shown = withRuns(impl, showOrder(impl, state))
   const [window, windowed] = toWindowing(impl, shown, { type: 'changed' }, out)
   const [compared, made] = toRangeSelection(impl, window, { type: 'reordered' }, windowed)
   return dragging(compared) ? toDrag(w, impl, compared, { type: 'aim' }, made) : [compared, made]
@@ -676,6 +681,7 @@ function init(impl, params) {
     ranks,
     reorder: reorder.init({ last: 0 })[0],
     routes: [],
+    runs: [],
     selected: params.selected,
     selection: rangeSelection.init({ intervals: params.selected })[0],
     shown: params.collection,
@@ -687,7 +693,7 @@ function init(impl, params) {
     windowing: windowing.init({ overscan: params.overscan })[0],
   }
   /** @type {Result<FullListboxState<C, L>, FullListboxEffect>} */
-  const initial = [state, []]
+  const initial = [withRuns(impl, state), []]
   const [first, out] = asked.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
   return follow(impl, first, out)
 }
@@ -773,7 +779,7 @@ function typingNow(state) {
  */
 function optionOf(impl, state, placed) {
   const { item, rank } = placed
-  const place = impl.layout.place(state.layout, rank)
+  const place = groupedPlace(impl.layout, state.layout, state.runs, rank)
   const translate = shiftOf(impl, state, item, rank)
   const selected = rangeSelection.isSelected(state.selection, item)
   const disabled = impl.disabled(state.shown, item)
@@ -791,6 +797,24 @@ function optionOf(impl, state, placed) {
       selected,
     },
   }
+}
+
+/**
+ * The options drawn, each run of a group's in a group under its header (listbox-groups.js)
+ * @template C, L
+ * @param {FullListboxImplementations<C, L>} impl - The implementations
+ * @param {FullListboxState<C, L>} state - The state
+ * @param {readonly Placed[]} placed - The options drawn
+ * @param {Readonly<Record<string, string>>} labels - Each group's label
+ * @returns {readonly Content[]} Their parts
+ */
+function optionParts(impl, state, placed, labels) {
+  return groupPieces(state.runs, placed, labels).flatMap((piece) => {
+    const options = piece.placed.map((one) => ({ part: optionOf(impl, state, one) }))
+    return piece.group === ''
+      ? options
+      : [{ part: groupPart(piece, impl.layout.place(state.layout, piece.row), options) }]
+  })
 }
 
 /**
@@ -812,7 +836,7 @@ function viewOf(impl, state, params) {
   const sizer = {
     ...part('sizer', 'sizer', null),
     geometry: {
-      rect: { height: impl.layout.extent(state.layout, state.count).height, width: 0, x: 0, y: 0 },
+      rect: { height: groupedExtent(impl.layout, state.layout, state.runs, state.count).height, width: 0, x: 0, y: 0 },
       span: null,
       translate: null,
     },
@@ -827,7 +851,7 @@ function viewOf(impl, state, params) {
       label: params.label,
       multiselectable: true,
     },
-    content: [{ part: sizer }, ...placed.map((one) => ({ part: optionOf(impl, state, one) }))],
+    content: [{ part: sizer }, ...optionParts(impl, state, placed, params.groupLabels)],
     role: 'listbox',
     states: {
       dragging: dragging(state),

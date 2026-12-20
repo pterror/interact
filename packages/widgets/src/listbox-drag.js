@@ -10,6 +10,7 @@ import { displacement } from '@pterror/interact-behavior/displacement'
 import { drag } from '@pterror/interact-behavior/drag'
 import { windowing } from '@pterror/interact-behavior/windowing'
 
+import { groupedPlace } from './listbox-groups.js'
 import { reordered } from './listbox-order.js'
 import { drawnRects } from './listbox-windowing.js'
 import { canceled, route } from './routes.js'
@@ -170,8 +171,8 @@ function shiftOf(impl, state, item, rank) {
   if (by === 0) {
     return null
   }
-  const there = impl.layout.place(state.layout, by > 0 ? rank + 1 : rank - 1)
-  const here = impl.layout.place(state.layout, rank)
+  const there = groupedPlace(impl.layout, state.layout, state.runs, by > 0 ? rank + 1 : rank - 1)
+  const here = groupedPlace(impl.layout, state.layout, state.runs, rank)
   return { x: there.x - here.x, y: there.y - here.y }
 }
 

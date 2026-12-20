@@ -17,6 +17,7 @@ import { selection } from '@pterror/interact-behavior/selection'
 import { part } from '@pterror/interact-behavior/view'
 
 import { drain } from './listbox-commands.js'
+import { groupPart, groupPieces, groupRuns } from './listbox-groups.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
 import { taken } from './routes.js'
@@ -36,12 +37,14 @@ import { taken } from './routes.js'
  * The implementations a listbox over a collection `C` is wired with: its Neighbor, answered in place over the
  * collection as it shows, or `null`, which lets each question leave the widget; the options of ranks `from` up to `to`
  * of the collection (an ItemsAt, answered in place: every option is drawn); whether an option is disabled (answered
- * in place: a Neighbor counts disabled options as any other, and none is selected); and the `apply` of the selection
+ * in place: a Neighbor counts disabled options as any other, and none is selected); each option's group (listbox-groups.js);
+ * and the `apply` of the selection
  * @template C
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
  *   itemsAt: (collection: C, from: i53, to: i53) => readonly ItemId[],
  *   disabled: (collection: C, item: ItemId) => boolean,
+ *   group: (collection: C, item: ItemId) => string,
  *   applySelection: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
  * }>} ListboxImplementations
  */
@@ -49,7 +52,7 @@ import { taken } from './routes.js'
 /**
  * What a listbox starts from: the app's collection and how many options it has, the app's selection, the option active
  * at first, whether any number of options can be selected (or one at most), and its accessible name, if it has no
- * visible one
+ * visible one, and each group's label (listbox-groups.js)
  * @template C
  * @typedef {Readonly<{
  *   collection: C,
@@ -58,6 +61,7 @@ import { taken } from './routes.js'
  *   active: ItemId | null,
  *   multiple: boolean,
  *   label: string | null,
+ *   groupLabels: Readonly<Record<string, string>>,
  * }>} ListboxParams
  */
 
@@ -396,7 +400,14 @@ function viewOf(impl, state, params) {
   const root = {
     ...part(ROOT, 'listbox', null),
     aria: { activedescendant: activeRef, label: params.label, multiselectable: state.selection.multiple },
-    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(impl, state, item, rank) })),
+    content: groupPieces(
+      groupRuns(impl, state.shown, items),
+      items.map((item, /** @type {i53} */ rank) => ({ item, rank })),
+      params.groupLabels,
+    ).flatMap((piece) => {
+      const options = piece.placed.map((one) => ({ part: optionOf(impl, state, one.item, one.rank) }))
+      return piece.group === '' ? options : [{ part: groupPart(piece, null, options) }]
+    }),
     role: 'listbox',
     states: { failed: failed(state) !== null },
     tabindex: 0,

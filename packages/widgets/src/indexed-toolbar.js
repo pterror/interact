@@ -7,6 +7,7 @@
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
 import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 
 import { toolbarNeighbor } from './toolbar-neighbor.js'
 import { toolbar } from './toolbar.js'
@@ -21,6 +22,7 @@ import { toolbar } from './toolbar.js'
 const indexedToolbarImplementations = {
   applySelection: applyIndexedSet,
   disabled: indexedDisabled,
+  group: noneGrouped,
   itemsAt: indexedItemsAt,
   neighbor: toolbarNeighbor,
 }

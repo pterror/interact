@@ -17,6 +17,12 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
@@ -33,6 +39,7 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -42,6 +49,7 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -51,6 +59,7 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -81,6 +90,7 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -90,6 +100,7 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -101,6 +112,7 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -110,10 +122,21 @@ declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js"
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+    group: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
     applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
 }>, import("@pterror/interact-widgets/combobox-component").Input, Readonly<{
     scope: string;
@@ -139,6 +162,12 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
@@ -155,6 +184,7 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -164,6 +194,7 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -173,6 +204,7 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -203,6 +235,7 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -212,6 +245,7 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -223,6 +257,7 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -232,10 +267,21 @@ declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonl
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+    group: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
     applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
 }>, import("@pterror/interact-widgets/combobox-component").Input, Readonly<{
     scope: string;

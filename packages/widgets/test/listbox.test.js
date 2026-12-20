@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { applySet } from '@pterror/interact-behavior/apply-set'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
 import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 
 import { arrayListbox } from '../src/array-listbox.js'
 import { listbox } from '../src/listbox.js'
@@ -19,13 +20,22 @@ const ITEMS = ['apple', 'banana', 'cherry', 'date']
  * @returns {ListboxParams<Items>} The parameters of a listbox over the items, nothing active or selected
  */
 function paramsOf(multiple) {
-  return { active: null, collection: ITEMS, count: ITEMS.length, label: 'Fruit', multiple, selected: [] }
+  return {
+    active: null,
+    collection: ITEMS,
+    count: ITEMS.length,
+    groupLabels: {},
+    label: 'Fruit',
+    multiple,
+    selected: [],
+  }
 }
 
 /** The listbox with every Neighbor question let out, for the host to answer */
 const lateListbox = listbox({
   applySelection: applySet,
   disabled: noneDisabled,
+  group: noneGrouped,
   itemsAt: arrayItemsAt,
   neighbor: null,
 })

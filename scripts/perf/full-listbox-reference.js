@@ -248,7 +248,7 @@ function rankNow(indexed, item) {
 
 /**
  * The columns indexed items carry beside their identities, rank by rank
- * @typedef {Readonly<{ labels: readonly string[], texts: readonly string[], disabled: readonly boolean[] }>} Columns
+ * @typedef {Readonly<{ labels: readonly string[], texts: readonly string[], disabled: readonly boolean[], groups: readonly string[] }>} Columns
  */
 
 /**
@@ -259,9 +259,9 @@ function rankNow(indexed, item) {
 function indexOrder(items, columns) {
   const last = items.length - 1
   const ranks = Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
-  const { disabled, labels, texts } = columns
+  const { disabled, groups, labels, texts } = columns
   /** @type {IndexedItems} */
-  const made = { disabled, items, labels, moves: [], ranks, texts, unique: true }
+  const made = { disabled, groups, items, labels, moves: [], ranks, texts, unique: true }
   for (const [at, item] of items.entries()) {
     if (rankOf(made, item) !== at) {
       return { ...made, unique: false }
@@ -286,6 +286,7 @@ function settled(value) {
   }
   return indexOrder(items, {
     disabled: movedColumn(value.disabled, value.moves),
+    groups: value.groups.length === 0 ? [] : movedColumn(value.groups, value.moves),
     labels: movedColumn(value.labels, value.moves),
     texts: movedColumn(value.texts, value.moves),
   })
@@ -338,6 +339,7 @@ function reorderedTwice(value, op) {
   }
   return indexOrder(rest, {
     disabled: moved(value.disabled, false),
+    groups: value.groups.length === 0 ? [] : moved(value.groups, ''),
     labels: moved(value.labels, ''),
     texts: moved(value.texts, ''),
   })

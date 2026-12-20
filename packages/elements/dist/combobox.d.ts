@@ -8,6 +8,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -17,6 +18,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -26,6 +28,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -56,6 +59,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -65,6 +69,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -76,6 +81,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -85,10 +91,21 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+            group: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
             applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>) => Readonly<{
             init: (params: Readonly<{
@@ -97,6 +114,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -111,6 +129,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -166,6 +185,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -176,10 +196,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -212,6 +237,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -226,6 +252,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -283,6 +310,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -293,10 +321,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -329,6 +362,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -343,6 +377,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -354,6 +389,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -409,6 +445,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -419,10 +456,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -455,6 +497,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -469,6 +512,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -526,6 +570,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -536,10 +581,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -572,6 +622,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -586,6 +637,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -598,6 +650,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -612,6 +665,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -672,6 +726,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -682,10 +737,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -718,6 +778,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -732,6 +793,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -789,6 +851,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -799,10 +862,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -835,6 +903,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -849,6 +918,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -906,6 +976,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -916,10 +987,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -952,6 +1028,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -966,6 +1043,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -1023,6 +1101,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1033,10 +1112,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -1069,6 +1153,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1083,6 +1168,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -1140,6 +1226,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1150,10 +1237,15 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/combobox").i53;
                 text: string;
                 textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -1186,6 +1278,7 @@ declare const ready: Readonly<{
                         labels: readonly string[];
                         texts: readonly string[];
                         disabled: readonly boolean[];
+                        groups: readonly string[];
                         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                         unique: boolean;
                         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1200,6 +1293,7 @@ declare const ready: Readonly<{
                     width: number;
                     overscan: import("@pterror/interact-widgets/combobox").i53;
                     label: string | null;
+                    groupLabels: Readonly<Record<string, string>>;
                     placeholder: string | null;
                     disabled: boolean;
                     readOnly: boolean;
@@ -1214,6 +1308,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1223,6 +1318,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1232,6 +1328,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1262,6 +1359,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1271,6 +1369,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1282,6 +1381,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1291,10 +1391,21 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+            group: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
             applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>;
         params: (props: Readonly<{
@@ -1304,6 +1415,12 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1320,6 +1437,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1334,6 +1452,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;
@@ -1346,6 +1465,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1360,6 +1480,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;
@@ -1374,6 +1495,12 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1398,6 +1525,12 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1416,6 +1549,12 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1432,6 +1571,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1441,6 +1581,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1450,6 +1591,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1480,6 +1622,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1489,6 +1632,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1500,6 +1644,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1509,10 +1654,21 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+            group: (collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
             applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/combobox-component").Input) => void;
@@ -1527,6 +1683,12 @@ declare const ready: Readonly<{
                     [item: string]: string;
                 }> | undefined;
                 disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                itemGroups?: Readonly<{
+                    [item: string]: string;
+                }> | undefined;
+                groupLabels?: Readonly<{
+                    [group: string]: string;
+                }> | undefined;
                 value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 label?: string | null | undefined;
@@ -1551,6 +1713,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1565,6 +1728,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;
@@ -1620,6 +1784,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1630,10 +1795,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -1666,6 +1836,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1680,6 +1851,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -1737,6 +1909,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1747,10 +1920,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -1783,6 +1961,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1797,6 +1976,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -1808,6 +1988,7 @@ declare const ready: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1863,6 +2044,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1873,10 +2055,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -1909,6 +2096,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1923,6 +2111,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -1980,6 +2169,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1990,10 +2180,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2026,6 +2221,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2040,6 +2236,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2052,6 +2249,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2066,6 +2264,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;
@@ -2126,6 +2325,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2136,10 +2336,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2172,6 +2377,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2186,6 +2392,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2243,6 +2450,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2253,10 +2461,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2289,6 +2502,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2303,6 +2517,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2360,6 +2575,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2370,10 +2586,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2406,6 +2627,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2420,6 +2642,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2477,6 +2700,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2487,10 +2711,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2523,6 +2752,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2537,6 +2767,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2594,6 +2825,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2604,10 +2836,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2640,6 +2877,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2654,6 +2892,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2667,6 +2906,7 @@ declare const ready: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2681,6 +2921,7 @@ declare const ready: Readonly<{
         width: number;
         overscan: import("@pterror/interact-widgets/combobox").i53;
         label: string | null;
+        groupLabels: Readonly<Record<string, string>>;
         placeholder: string | null;
         disabled: boolean;
         readOnly: boolean;
@@ -2698,6 +2939,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2712,6 +2954,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;
@@ -2767,6 +3010,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2777,10 +3021,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2813,6 +3062,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2827,6 +3077,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2884,6 +3135,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2894,10 +3146,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -2930,6 +3187,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -2944,6 +3202,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -2955,6 +3214,7 @@ declare const ready: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3010,6 +3270,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3020,10 +3281,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3056,6 +3322,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3070,6 +3337,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3127,6 +3395,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3137,10 +3406,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3173,6 +3447,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3187,6 +3462,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3199,6 +3475,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3213,6 +3490,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;
@@ -3273,6 +3551,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3283,10 +3562,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3319,6 +3603,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3333,6 +3618,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3390,6 +3676,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3400,10 +3687,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3436,6 +3728,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3450,6 +3743,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3507,6 +3801,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3517,10 +3812,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3553,6 +3853,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3567,6 +3868,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3624,6 +3926,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3634,10 +3937,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3670,6 +3978,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3684,6 +3993,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3741,6 +4051,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3751,10 +4062,15 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/combobox").i53;
             text: string;
             textSelection: import("@pterror/interact-behavior/view").TextSelection | null;
@@ -3787,6 +4103,7 @@ declare const ready: Readonly<{
                     labels: readonly string[];
                     texts: readonly string[];
                     disabled: readonly boolean[];
+                    groups: readonly string[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3801,6 +4118,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/combobox").i53;
                 label: string | null;
+                groupLabels: Readonly<Record<string, string>>;
                 placeholder: string | null;
                 disabled: boolean;
                 readOnly: boolean;
@@ -3814,6 +4132,7 @@ declare const ready: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3828,6 +4147,7 @@ declare const ready: Readonly<{
         width: number;
         overscan: import("@pterror/interact-widgets/combobox").i53;
         label: string | null;
+        groupLabels: Readonly<Record<string, string>>;
         placeholder: string | null;
         disabled: boolean;
         readOnly: boolean;
@@ -3855,6 +4175,7 @@ declare const ready: Readonly<{
                 labels: readonly string[];
                 texts: readonly string[];
                 disabled: readonly boolean[];
+                groups: readonly string[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -3869,6 +4190,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/combobox").i53;
             label: string | null;
+            groupLabels: Readonly<Record<string, string>>;
             placeholder: string | null;
             disabled: boolean;
             readOnly: boolean;

@@ -53,6 +53,7 @@ started = runWithBindings({
     active: null,
     collection: OPTIONS,
     count: OPTIONS.length,
+    groupLabels: {},
     label: 'Fruit',
     multiple: true,
     selected: [],

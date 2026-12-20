@@ -43,6 +43,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'defaultItems',
     'itemLabels',
     'disabledItems',
+    'itemGroups',
+    'groupLabels',
     'value',
     'defaultValue',
     'label',
@@ -113,6 +115,26 @@ function comboboxElement() {
     /** @param {ComboboxProps['disabledItems']} value - Its `disabledItems` */
     set disabledItems(value) {
       this[WRITE]('disabledItems', value)
+    }
+
+    /** @returns {ComboboxProps['itemGroups']} Its `itemGroups` */
+    get itemGroups() {
+      return this[READ]('itemGroups')
+    }
+
+    /** @param {ComboboxProps['itemGroups']} value - Its `itemGroups` */
+    set itemGroups(value) {
+      this[WRITE]('itemGroups', value)
+    }
+
+    /** @returns {ComboboxProps['groupLabels']} Its `groupLabels` */
+    get groupLabels() {
+      return this[READ]('groupLabels')
+    }
+
+    /** @param {ComboboxProps['groupLabels']} value - Its `groupLabels` */
+    set groupLabels(value) {
+      this[WRITE]('groupLabels', value)
     }
 
     /** @returns {ComboboxProps['value']} Its `value` */

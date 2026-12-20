@@ -34,7 +34,7 @@ import { menu } from './menu.js'
  */
 
 /** @type {IndexedItems} */
-const EMPTY = { disabled: [], items: [], labels: [], moves: [], ranks: {}, texts: [], unique: true }
+const EMPTY = { disabled: [], groups: [], items: [], labels: [], moves: [], ranks: {}, texts: [], unique: true }
 
 /**
  * @param {IndexedMenu} collection - The menus

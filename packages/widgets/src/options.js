@@ -1,21 +1,25 @@
 /**
  * What a ready component over options takes for them beside their identities, and makes of it: each option's label
  * (its text: what typeahead and a filter match, and what the option is drawn as when the app draws none), by its
- * identity's text, and the options that are disabled (never made active, found or chosen). Both are plain data, so a
- * server renders them as the client does.
+ * identity's text, the options that are disabled (reached, but never chosen), and each option's group and each group's
+ * label (listbox-groups.js). All are plain data, so a server renders them as the client does.
  */
 
-import { indexOptions } from '@pterror/interact-behavior/indexed-items'
+import { indexGroupedOptions } from '@pterror/interact-behavior/indexed-items'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 
 /**
  * The props for options beside their identities: `itemLabels` each option's label, by its identity's text (an option
- * without one is labelled by that text), and `disabledItems` the options that are disabled
+ * without one is labelled by that text), `disabledItems` the options that are disabled, `itemGroups` each option's group,
+ * by its identity's text (an option without one is in none), and `groupLabels` each group's label, by the group (a group
+ * without one is labelled by its name)
  * @typedef {Readonly<{
  *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
  *   disabledItems?: readonly ItemId[] | undefined,
+ *   itemGroups?: Readonly<{ [item: string]: string }> | undefined,
+ *   groupLabels?: Readonly<{ [group: string]: string }> | undefined,
  * }>} OptionProps
  */
 
@@ -33,11 +37,19 @@ function optionLabel(props, item) {
 /**
  * @param {readonly ItemId[]} items - The options, in order
  * @param {OptionProps} props - The props
- * @returns {IndexedItems} The options indexed with their labels, the disabled ones marked
+ * @returns {IndexedItems} The options indexed with their labels and groups, the disabled ones marked
  */
 function indexedOptions(items, props) {
   const disabled = new Set(props.disabledItems)
-  return indexOptions(items.map((id) => ({ disabled: disabled.has(id), id, label: optionLabel(props, id) })))
+  const groups = props.itemGroups ?? {}
+  return indexGroupedOptions(
+    items.map((id) => ({
+      disabled: disabled.has(id),
+      group: Object.hasOwn(groups, String(id)) ? (groups[String(id)] ?? '') : '',
+      id,
+      label: optionLabel(props, id),
+    })),
+  )
 }
 
 /**
@@ -45,7 +57,7 @@ function indexedOptions(items, props) {
  * @returns {unknown} What of the props the options' collection depends on beside their identities
  */
 function optionsDepend(props) {
-  return [props.itemLabels ?? null, props.disabledItems ?? null]
+  return [props.itemLabels ?? null, props.disabledItems ?? null, props.itemGroups ?? null]
 }
 
 export { indexedOptions, optionLabel, optionsDepend }

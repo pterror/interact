@@ -41,6 +41,8 @@ const Listbox = /* @__PURE__ */ readyComponent(ready, 'Listbox', {
   defaultItems: null,
   itemLabels: null,
   disabledItems: null,
+  itemGroups: null,
+  groupLabels: null,
   selected: null,
   defaultSelected: null,
   active: null,

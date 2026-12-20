@@ -7,6 +7,7 @@ import { applySet } from '@pterror/interact-behavior/apply-set'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
 import { arrayNeighbor } from '@pterror/interact-behavior/array-neighbor'
 import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 
 import { listbox } from './listbox.js'
 
@@ -20,6 +21,7 @@ import { listbox } from './listbox.js'
 const arrayListboxImplementations = {
   applySelection: applySet,
   disabled: noneDisabled,
+  group: noneGrouped,
   itemsAt: arrayItemsAt,
   neighbor: arrayNeighbor,
 }

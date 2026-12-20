@@ -49,6 +49,7 @@ declare const Toolbar: (props: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -58,6 +59,7 @@ declare const Toolbar: (props: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -67,10 +69,21 @@ declare const Toolbar: (props: Readonly<{
             labels: readonly string[];
             texts: readonly string[];
             disabled: readonly boolean[];
+            groups: readonly string[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+        group: (collection: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
         applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
     }>> | undefined;
 }> & Readonly<{
@@ -109,6 +122,7 @@ declare const createToolbar: (props: import("./ready.js").ReadyProps<Readonly<{
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -118,6 +132,7 @@ declare const createToolbar: (props: import("./ready.js").ReadyProps<Readonly<{
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -127,10 +142,21 @@ declare const createToolbar: (props: import("./ready.js").ReadyProps<Readonly<{
         labels: readonly string[];
         texts: readonly string[];
         disabled: readonly boolean[];
+        groups: readonly string[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+    group: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
     applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
 }>, import("@pterror/interact-widgets/toolbar-component").Input, Readonly<{
     scope: string;

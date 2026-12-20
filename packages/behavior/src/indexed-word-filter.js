@@ -24,6 +24,7 @@
  *   labels: readonly string[],
  *   texts: readonly string[],
  *   disabled: readonly boolean[],
+ *   groups: readonly string[],
  *   ranks: Readonly<Record<string, i53>>,
  *   unique: boolean,
  *   moves: readonly Move[],
@@ -100,7 +101,7 @@ function movedIn(order, move) {
 /**
  * @param {IndexedItems} indexed - The items found among
  * @param {readonly ItemId[]} items - Some of them, in order
- * @returns {IndexedItems} Those items indexed, each with its label, text and whether it is disabled, with no moves,
+ * @returns {IndexedItems} Those items indexed, each with its label, text, group and whether it is disabled, with no moves,
  *   as indexed-items.js indexes them
  */
 function indexOrder(indexed, items) {
@@ -110,6 +111,7 @@ function indexOrder(indexed, items) {
   /** @type {IndexedItems} */
   const made = {
     disabled: was.map((rank) => indexed.disabled[rank] ?? false),
+    groups: indexed.groups.length === 0 ? [] : was.map((rank) => indexed.groups[rank] ?? ''),
     items,
     labels: was.map((rank) => indexed.labels[rank] ?? ''),
     moves: [],

@@ -708,6 +708,36 @@ const READY_CASES = [
     widget: 'tabs',
   },
   {
+    name: 'the combobox draws each group’s options in a group its header labels, and the arrows go on across groups',
+    run: async ({ press, start }) => {
+      const fruit = await start({
+        defaultItems: ['any', 'lemon', 'lime', 'cherry'],
+        defaultValue: null,
+        groupLabels: { citrus: 'Citrus' },
+        id: 'gr',
+        itemGroups: { cherry: 'berry', lemon: 'citrus', lime: 'citrus' },
+        label: 'Fruit',
+      })
+      const field = one(fruit, 'input')
+      await focus(fruit, field)
+      await press(fruit, 'ArrowDown')
+      const groups = all(fruit, '[role="group"]')
+      expect(
+        groups.map((group) => {
+          const header = one(fruit, `[id="${group.getAttribute('aria-labelledby') ?? ''}"]`)
+          return [shownText(header), [...group.querySelectorAll('[role="option"]')].map((option) => shownText(option))]
+        }),
+      ).toEqual([
+        ['Citrus', ['lemon', 'lime']],
+        ['berry', ['cherry']],
+      ])
+      await press(fruit, 'ArrowDown')
+      const active = field.getAttribute('aria-activedescendant')
+      expect(active === null ? null : shownText(one(fruit, `[id="${active}"]`))).toBe('lemon')
+    },
+    widget: 'combobox',
+  },
+  {
     name: 'the combobox filters by its options’ labels, writes the label chosen, and accepts no disabled option',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

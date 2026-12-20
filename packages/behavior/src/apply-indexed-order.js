@@ -22,8 +22,9 @@
 /**
  * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
  * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (which the indexed Neighbor
- * and Find count as any other: none is chosen, selected or activated), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
- * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
+ * and Find count as any other: none is chosen, selected or activated), `groups` each one's group (`''`, or no entry:
+ * none; listbox-groups.js), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share it, and
+ * `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
  * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
  * index has moves
  * @typedef {Readonly<{
@@ -31,6 +32,7 @@
  *   labels: readonly string[],
  *   texts: readonly string[],
  *   disabled: readonly boolean[],
+ *   groups: readonly string[],
  *   ranks: Readonly<Record<string, i53>>,
  *   unique: boolean,
  *   moves: readonly Move[],
@@ -160,13 +162,14 @@ function itemAt(indexed, rank) {
  * @param {readonly string[]} labels - Their labels, in the same order
  * @param {readonly string[]} texts - Their labels lowercased, in the same order
  * @param {readonly boolean[]} disabled - Whether each is disabled, in the same order
+ * @param {readonly string[]} groups - Each one's group, in the same order (empty: none is in a group)
  * @returns {IndexedItems} The items indexed, with no moves
  */
-function indexOrder(items, labels, texts, disabled) {
+function indexOrder(items, labels, texts, disabled, groups) {
   const last = items.length - 1
   const ranks = Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
   /** @type {IndexedItems} */
-  const made = { disabled, items, labels, moves: [], ranks, texts, unique: true }
+  const made = { disabled, groups, items, labels, moves: [], ranks, texts, unique: true }
   return { ...made, unique: items.every((item, at) => indexedRank(made, item) === at) }
 }
 
@@ -175,28 +178,31 @@ function indexOrder(items, labels, texts, disabled) {
  * @returns {IndexedItems} The same items in the same order, indexed in that order, with no moves
  */
 function settled(value) {
-  const { disabled, items, labels, moves, texts } = value
+  const { disabled, groups, items, labels, moves, texts } = value
   return indexOrder(
     items.map((item, /** @type {i53} */ rank) => itemAt(value, rank) ?? item),
     labels.map((label, /** @type {i53} */ rank) => labels[rankBefore(moves, rank)] ?? label),
     texts.map((text, /** @type {i53} */ rank) => texts[rankBefore(moves, rank)] ?? text),
     disabled.map((one, /** @type {i53} */ rank) => disabled[rankBefore(moves, rank)] ?? one),
+    groups.map((one, /** @type {i53} */ rank) => groups[rankBefore(moves, rank)] ?? one),
   )
 }
 
 /**
  * A reorder as `applyOrder` makes it over an array, for items not each found at its own rank (so with no moves):
- * every copy of the item taken out, and it put back once, with what its first copy had (its label, text and whether it is disabled)
+ * every copy of the item taken out, and it put back once, with what its first copy had (its label, text, group and whether it is
+ * disabled)
  * @param {IndexedItems} value - The items
  * @param {OrderOp} op - The change, between two items the items hold
  * @returns {IndexedItems} The items after
  */
 function reordered(value, op) {
-  const { disabled, items, labels, texts } = value
+  const { disabled, groups, items, labels, texts } = value
   const rest = items.filter((one) => one !== op.item)
   const restLabels = labels.filter((_, /** @type {i53} */ rank) => (items[rank] ?? null) !== op.item)
   const restTexts = texts.filter((_, /** @type {i53} */ rank) => (items[rank] ?? null) !== op.item)
   const restDisabled = disabled.filter((_, /** @type {i53} */ rank) => (items[rank] ?? null) !== op.item)
+  const restGroups = groups.filter((_, /** @type {i53} */ rank) => (items[rank] ?? null) !== op.item)
   const first = items.findIndex((one) => [op.item].includes(one))
   const at = rest.indexOf(op.target) + (op.after ? 1 : 0)
   return indexOrder(
@@ -204,6 +210,7 @@ function reordered(value, op) {
     [...restLabels.slice(0, at), labels[first] ?? '', ...restLabels.slice(at)],
     [...restTexts.slice(0, at), texts[first] ?? '', ...restTexts.slice(at)],
     [...restDisabled.slice(0, at), disabled[first] ?? false, ...restDisabled.slice(at)],
+    groups.length === 0 ? [] : [...restGroups.slice(0, at), groups[first] ?? '', ...restGroups.slice(at)],
   )
 }
 

@@ -10,6 +10,7 @@
 import { visibleRanks } from '@pterror/interact-behavior/visible-ranks'
 import { windowing } from '@pterror/interact-behavior/windowing'
 
+import { groupedPlace, groupedRanksIn } from './listbox-groups.js'
 import { canceled, route } from './routes.js'
 
 /** @import { ItemRect } from '@pterror/interact-behavior/half-gap' */
@@ -22,6 +23,7 @@ import { canceled, route } from './routes.js'
  *   from '@pterror/interact-behavior/windowing'
  */
 /** @import { Reply, Result, Route, Routed } from './routes.js' */
+/** @import { Run } from './listbox-groups.js' */
 
 /** @typedef {number} i32 */
 /** @typedef {number} i53 */
@@ -48,7 +50,8 @@ const RANKS = 'ranks'
 
 /**
  * What of a widget's state windowing reads and writes: the states of visible ranks and windowing, the layout's data,
- * the pixels in view along the list and the list's width, the collection as it shows, and the routes
+ * the pixels in view along the list and the list's width, the collection as it shows and its runs of groups' options
+ * (listbox-groups.js, whose headers take rows of the layout), and the routes
  * @typedef {Routed & Readonly<{
  *   ranks: VisibleRanksState,
  *   windowing: WindowingState,
@@ -57,6 +60,7 @@ const RANKS = 'ranks'
  *   end: number,
  *   width: number,
  *   shown: unknown,
+ *   runs: readonly Run[],
  * }>} WindowingParts
  */
 
@@ -107,7 +111,7 @@ function ranksEffect(impl, state, effect, out) {
   if ('cancel' in effect) {
     return canceled(state, RANKS, effect.cancel, out)
   }
-  const value = impl.layout.ranksIn(state.layout, effect.start, effect.end, effect.count)
+  const value = groupedRanksIn(impl.layout, state.layout, state.runs, effect.start, effect.end, effect.count)
   return toRanks(impl, state, { answer: effect.id, more: false, value }, out)
 }
 
@@ -188,7 +192,7 @@ function windowingReply(found, _reply) {
  */
 function drawnRects(impl, state) {
   return windowing.drawn(state.windowing).map(({ item, rank }) => {
-    const place = impl.layout.place(state.layout, rank)
+    const place = groupedPlace(impl.layout, state.layout, state.runs, rank)
     return { height: place.height ?? 0, item, width: place.width ?? state.width, x: place.x, y: place.y - state.start }
   })
 }

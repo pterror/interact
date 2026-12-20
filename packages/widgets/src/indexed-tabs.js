@@ -6,6 +6,7 @@
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
 import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
+import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 
 import { tabsNeighbor } from './tabs-neighbor.js'
 import { tabs } from './tabs.js'
@@ -20,6 +21,7 @@ import { tabs } from './tabs.js'
 const indexedTabsImplementations = {
   applySelection: applyIndexedSet,
   disabled: indexedDisabled,
+  group: noneGrouped,
   itemsAt: indexedItemsAt,
   neighbor: tabsNeighbor,
 }
