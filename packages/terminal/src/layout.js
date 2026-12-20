@@ -31,14 +31,16 @@ import { cellWidth, textWidth } from './width.js'
  */
 
 /**
- * The app's style table, its text for items and for the slots it fills, the terminal's width, and the parts lit as
- * focused (the focused part, and the part it names as its active descendant)
+ * The app's style table, its text for items and for the slots it fills, the terminal's width, the parts lit as
+ * focused (the focused part, and the part it names as its active descendant), and the caret of the field that has
+ * focus (its key, and the offset in its text), drawn as its one cell not lit
  * @typedef {Readonly<{
  *   styles: StyleTable,
  *   item: (item: ItemId, collection: string) => string,
  *   slot: (slot: string) => string,
  *   columns: number,
  *   lit: readonly string[],
+ *   caret: Readonly<{ key: string, at: number }> | null,
  * }>} LayoutOptions
  */
 
@@ -105,6 +107,14 @@ function drawnAs(role) {
 
 /**
  * @param {Part} part - A part
+ * @returns {string | null} The role it is drawn by: its own, or a text box's for a field with none
+ */
+function roleOf(part) {
+  return part.role === null && part.field !== null ? 'textbox' : part.role
+}
+
+/**
+ * @param {Part} part - A part
  * @returns {boolean} Whether it is drawn apart from the flow, as a layer
  */
 function apart(part) {
@@ -117,7 +127,7 @@ function apart(part) {
  */
 function isInline(part) {
   return (
-    drawnAs(part.role) === 'inline' &&
+    drawnAs(roleOf(part)) === 'inline' &&
     !apart(part) &&
     part.content.every((content) => !('part' in content) || content.part.hidden || isInline(content.part))
   )
@@ -340,6 +350,9 @@ function layouter(entries, options) {
    */
   const inline = (part, style) => {
     const { own } = runsOf(part, style)
+    if (part.field !== null) {
+      return fieldRuns(part, style)
+    }
     return part.content.flatMap((content) => {
       if ('text' in content) {
         return [own(content.text)]
@@ -353,6 +366,34 @@ function layouter(entries, options) {
       const child = content.part
       return !child.hidden && isInline(child) ? inline(child, styleOf(child, style)) : []
     })
+  }
+
+  /**
+   * A field's text (its placeholder, dimmed, while it has none), its caret a cell of its own where it has focus
+   * @param {Part} part - The part, a field
+   * @param {Style} style - Its style
+   * @returns {Run[]} The runs
+   */
+  const fieldRuns = (part, style) => {
+    const { own } = runsOf(part, style)
+    const value = part.field?.value ?? ''
+    const placeholder = part.field?.placeholder ?? null
+    const key = partKey(part)
+    const { caret } = options
+    const focused = caret?.key === key
+    /** @type {(text: string) => Run} */
+    const caretRun = (text) => ({ key, own: true, sgr: sgrOf(style), text })
+    if (value === '' && placeholder !== null) {
+      const dim = { ...own(placeholder), sgr: sgrOf({ ...style, dim: true }) }
+      const [first = ' '] = placeholder
+      return focused ? [caretRun(first), { ...dim, text: placeholder.slice(first.length) }] : [dim]
+    }
+    if (!focused) {
+      return [own(value)]
+    }
+    const at = Math.max(0, Math.min(caret.at, value.length))
+    const [char = ' '] = value.slice(at)
+    return [own(value.slice(0, at)), caretRun(char === '\n' ? ' ' : char), own(value.slice(at + char.length))]
   }
 
   /**
@@ -412,12 +453,13 @@ function layouter(entries, options) {
   const control = (part, style, indent) => {
     const { own, room } = runsOf(part, style)
     const { aria } = part
+    const role = roleOf(part)
     const text = inline(part, style)
     const checked = aria['checked']
     const label = typeof aria['label'] === 'string' ? `${aria['label']}: ` : ''
     /** @type {readonly [string, string]} */
     let marks = ['', '']
-    switch (part.role ?? '') {
+    switch (role ?? '') {
       case 'button': {
         marks = ['[ ', `${aria['haspopup'] === undefined || aria['haspopup'] === false ? '' : ' ▾'} ]`]
         break
@@ -477,7 +519,7 @@ function layouter(entries, options) {
       }
     }
     const lines = builder(indent > 0 ? room(' '.repeat(indent)) : null)
-    if (label !== '' && (part.role === 'combobox' || part.role === 'textbox' || part.role === 'searchbox')) {
+    if (label !== '' && (role === 'combobox' || role === 'textbox' || role === 'searchbox' || part.field !== null)) {
       lines.add(room(label))
     }
     if (marks[0] !== '') {
@@ -578,7 +620,7 @@ function layouter(entries, options) {
       return []
     }
     const style = styleOf(part, inherited)
-    const drawn = drawnAs(part.role)
+    const drawn = drawnAs(roleOf(part))
     if (drawn === 'control') {
       return control(part, style, indent)
     }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { part } from '@pterror/interact-behavior/view'
+import { field, part } from '@pterror/interact-behavior/view'
 
 import { terminalRenderer } from '../src/renderer.js'
 
@@ -536,5 +536,132 @@ describe('terminalRenderer: announcements', () => {
     r.draw(view(p('root', { content: [t('x')] })))
     r.announce({ message: 'chosen', values: {} })
     expect(r.screen()).toEqual(['x', ''])
+  })
+})
+
+/**
+ * A form of one field, named, with focus
+ * @param {string} value - Its text
+ * @param {Partial<import('@pterror/interact-behavior/view').Field>} given - What else differs
+ * @returns {import('@pterror/interact-behavior/view').View} The view
+ */
+const named = (value, given = {}) =>
+  view(
+    p('form', {
+      content: [c(p('name', { aria: { label: 'Name' }, field: { ...field(value, null), ...given }, tabindex: 0 }))],
+    }),
+    {
+      focus: { item: null, part: 'name' },
+    },
+  )
+/**
+ * @param {string} name - A key
+ * @param {boolean} shift - Whether Shift is held
+ * @returns {import('../src/input.js').KeyDown} It going down
+ */
+const keyed = (name, shift = false) => ({ ...tab, code: name, key: name, shift })
+
+describe('terminalRenderer: fields', () => {
+  test('draws its label and text, its caret the one cell not lit, at the end at first', () => {
+    const { r } = setUp()
+    r.draw(named('Ann'))
+    expect(r.screen()[0]).toBe('Name: Ann')
+    const lit = r.cellAt(6, 0)?.sgr ?? ''
+    expect(lit).toContain('7')
+    expect(r.cellAt(9, 0)?.sgr ?? '').not.toContain('7')
+  })
+
+  test('shows its placeholder, dimmed, while it has no text', () => {
+    const { r } = setUp()
+    r.draw(named('', { placeholder: 'Your name' }))
+    expect(r.screen()[0]).toBe('Name: Your name')
+  })
+
+  test('edits its text as a platform field does, each edit reported with the selection after it', () => {
+    const { r, reports } = setUp()
+    r.draw(named('Ann'))
+    expect(r.defaultAction(keyed('a'))).toBe(true)
+    r.draw(named('Anna'))
+    expect(r.defaultAction(keyed('ArrowLeft'))).toBe(true)
+    expect(r.defaultAction(keyed('Backspace'))).toBe(true)
+    r.draw(named('Ana'))
+    expect(r.defaultAction(keyed('Home'))).toBe(true)
+    expect(r.defaultAction(keyed('Delete'))).toBe(true)
+    r.draw(named('na'))
+    expect(r.defaultAction(keyed('End', true))).toBe(true)
+    expect(r.defaultAction({ now: 0, text: 'X', type: 'text' })).toBe(true)
+    const name = { item: null, part: 'name' }
+    expect(reports).toEqual([
+      {
+        composing: false,
+        inputType: 'insertText',
+        part: name,
+        selection: { direction: 'none', end: 4, start: 4 },
+        type: 'edited',
+        value: 'Anna',
+      },
+      { part: name, selection: { direction: 'none', end: 3, start: 3 }, type: 'textSelected' },
+      {
+        composing: false,
+        inputType: 'deleteContentBackward',
+        part: name,
+        selection: { direction: 'none', end: 2, start: 2 },
+        type: 'edited',
+        value: 'Ana',
+      },
+      { part: name, selection: { direction: 'none', end: 0, start: 0 }, type: 'textSelected' },
+      {
+        composing: false,
+        inputType: 'deleteContentForward',
+        part: name,
+        selection: { direction: 'none', end: 0, start: 0 },
+        type: 'edited',
+        value: 'na',
+      },
+      { part: name, selection: { direction: 'forward', end: 2, start: 0 }, type: 'textSelected' },
+      {
+        composing: false,
+        inputType: 'insertFromPaste',
+        part: name,
+        selection: { direction: 'none', end: 1, start: 1 },
+        type: 'edited',
+        value: 'X',
+      },
+    ])
+  })
+
+  test('a surrogate pair is one character to the caret and to Backspace', () => {
+    const { r, reports } = setUp()
+    r.draw(named('a😀'))
+    r.defaultAction(keyed('Backspace'))
+    expect(reports).toEqual([
+      {
+        composing: false,
+        inputType: 'deleteContentBackward',
+        part: { item: null, part: 'name' },
+        selection: { direction: 'none', end: 1, start: 1 },
+        type: 'edited',
+        value: 'a',
+      },
+    ])
+  })
+
+  test('Enter is a new line in a multiline field only; a read-only field takes moves and no edits', () => {
+    const { r, reports } = setUp()
+    r.draw(named('a'))
+    expect(r.defaultAction(keyed('Enter'))).toBe(false)
+    r.draw(named('a', { multiline: true }))
+    expect(r.defaultAction(keyed('Enter'))).toBe(true)
+    expect(reports.at(-1)).toMatchObject({ inputType: 'insertLineBreak', value: 'a\n' })
+    r.draw(named('ab', { readOnly: true }))
+    expect(r.defaultAction(keyed('x'))).toBe(false)
+    expect(r.defaultAction(keyed('ArrowLeft'))).toBe(true)
+  })
+
+  test('takes the selection the view gives', () => {
+    const { r, reports } = setUp()
+    r.draw(named('Ann', { selection: { direction: 'none', end: 1, start: 1 } }))
+    r.defaultAction(keyed('x'))
+    expect(reports.at(-1)).toMatchObject({ value: 'Axnn' })
   })
 })

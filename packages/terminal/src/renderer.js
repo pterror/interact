@@ -7,14 +7,16 @@
  * appears, draws popups over the rest, placed against their anchor on the first side that fits, and makes everything
  * outside a shown modal popup inert (no hits, no focus). Focus is the view's: each view puts it where the view says.
  * Focus the terminal moves itself, as a platform does (Tab, a press), is reported as `focused` input so the widget's
- * state stays true; so is text typed into a focused text box. Its scrolling is reported as `scrolled` input, and, when
+ * state stays true; so is text typed into a focused text box. A field (behavior's view.js, `Field`) is edited here,
+ * as a platform edits its fields: keys and pasted text edit its text and move its caret and selection, each reported
+ * as the `edited` and `textSelected` facts the DOM reports, and its caret is drawn where it has focus. Its scrolling is reported as `scrolled` input, and, when
  * it measures, each part's extent and its own size, in the shapes the DOM renderer reports them. Nothing here knows a
  * widget or a module.
  *
  * Each draw writes only the rows that changed since the last, each from its first changed cell to its last.
  */
 
-/** @import { ItemId, Ref, Side, View } from '@pterror/interact-behavior/view' */
+/** @import { Field, ItemId, Ref, Side, TextSelection, View } from '@pterror/interact-behavior/view' */
 /** @import { TerminalInput, TextInput } from './input.js' */
 /** @import { Entry, Layer } from './layout.js' */
 /** @import { StyleTable } from './style.js' */
@@ -45,6 +47,20 @@ import { cellWidth } from './width.js'
  */
 
 /**
+ * A field's facts, in the shapes the DOM reports them: its text edited, with the selection after it and the kind of
+ * edit (the DOM's `inputType`; a terminal has no IME composition), and its selection moved
+ * @typedef {Readonly<{
+ *   type: 'edited',
+ *   part: Ref,
+ *   value: string,
+ *   selection: TextSelection,
+ *   inputType: string,
+ *   composing: boolean,
+ * }>
+ *   | Readonly<{ type: 'textSelected', part: Ref, selection: TextSelection }>} FieldFact
+ */
+
+/**
  * An announcement: a message id and the values it is about, as a widget makes it
  * @typedef {Readonly<{ message: string, values: Readonly<{ [field: string]: unknown }> }>} Announcement
  */
@@ -69,7 +85,7 @@ import { cellWidth } from './width.js'
  *   messages?: Messages,
  *   status?: boolean,
  *   measure?: boolean,
- *   report?: (input: Focused | TextInput | Fact) => void,
+ *   report?: (input: Focused | TextInput | Fact | FieldFact) => void,
  * }>} TerminalOptions
  */
 
@@ -245,6 +261,8 @@ function terminalRenderer(options) {
   let scrolledByPerson = false
   /** @type {ReadonlyMap<string, Readonly<{ width: number, height: number }>>} */
   let measured = new Map()
+  /** @type {Map<string, TextSelection>} Each field's selection, as the terminal keeps it between views */
+  const selections = new Map()
 
   const viewRows = () => Math.max(0, rows - (status ? 1 : 0))
 
@@ -505,6 +523,136 @@ function terminalRenderer(options) {
   }
 
   /**
+   * Brings each field's selection into line with the view: the view's where it gives one, else the one kept, held to
+   * the text (at its end, for a field not seen before)
+   * @returns {void}
+   */
+  const keepSelections = () => {
+    for (const [key, entry] of entries) {
+      const { field } = entry.part
+      if (field === null) {
+        selections.delete(key)
+        continue
+      }
+      const length = field.value.length
+      const kept = field.selection ?? selections.get(key) ?? { direction: 'none', end: length, start: length }
+      const start = Math.min(kept.start, length)
+      selections.set(key, { direction: kept.direction, end: Math.min(kept.end, length), start })
+    }
+  }
+
+  /**
+   * The field that has focus, with its selection
+   * @returns {Readonly<{ ref: Ref, key: string, field: Field, selection: TextSelection }> | null} It, or `null`
+   */
+  const focusedField = () => {
+    const entry = focusKey === null ? undefined : entries.get(focusKey)
+    const field = entry?.part.field ?? null
+    const selection = focusKey === null ? undefined : selections.get(focusKey)
+    if (focusKey === null || entry === undefined || field === null || selection === undefined) {
+      return null
+    }
+    return { field, key: focusKey, ref: { item: entry.part.item, part: entry.part.id }, selection }
+  }
+
+  /**
+   * Replaces a field's selection with text, and reports the edit
+   * @param {NonNullable<ReturnType<typeof focusedField>>} at - The field
+   * @param {number} start - Where the text replaced starts
+   * @param {number} end - Where it ends
+   * @param {string} text - The text put there
+   * @param {string} inputType - The kind of edit
+   * @returns {boolean} Whether it edited (a read-only or disabled field isn't)
+   */
+  const replace = (at, start, end, text, inputType) => {
+    if (at.field.readOnly || at.field.disabled) {
+      return false
+    }
+    const value = at.field.value.slice(0, start) + text + at.field.value.slice(end)
+    const caret = start + text.length
+    /** @type {TextSelection} */
+    const selection = { direction: 'none', end: caret, start: caret }
+    selections.set(at.key, selection)
+    report({ composing: false, inputType, part: at.ref, selection, type: 'edited', value })
+    return true
+  }
+
+  /**
+   * Moves a field's caret, or extends its selection there, and reports it
+   * @param {NonNullable<ReturnType<typeof focusedField>>} at - The field
+   * @param {number} to - Where the caret goes
+   * @param {boolean} extend - Whether the selection grows there from its anchor (Shift held)
+   * @returns {boolean} That it moved
+   */
+  const moveCaret = (at, to, extend) => {
+    const { selection } = at
+    const anchor = selection.direction === 'backward' ? selection.end : selection.start
+    /** @type {TextSelection} */
+    const moved = extend
+      ? { direction: to < anchor ? 'backward' : 'forward', end: Math.max(anchor, to), start: Math.min(anchor, to) }
+      : { direction: 'none', end: to, start: to }
+    selections.set(at.key, moved)
+    report({ part: at.ref, selection: moved, type: 'textSelected' })
+    render()
+    return true
+  }
+
+  /**
+   * A key's edit of the field that has focus, as a platform's field takes keys: text typed, Backspace and Delete, Enter
+   * in a multiline field, and the caret moved by Left, Right, Home and End (to the line's ends), Shift extending
+   * @param {NonNullable<ReturnType<typeof focusedField>>} at - The field
+   * @param {TerminalInput & Readonly<{ type: 'keyDown' }>} input - The key
+   * @returns {boolean} Whether the field took it
+   */
+  const editField = (at, input) => {
+    const { field, selection } = at
+    const { start, end } = selection
+    const value = field.value
+    const caret = selection.direction === 'backward' ? start : end
+    const collapsed = start === end
+    /**
+     * @param {number} offset - An offset in the text
+     * @returns {number} The offset before the character that ends there (a surrogate pair is one character)
+     */
+    const before = (offset) =>
+      offset >= 2 && (value.codePointAt(offset - 2) ?? 0) > 65_535 ? offset - 2 : Math.max(0, offset - 1)
+    /**
+     * @param {number} offset - An offset in the text
+     * @returns {number} The offset after the character that starts there
+     */
+    const after = (offset) => Math.min(value.length, offset + ((value.codePointAt(offset) ?? 0) > 65_535 ? 2 : 1))
+    const lineStart = value.lastIndexOf('\n', caret - 1) + 1
+    const nextBreak = value.indexOf('\n', caret)
+    const lineEnd = nextBreak === -1 ? value.length : nextBreak
+    switch (input.key) {
+      case 'Backspace': {
+        return replace(at, collapsed ? before(start) : start, end, '', 'deleteContentBackward')
+      }
+      case 'Delete': {
+        return replace(at, start, collapsed ? after(end) : end, '', 'deleteContentForward')
+      }
+      case 'Enter': {
+        return field.multiline && replace(at, start, end, '\n', 'insertLineBreak')
+      }
+      case 'ArrowLeft': {
+        return moveCaret(at, input.shift || collapsed ? before(caret) : start, input.shift)
+      }
+      case 'ArrowRight': {
+        return moveCaret(at, input.shift || collapsed ? after(caret) : end, input.shift)
+      }
+      case 'Home': {
+        return moveCaret(at, lineStart, input.shift)
+      }
+      case 'End': {
+        return moveCaret(at, lineEnd, input.shift)
+      }
+      default: {
+        return /^.$/u.test(input.key) && replace(at, start, end, input.key, 'insertText')
+      }
+    }
+  }
+
+  /**
    * Lays the view out, brings what it reveals into view, writes what changed, and reports the facts that changed
    */
   const render = () => {
@@ -519,7 +667,14 @@ function terminalRenderer(options) {
     if (focusKey !== null && focused !== undefined) {
       lit.push(focusKey, ...refsOf(focused.part.aria['activedescendant']).map((ref) => keyOf(ref)))
     }
-    const laying = layouter(entries, { columns, item, lit, slot, styles })
+    keepSelections()
+    const fieldFocused = focused?.part.field ?? null
+    const kept = focusKey === null ? undefined : selections.get(focusKey)
+    const caret =
+      focusKey === null || fieldFocused === null || kept === undefined
+        ? null
+        : { at: kept.direction === 'backward' ? kept.start : kept.end, key: focusKey }
+    const laying = layouter(entries, { caret, columns, item, lit, slot, styles })
     const before = scroll
     lay(drawing, laying)
     if (revealFocus !== null && reveal(revealFocus)) {
@@ -660,6 +815,10 @@ function terminalRenderer(options) {
           focusNext(input.shift ? -1 : 1)
           return true
         }
+        const at = focusedField()
+        if (at !== null) {
+          return editField(at, input)
+        }
         const role = focusKey === null ? null : (entries.get(focusKey)?.part.role ?? null)
         if (/^.$/u.test(input.key) && (role === 'textbox' || role === 'searchbox')) {
           report({ now: input.now, text: input.key, type: 'text' })
@@ -670,17 +829,18 @@ function terminalRenderer(options) {
       if (input.type === 'pointer') {
         return input.phase === 'down' && input.button === 0 && pressFocus(input.part, input.item)
       }
-      if (input.type === 'wheel') {
-        const before = scroll
-        scroll = Math.max(0, Math.min(scroll + input.dy, canvas.length - viewRows()))
-        if (scroll === before) {
-          return false
-        }
-        scrolledByPerson = true
-        render()
-        return true
+      if (input.type === 'text') {
+        const at = focusedField()
+        return at !== null && replace(at, at.selection.start, at.selection.end, input.text, 'insertFromPaste')
       }
-      return false
+      const before = scroll
+      scroll = Math.max(0, Math.min(scroll + input.dy, canvas.length - viewRows()))
+      if (scroll === before) {
+        return false
+      }
+      scrolledByPerson = true
+      render()
+      return true
     },
     draw(next) {
       view = next
