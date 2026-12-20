@@ -58,7 +58,7 @@ const FINEST = 1e12
  */
 function unitOf(x, unit) {
   const scaled = x * unit
-  if (unit >= FINEST || Math.abs(scaled - Math.floor(scaled + 0.5)) < 1e-7) {
+  if (unit >= FINEST || Math.abs(scaled - Math.round(scaled)) < 1e-7) {
     return unit
   }
   return unitOf(x, unit * 10)
@@ -90,8 +90,8 @@ function highest(state, at) {
  */
 function held(state, at, value) {
   const { max, min } = state.scale
-  const steps = Math.floor((value - min) / state.scale.step + 0.5)
-  const onStep = Math.floor((min + steps * state.scale.step) * state.unit + 0.5) / state.unit
+  const steps = Math.round((value - min) / state.scale.step)
+  const onStep = Math.round((min + steps * state.scale.step) * state.unit) / state.unit
   const snapped = Math.abs(max - value) < Math.abs(onStep - value) ? max : onStep
   return Math.min(highest(state, at), Math.max(lowest(state, at), snapped))
 }

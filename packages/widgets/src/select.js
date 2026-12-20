@@ -173,7 +173,7 @@ function chosenOne(state, item) {
  */
 function opened(w, impl, state, edge) {
   const open = { ...state, open: true }
-  const value = selection.selected(state.selection)[0] ?? null
+  const [value = null] = selection.selected(state.selection)
   if (edge === 0 && value !== null) {
     return toNavigation(w, impl, open, { item: value, type: 'toItem' }, [])
   }
@@ -349,7 +349,7 @@ function init(params) {
  * @returns {ItemId | null} The option chosen, as it shows
  */
 function valueOf(state) {
-  const value = selection.selected(state.selection)[0] ?? null
+  const [value = null] = selection.selected(state.selection)
   return value
 }
 

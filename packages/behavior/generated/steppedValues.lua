@@ -47,13 +47,21 @@ local function slice(list, from, to)
   return out
 end
 
+-- Math.round: halves go up, and -0.5 up to 0 rounds to -0
+local function round(x)
+  local r = math.floor(x)
+  if x - r >= 0.5 then r = r + 1 end
+  if r == 0 and x < 0 then return -0.0 end
+  return r
+end
+
 local finest = 1000000000000
 
 ---@param x any A number
 ---@param unit any The power of ten tried so far
 local function unit_of(x, unit)
   local scaled = x * unit
-  if (unit >= finest) or ((math.abs(scaled - (math.floor(scaled + 0.5)))) < 1e-7) then
+  if (unit >= finest) or ((math.abs(scaled - round(scaled))) < 1e-7) then
     return unit
   end
   return unit_of(x, unit * 10)
@@ -76,8 +84,8 @@ end
 ---@param value any A number
 local function held2(state, at, value)
   local max2, min2 = state.scale.max, state.scale.min
-  local steps = math.floor(((value - min2) / state.scale.step) + 0.5)
-  local on_step = (math.floor(((min2 + (steps * state.scale.step)) * state.unit) + 0.5)) / state.unit
+  local steps = round((value - min2) / state.scale.step)
+  local on_step = (round((min2 + (steps * state.scale.step)) * state.unit)) / state.unit
   local snapped = ((math.abs(max2 - value)) < (math.abs(on_step - value))) and max2 or on_step
   return min(highest(state, at), max(lowest(state, at), snapped))
 end

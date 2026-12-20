@@ -63,9 +63,9 @@
       "rules": { "import/named": "off" }
     },
     {
-      // Behavior writes `(x) | 0` where an integer may leave i32: a wrap the code generator checks and keeps, which
-      // Math.trunc is not.
-      "files": ["packages/behavior/**/*.js", "packages/codegen/src/test-beyond.js"],
+      // Behavior and widgets write `(x) | 0` where an integer may leave i32: a wrap the code generator checks and keeps,
+      // which Math.trunc is not.
+      "files": ["packages/behavior/**/*.js", "packages/widgets/src/**/*.js", "packages/codegen/src/test-beyond.js"],
       "rules": { "unicorn/prefer-math-trunc": "off" }
     },
     {

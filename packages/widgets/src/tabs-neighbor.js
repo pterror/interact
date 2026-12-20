@@ -1,8 +1,8 @@
 /**
  * The Neighbor the ready tabs are wired with: over indexed items (behavior's indexed-items.js) that are never
  * reordered, wrapping at the ends, as the APG's tabs do: on from the last is the first, and back from the first the
- * last. A move of more than one stops at the end it reaches, and from no item one counts from an edge and stops
- * there, as `edge` moves ask.
+ * last, and a longer move goes round as many times as it takes. From no item, it counts from an edge and stops there,
+ * as `edge` moves ask.
  */
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
@@ -31,13 +31,9 @@ function tabsNeighbor(indexed, from, by) {
     const start = by < 0 ? count : -1
     return items[Math.min(Math.max(start + by, 0), count - 1)] ?? null
   }
-  if (by > 0 && at === count - 1) {
-    return items[0] ?? null
-  }
-  if (by < 0 && at === 0) {
-    return items[count - 1] ?? null
-  }
-  return items[Math.min(Math.max(at + by, 0), count - 1)] ?? null
+  /** @type {i53} */
+  const wrapped = (((at + by) % count) + count) % count
+  return items[wrapped] ?? null
 }
 
 export { tabsNeighbor }

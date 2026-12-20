@@ -270,8 +270,7 @@ function init(params) {
  * @returns {ItemId | null} The tab selected, as it shows: the first, while the app has chosen none
  */
 function selectedTab(impl, state) {
-  const first = impl.itemsAt(state.shown, 0, 1)[0] ?? null
-  return selection.selected(state.selection)[0] ?? first
+  return selection.selected(state.selection)[0] ?? impl.itemsAt(state.shown, 0, 1)[0] ?? null
 }
 
 /**
