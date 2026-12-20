@@ -9,7 +9,9 @@
  * Nothing here imports a renderer or the bindings: the app passes the bindings engine and its tables, hands this the
  * renderer's input, and carries out what comes back (views, and effects the widget makes for the renderer or the app).
  * A widget that asks its renderer to suppress the activation a pointer's release makes (`suppressActivation`) has the
- * commands that release gives dropped here, so the rule holds on every renderer.
+ * commands that release gives dropped here, so the rule holds on every renderer. A widget that answers a command with
+ * `keepDefault` gives the input that made it back to the platform, which does what it does with it too (a key a
+ * combobox binds that also moves the caret).
  */
 
 import { host } from '@pterror/interact-behavior/host'
@@ -191,9 +193,9 @@ import { host } from '@pterror/interact-behavior/host'
  */
 
 /**
- * A widget running with bindings: handing over the renderer's input (whether the bindings took it, so the input source
- * keeps it from the platform); sending the widget an input of the app's (an answer, a change settled, a new value); new
- * parameters (the view is drawn again with them); new tables (rebound); and stopping
+ * A widget running with bindings: handing over the renderer's input (whether the bindings took it and the widget didn't
+ * give it back, so the input source keeps it from the platform); sending the widget an input of the app's (an answer,
+ * a change settled, a new value); new parameters (the view is drawn again with them); new tables (rebound); and stopping
  * @template I, C
  * @template [P=never]
  * @typedef {Readonly<{
@@ -297,6 +299,14 @@ function suppressedPointer(effect) {
 }
 
 /**
+ * @param {unknown} effect - An effect a widget made
+ * @returns {boolean} Whether it gives the input being handled back to the platform
+ */
+function keepsDefault(effect) {
+  return typeof effect === 'object' && effect !== null && 'type' in effect && effect.type === 'keepDefault'
+}
+
+/**
  * Runs a widget with bindings
  * @template P, S, I, E, B, C
  * @param {RunOptions<P, S, I, E, B, C>} options - The widget, the bindings, the platform's pieces, and where views and
@@ -311,6 +321,8 @@ function runWithBindings(options) {
   /** @type {Set<() => void>} */
   const timers = new Set()
   let consumed = false
+  /** How many inputs widgets gave back to the platform, ever */
+  let kept = 0
   let { bound } = options
 
   /** @type {Runnable<P, S, I | RunnerInput<C>, E>} */
@@ -322,6 +334,10 @@ function runWithBindings(options) {
   }
   const run = host(widget, options.params, {
     effect: (effect) => {
+      if (keepsDefault(effect)) {
+        kept += 1
+        return
+      }
       const pointer = suppressedPointer(effect)
       if (pointer !== null) {
         suppressed.add(pointer)
@@ -375,6 +391,7 @@ function runWithBindings(options) {
   return {
     input(input) {
       consumed = false
+      const keptBefore = kept
       switch (input.type) {
         case 'keyDown':
         case 'keyUp':
@@ -411,7 +428,7 @@ function runWithBindings(options) {
           break
         }
       }
-      return consumed
+      return kept === keptBefore && consumed
     },
     params: run.params,
     send: run.send,
