@@ -70,24 +70,44 @@ end
 ---@param state any The state
 ---@param at any A number's index
 local function highest(state, at)
-  return min(state.scale.max, ((((at + 1) >= 0 and state.values[(at + 1) + 1] or nil)) ~= nil and (((at + 1) >= 0 and state.values[(at + 1) + 1] or nil)) or state.scale.max))
+  local after = (((at + 1) >= 0 and state.values[(at + 1) + 1] or nil))
+  local max2 = state.scale.max
+  local chosen
+  if after == nil then
+    chosen = max2
+  else
+    chosen = (max2 == nil) and after or (min(max2, after))
+  end
+  return chosen
 end
 
 ---@param state any The state
 ---@param at any A number's index
 local function lowest(state, at)
-  return max(state.scale.min, ((((at - 1) >= 0 and state.values[(at - 1) + 1] or nil)) ~= nil and (((at - 1) >= 0 and state.values[(at - 1) + 1] or nil)) or state.scale.min))
+  local before = (((at - 1) >= 0 and state.values[(at - 1) + 1] or nil))
+  local min2 = state.scale.min
+  local chosen
+  if before == nil then
+    chosen = min2
+  else
+    chosen = (min2 == nil) and before or (max(min2, before))
+  end
+  return chosen
 end
 
 ---@param state any The state
 ---@param at any A number's index
 ---@param value any A number
 local function held2(state, at, value)
-  local max2, min2 = state.scale.max, state.scale.min
-  local steps = round((value - min2) / state.scale.step)
-  local on_step = (round((min2 + (steps * state.scale.step)) * state.unit)) / state.unit
-  local snapped = ((math.abs(max2 - value)) < (math.abs(on_step - value))) and max2 or on_step
-  return min(highest(state, at), max(lowest(state, at), snapped))
+  local max2 = state.scale.max
+  local base = (state.scale.min ~= nil and state.scale.min or 0)
+  local steps = round((value - base) / state.scale.step)
+  local on_step = (round((base + (steps * state.scale.step)) * state.unit)) / state.unit
+  local snapped = ((max2 ~= nil) and ((math.abs(max2 - value)) < (math.abs(on_step - value)))) and max2 or on_step
+  local top = highest(state, at)
+  local bottom = lowest(state, at)
+  local below = (top == nil) and snapped or (min(top, snapped))
+  return (bottom == nil) and below or (max(bottom, below))
 end
 
 ---@param state any The state, its numbers those held so far
@@ -112,7 +132,7 @@ end
 ---@param scale any The scale
 ---@param numbers any Numbers
 local function settled(scale, numbers)
-  local unit = max(unit_of(scale.step, 1), unit_of(scale.min, 1))
+  local unit = max(unit_of(scale.step, 1), unit_of((scale.min ~= nil and scale.min or 0), 1))
   return hold_all({ scale = scale, unit = unit, values = {} }, numbers)
 end
 
@@ -154,7 +174,18 @@ local function step(state, input, host)
   elseif input.type == "page" then
     return moved(state, input.at, ((((input.at >= 0 and state.values[input.at + 1] or nil)) ~= nil and ((input.at >= 0 and state.values[input.at + 1] or nil)) or 0)) + ((input.by * state.scale.page) * state.scale.step), host)
   elseif input.type == "edge" then
-    return moved(state, input.at, (input.edge > 0) and (lowest(state, input.at)) or (highest(state, input.at)), host)
+    local chosen
+    if input.edge > 0 then
+      chosen = lowest(state, input.at)
+    else
+      chosen = highest(state, input.at)
+    end
+    local edge = chosen
+    if edge == nil then
+      return state
+    else
+      return moved(state, input.at, edge, host)
+    end
   elseif input.type == "toValue" then
     return moved(state, input.at, input.value, host)
   elseif input.type == "value" then
@@ -169,8 +200,9 @@ end
 ---@param state any The state
 ---@param value any A number
 local function fraction(state, value)
-  local max2, min2 = state.scale.max, state.scale.min
-  return (max2 > min2) and (min(1, max(0, (value - min2) / (max2 - min2)))) or 0
+  local max2 = state.scale.max
+  local min2 = state.scale.min
+  return (((max2 ~= nil) and (min2 ~= nil)) and (max2 > min2)) and (min(1, max(0, (value - min2) / (max2 - min2)))) or 0
 end
 
 ---@param state any The state

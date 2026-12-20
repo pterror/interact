@@ -23,7 +23,9 @@ function unitOf(x, unit) {
  * @param at - A number's index
  */
 function highest(state, at) {
-  return Math.min(state.scale.max, state.values[at + 1] ?? state.scale.max)
+  const after = state.values[at + 1] ?? null
+  const { max } = state.scale
+  return after === null ? max : max === null ? after : Math.min(max, after)
 }
 
 /**
@@ -31,7 +33,9 @@ function highest(state, at) {
  * @param at - A number's index
  */
 function lowest(state, at) {
-  return Math.max(state.scale.min, state.values[at - 1] ?? state.scale.min)
+  const before = state.values[at - 1] ?? null
+  const { min } = state.scale
+  return before === null ? min : min === null ? before : Math.max(min, before)
 }
 
 /**
@@ -40,11 +44,15 @@ function lowest(state, at) {
  * @param value - A number
  */
 function held(state, at, value) {
-  const { max, min } = state.scale
-  const steps = Math.round((value - min) / state.scale.step)
-  const onStep = Math.round((min + steps * state.scale.step) * state.unit) / state.unit
-  const snapped = Math.abs(max - value) < Math.abs(onStep - value) ? max : onStep
-  return Math.min(highest(state, at), Math.max(lowest(state, at), snapped))
+  const { max } = state.scale
+  const base = state.scale.min ?? 0
+  const steps = Math.round((value - base) / state.scale.step)
+  const onStep = Math.round((base + steps * state.scale.step) * state.unit) / state.unit
+  const snapped = max !== null && Math.abs(max - value) < Math.abs(onStep - value) ? max : onStep
+  const top = highest(state, at)
+  const bottom = lowest(state, at)
+  const below = top === null ? snapped : Math.min(top, snapped)
+  return bottom === null ? below : Math.max(bottom, below)
 }
 
 /**
@@ -66,7 +74,7 @@ function holdAll(state, numbers) {
  * @param numbers - Numbers
  */
 function settled(scale, numbers) {
-  const unit = Math.max(unitOf(scale.step, 1), unitOf(scale.min, 1))
+  const unit = Math.max(unitOf(scale.step, 1), unitOf(scale.min ?? 0, 1))
   return holdAll({ scale, unit, values: [] }, numbers)
 }
 
@@ -116,7 +124,12 @@ function step(state, input, host) {
       )
     }
     case 'edge': {
-      return moved(state, input.at, input.edge > 0 ? lowest(state, input.at) : highest(state, input.at), host)
+      const edge = input.edge > 0 ? lowest(state, input.at) : highest(state, input.at)
+      if (edge === null) {
+        return state
+      } else {
+        return moved(state, input.at, edge, host)
+      }
     }
     case 'toValue': {
       return moved(state, input.at, input.value, host)
@@ -138,8 +151,9 @@ function step(state, input, host) {
  * @param value - A number
  */
 function fraction(state, value) {
-  const { max, min } = state.scale
-  return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
+  const { max } = state.scale
+  const { min } = state.scale
+  return max !== null && min !== null && max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
 }
 
 /**

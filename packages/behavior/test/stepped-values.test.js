@@ -41,6 +41,28 @@ describe('steppedValues', () => {
     expect(steppedValues.values(start(SCALE, [-4, 3.4, 2, 12]))).toEqual([0, 3, 3, 10])
   })
 
+  test('a scale with no minimum or no maximum is unbounded that way, its steps counted from 0', () => {
+    const open = start({ max: null, min: null, page: 2, step: 0.5 }, [7.3])
+    expect(steppedValues.values(open)).toEqual([7.5])
+    expect([steppedValues.least(open, 0), steppedValues.greatest(open, 0)]).toEqual([null, null])
+    const { changes } = run(open, [
+      { at: 0, edge: 1, type: 'edge' },
+      { at: 0, edge: -1, type: 'edge' },
+      { at: 0, by: -20, type: 'page' },
+      { at: 0, by: 1, type: 'by' },
+    ])
+    expect(changes).toEqual([[-12.5], [-12]])
+    const above = start({ max: null, min: 1, page: 1, step: 2 }, [-4, 100.2])
+    expect(steppedValues.values(above)).toEqual([1, 101])
+    expect(
+      run(above, [
+        { at: 0, edge: 1, type: 'edge' },
+        { at: 1, edge: -1, type: 'edge' },
+      ]).changes,
+    ).toEqual([])
+    expect(steppedValues.fraction(above, 50)).toBe(0)
+  })
+
   test('steps, pages and edges move one number and change every number', () => {
     const { changes, state } = run(start(SCALE, [2, 8]), [
       { at: 0, by: 1, type: 'by' },

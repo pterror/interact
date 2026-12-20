@@ -1,6 +1,7 @@
 /**
  * Numbers on a scale, such as a slider's thumbs or a spinbutton's value: each is held between the scale's minimum and
- * maximum, on the steps counted from the minimum (the maximum is reachable even off a step), and no lower than the
+ * maximum, where it has them (a spinbutton may have neither), on the steps counted from the minimum, or from 0 without
+ * one (the maximum is reachable even off a step), and no lower than the
  * number before it nor higher than the one after, so two thumbs never pass each other (the WAI-ARIA APG's multi-thumb
  * slider). A move changes one number, by its index, and makes a `change` effect setting every number, which a widget
  * hands to the app or to an optimistic value. What shows is the module's state; a widget that keeps the numbers as an
@@ -13,14 +14,14 @@
 /** @typedef {number} i53 */
 
 /**
- * The scale: its least and greatest numbers, the step between two numbers on it (above 0), and how many steps a page
- * is
- * @typedef {Readonly<{ min: number, max: number, step: number, page: i32 }>} Scale
+ * The scale: its least and greatest numbers (`null`: no bound), the step between two numbers on it (above 0), and how
+ * many steps a page is
+ * @typedef {Readonly<{ min: number | null, max: number | null, step: number, page: i32 }>} Scale
  */
 
 /**
  * A move of the number at `at`: `by` goes `by` steps up (down, if negative), `page` goes `by` pages, `edge` goes to the
- * least it can be (1) or the greatest (-1), `toValue` goes to the step nearest `value`
+ * least it can be (1) or the greatest (-1), where it is bounded that way, `toValue` goes to the step nearest `value`
  * @typedef {Readonly<{ type: 'by', at: i32, by: i32 }>
  *   | Readonly<{ type: 'page', at: i32, by: i32 }>
  *   | Readonly<{ type: 'edge', at: i32, edge: i32 }>
@@ -67,19 +68,23 @@ function unitOf(x, unit) {
 /**
  * @param {SteppedState} state - The state
  * @param {i53} at - A number's index
- * @returns {number} The least it can be: the minimum, or the number before it
+ * @returns {number | null} The least it can be: the number before it, or the minimum (`null`: no least)
  */
 function lowest(state, at) {
-  return Math.max(state.scale.min, state.values[at - 1] ?? state.scale.min)
+  const before = state.values[at - 1] ?? null
+  const { min } = state.scale
+  return before === null ? min : min === null ? before : Math.max(min, before)
 }
 
 /**
  * @param {SteppedState} state - The state
  * @param {i53} at - A number's index
- * @returns {number} The greatest it can be: the maximum, or the number after it
+ * @returns {number | null} The greatest it can be: the number after it, or the maximum (`null`: no greatest)
  */
 function highest(state, at) {
-  return Math.min(state.scale.max, state.values[at + 1] ?? state.scale.max)
+  const after = state.values[at + 1] ?? null
+  const { max } = state.scale
+  return after === null ? max : max === null ? after : Math.min(max, after)
 }
 
 /**
@@ -89,11 +94,15 @@ function highest(state, at) {
  * @returns {number} The step nearest it, held between the least and greatest the number at `at` can be
  */
 function held(state, at, value) {
-  const { max, min } = state.scale
-  const steps = Math.round((value - min) / state.scale.step)
-  const onStep = Math.round((min + steps * state.scale.step) * state.unit) / state.unit
-  const snapped = Math.abs(max - value) < Math.abs(onStep - value) ? max : onStep
-  return Math.min(highest(state, at), Math.max(lowest(state, at), snapped))
+  const { max } = state.scale
+  const base = state.scale.min ?? 0
+  const steps = Math.round((value - base) / state.scale.step)
+  const onStep = Math.round((base + steps * state.scale.step) * state.unit) / state.unit
+  const snapped = max !== null && Math.abs(max - value) < Math.abs(onStep - value) ? max : onStep
+  const top = highest(state, at)
+  const bottom = lowest(state, at)
+  const below = top === null ? snapped : Math.min(top, snapped)
+  return bottom === null ? below : Math.max(bottom, below)
 }
 
 /**
@@ -116,7 +125,7 @@ function holdAll(state, numbers) {
  * @returns {SteppedState} The state, each number held to the scale and to the numbers before it
  */
 function settled(scale, numbers) {
-  const unit = Math.max(unitOf(scale.step, 1), unitOf(scale.min, 1))
+  const unit = Math.max(unitOf(scale.step, 1), unitOf(scale.min ?? 0, 1))
   return holdAll({ scale, unit, values: [] }, numbers)
 }
 
@@ -162,7 +171,8 @@ function step(state, input) {
       return moved(state, input.at, (state.values[input.at] ?? 0) + input.by * state.scale.page * state.scale.step)
     }
     case 'edge': {
-      return moved(state, input.at, input.edge > 0 ? lowest(state, input.at) : highest(state, input.at))
+      const edge = input.edge > 0 ? lowest(state, input.at) : highest(state, input.at)
+      return edge === null ? [state, []] : moved(state, input.at, edge)
     }
     case 'toValue': {
       return moved(state, input.at, input.value)
@@ -190,7 +200,7 @@ function values(state) {
 /**
  * @param {SteppedState} state - The state
  * @param {i53} at - A number's index
- * @returns {number} The least it can be now
+ * @returns {number | null} The least it can be now (`null`: no least)
  */
 function least(state, at) {
   return lowest(state, at)
@@ -199,7 +209,7 @@ function least(state, at) {
 /**
  * @param {SteppedState} state - The state
  * @param {i53} at - A number's index
- * @returns {number} The greatest it can be now
+ * @returns {number | null} The greatest it can be now (`null`: no greatest)
  */
 function greatest(state, at) {
   return highest(state, at)
@@ -208,11 +218,12 @@ function greatest(state, at) {
 /**
  * @param {SteppedState} state - The state
  * @param {number} value - A number
- * @returns {number} Where it is on the scale, from 0 at the minimum to 1 at the maximum (0 for a scale of no length)
+ * @returns {number} Where it is on the scale, from 0 at the minimum to 1 at the maximum (0 for a scale of no length or no bound)
  */
 function fraction(state, value) {
-  const { max, min } = state.scale
-  return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
+  const { max } = state.scale
+  const { min } = state.scale
+  return max !== null && min !== null && max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
 }
 
 /**

@@ -193,7 +193,9 @@ function shown(state) {
  * @returns {number} The number at the point, on the scale
  */
 function valueAt(state, x, y) {
-  const { max, min } = state.numbers.scale
+  // A slider's scale is bounded: its parameters' minimum and maximum are numbers
+  const min = state.numbers.scale.min ?? 0
+  const max = state.numbers.scale.max ?? min
   const vertical = state.orientation === 'vertical'
   const length = vertical ? state.height : state.width
   const across = state.direction === 'rtl' ? 1 - x / length : x / length
@@ -431,8 +433,8 @@ function thumbOf(impl, state, params, value, at) {
 function viewOf(impl, state, params) {
   const numbers = steppedValues.values(state.numbers)
   const single = numbers.length === 1
-  const first = single ? 0 : steppedValues.fraction(state.numbers, numbers[0] ?? state.numbers.scale.min)
-  const last = steppedValues.fraction(state.numbers, numbers.at(-1) ?? state.numbers.scale.min)
+  const first = single ? 0 : steppedValues.fraction(state.numbers, numbers[0] ?? 0)
+  const last = steppedValues.fraction(state.numbers, numbers.at(-1) ?? 0)
   /** @type {Part} */
   const range = {
     ...part(RANGE, 'range', null),

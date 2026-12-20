@@ -791,15 +791,15 @@ const DEFAULTS = [
 
 /**
  * A scale for steppedValues: steps whole, in tenths and in odd fractions, a minimum off the steps, now and then one of
- * no length
+ * no length, and now and then one with no minimum or no maximum
  * @param {Random} pick - Choices
- * @returns {Readonly<{ min: number, max: number, step: number, page: number }>} The scale
+ * @returns {Readonly<{ min: number | null, max: number | null, step: number, page: number }>} The scale
  */
 function steppedScale(pick) {
   const min = pick.pick([0, -5, 0.5, 1.25])
   return {
-    max: pick.chance(10) ? min : min + pick.pick([10, 37.5, 1]),
-    min,
+    max: pick.chance(10) ? null : pick.chance(10) ? min : min + pick.pick([10, 37.5, 1]),
+    min: pick.chance(10) ? null : min,
     page: 1 + pick.int(10),
     step: pick.pick([1, 0.1, 0.25, 3, 0.07]),
   }
