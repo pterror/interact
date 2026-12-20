@@ -33,7 +33,7 @@ const ready = /* @__PURE__ */ readyWidget({
  * the text.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 const TextField = /* @__PURE__ */ readyComponent(ready, 'TextField', {
   ...hostProps,

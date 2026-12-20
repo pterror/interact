@@ -33,7 +33,7 @@ const ready = /* @__PURE__ */ readyWidget({
  * A change to the selection is told to the app, which settles it; the listbox never changes the options.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 const Listbox = /* @__PURE__ */ readyComponent(ready, 'Listbox', {
   ...hostProps,

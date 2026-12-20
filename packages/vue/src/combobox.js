@@ -31,7 +31,7 @@ const ready = /* @__PURE__ */ readyWidget({
  * settles it; the combobox never changes the options.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 const Combobox = /* @__PURE__ */ readyComponent(ready, 'Combobox', {
   ...hostProps,

@@ -7,7 +7,7 @@
  * is the root part, each `thumb` a thumb and `range` the part of the track between the first and the last.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 declare const MultiThumbSlider: import("vue").DefineSetupFnComponent<import("./ready.js").ReadyProps<import("@pterror/interact-widgets/multi-thumb-slider-component").MultiThumbSliderProps, Readonly<{
     valueText: ((value: number, thumb: import("@pterror/interact-widgets/slider").i53) => string) | null;

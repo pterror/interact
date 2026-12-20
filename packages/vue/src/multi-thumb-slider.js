@@ -31,7 +31,7 @@ const ready = /* @__PURE__ */ readyWidget({
  * is the root part, each `thumb` a thumb and `range` the part of the track between the first and the last.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 const MultiThumbSlider = /* @__PURE__ */ readyComponent(ready, 'MultiThumbSlider', {
   ...hostProps,

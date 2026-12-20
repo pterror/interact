@@ -37,7 +37,7 @@ import { hostProps, readyComponent, readyComposable } from './ready.js'
 
 ${record.statement}
 
-${docComment(`${widget.doc}\n\nVue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;\n${widget.slots.length === 0 ? 'each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.' : 'each slot of the view by the slot of its name, given no scope. A bound value is\n`v-model:<name>`.'}`)}
+${docComment(`${widget.doc}\n\nVue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;\n${widget.slots.length === 0 ? 'each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.' : 'each item the host draws by the `item` slot, given `{ item, collection }`, and each slot of the view by\nthe slot of its name, given no scope. A bound value is `v-model:<name>`.'}`)}
 const ${component} = /* @__PURE__ */ readyComponent(ready, '${component}', {
   ...hostProps,
 ${widget.props.map((prop) => `  ${prop.name}: ${declaration(prop)},`).join('\n')}

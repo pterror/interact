@@ -30,7 +30,7 @@ const ready = /* @__PURE__ */ readyWidget({
  * the thumb and `range` the part of the track from the minimum to it, both placed along the track as percentages.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 const Slider = /* @__PURE__ */ readyComponent(ready, 'Slider', {
   ...hostProps,

@@ -5,8 +5,8 @@
  * which settles it. `switch` is its one part, holding the app's content, which names it.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each slot of the view by the slot of its name, given no scope. A bound value is
- * `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`, and each slot of the view by
+ * the slot of its name, given no scope. A bound value is `v-model:<name>`.
  */
 declare const Switch: import("vue").DefineSetupFnComponent<import("./ready.js").ReadyProps<import("@pterror/interact-widgets/switch-component").SwitchProps, Readonly<Record<string, never>>, import("@pterror/interact-widgets/button").ButtonInput, Readonly<{
     scope: string;

@@ -7,7 +7,7 @@
  * settles it; the combobox never changes the options.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
- * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
  */
 declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js").ReadyProps<Readonly<{
     items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;

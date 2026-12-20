@@ -91,9 +91,10 @@ function slotContent(slot) {
 }
 
 /**
- * A generic component's slots: the default slot draws an item, given the item and its collection, in a widget with a
- * collection; in one whose view has slots, each slot of the view is the component's slot by its name, given no scope
- * @typedef {SlotsType<{ default?: (scope: Readonly<{ item: ItemId, collection: string }>) => VNode[] }>} ItemSlots
+ * A generic component's slots: the `item` slot draws an item, given the item and its collection, in a widget with a
+ * collection; each slot of the view is the component's slot by its name (`default` among them), given no scope. An
+ * item has a slot of its own so that a widget with both (tabs: the tabs, and the panel's content) keeps them apart
+ * @typedef {SlotsType<{ item?: (scope: Readonly<{ item: ItemId, collection: string }>) => VNode[] }>} ItemSlots
  */
 
 /**
@@ -338,8 +339,8 @@ function liveRegionProps(ref) {
 }
 
 /**
- * Makes a ready widget's generic component: Vue draws the view as the DOM renderer would, each item by the default
- * slot (given the item and its collection), by default its identity as text
+ * Makes a ready widget's generic component: Vue draws the view as the DOM renderer would, each item by the `item`
+ * slot (given the item and its collection), by default its label
  * @template P, M, A, W, I, T
  * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
  * @param {string} name - The component's name, for Vue's tools
@@ -362,7 +363,7 @@ function readyComponent(ready, name, props) {
         const shown = view.value
         const named = naming()
         const anchors = anchorsOf(shown)
-        const drawItem = context.slots.default
+        const drawItem = context.slots.item
         /**
          * @param {Part} part - A part
          * @returns {VNode} It, and what it holds
