@@ -948,7 +948,8 @@ function viewOf(impl, state, params) {
   const submenus = (state.bar || state.open ? state.path : []).map((parent, /** @type {i53} */ at) =>
     menuOf(impl, state, parent, at + 1, params),
   )
-  const menus = state.bar ? submenus : [menuOf(impl, state, null, 0, params), ...submenus]
+  const own = state.bar ? [] : [menuOf(impl, state, null, 0, params)]
+  const menus = [...own, ...submenus]
   /** @type {Part} */
   const root = { ...part(ROOT, 'menus', null), content: [{ part: head }, ...menus], states: { open: isOpen(state) } }
   const shownActive = depth === -1 ? null : active

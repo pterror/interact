@@ -246,6 +246,29 @@ function caretAt(at) {
 }
 
 /**
+ * @param {TextSelection} selection - A selection, in a text before a change
+ * @param {TextOp} op - The change
+ * @returns {TextSelection} The selection moved with the text around it, a caret kept a caret
+ */
+function selectionThrough(selection, op) {
+  return {
+    direction: selection.direction,
+    end: mapPlace(selection.end, op, 1),
+    start: mapPlace(selection.start, op, selection.start === selection.end ? 1 : -1),
+  }
+}
+
+/**
+ * @param {string} value - A text
+ * @param {i32} at - A place in it
+ * @returns {i32} The same place in the text without its line breaks
+ */
+function placeWithoutBreaks(value, at) {
+  // Exact: a string's length is below 2^31 on every target
+  return (at - (value.slice(0, at).split('\n').length - 1)) | 0
+}
+
+/**
  * @param {TextSelection} one - A selection
  * @param {TextSelection | null} other - Another
  * @returns {boolean} Whether they are the same
@@ -417,7 +440,8 @@ function suggestEffect(impl, state, effect, out) {
 /**
  * Brings the text shown into line with the app's text and the changes not yet settled over it, telling the syntax tree
  * how it changed. Text set from outside clears the steps to undo, as setting an input's value does, and hides the
- * suggestions: both were made for a text that is gone
+ * suggestions: both were made for a text that is gone. The selection moves with the text around it, so it stays
+ * between the same code points
  * @template C, O
  * @param {RichTextFieldImplementations<C, O>} impl - The implementations
  * @param {RichTextFieldState<C, O>} state - The state
@@ -431,7 +455,9 @@ function shown(impl, state, out) {
     return [state, out]
   }
   const [history] = textHistory.init({ depth: state.params.depth })
-  const [changedState, told] = textChanged(impl, { ...state, history, value }, diffText(state.value, value, -1), out)
+  const op = diffText(state.value, value, -1)
+  const selection = state.selection === null ? null : selectionThrough(state.selection, op)
+  const [changedState, told] = textChanged(impl, { ...state, history, selection, value }, op, out)
   return toSuggestions(impl, changedState, { type: 'close' }, told)
 }
 
@@ -537,25 +563,35 @@ function restored(impl, state, which) {
  */
 function edited(impl, state, input) {
   const { params } = state
+  const text = params.multiline ? input.value : input.value.split('\n').join('')
+  // Where it is in the text kept: a place counted past a dropped line break would fall elsewhere, even inside a code point
+  const selection =
+    text === input.value
+      ? input.selection
+      : {
+          direction: input.selection.direction,
+          end: placeWithoutBreaks(input.value, input.selection.end),
+          start: placeWithoutBreaks(input.value, input.selection.start),
+        }
   if (params.readOnly || params.disabled) {
-    return [{ ...state, selection: input.selection }, []]
+    // The text stays as it was, so the selection goes back with it
+    return [{ ...state, selection: selectionThrough(selection, diffText(text, state.value, -1)) }, []]
   }
   if (input.inputType === 'historyUndo' || input.inputType === 'historyRedo') {
     return restored(impl, state, input.inputType === 'historyUndo' ? 'undo' : 'redo')
   }
-  const text = params.multiline ? input.value : input.value.split('\n').join('')
   // A line break dropped moves the text after it, so the caret no longer says where the edit ends
   const op = diffText(state.value, text, text === input.value ? input.selection.end : -1)
   if (op.length === 0) {
-    return [{ ...state, selection: input.selection }, []]
+    return [{ ...state, selection }, []]
   }
   const kind = kindOf(input.inputType, input.composing)
-  const [made, out] = madeEdit(impl, state, op, input.selection, kind)
+  const [made, out] = madeEdit(impl, state, op, selection, kind)
   const was = suggestions.shown(made.suggestions)
   const from = was === null ? 0 : mapPlace(was.from, op, -1)
   /** @type {SuggestionsInput} */
   const ask = {
-    at: input.selection.end,
+    at: selection.end,
     from,
     to: was === null ? 0 : Math.max(from, mapPlace(was.to, op, 1)),
     text: made.value,

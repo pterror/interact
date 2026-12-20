@@ -170,15 +170,25 @@ const MODULES = [
     syntaxTree,
     textHistory,
     overlays,
-    // Last, so the seeds of the modules before it, which name their runs by place, stay as they were
     indexedMenu,
-  }).map(([name, source], at) => ({ name, runs: () => runsOf(name, source, 13 + at), source })),
+  }).map(([name, source]) => ({ name, runs: () => runsOf(name, source, seedOf(name)), source })),
   {
     name: 'schemes',
     runs: () => stateRuns(schemes, schemesInputs(SCHEME_TABLE.map((one) => one.command)), 30, RUNS, LENGTH),
     source: schemes,
   },
 ]
+
+/**
+ * A module's seed, from its name (32-bit FNV-1a over its UTF-16 units), so adding a module or moving one in the list changes no other's runs
+ * @param {string} name - The module
+ * @returns {number} The seed
+ */
+function seedOf(name) {
+  return name
+    .split('')
+    .reduce((hash, unit) => Math.imul(hash ^ (unit.codePointAt(0) ?? 0), 16_777_619) >>> 0, 2_166_136_261)
+}
 
 /**
  * A module's runs, as `INPUTS` makes them

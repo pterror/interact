@@ -77,9 +77,9 @@ const CONTENT = 'content'
 const TITLE = 'title'
 
 /** @type {Ref} */
-const TRIGGER_REF = { item: null, part: 'trigger' }
+const TRIGGER_REF = { item: null, part: TRIGGER }
 /** @type {Ref} */
-const CONTENT_REF = { item: null, part: 'content' }
+const CONTENT_REF = { item: null, part: CONTENT }
 
 /**
  * What shows: the last change the app hasn't settled, else the app's state

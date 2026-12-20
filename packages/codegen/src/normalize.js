@@ -565,6 +565,11 @@ function inlineArrays(stmts) {
   count(stmts, false)
   /** @type {Map<Binding, Expr>} */
   const values = new Map()
+  /**
+   * @param {Expr} expr - An expression, which may read a local put where it is used
+   * @returns {Expr} It, each such local replaced by its value
+   */
+  const placed = (expr) => deepMap(expr, (one) => (one.kind === 'local' ? (values.get(one.binding) ?? one) : one))
   return rewriteBlocks(stmts, (stmt) => {
     if (
       stmt.kind === 'const' &&
@@ -576,14 +581,11 @@ function inlineArrays(stmts) {
           !isLiteral(stmt.value))) &&
       !looped.has(stmt.pattern.binding)
     ) {
-      values.set(stmt.pattern.binding, stmt.value)
+      // Its value placed too: it may read a local put where it is used before it, which no statement declares now
+      values.set(stmt.pattern.binding, placed(stmt.value))
       return []
     }
-    return [
-      mapStmtExprs(stmt, (expr) =>
-        deepMap(expr, (one) => (one.kind === 'local' ? (values.get(one.binding) ?? one) : one)),
-      ),
-    ]
+    return [mapStmtExprs(stmt, placed)]
   })
 }
 

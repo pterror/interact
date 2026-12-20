@@ -275,6 +275,22 @@ describe('the rich text field', () => {
     expect(fieldOf(run.view()).field?.value).toBe('ab')
   })
 
+  test('the selection stays between code points as line breaks are dropped and text is set (the line changed: after it) or refused', () => {
+    const line = started(paramsOf({ collection: [] }))
+    line.edit('bl\n😀', 3)
+    expect(fieldOf(line.view()).field).toMatchObject({ selection: caret(2), value: 'bl😀' })
+    const set = started(paramsOf({ collection: [] }))
+    set.edit('é😀')
+    set.edit('éa😀', 2)
+    set.send({ id: 1, type: 'confirmed', value: 'value' })
+    set.send({ type: 'value', value: 'é😀' })
+    set.send({ id: 2, type: 'rejected', value: 'value' })
+    expect(fieldOf(set.view()).field).toMatchObject({ selection: caret(3), value: 'é😀' })
+    const fixed = started(paramsOf({ collection: [], readOnly: true, value: '😀' }))
+    fixed.edit('a😀', 1)
+    expect(fieldOf(fixed.view()).field).toMatchObject({ selection: caret(2), value: '😀' })
+  })
+
   test('commits on Enter in a single line, and as focus leaves after an edit; not without one', () => {
     const run = started(paramsOf({ collection: [] }))
     expect(run.key('Enter')).toBe(true)

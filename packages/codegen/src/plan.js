@@ -326,14 +326,22 @@ function plan(widget, checker) {
       })
     }
   }
+  // Each constant after the constants its value reads, so the module defines them first
+  /** @type {Set<Constant>} */
   const constants = new Set()
+  /** @type {Set<Constant>} */
+  const seen = new Set()
+  /** @param {Expr} expr - An expression read */
+  const take = (expr) => {
+    if (expr.kind === 'constant' && !seen.has(expr.constant)) {
+      seen.add(expr.constant)
+      eachExpr(expr.constant.value, take)
+      constants.add(expr.constant)
+    }
+  }
   for (const fn of planned.values()) {
     for (const stmt of fn.body) {
-      eachInStmt(stmt, (expr) => {
-        if (expr.kind === 'constant') {
-          constants.add(expr.constant)
-        }
-      })
+      eachInStmt(stmt, take)
     }
   }
   return {
