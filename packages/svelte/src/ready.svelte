@@ -29,6 +29,6 @@
 
 {#snippet inside(/** @type {import('@pterror/interact-behavior/view').Part} */ part)}{#each childrenOf(part) as child, at (childKey(child, at))}{#if 'part' in child}{@render draw(child.part)}{:else if 'text' in child}{child.text}{:else if 'slot' in child}{@const fill = slots[child.slot]}<span {...ITEM_ATTRIBUTES}>{#if fill}{@render fill()}{/if}</span>{:else}<span {...ITEM_ATTRIBUTES}>{#if item}{@render item(child.item, child.collection)}{:else}{String(child.item)}{/if}</span>{/if}{/each}{/snippet}
 
-{#snippet draw(/** @type {import('@pterror/interact-behavior/view').Part} */ part)}{#if tagOf(part) === 'button'}<button {...$drawn.attributesOf(part)}>{@render inside(part)}</button>{:else}<div {...$drawn.attributesOf(part)}>{@render inside(part)}</div>{/if}{/snippet}
+{#snippet draw(/** @type {import('@pterror/interact-behavior/view').Part} */ part)}{#if tagOf(part) === 'button'}<button {...$drawn.attributesOf(part)}>{@render inside(part)}</button>{:else if tagOf(part) === 'input'}<input {...$drawn.attributesOf(part)} />{:else if tagOf(part) === 'textarea'}<textarea {...$drawn.attributesOf(part)}></textarea>{:else}<div {...$drawn.attributesOf(part)}>{@render inside(part)}</div>{/if}{/snippet}
 
 {@render draw($drawn.view.root)}<div {...LIVE_ATTRIBUTES} use:run.live></div>

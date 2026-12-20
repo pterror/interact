@@ -27,6 +27,7 @@ import {
   indexedSelect,
   indexedTabs,
   switchWidget,
+  textField,
   toggleButton,
 } from '@pterror/interact-widgets'
 import ts from 'typescript'
@@ -148,6 +149,7 @@ const MODULES = [
     typeahead,
     visibleRanks,
     windowing,
+    textField,
   }).map(([name, source], at) => ({ name, runs: () => runsOf(name, source, 13 + at), source })),
   {
     name: 'schemes',

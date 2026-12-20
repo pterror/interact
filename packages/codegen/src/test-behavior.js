@@ -828,6 +828,36 @@ function buttonParams(pick) {
   }
 }
 
+/** A text field's parameters, as plain as they come */
+const TEXT_FIELD = {
+  autocomplete: null,
+  description: null,
+  disabled: false,
+  invalid: false,
+  label: 'Name',
+  multiline: false,
+  placeholder: null,
+  readOnly: false,
+  required: false,
+  type: 'text',
+  value: '',
+}
+
+/**
+ * @param {Random} pick - Choices
+ * @returns {Readonly<{ [field: string]: unknown }>} A text field's parameters
+ */
+function textFieldParams(pick) {
+  return {
+    ...TEXT_FIELD,
+    disabled: pick.chance(10),
+    multiline: pick.chance(30),
+    readOnly: pick.chance(15),
+    type: pick.pick(['text', 'email']),
+    value: pick.pick(['', 'Ada']),
+  }
+}
+
 /**
  * A control's entry: its inputs, its parameters, and what is read of it
  * @returns {Inputs} The entry
@@ -1240,6 +1270,44 @@ const LISTED = {
     ],
   },
   disclosure: buttonEntry(),
+  textField: {
+    inputs: (pick, state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      const value = pick.pick(['', 'a', 'ab', 'é😀'])
+      const at = pick.int(value.length + 1)
+      const field = { item: null, part: 'field' }
+      return [
+        { command: 'commit', item: null, now: 0, text: '', type: 'command' },
+        {
+          composing: pick.chance(20),
+          inputType: 'insertText',
+          part: field,
+          selection: { direction: 'none', end: at, start: at },
+          type: 'edited',
+          value,
+        },
+        {
+          part: field,
+          selection: { direction: pick.pick(['none', 'forward', 'backward']), end: at, start: 0 },
+          type: 'textSelected',
+        },
+        { composing: pick.chance(50), part: field, type: 'composing' },
+        { type: 'value', value },
+        { id, type: 'confirmed', value: 'value' },
+        { id, type: 'rejected', value: 'value' },
+        { part: pick.chance(50) ? null : field, type: 'focused' },
+        { params: textFieldParams(pick), type: 'params' },
+        { now: 0, type: 'time' },
+      ]
+    },
+    params: (pick) => textFieldParams(pick),
+    reads: () => [
+      ...plainReads(['value']),
+      { args: [{ ...TEXT_FIELD, description: 'hint', invalid: true }], reader: 'view' },
+      { args: [{ ...TEXT_FIELD, multiline: true, placeholder: 'Ada', readOnly: true }], reader: 'view' },
+    ],
+  },
   switchWidget: buttonEntry(),
   toggleButton: buttonEntry(),
   defaultSlider: {

@@ -26,6 +26,7 @@
     "../select.js",
     "../tabs.js",
     "../dialog.js",
+    "../text-field.js",
     "../solid-1/**"
   ]
 }

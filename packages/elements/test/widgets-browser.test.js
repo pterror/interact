@@ -248,3 +248,85 @@ describe.each(BROWSERS)('the dialog element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A text field in its own shadow root, a multiline one in light DOM, and a field to Tab to */
+const FIELDS = `<interact-text-field id="name" label="Name" placeholder="Your name"></interact-text-field>
+<interact-text-field id="notes" light multiline label="Notes"></interact-text-field>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the text field element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('takes the keyboard as the platform’s field, tells each edit, and commits on Enter and as focus leaves', async () => {
+    const seen = await withPage({ body: FIELDS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineTextField } = await import('../src/text-field.js')
+        defineTextField()
+        for (const field of document.querySelectorAll('interact-text-field')) {
+          /** @type {unknown[]} */
+          const heard = []
+          Reflect.set(field, 'heard', heard)
+          field.addEventListener('valuechange', (event) => {
+            heard.push(['change', event instanceof CustomEvent ? Reflect.get(event.detail, 'value') : null])
+          })
+          field.addEventListener('commit', (event) => {
+            heard.push(['commit', event instanceof CustomEvent ? Reflect.get(event.detail, 'value') : null])
+          })
+        }
+      })
+      const name = page.locator('interact-text-field#name').locator('input')
+      await name.waitFor({ state: 'attached' })
+      await name.click()
+      await page.keyboard.type('Ada')
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('Backspace')
+      await page.keyboard.press('Enter')
+      const notes = page.locator('interact-text-field#notes').locator('textarea')
+      await notes.click()
+      await page.keyboard.type('one')
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('two')
+      await page.keyboard.press('Tab')
+      return {
+        focused: await page.evaluate(() => document.activeElement?.id ?? null),
+        heard: await page.evaluate(() =>
+          [...document.querySelectorAll('interact-text-field')].map(
+            (field) => /** @type {unknown} */ (Reflect.get(field, 'heard')),
+          ),
+        ),
+        name: await name.inputValue(),
+        notes: await notes.inputValue(),
+        problems: await audit(page, 'interact-text-field'),
+        selection: await name.evaluate((element) =>
+          element instanceof HTMLInputElement ? [element.selectionStart, element.selectionEnd] : null,
+        ),
+      }
+    })
+    expect(seen).toEqual({
+      focused: 'after',
+      heard: [
+        [
+          ['change', 'A'],
+          ['change', 'Ad'],
+          ['change', 'Ada'],
+          ['change', 'Aa'],
+          ['commit', 'Aa'],
+        ],
+        [
+          ['change', 'o'],
+          ['change', 'on'],
+          ['change', 'one'],
+          ['change', 'one\n'],
+          ['change', 'one\nt'],
+          ['change', 'one\ntw'],
+          ['change', 'one\ntwo'],
+          ['commit', 'one\ntwo'],
+        ],
+      ],
+      name: 'Aa',
+      notes: 'one\ntwo',
+      problems: [],
+      selection: [1, 1],
+    })
+  }, 30_000)
+})

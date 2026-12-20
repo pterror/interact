@@ -136,8 +136,51 @@ async function focus(mounted, element) {
   await mounted.settled()
 }
 
+/**
+ * Types into a field as a person does: its text changed (the caret after it), then the platform's `input` event
+ * @param {MountedReady} mounted - The widget
+ * @param {HTMLInputElement | HTMLTextAreaElement} element - The field
+ * @param {string} value - Its text after
+ * @returns {Promise<void>} When the widget has updated
+ */
+async function typeInto(mounted, element, value) {
+  element.value = value
+  element.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText' }))
+  await mounted.settled()
+}
+
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
+  {
+    name: 'the text field tells the app each edit, shows the text the app gives back, and commits on Enter',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      /** @type {unknown[]} */
+      const commits = []
+      const name = await start({
+        defaultValue: 'Ad',
+        label: 'Name',
+        onCommit: (/** @type {unknown} */ effect) => commits.push(effect),
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+        placeholder: 'Your name',
+      })
+      const field = one(name, 'input')
+      if (!(field instanceof HTMLInputElement)) {
+        throw new TypeError('the text field is no input')
+      }
+      expect(field.value).toBe('Ad')
+      expect(field.getAttribute('aria-label')).toBe('Name')
+      expect(field.getAttribute('placeholder')).toBe('Your name')
+      await focus(name, field)
+      await typeInto(name, field, 'Ada')
+      expect(told).toEqual(['Ada'])
+      expect(field.value).toBe('Ada')
+      await press(name, 'Enter')
+      expect(commits).toEqual([{ type: 'commit', value: 'Ada' }])
+    },
+    widget: 'textField',
+  },
   {
     name: 'the dialog opens over the page with focus, and Escape closes it',
     run: async ({ press, start }) => {

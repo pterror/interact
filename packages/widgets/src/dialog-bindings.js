@@ -1,7 +1,8 @@
 /**
  * The dialog's default bindings, as data: the keyboard table of the WAI-ARIA APG modal dialog
- * (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction): Escape closes it. Tab stays in it by
- * the renderer's modality, which makes everything else inert. Its scope is the dialog's part name.
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction): Escape closes it. Tab and Shift+Tab go
+ * round the elements in it by the renderer's modality, which also makes everything else inert. Its scope is the
+ * dialog's part name.
  *
  * The app uses the table as it is, rebinds it through `rebinding` (by each binding's id), or replaces it.
  */

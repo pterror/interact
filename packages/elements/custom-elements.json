@@ -3471,6 +3471,396 @@
         {
           "attributes": [
             {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "fieldName": "value",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "fieldName": "defaultValue",
+              "name": "default-value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `multiline`",
+              "fieldName": "multiline",
+              "name": "multiline",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `type`",
+              "fieldName": "type",
+              "name": "type",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "fieldName": "placeholder",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `autocomplete`",
+              "fieldName": "autocomplete",
+              "name": "autocomplete",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "fieldName": "readOnly",
+              "name": "read-only",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `required`",
+              "fieldName": "required",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `invalid`",
+              "fieldName": "invalid",
+              "name": "invalid",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `description`",
+              "fieldName": "description",
+              "name": "description",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The text field (text-field.js) as a component: a field the platform edits. `value` is its text: the app's when its\nprop is given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each\nedit is a change told to the app, which settles it. `multiline` makes it a textarea. `type`, `placeholder` and\n`autocomplete` are HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its\naccessible name, where no visible label names it; `description` the name of the element outside that describes it.\nIts text committed (Enter in a single-line field, focus leaving after an edit) is the `commit` event, its `value`\nthe text.",
+          "events": [
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: TextFieldProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "TextFieldProps['value']"
+              },
+              "attribute": "value"
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "TextFieldProps['defaultValue']"
+              },
+              "attribute": "default-value"
+            },
+            {
+              "description": "The widget's `multiline`",
+              "kind": "field",
+              "name": "multiline",
+              "type": {
+                "text": "TextFieldProps['multiline']"
+              },
+              "attribute": "multiline"
+            },
+            {
+              "description": "The widget's `type`",
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "TextFieldProps['type']"
+              },
+              "attribute": "type"
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "TextFieldProps['placeholder']"
+              },
+              "attribute": "placeholder"
+            },
+            {
+              "description": "The widget's `autocomplete`",
+              "kind": "field",
+              "name": "autocomplete",
+              "type": {
+                "text": "TextFieldProps['autocomplete']"
+              },
+              "attribute": "autocomplete"
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "kind": "field",
+              "name": "readOnly",
+              "type": {
+                "text": "TextFieldProps['readOnly']"
+              },
+              "attribute": "read-only"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "TextFieldProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `required`",
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "TextFieldProps['required']"
+              },
+              "attribute": "required"
+            },
+            {
+              "description": "The widget's `invalid`",
+              "kind": "field",
+              "name": "invalid",
+              "type": {
+                "text": "TextFieldProps['invalid']"
+              },
+              "attribute": "invalid"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "TextFieldProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `description`",
+              "kind": "field",
+              "name": "description",
+              "type": {
+                "text": "TextFieldProps['description']"
+              },
+              "attribute": "description"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "TextFieldProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "TextFieldElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-text-field"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "textFieldElement",
+          "return": {
+            "type": {
+              "text": "new () => TextFieldElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-text-field`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineTextField",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "textFieldHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "TextFieldProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/text-field.js",
+            "name": "textFieldElement"
+          },
+          "kind": "js",
+          "name": "textFieldElement"
+        },
+        {
+          "declaration": {
+            "module": "src/text-field.js",
+            "name": "defineTextField"
+          },
+          "kind": "js",
+          "name": "defineTextField"
+        },
+        {
+          "declaration": {
+            "module": "src/text-field.js",
+            "name": "textFieldHTML"
+          },
+          "kind": "js",
+          "name": "textFieldHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/text-field.js",
+            "name": "TextFieldElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-text-field"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/text-field.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `disabled`",
               "fieldName": "disabled",
               "name": "disabled",

@@ -18,6 +18,7 @@ import { Select } from './select.js'
 import { Slider } from './slider.js'
 import { Switch } from './switch.js'
 import { Tabs } from './tabs.js'
+import { TextField } from './text-field.js'
 import { ToggleButton } from './toggle-button.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
@@ -30,6 +31,7 @@ const COMPONENTS = {
   disclosure: Disclosure,
   select: Select,
   dialog: Dialog,
+  textField: TextField,
   tabs: Tabs,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,

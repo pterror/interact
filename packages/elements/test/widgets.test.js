@@ -17,6 +17,7 @@ import { defineSelect } from '../src/select.js'
 import { defineSlider } from '../src/slider.js'
 import { defineSwitch } from '../src/switch.js'
 import { defineTabs } from '../src/tabs.js'
+import { defineTextField } from '../src/text-field.js'
 import { defineToggleButton } from '../src/toggle-button.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
@@ -31,6 +32,7 @@ const TAGS = {
   disclosure: 'interact-disclosure',
   select: 'interact-select',
   dialog: 'interact-dialog',
+  textField: 'interact-text-field',
   tabs: 'interact-tabs',
   multiThumbSlider: 'interact-multi-thumb-slider',
   slider: 'interact-slider',
@@ -45,6 +47,7 @@ defineCheckbox()
 defineDisclosure()
 defineSelect()
 defineDialog()
+defineTextField()
 defineTabs()
 defineSwitch()
 defineToggleButton()

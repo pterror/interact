@@ -14,4 +14,5 @@ export { defineDisclosure, disclosureElement, disclosureHTML } from './disclosur
 export { defineSelect, selectElement, selectHTML } from './select.js';
 export { defineTabs, tabsElement, tabsHTML } from './tabs.js';
 export { defineDialog, dialogElement, dialogHTML } from './dialog.js';
+export { defineTextField, textFieldElement, textFieldHTML } from './text-field.js';
 export { readyElement } from './ready.js';
