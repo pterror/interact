@@ -210,7 +210,7 @@ describe('the spinbutton', () => {
     open.key('End')
     expect(open.changes()).toEqual([])
     expect(open.field().aria).toMatchObject({ valuemax: null, valuemin: null })
-    expect(open.field().states).toEqual({ invalid: false, maximum: false, minimum: false })
+    expect(open.field().states).toEqual({ disabled: false, invalid: false, maximum: false, minimum: false })
   })
 
   test('typed text is the field’s until committed: Enter makes it the number, on a step and in bounds', () => {

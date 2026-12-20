@@ -50,6 +50,8 @@ function viewOf(state, params) {
     content: [{ slot: 'summary' }],
     role: 'button',
     states: { disabled: state.disabled, open },
+    // Disabled, out of the tab sequence (APG's focusability of disabled controls)
+    tabindex: state.disabled ? -1 : null,
   }
   /** @type {Part} */
   const panel = { ...part(PANEL, 'panel', null), content: [{ slot: 'default' }], hidden: !open, states: { open } }

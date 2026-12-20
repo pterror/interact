@@ -1004,7 +1004,12 @@ function viewOf(impl, state, params) {
       readOnly: params.readOnly,
     },
     role: 'textbox',
-    states: { empty: state.value === '', invalid: params.invalid, multiline: params.multiline },
+    states: {
+      disabled: params.disabled,
+      empty: state.value === '',
+      invalid: params.invalid,
+      multiline: params.multiline,
+    },
   }
   const options = shownNow === null ? [] : shownNow.options
   // Exact: no more options than an array holds below 2^31

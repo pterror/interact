@@ -830,7 +830,7 @@ function viewOf(impl, state, params) {
       spellcheck: false,
     },
     role: 'combobox',
-    states: { 'in-list': state.inList, open: state.open },
+    states: { disabled: params.disabled, 'in-list': state.inList, open: state.open },
   }
   /** @type {Part} */
   const sizer = {

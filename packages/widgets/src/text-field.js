@@ -219,7 +219,7 @@ function viewOf(state, params) {
         readOnly: params.readOnly,
         type: params.type,
       },
-      states: { invalid: params.invalid, multiline: params.multiline },
+      states: { disabled: params.disabled, invalid: params.invalid, multiline: params.multiline },
     },
   }
 }

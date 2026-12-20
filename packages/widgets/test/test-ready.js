@@ -178,6 +178,92 @@ async function typeRich(mounted, element, data) {
   await mounted.settled()
 }
 
+/**
+ * @param {Element} element - An element a widget draws
+ * @returns {boolean} Whether it is out of the tab sequence: disabled as a form control, a tabindex of -1, or no
+ *   tabindex on an element that isn't focusable without one
+ */
+function untabbable(element) {
+  if (element.hasAttribute('disabled') || element.getAttribute('tabindex') === '-1') {
+    return true
+  }
+  const natively = ['button', 'input', 'textarea'].includes(element.localName)
+  return !element.hasAttribute('tabindex') && !natively && element.getAttribute('contenteditable') !== 'true'
+}
+
+/**
+ * Each standalone control, disabled: the element that is its control, a key that would act on it, and the callbacks
+ * that key would call
+ * @type {readonly Readonly<{ widget: string, props: ReadyProps, control: string, key: string, told: readonly string[] }>[]}
+ */
+const DISABLED_CONTROLS = [
+  { control: 'button', key: ' ', props: { children: 'Save' }, told: ['onPress'], widget: 'button' },
+  { control: 'button', key: ' ', props: { children: 'Bold' }, told: ['onPressedChange'], widget: 'toggleButton' },
+  { control: '[role="checkbox"]', key: ' ', props: { children: 'All' }, told: ['onCheckedChange'], widget: 'checkbox' },
+  { control: '[role="switch"]', key: ' ', props: { children: 'Wifi' }, told: ['onCheckedChange'], widget: 'switch' },
+  { control: 'button', key: ' ', props: { children: 'More' }, told: ['onOpenChange'], widget: 'disclosure' },
+  {
+    control: '[role="slider"]',
+    key: 'ArrowRight',
+    props: { label: 'Volume' },
+    told: ['onValueChange'],
+    widget: 'slider',
+  },
+  {
+    control: '[role="slider"]',
+    key: 'ArrowRight',
+    props: { defaultValue: [2, 8], label: 'Range' },
+    told: ['onValueChange'],
+    widget: 'multiThumbSlider',
+  },
+  {
+    control: '[role="spinbutton"]',
+    key: 'ArrowUp',
+    props: { defaultValue: 1, label: 'Count' },
+    told: ['onValueChange'],
+    widget: 'spinbutton',
+  },
+  { control: 'input', key: 'Enter', props: { label: 'Name' }, told: ['onCommit'], widget: 'textField' },
+  {
+    control: '[role="combobox"]',
+    key: 'ArrowDown',
+    props: { defaultItems: ['apple'], label: 'Fruit' },
+    told: ['onValueChange'],
+    widget: 'combobox',
+  },
+  { control: '[role="textbox"]', key: 'Enter', props: { label: 'Note' }, told: ['onCommit'], widget: 'richTextField' },
+  {
+    control: '[role="combobox"]',
+    key: 'ArrowDown',
+    props: { defaultItems: ['apple'], label: 'Fruit' },
+    told: ['onValueChange'],
+    widget: 'select',
+  },
+]
+
+/** @type {readonly ReadyCase[]} */
+const DISABLED_CASES = DISABLED_CONTROLS.map((disabled) => ({
+  name: `the ${disabled.widget}, disabled, is out of the tab sequence, says so, and takes no key`,
+  run: async ({ start }) => {
+    /** @type {unknown[]} */
+    const told = []
+    const callbacks = Object.fromEntries(disabled.told.map((name) => [name, () => told.push(name)]))
+    const mounted = await start({ ...disabled.props, ...callbacks, disabled: true, id: 'x' })
+    const control = one(mounted, disabled.control)
+    expect(untabbable(control)).toBe(true)
+    expect(control.getAttribute('aria-disabled') === 'true' || control.hasAttribute('disabled')).toBe(true)
+    expect(control.matches('[data-disabled], [part~="disabled"]')).toBe(true)
+    const { key } = disabled
+    const init = { bubbles: true, cancelable: true, code: key === ' ' ? 'Space' : key, composed: true, key }
+    control.dispatchEvent(new KeyboardEvent('keydown', init))
+    control.dispatchEvent(new KeyboardEvent('keyup', init))
+    await mounted.settled()
+    expect(told).toEqual([])
+    expect(control.getAttribute('aria-expanded') ?? 'false').toBe('false')
+  },
+  widget: disabled.widget,
+}))
+
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
@@ -504,11 +590,12 @@ const READY_CASES = [
     widget: 'select',
   },
   {
-    name: 'the tabs draw their labels, and the arrows pass over a disabled tab, which says so',
+    name: 'the tabs draw their labels, apart from the panel’s content, and the arrows pass over a disabled tab',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
       const settings = await start({
+        children: 'Panel',
         defaultItems: ['general', 'privacy', 'about'],
         defaultValue: 'general',
         disabledItems: ['privacy'],
@@ -519,6 +606,9 @@ const READY_CASES = [
       })
       const tabs = all(settings, '[role="tab"]')
       expect(tabs.map((tab) => shownText(tab))).toEqual(['General', 'Privacy', 'About'])
+      if (settings.slotted) {
+        expect(shownText(one(settings, '[role="tabpanel"]'))).toBe('Panel')
+      }
       expect(tabs.map((tab) => tab.getAttribute('aria-disabled'))).toEqual([null, 'true', null])
       await focus(settings, one(settings, '[role="tab"]'))
       await press(settings, 'ArrowRight')
@@ -836,6 +926,7 @@ const READY_CASES = [
     },
     widget: 'multiThumbSlider',
   },
+  ...DISABLED_CASES,
 ]
 
 /**

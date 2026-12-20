@@ -589,7 +589,7 @@
               "name": "chosen"
             },
             {
-              "description": "A part in state `disabled` (`option`, `combobox`), beside its own name",
+              "description": "A part in state `disabled` (`option`, `field`, `combobox`), beside its own name",
               "name": "disabled"
             },
             {
@@ -611,6 +611,10 @@
           ],
           "cssStates": [
             {
+              "description": "`field`, `combobox` is `disabled`",
+              "name": "disabled"
+            },
+            {
               "description": "`field`, `combobox` is `'in-list'`",
               "name": "'in-list'"
             },
@@ -621,10 +625,6 @@
             {
               "description": "`listbox` is `empty`",
               "name": "empty"
-            },
-            {
-              "description": "`combobox` is `disabled`",
-              "name": "disabled"
             }
           ],
           "customElement": true,
@@ -2770,6 +2770,10 @@
               "name": "suggesting"
             },
             {
+              "description": "A part in state `disabled` (`field`, `richTextField`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `empty` (`field`), beside its own name",
               "name": "empty"
             },
@@ -2784,13 +2788,13 @@
             {
               "description": "A part in state `active` (`option`), beside its own name",
               "name": "active"
-            },
-            {
-              "description": "A part in state `disabled` (`richTextField`), beside its own name",
-              "name": "disabled"
             }
           ],
           "cssStates": [
+            {
+              "description": "`field`, `richTextField` is `disabled`",
+              "name": "disabled"
+            },
             {
               "description": "`field` is `empty`",
               "name": "empty"
@@ -2802,10 +2806,6 @@
             {
               "description": "`field`, `richTextField` is `multiline`",
               "name": "multiline"
-            },
-            {
-              "description": "`richTextField` is `disabled`",
-              "name": "disabled"
             },
             {
               "description": "`richTextField` is `suggesting`",
@@ -4012,6 +4012,10 @@
               "name": "spinbutton"
             },
             {
+              "description": "A part in state `disabled` (`field`, `spinbutton`), beside its own name",
+              "name": "disabled"
+            },
+            {
               "description": "A part in state `invalid` (`field`, `spinbutton`), beside its own name",
               "name": "invalid"
             },
@@ -4022,13 +4026,13 @@
             {
               "description": "A part in state `minimum` (`field`), beside its own name",
               "name": "minimum"
-            },
-            {
-              "description": "A part in state `disabled` (`spinbutton`), beside its own name",
-              "name": "disabled"
             }
           ],
           "cssStates": [
+            {
+              "description": "`field`, `spinbutton` is `disabled`",
+              "name": "disabled"
+            },
             {
               "description": "`field`, `spinbutton` is `invalid`",
               "name": "invalid"
@@ -4040,10 +4044,6 @@
             {
               "description": "`field` is `minimum`",
               "name": "minimum"
-            },
-            {
-              "description": "`spinbutton` is `disabled`",
-              "name": "disabled"
             }
           ],
           "customElement": true,

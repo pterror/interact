@@ -252,7 +252,9 @@ function viewOf(kind, state, params) {
     content: [{ slot: 'default' }],
     role: kind.role,
     states: { checked: on, disabled: state.disabled },
-    tabindex: kind.role === 'button' ? null : 0,
+    // Disabled, out of the tab sequence (APG's focusability of disabled controls): a `button` element by -1, any other
+    // by having no tabindex
+    tabindex: kind.role === 'button' ? (state.disabled ? -1 : null) : state.disabled ? null : 0,
   }
   return { focus: state.focused ? { item: null, part: CONTROL } : null, reveal: null, root }
 }

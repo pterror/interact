@@ -275,14 +275,18 @@ Implementations are passed in, so they aren't imported by the modules:
 implementations once codegen has run. A widget's parameters are values of the abstractions its modules own. That is the
 same rule design.md states for the modules today.
 
-Disabled is one concept across widgets: the `disabled` state on the part it holds for (and on the root, where the whole
-widget is), and `aria-disabled`. A disabled widget takes no command; a select disabled is out of the tab sequence, as
-HTML's is **(P)**. A disabled option or tab is a column of the collection the widget is given (behavior's IndexedItems,
-beside each item's label), so a collection answers whether an item is disabled as it answers a Neighbor or a Find: a
-Neighbor and a Find pass over disabled items, and the widget asks the implementation it was wired with (`disabled`)
-before it selects, chooses or accepts one. A range or select-all in the full listbox still takes disabled options in
-**(P)**. The ready components take them as `disabledItems` and the labels as `itemLabels`, by an item's identity's text
-**(P)**; a label is what typeahead and filters match and what an item is drawn as when the app draws none.
+Disabled is one concept across widgets, as the APG's focusability of disabled controls has it: the `disabled` state on
+the part it holds for (and on the root), and `aria-disabled` (a native field's `disabled`). A disabled standalone
+control (button, toggle button, checkbox, switch, slider, multi-thumb slider, disclosure, select, spinbutton, text
+field, combobox, rich text field) is out of the tab sequence (a `button` element by `tabindex="-1"`, anything else by
+having no tabindex) and takes no input. A disabled option or tab, inside a composite, is skipped instead: it is a column
+of the collection the widget is given (behavior's IndexedItems, beside each item's label), so a collection answers
+whether an item is disabled as it answers a Neighbor or a Find. A Neighbor and a Find pass over disabled items, the
+widget asks the implementation it was wired with (`disabled`) before it selects, chooses or accepts one, and the full
+listbox's ranges and select-all pass over them where ItemsAt and Locate answer in place (let out, they take them in).
+The ready components take them as `disabledItems` and the labels as `itemLabels`, by an item's identity's text **(P)**;
+a label is what typeahead and filters match and what an item is drawn as when the app draws none (Vue's `item` slot,
+React's and Solid's `item` prop, Svelte's `item` snippet or slot, an element's `item` property draw it otherwise).
 
 ### Meaning and the view
 

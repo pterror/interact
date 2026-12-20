@@ -51,12 +51,16 @@ function signal(value) {
   ]
 }
 
+/**
+ * The attributes the DOM renderer gives as present or absent, which Solid sets as boolean properties: an empty string
+ * set as `disabled` would leave a field enabled
+ */
+const BOOLEAN_ATTRIBUTES = new Set(['autofocus', 'disabled', 'hidden', 'readonly'])
+
 /** @type {Adapter} */
 const adapter = {
   attributes: (attributes) =>
-    Object.fromEntries(
-      attributes.map(([name, value]) => [name, name === 'hidden' || name === 'autofocus' ? true : value]),
-    ),
+    Object.fromEntries(attributes.map(([name, value]) => [name, BOOLEAN_ATTRIBUTES.has(name) ? true : value])),
   batch: (run) => {
     run()
   },

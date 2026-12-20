@@ -135,7 +135,7 @@ describe('the text field', () => {
       required: true,
     })
     expect(root.field).toMatchObject({ autocomplete: 'name', placeholder: 'Ada', type: 'email', value: 'a@b' })
-    expect(root.states).toEqual({ invalid: true, multiline: false })
+    expect(root.states).toEqual({ disabled: false, invalid: true, multiline: false })
   })
 
   test('each edit is a change for the app, shown until the app settles it, the selection kept', () => {

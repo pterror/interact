@@ -24,7 +24,8 @@ import { Dynamic, isServer } from 'solid-js/web'
 
 /**
  * An attribute as Solid 1 props name it: `style` as an attribute (Solid 1 sets a style prop even while hydrating), and
- * `hidden` and `autofocus` as the boolean properties it sets them as
+ * the boolean attributes (`hidden`, `autofocus`, `disabled`, `readonly`) as the boolean properties it sets them as: an
+ * empty string set as `disabled` would leave a field enabled
  * @param {readonly [string, string]} attribute - The attribute and its value
  * @returns {readonly [string, string | boolean]} The prop and its value
  */
@@ -32,8 +33,11 @@ function attributeProp([name, value]) {
   if (name === 'style') {
     return ['attr:style', value]
   }
-  return [name, name === 'hidden' || name === 'autofocus' ? true : value]
+  return [name, BOOLEAN_ATTRIBUTES.has(name) ? true : value]
 }
+
+/** The attributes the DOM renderer gives as present or absent, which Solid sets as boolean properties */
+const BOOLEAN_ATTRIBUTES = new Set(['autofocus', 'disabled', 'hidden', 'readonly'])
 
 /** @type {Adapter} */
 const adapter = {

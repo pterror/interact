@@ -186,10 +186,13 @@ function svelteAttributes(attributes) {
   /** @type {PartAttributes} */
   const record = {}
   for (const [name, value] of attributes) {
-    record[name] = name === 'hidden' || name === 'autofocus' ? true : value
+    record[name] = BOOLEAN_ATTRIBUTES.has(name) ? true : value
   }
   return record
 }
+
+/** The boolean attributes, as svelteAttributes writes them */
+const BOOLEAN_ATTRIBUTES = new Set(['autofocus', 'disabled', 'hidden', 'readonly'])
 
 /** The live region's attributes */
 const LIVE_ATTRIBUTES = svelteAttributes(LIVE_REGION.attributes)

@@ -428,7 +428,7 @@ function thumbOf(impl, state, params, value, at) {
     geometry: { rect: null, span: spanOf(state, steppedValues.fraction(state.numbers, value), null), translate: null },
     role: 'slider',
     states: { disabled: state.disabled, dragging: state.dragging === at },
-    tabindex: 0,
+    tabindex: state.disabled ? null : 0,
   }
 }
 

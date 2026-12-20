@@ -212,7 +212,7 @@ describe('the rich text field', () => {
       value: 'a\nb',
     })
     expect(partsIn(field).map((run) => [run.inline, textOf(run)])).toEqual([[true, 'a\nb']])
-    expect(field.states).toEqual({ empty: false, invalid: true, multiline: true })
+    expect(field.states).toEqual({ disabled: false, empty: false, invalid: true, multiline: true })
   })
 
   test('read-only and disabled are the field’s own, which the renderer writes as ARIA’s', () => {

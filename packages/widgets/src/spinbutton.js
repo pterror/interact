@@ -456,7 +456,7 @@ function viewOf(impl, state, params) {
       spellcheck: false,
     },
     role: 'spinbutton',
-    states: { invalid, maximum: params.max !== null, minimum: params.min !== null },
+    states: { disabled: params.disabled, invalid, maximum: params.max !== null, minimum: params.min !== null },
   }
   const shownValue = valueOf(state)
   const atMax = shownValue !== null && params.max !== null && shownValue >= params.max
