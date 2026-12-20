@@ -40,6 +40,7 @@ const MultiThumbSlider = /* @__PURE__ */ readyComponent(ready, 'MultiThumbSlider
   step: null,
   page: null,
   orientation: null,
+  direction: null,
   disabled: { default: undefined, type: Boolean },
   label: null,
   implementations: null,

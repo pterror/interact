@@ -34,13 +34,26 @@ const element = /* @__PURE__ */ readyElement(ready, {
     step: 'number',
     page: 'number',
     orientation: 'string',
+    direction: 'string',
     disabled: 'boolean',
     label: 'string',
     value: 'number',
     defaultValue: 'number',
   },
   empty: {},
-  props: ['min', 'max', 'step', 'page', 'orientation', 'disabled', 'label', 'implementations', 'value', 'defaultValue'],
+  props: [
+    'min',
+    'max',
+    'step',
+    'page',
+    'orientation',
+    'direction',
+    'disabled',
+    'label',
+    'implementations',
+    'value',
+    'defaultValue',
+  ],
   tag: 'interact-slider',
 })
 
@@ -107,6 +120,16 @@ function sliderElement() {
     /** @param {SliderProps['orientation']} value - Its `orientation` */
     set orientation(value) {
       this[WRITE]('orientation', value)
+    }
+
+    /** @returns {SliderProps['direction']} Its `direction` */
+    get direction() {
+      return this[READ]('direction')
+    }
+
+    /** @param {SliderProps['direction']} value - Its `direction` */
+    set direction(value) {
+      this[WRITE]('direction', value)
     }
 
     /** @returns {SliderProps['disabled']} Its `disabled` */

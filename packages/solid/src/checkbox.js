@@ -27,7 +27,8 @@ const ready = /* @__PURE__ */ readyWidget({
  * The checkbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/): checked, not, or (the
  * third state) `mixed`. `checked` is its state: the app's when its prop is given, and the component's own otherwise,
  * starting from `defaultChecked` (not checked when neither is given). A press (Space, or the pointer let go on it)
- * flips it, a mixed one becoming checked, a change told to the app, which settles it. `checkbox` is its one part,
+ * flips it, a mixed one becoming checked, a change told to the app, which settles it; with `triState`, the APG's
+ * mixed checkbox, a press cycles mixed, checked, unchecked and mixed again. `checkbox` is its one part,
  * holding the app's content, which names it.
  *
  * Solid draws it (Solid 1.8+): each part as the element the DOM renderer would draw, so a server renders what the
@@ -40,7 +41,8 @@ const Checkbox = /* @__PURE__ */ readyComponent(adapter, ready, ['default'])
  * The checkbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/): checked, not, or (the
  * third state) `mixed`. `checked` is its state: the app's when its prop is given, and the component's own otherwise,
  * starting from `defaultChecked` (not checked when neither is given). A press (Space, or the pointer let go on it)
- * flips it, a mixed one becoming checked, a change told to the app, which settles it. `checkbox` is its one part,
+ * flips it, a mixed one becoming checked, a change told to the app, which settles it; with `triState`, the APG's
+ * mixed checkbox, a press cycles mixed, checked, unchecked and mixed again. `checkbox` is its one part,
  * holding the app's content, which names it.
  *
  * Headless (Solid 1.8+): the app draws each part of `view()` with its own markup, spreading `propsOf(part)` on it

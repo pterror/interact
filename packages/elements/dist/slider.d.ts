@@ -21,6 +21,7 @@ declare const ready: Readonly<{
             step: number;
             page: import("@pterror/interact-widgets/slider").i32;
             orientation: import("@pterror/interact-widgets/slider").Orientation;
+            direction: import("@pterror/interact-widgets/slider").Direction;
             disabled: boolean;
             label: string | null;
             thumbLabels: readonly string[];
@@ -32,6 +33,7 @@ declare const ready: Readonly<{
             step: number;
             page: import("@pterror/interact-widgets/slider").i32;
             orientation: import("@pterror/interact-widgets/slider").Orientation;
+            direction: import("@pterror/interact-widgets/slider").Direction;
             disabled: boolean;
             label: string | null;
             thumbLabels: readonly string[];
@@ -72,6 +74,7 @@ declare const ready: Readonly<{
         step: number;
         page: import("@pterror/interact-widgets/slider").i32;
         orientation: import("@pterror/interact-widgets/slider").Orientation;
+        direction: import("@pterror/interact-widgets/slider").Direction;
         disabled: boolean;
         label: string | null;
         thumbLabels: readonly string[];
@@ -93,6 +96,7 @@ declare const ready: Readonly<{
         step: number;
         page: import("@pterror/interact-widgets/slider").i32;
         orientation: import("@pterror/interact-widgets/slider").Orientation;
+        direction: import("@pterror/interact-widgets/slider").Direction;
         disabled: boolean;
         label: string | null;
         thumbLabels: readonly string[];
@@ -119,6 +123,7 @@ declare const ready: Readonly<{
             step: number;
             page: import("@pterror/interact-widgets/slider").i32;
             orientation: import("@pterror/interact-widgets/slider").Orientation;
+            direction: import("@pterror/interact-widgets/slider").Direction;
             disabled: boolean;
             label: string | null;
             thumbLabels: readonly string[];

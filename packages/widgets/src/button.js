@@ -29,8 +29,9 @@ import { part } from '@pterror/interact-behavior/view'
 
 /**
  * What a control starts from: its state (the app's; a button has none, and takes `false`), whether it is disabled,
- * and its accessible name when its content doesn't give it one
- * @typedef {Readonly<{ checked: Checked, disabled: boolean, label: string | null }>} ButtonParams
+ * its accessible name when its content doesn't give it one, and, for a checkbox, whether a press cycles through
+ * `mixed` too (the APG's mixed checkbox: mixed, checked, unchecked, mixed again)
+ * @typedef {Readonly<{ checked: Checked, disabled: boolean, label: string | null, triState: boolean }>} ButtonParams
  */
 
 /**
@@ -71,12 +72,13 @@ import { part } from '@pterror/interact-behavior/view'
 
 /**
  * A control's state: the app's state, the changes it hasn't settled, the state shown, whether it is disabled, whether
- * it has focus, and whether the pointer last came up on it
+ * a press cycles through `mixed`, whether it has focus, and whether the pointer last came up on it
  * @typedef {Readonly<{
  *   app: Checked,
  *   changes: OptimisticState<Readonly<{ set: Checked }>>,
  *   checked: Checked,
  *   disabled: boolean,
+ *   triState: boolean,
  *   focused: boolean,
  *   upOn: boolean,
  * }>} ButtonState
@@ -108,10 +110,15 @@ const CONTROL = 'control'
 
 /**
  * @param {Checked} checked - A state
- * @returns {boolean} The state a press flips it to: mixed goes on
+ * @param {boolean} triState - Whether the cycle goes through `mixed`
+ * @returns {Checked} The state a press flips it to: mixed goes on, on goes off, and off goes mixed in a cycle
+ *   through it, else on
  */
-function flipped(checked) {
-  return checked !== true
+function flipped(checked, triState) {
+  if (checked === false) {
+    return triState ? 'mixed' : true
+  }
+  return checked === 'mixed'
 }
 
 /**
@@ -137,7 +144,10 @@ function pressed(kind, state) {
   if (kind.aria === null) {
     return [state, [{ type: 'press' }]]
   }
-  const [changes, made] = optimistic.step(state.changes, { op: { set: flipped(state.checked) }, type: 'change' })
+  const [changes, made] = optimistic.step(state.changes, {
+    op: { set: flipped(state.checked, state.triState) },
+    type: 'change',
+  })
   /** @type {readonly ButtonEffect[]} */
   const told = made.map((change) => ({ id: change.id, op: change.op, type: 'change', value: kind.value }))
   return [shown({ ...state, changes }), told]
@@ -169,7 +179,7 @@ function step(kind, state, input) {
       return [shown({ ...state, changes }), []]
     }
     case 'params': {
-      return [{ ...state, disabled: input.params.disabled }, []]
+      return [{ ...state, disabled: input.params.disabled, triState: input.params.triState }, []]
     }
     case 'focused': {
       return [{ ...state, focused: (input.part?.part ?? '') === CONTROL }, []]
@@ -198,6 +208,7 @@ function init(params) {
       checked: params.checked,
       disabled: params.disabled,
       focused: false,
+      triState: params.triState,
       upOn: false,
     },
     [],

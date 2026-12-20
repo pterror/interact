@@ -13,11 +13,13 @@ declare const ready: Readonly<{
             checked: import("@pterror/interact-widgets/button").Checked;
             disabled: boolean;
             label: string | null;
+            triState: boolean;
         }>;
         paramsChanged?: ((params: Readonly<{
             checked: import("@pterror/interact-widgets/button").Checked;
             disabled: boolean;
             label: string | null;
+            triState: boolean;
         }>) => import("@pterror/interact-widgets/button").ButtonInput) | undefined;
         slots?: readonly string[] | undefined;
     }> & Readonly<{
@@ -49,6 +51,7 @@ declare const ready: Readonly<{
         checked: import("@pterror/interact-widgets/button").Checked;
         disabled: boolean;
         label: string | null;
+        triState: boolean;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -63,6 +66,7 @@ declare const ready: Readonly<{
         checked: import("@pterror/interact-widgets/button").Checked;
         disabled: boolean;
         label: string | null;
+        triState: boolean;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -83,6 +87,7 @@ declare const ready: Readonly<{
             checked: import("@pterror/interact-widgets/button").Checked;
             disabled: boolean;
             label: string | null;
+            triState: boolean;
         }>) => void;
         stop: () => void;
     }>;

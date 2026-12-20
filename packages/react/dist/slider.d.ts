@@ -13,6 +13,7 @@ declare const Slider: (props: Readonly<{
     step?: number | undefined;
     page?: import("@pterror/interact-widgets/slider-parts").i32 | undefined;
     orientation?: import("@pterror/interact-widgets/slider").Orientation | undefined;
+    direction?: import("@pterror/interact-widgets/slider").Direction | undefined;
     disabled?: boolean | undefined;
     label?: string | null | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/slider").SliderImplementations> | undefined;

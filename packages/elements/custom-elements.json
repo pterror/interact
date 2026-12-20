@@ -238,6 +238,14 @@
               }
             },
             {
+              "description": "The widget's `triState`",
+              "fieldName": "triState",
+              "name": "tri-state",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -248,7 +256,7 @@
           "cssParts": [],
           "cssStates": [],
           "customElement": true,
-          "description": "The checkbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/): checked, not, or (the\nthird state) `mixed`. `checked` is its state: the app's when its prop is given, and the component's own otherwise,\nstarting from `defaultChecked` (not checked when neither is given). A press (Space, or the pointer let go on it)\nflips it, a mixed one becoming checked, a change told to the app, which settles it. `checkbox` is its one part,\nholding the app's content, which names it.",
+          "description": "The checkbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/): checked, not, or (the\nthird state) `mixed`. `checked` is its state: the app's when its prop is given, and the component's own otherwise,\nstarting from `defaultChecked` (not checked when neither is given). A press (Space, or the pointer let go on it)\nflips it, a mixed one becoming checked, a change told to the app, which settles it; with `triState`, the APG's\nmixed checkbox, a press cycles mixed, checked, unchecked and mixed again. `checkbox` is its one part,\nholding the app's content, which names it.",
           "events": [
             {
               "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -301,6 +309,15 @@
               "type": {
                 "text": "CheckboxProps['defaultChecked']"
               }
+            },
+            {
+              "description": "The widget's `triState`",
+              "kind": "field",
+              "name": "triState",
+              "type": {
+                "text": "CheckboxProps['triState']"
+              },
+              "attribute": "tri-state"
             },
             {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
@@ -1703,6 +1720,14 @@
               }
             },
             {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
               "description": "The widget's `disabled`",
               "fieldName": "disabled",
               "name": "disabled",
@@ -1750,6 +1775,10 @@
             {
               "description": "A part in state `orientation` (`slider`), beside its own name",
               "name": "orientation"
+            },
+            {
+              "description": "A part in state `rtl` (`slider`), beside its own name",
+              "name": "rtl"
             }
           ],
           "cssStates": [
@@ -1764,6 +1793,10 @@
             {
               "description": "`slider` is `orientation`",
               "name": "orientation"
+            },
+            {
+              "description": "`slider` is `rtl`",
+              "name": "rtl"
             }
           ],
           "customElement": true,
@@ -1823,6 +1856,15 @@
                 "text": "MultiThumbSliderProps['orientation']"
               },
               "attribute": "orientation"
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "MultiThumbSliderProps['direction']"
+              },
+              "attribute": "direction"
             },
             {
               "description": "The widget's `disabled`",
@@ -2359,6 +2401,14 @@
               }
             },
             {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
               "description": "The widget's `disabled`",
               "fieldName": "disabled",
               "name": "disabled",
@@ -2422,6 +2472,10 @@
             {
               "description": "A part in state `orientation` (`slider`), beside its own name",
               "name": "orientation"
+            },
+            {
+              "description": "A part in state `rtl` (`slider`), beside its own name",
+              "name": "rtl"
             }
           ],
           "cssStates": [
@@ -2436,6 +2490,10 @@
             {
               "description": "`slider` is `orientation`",
               "name": "orientation"
+            },
+            {
+              "description": "`slider` is `rtl`",
+              "name": "rtl"
             }
           ],
           "customElement": true,
@@ -2495,6 +2553,15 @@
                 "text": "SliderProps['orientation']"
               },
               "attribute": "orientation"
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "SliderProps['direction']"
+              },
+              "attribute": "direction"
             },
             {
               "description": "The widget's `disabled`",

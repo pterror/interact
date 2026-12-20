@@ -16,7 +16,7 @@ import { runWithBindings } from '../src/run-with-bindings.js'
  * @returns {ButtonParams} The parameters
  */
 function paramsOf(given) {
-  return { checked: false, disabled: false, label: null, ...given }
+  return { checked: false, disabled: false, label: null, triState: false, ...given }
 }
 
 /**

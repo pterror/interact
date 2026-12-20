@@ -18,6 +18,7 @@ import { defaultSlider, slider } from '../src/slider.js'
  */
 function paramsOf(given) {
   return {
+    direction: 'ltr',
     disabled: false,
     label: 'Volume',
     max: 10,
@@ -79,6 +80,57 @@ function thumbs(view) {
  */
 function pointer(phase, x, at, item) {
   return { button: 0, item, part: at, phase, pointer: 7, type: 'pointer', x, y: 10 }
+}
+
+/**
+ * The default slider run with its bindings, its first thumb focused
+ * @param {SliderParams} params - Its parameters
+ * @returns {Readonly<{ press: (key: string) => void, shown: () => unknown, disable: () => void }>} Pressing a key, the
+ *   number the thumb shows, and disabling it
+ */
+function keyed(params) {
+  /** @type {View[]} */
+  const views = []
+  const [bound] = bindings.init({ ...defaultTiming, syntax: { ...sliderSyntax, mac: false }, tables: [sliderBindings] })
+  const run = runWithBindings({
+    bindings,
+    bound,
+    effect: () => {},
+    implementations: {},
+    now: () => 0,
+    params,
+    schedule: () => () => {},
+    view: (view) => {
+      views.push(view)
+    },
+    widget: defaultSlider,
+  })
+  run.input({ part: { item: 0, part: 'thumb' }, type: 'focused' })
+  return {
+    disable: () => {
+      run.params({ ...params, disabled: true })
+      run.send({ params: { ...params, disabled: true }, type: 'params' })
+    },
+    press: (key) => {
+      /** @type {RendererInput} */
+      const input = {
+        alt: false,
+        code: key,
+        ctrl: false,
+        key,
+        meta: false,
+        now: 0,
+        repeat: false,
+        shift: false,
+        type: 'keyDown',
+      }
+      run.input(input)
+    },
+    shown: () => {
+      const last = views.at(-1)
+      return last === undefined ? null : thumbs(last)[0]?.aria['valuenow']
+    },
+  }
 }
 
 describe('slider', () => {
@@ -188,65 +240,43 @@ describe('slider', () => {
   })
 
   test('the default bindings give the APG keys, and none while disabled', () => {
-    /** @type {View[]} */
-    const views = []
-    /** @type {unknown[]} */
-    const effects = []
-    const [bound] = bindings.init({
-      ...defaultTiming,
-      syntax: { ...sliderSyntax, mac: false },
-      tables: [sliderBindings],
-    })
-    const run = runWithBindings({
-      bindings,
-      bound,
-      effect: (effect) => {
-        effects.push(effect)
-      },
-      implementations: {},
-      now: () => 0,
-      params: paramsOf({}),
-      schedule: () => () => {},
-      view: (view) => {
-        views.push(view)
-      },
-      widget: defaultSlider,
-    })
-    run.input({ part: { item: 0, part: 'thumb' }, type: 'focused' })
-    /** @param {string} key - A key */
-    const press = (key) => {
-      /** @type {RendererInput} */
-      const input = {
-        alt: false,
-        code: key,
-        ctrl: false,
-        key,
-        meta: false,
-        now: 0,
-        repeat: false,
-        shift: false,
-        type: 'keyDown',
-      }
-      run.input(input)
-    }
-    /** @returns {unknown} The number the thumb shows now */
-    const shown = () => {
-      const last = views.at(-1)
-      return last === undefined ? null : thumbs(last)[0]?.aria['valuenow']
-    }
-    press('ArrowRight')
-    press('ArrowUp')
-    press('PageUp')
-    press('ArrowDown')
-    expect(shown()).toBe(6)
-    press('End')
-    expect(shown()).toBe(10)
-    press('Home')
-    expect(shown()).toBe(0)
-    run.params(paramsOf({ disabled: true }))
-    run.send({ params: paramsOf({ disabled: true }), type: 'params' })
-    press('End')
-    expect(shown()).toBe(0)
+    const run = keyed(paramsOf({}))
+    run.press('ArrowRight')
+    run.press('ArrowUp')
+    run.press('PageUp')
+    run.press('ArrowDown')
+    expect(run.shown()).toBe(6)
+    run.press('ArrowLeft')
+    expect(run.shown()).toBe(5)
+    run.press('PageDown')
+    expect(run.shown()).toBe(2)
+    run.press('End')
+    expect(run.shown()).toBe(10)
+    run.press('Home')
+    expect(run.shown()).toBe(0)
+    run.disable()
+    run.press('End')
+    expect(run.shown()).toBe(0)
+  })
+
+  test('written right to left, a horizontal slider’s Left increases and Right decreases; Up and Down stay', () => {
+    const run = keyed(paramsOf({ direction: 'rtl' }))
+    run.press('ArrowLeft')
+    expect(run.shown()).toBe(3)
+    run.press('ArrowRight')
+    run.press('ArrowRight')
+    expect(run.shown()).toBe(1)
+    run.press('ArrowUp')
+    expect(run.shown()).toBe(2)
+    const vertical = keyed(paramsOf({ direction: 'rtl', orientation: 'vertical' }))
+    vertical.press('ArrowRight')
+    expect(vertical.shown()).toBe(3)
+  })
+
+  test('written right to left, a horizontal slider reads a point from its right edge', () => {
+    const run = drive(defaultSlider, paramsOf({ direction: 'rtl' }))
+    run.send(pointer('down', 70, 'slider', null))
+    expect(defaultSlider.values(run.state())).toEqual([3])
   })
 
   test('C2: step, view and readers are pure', () => {

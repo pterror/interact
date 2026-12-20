@@ -23,7 +23,7 @@ import { runWithBindings } from '../src/run-with-bindings.js'
  * @returns {ButtonParams} The parameters
  */
 function paramsOf(given) {
-  return { checked: false, disabled: false, label: null, ...given }
+  return { checked: false, disabled: false, label: null, triState: false, ...given }
 }
 
 /**
@@ -210,6 +210,15 @@ describe('the controls a press flips', () => {
     run.click('control')
     expect(setsOf(run.effects)).toEqual([true, false])
     expect(run.view().root.aria['checked']).toBe(false)
+  })
+
+  test('a tri-state checkbox cycles mixed, checked, unchecked and mixed again, as the APG’s mixed checkbox', () => {
+    const run = drive(checkbox, checkboxBindings, paramsOf({ checked: 'mixed', triState: true }))
+    run.click('control')
+    run.click('control')
+    run.click('control')
+    expect(setsOf(run.effects)).toEqual([true, false, 'mixed'])
+    expect(run.view().root.aria['checked']).toBe('mixed')
   })
 
   test('the switch flips on Enter and Space', () => {

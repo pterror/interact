@@ -35,7 +35,7 @@ const READY_IMPLEMENTATIONS = {}
  * @returns {ButtonParams} The control's parameters
  */
 function buttonParams(props, checked) {
-  return { checked, disabled: props.disabled ?? false, label: props.label ?? null }
+  return { checked, disabled: props.disabled ?? false, label: props.label ?? null, triState: false }
 }
 
 /**

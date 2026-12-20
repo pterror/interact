@@ -824,6 +824,7 @@ function buttonParams(pick) {
     checked: pick.pick([false, true, 'mixed']),
     disabled: pick.chance(20),
     label: pick.pick([null, 'Close']),
+    triState: pick.chance(50),
   }
 }
 
@@ -863,7 +864,7 @@ function buttonEntry() {
     params: buttonParams,
     reads: () => [
       ...plainReads(['checked']),
-      { args: [{ checked: false, disabled: false, label: 'Close' }], reader: 'view' },
+      { args: [{ checked: false, disabled: false, label: 'Close', triState: false }], reader: 'view' },
     ],
   }
 }
@@ -880,6 +881,7 @@ function sliderParams(pick) {
     label: 'Volume',
     max,
     min,
+    direction: pick.pick(['ltr', 'rtl']),
     orientation: pick.pick(['horizontal', 'vertical']),
     page,
     step,

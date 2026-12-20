@@ -3,7 +3,7 @@
  * the slider tells its changes by.
  */
 
-/** @import { Orientation, SliderImplementations, SliderInput, SliderParams } from './slider.js' */
+/** @import { Direction, Orientation, SliderImplementations, SliderInput, SliderParams } from './slider.js' */
 
 /** @typedef {number} i32 */
 /** @typedef {number} i53 */
@@ -11,7 +11,8 @@
 /**
  * The slider's props as a component, beside its value. `min` and `max` are the scale's ends (0 and 100 when not
  * given); `step` the step between two numbers (1); `page` how many steps a page is (10); `orientation` is
- * `horizontal` when not given; `disabled` whether it takes no input; `label` its accessible name, if it has no
+ * `horizontal` when not given; `direction` the writing direction (`ltr` when not given), which turns a horizontal
+ * slider's arrows and pointer round in `rtl`; `disabled` whether it takes no input; `label` its accessible name, if it has no
  * visible one; `implementations` the implementations to swap for the ready ones
  * @typedef {Readonly<{
  *   min?: number | undefined,
@@ -19,6 +20,7 @@
  *   step?: number | undefined,
  *   page?: i32 | undefined,
  *   orientation?: Orientation | undefined,
+ *   direction?: Direction | undefined,
  *   disabled?: boolean | undefined,
  *   label?: string | null | undefined,
  *   implementations?: Partial<SliderImplementations> | undefined,
@@ -37,6 +39,7 @@ function sliderParams(props, values, thumbLabels) {
     label: props.label ?? null,
     max: props.max ?? 100,
     min: props.min ?? 0,
+    direction: props.direction ?? 'ltr',
     orientation: props.orientation ?? 'horizontal',
     page: props.page ?? 10,
     step: props.step ?? 1,

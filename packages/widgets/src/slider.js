@@ -35,8 +35,13 @@ import { part } from '@pterror/interact-behavior/view'
  */
 
 /**
+ * The writing direction: a horizontal slider's least number is at its inline start, the right in `rtl`
+ * @typedef {'ltr' | 'rtl'} Direction
+ */
+
+/**
  * What a slider starts from: the app's numbers, one per thumb, in order; the scale (`page` is how many steps Page Up
- * and Page Down take); its orientation; whether it is disabled; its accessible name, if it has no visible one (a
+ * and Page Down take); its orientation and writing direction; whether it is disabled; its accessible name, if it has no visible one (a
  * multi-thumb slider's names the group of thumbs); and each thumb's own name (`''`: none, and one thumb alone takes
  * `label`)
  * @typedef {Readonly<{
@@ -46,6 +51,7 @@ import { part } from '@pterror/interact-behavior/view'
  *   step: number,
  *   page: i32,
  *   orientation: Orientation,
+ *   direction: Direction,
  *   disabled: boolean,
  *   label: string | null,
  *   thumbLabels: readonly string[],
@@ -110,6 +116,7 @@ import { part } from '@pterror/interact-behavior/view'
  *   dragging: i32,
  *   pointer: i32,
  *   orientation: Orientation,
+ *   direction: Direction,
  *   disabled: boolean,
  * }>} SliderState
  */
@@ -181,7 +188,7 @@ function shown(state) {
 
 /**
  * @param {SliderState} state - The state
- * @param {number} x - A point's distance from the root's inline start
+ * @param {number} x - A point's distance from the root's left edge
  * @param {number} y - Its distance from the root's block start
  * @returns {number} The number at the point, on the scale
  */
@@ -189,7 +196,8 @@ function valueAt(state, x, y) {
   const { max, min } = state.numbers.scale
   const vertical = state.orientation === 'vertical'
   const length = vertical ? state.height : state.width
-  const along = length <= 0 ? 0 : vertical ? 1 - y / length : x / length
+  const across = state.direction === 'rtl' ? 1 - x / length : x / length
+  const along = length <= 0 ? 0 : vertical ? 1 - y / length : across
   const fraction = Math.min(1, Math.max(0, along))
   return min + fraction * (max - min)
 }
@@ -307,7 +315,12 @@ function step(state, input) {
     }
     case 'params': {
       const { params } = input
-      const moved = { ...state, disabled: params.disabled, orientation: params.orientation }
+      const moved = {
+        ...state,
+        direction: params.direction,
+        disabled: params.disabled,
+        orientation: params.orientation,
+      }
       const [numbers] = steppedValues.step(moved.numbers, { scale: scaleOf(params), type: 'scale' })
       return [{ ...moved, numbers }, []]
     }
@@ -331,6 +344,7 @@ function init(params) {
     {
       app: params.values,
       changes: optimistic.init({ last: 0 })[0],
+      direction: params.direction,
       disabled: params.disabled,
       dragging: -1,
       focus: null,
@@ -430,7 +444,12 @@ function viewOf(impl, state, params) {
       ...numbers.map((value, /** @type {i53} */ at) => ({ part: thumbOf(impl, state, params, value, at) })),
     ],
     role: single ? null : 'group',
-    states: { disabled: state.disabled, dragging: state.dragging >= 0, orientation: state.orientation },
+    states: {
+      disabled: state.disabled,
+      dragging: state.dragging >= 0,
+      orientation: state.orientation,
+      rtl: state.direction === 'rtl' && state.orientation === 'horizontal',
+    },
   }
   return { focus: state.focus, reveal: null, root }
 }

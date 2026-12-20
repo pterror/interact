@@ -39,6 +39,7 @@ const Slider = /* @__PURE__ */ readyComponent(ready, 'Slider', {
   step: null,
   page: null,
   orientation: null,
+  direction: null,
   disabled: { default: undefined, type: Boolean },
   label: null,
   implementations: null,

@@ -34,6 +34,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     step: 'number',
     page: 'number',
     orientation: 'string',
+    direction: 'string',
     disabled: 'boolean',
     label: 'string',
   },
@@ -44,6 +45,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'step',
     'page',
     'orientation',
+    'direction',
     'disabled',
     'label',
     'implementations',
@@ -119,6 +121,16 @@ function multiThumbSliderElement() {
     /** @param {MultiThumbSliderProps['orientation']} value - Its `orientation` */
     set orientation(value) {
       this[WRITE]('orientation', value)
+    }
+
+    /** @returns {MultiThumbSliderProps['direction']} Its `direction` */
+    get direction() {
+      return this[READ]('direction')
+    }
+
+    /** @param {MultiThumbSliderProps['direction']} value - Its `direction` */
+    set direction(value) {
+      this[WRITE]('direction', value)
     }
 
     /** @returns {MultiThumbSliderProps['disabled']} Its `disabled` */
