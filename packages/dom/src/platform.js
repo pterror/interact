@@ -182,6 +182,23 @@ function partsOf(view) {
 }
 
 /**
+ * @param {Element} holder - An element
+ * @param {Node} node - A node
+ * @returns {boolean} Whether the node is the element or in it, in the composed tree (through slots and shadow roots)
+ */
+function composedWithin(holder, node) {
+  /** @type {Node | null} */
+  let at = node
+  while (at !== null) {
+    if (at === holder) {
+      return true
+    }
+    at = composedParent(at)
+  }
+  return false
+}
+
+/**
  * A node's parent in the composed tree: the slot it is assigned to, a shadow root's host, or its parent
  * @param {Node} node - The node
  * @returns {Node | null} Its parent
@@ -228,6 +245,8 @@ function domPlatform(options) {
   let live = null
   /** @type {Element | null} */
   let restoreTo = null
+  /** @type {Element | null} The modal popup that closed last, until focus is brought into line */
+  let closedModal = null
   /** @type {ReadonlySet<string>} */
   let statesShown = new Set()
   let drawing = false
@@ -393,6 +412,8 @@ function domPlatform(options) {
       }
       const { element, part } = record
       const open = isOpenPopover(element)
+      // Before showing it: showing a popup can move focus into it
+      const focused = focusedElement(document)
       if (!part.hidden && !open && typeof element.showPopover === 'function') {
         element.showPopover()
       } else if (part.hidden && open) {
@@ -400,11 +421,10 @@ function domPlatform(options) {
       }
       const modal = !part.hidden && part.popup?.modal === true
       if (modal && record.modal === null) {
-        const restore = focusedElement(document)
         const giveBack = inertOutside(element, new Set(live === null ? [] : [live]))
         const unlock = lockScroll(document)
         record.modal = {
-          restore,
+          restore: focused,
           undo: () => {
             giveBack()
             unlock()
@@ -413,6 +433,7 @@ function domPlatform(options) {
       } else if (!modal && record.modal !== null) {
         record.modal.undo()
         restoreTo = record.modal.restore
+        closedModal = element
         record.modal = null
       }
     }
@@ -421,17 +442,24 @@ function domPlatform(options) {
 
   /**
    * Brings focus into line with the view. A view that gives no part focus leaves focus where it is, except that when a
-   * modal popup closed and focus was lost with it, focus goes back to where it was before the popup opened (which may
-   * be outside the widget, where no view can name it)
+   * modal popup closed with focus in it (or focus was lost with it), focus goes back to where it was before the popup
+   * opened (which may be outside the widget, where no view can name it). Focus in a popup just hidden is still there
+   * until the browser moves it off, later
    * @param {View} view - The view
    * @returns {void}
    */
   const applyFocus = (view) => {
     const restore = restoreTo
+    const closed = closedModal
     restoreTo = null
+    closedModal = null
     const focused = focusedElement(document)
     if (view.focus === null) {
-      const lost = focused === null || focused === document.body || !focused.isConnected
+      const lost =
+        focused === null ||
+        focused === document.body ||
+        !focused.isConnected ||
+        (closed !== null && composedWithin(closed, focused))
       if (restore instanceof HTMLElement && restore.isConnected && lost) {
         restore.focus()
       }
