@@ -194,6 +194,38 @@ const HELPERS = {
     '  return s:sub(first, last)',
     'end',
   ],
+  stringNumber: [
+    '-- Number(s) of a string, as ECMA-262 StringToNumber reads it: trimmed as trim() trims; empty is 0; Infinity with',
+    '-- a sign; an unsigned 0x, 0o or 0b integer; a decimal literal (a sign, digits with a point, an exponent), which',
+    "-- LuaJIT's tonumber rounds correctly as JavaScript does; anything else NaN. A literal with neither a point nor an",
+    '-- exponent is read with ".0" after it, so -0 stays -0',
+    'local function string_number(s)',
+    '  local t = trim(s)',
+    '  if t == "" then return 0 end',
+    '  local sign, body = t:match("^([+-]?)(.*)$")',
+    '  if body == "Infinity" then return sign == "-" and -math.huge or math.huge end',
+    '  local prefix, digits = body:match("^0([xXoObB])(%w+)$")',
+    '  if prefix ~= nil then',
+    '    if sign ~= "" then return 0 / 0 end',
+    '    local p = prefix:lower()',
+    '    local base = p == "x" and 16 or p == "o" and 8 or 2',
+    '    local valid = base == 16 and "^%x+$" or base == 8 and "^[0-7]+$" or "^[01]+$"',
+    '    if not digits:match(valid) then return 0 / 0 end',
+    '    local n = 0',
+    '    for i = 1, #digits do n = n * base + tonumber(digits:sub(i, i), 16) end',
+    '    if n > 9007199254740992 then',
+    '      error("a 0x, 0o or 0b integer past 2^53 is read here less exactly than JavaScript reads it")',
+    '    end',
+    '    return n',
+    '  end',
+    '  local mantissa, exponent = body:match("^([%d%.]+)([eE][+-]?%d+)$")',
+    '  if mantissa == nil then mantissa, exponent = body, "" end',
+    '  if not (mantissa:match("^%d+%.?%d*$") or mantissa:match("^%.%d+$")) then return 0 / 0 end',
+    '  local text = sign .. mantissa .. exponent',
+    '  if exponent == "" and not mantissa:find(".", 1, true) then text = text .. ".0" end',
+    '  return tonumber(text)',
+    'end',
+  ],
   itemAt: [
     '-- Array.prototype.at(index): truncated (NaN 0), from the end if negative, nil outside the list',
     'local function item_at(list, index)',
@@ -1347,6 +1379,11 @@ function luaModule(planned, checker, imports) {
         helpers.add('fromEntries')
         return `from_entries(${texts.join(', ')})`
       }
+      case 'Number': {
+        helpers.add('trim')
+        helpers.add('stringNumber')
+        return `string_number(${texts.join(', ')})`
+      }
       case 'String': {
         const [arg] = value.args
         if (arg !== undefined && isNumber(arg.type)) {
@@ -2492,7 +2529,7 @@ function isAtomic(value, text) {
  */
 function luaHelper(name) {
   /** @type {readonly (keyof typeof HELPERS)[]} */
-  const needs = name === 'utf16' ? ['slice', 'utf16'] : [name]
+  const needs = name === 'utf16' ? ['slice', 'utf16'] : name === 'stringNumber' ? ['trim', 'stringNumber'] : [name]
   return needs.flatMap((one) => HELPERS[one]).join('\n')
 }
 

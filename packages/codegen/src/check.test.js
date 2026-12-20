@@ -173,6 +173,13 @@ describe('check', () => {
     expect(diagnose(body)).toContain(message)
   })
 
+  test('reads a string as a number with `Number`, and nothing else with it', () => {
+    expect(diagnose('const n = Number(state.name.trim())\nreturn [{ ...state, n: n === n ? n : 0 }, []]')).toEqual([])
+    expect(diagnose('return [{ ...state, n: Number(state.n) }, []]')).toEqual([
+      'widget.js:13:24: `Number` reads one string as a number: anything else is already one, or converts by rules the subset leaves out',
+    ])
+  })
+
   test('accepts recursion', () => {
     expect(
       diagnose('if (state.n > 0) {\n  return step({ ...state, n: state.n - 1 }, input)\n}\nreturn [state, []]'),

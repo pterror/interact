@@ -288,6 +288,83 @@ for i = 1, #xs do io.write(number_string(xs[i]), "\\n") end
     expect(wrong).toEqual([])
   })
 
+  test('reads strings as numbers in Lua as JavaScript’s Number does', async () => {
+    const pick = random(11)
+    const written = Array.from({ length: 2000 }, () => {
+      const word = new DataView(new ArrayBuffer(8))
+      word.setUint32(0, pick.int(2 ** 31) * 2 + pick.int(2))
+      word.setUint32(4, pick.int(2 ** 31) * 2 + pick.int(2))
+      const one = word.getFloat64(0)
+      return pick.pick([String(one), one.toExponential(pick.int(20)), one.toPrecision(1 + pick.int(21))])
+    })
+    const samples = [
+      ' ',
+      '12',
+      '-0',
+      '+1.5',
+      '.5',
+      '5.',
+      '1e3',
+      '1E-3',
+      '-.5e+2',
+      '00012',
+      '4.35',
+      '0.1',
+      '1e400',
+      '-1e-400',
+      '0x1F',
+      '0XfF',
+      '0o17',
+      '0b101',
+      '0B2',
+      '0o8',
+      '-0x1',
+      '+0x1',
+      '0x',
+      '0x1p4',
+      '0x1.8',
+      '1e',
+      'e1',
+      '1e+',
+      'Infinity',
+      '-Infinity',
+      '+Infinity',
+      'infinity',
+      'inf',
+      'nan',
+      'NaN',
+      '1_000',
+      String.fromCodePoint(1633),
+      '1,5',
+      '1 2',
+      '\t42\n',
+      `${String.fromCodePoint(160)}42${String.fromCodePoint(12_288)}`,
+      `${String.fromCodePoint(65_279)}-7${String.fromCodePoint(8232)}`,
+      `${String.fromCodePoint(8203)}1`,
+      '..',
+      '.',
+      '+',
+      '-',
+      '1..2',
+      '.e1',
+      '0.0e0',
+      ...written.filter((one) => one !== 'NaN'),
+    ]
+    const lua = `${luaHelper('numberString')}
+${luaHelper('stringNumber')}
+local lines = {}
+${samples.map((one) => `lines[#lines + 1] = number_string(string_number(${toLua(one)}))`).join('\n')}
+io.write(table.concat(lines, "\\n"))
+`
+    await Bun.write(`${dir}/parse.lua`, lua)
+    const output = await Bun.$`luajit ${dir}/parse.lua`.text()
+    const made = output.split('\n')
+    const wrong = samples.flatMap((one, at) =>
+      made[at] === String(Number(one)) ? [] : [[one, String(Number(one)), made[at]]],
+    )
+    expect(wrong).toEqual([])
+  })
+
   test('uppercases every code point, trims and slices UTF-16 in Lua as JavaScript does', async () => {
     const points = Array.from({ length: 1_114_112 }, (_, cp) => cp).filter((cp) => cp < 55_296 || cp > 57_343)
     const samples = ['  a b ', '\u00A0\u2028x\u3000', '\uFEFFé\t', '\u200B y', 'ǅ𐐀', '', ' \n\r\v\f']

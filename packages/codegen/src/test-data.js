@@ -140,7 +140,7 @@ function toLua(value) {
   }
   if (typeof value === 'string') {
     const bytes = [...new TextEncoder().encode(value)]
-    return `"${bytes.map((byte) => (byte >= 32 && byte < 127 && byte !== 34 && byte !== 92 ? String.fromCodePoint(byte) : `\\${String(byte)}`)).join('')}"`
+    return `"${bytes.map((byte) => (byte >= 32 && byte < 127 && byte !== 34 && byte !== 92 ? String.fromCodePoint(byte) : `\\${String(byte).padStart(3, '0')}`)).join('')}"`
   }
   if (Array.isArray(value)) {
     if (value.some((item) => item === null || item === undefined)) {

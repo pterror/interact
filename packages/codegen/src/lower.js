@@ -9,7 +9,8 @@
  * values except as arguments to array methods; nothing is mutated but a `let`; no reflection (`typeof`,
  * `Array.isArray`, `Object.*` but the two dictionaries take); records and arrays are compared by their contents, never
  * by identity; no sorting (a sort with ties depends on its stability); no Math function the language lets an engine
- * approximate; no global but `Math`, `String`, `Object` and `undefined`; every type is known (no `any`).
+ * approximate; no global but `Math`, `String`, `Number` (of a string, which it reads as a number), `Object` and
+ * `undefined`; every type is known (no `any`).
  *
  * A dictionary is a record with a string index signature and no fields (`Readonly<Record<string, V>>`): made by
  * `Object.fromEntries` from `[key, value]` pairs (`V` never `null`) or from another with one key set (`{ ...d, [k]: v }`,
@@ -1344,6 +1345,17 @@ function lower(source, index, root) {
       }
       if (target.kind === 'global' && target.name === 'String') {
         return { args: node.arguments.map((argument) => expr(argument)), at, kind: 'builtin', name: 'String', type }
+      }
+      if (target.kind === 'global' && target.name === 'Number') {
+        const args = node.arguments.map((argument) => expr(argument))
+        const [arg] = args
+        if (args.length !== 1 || arg === undefined || !isString(arg.type)) {
+          report(
+            node,
+            '`Number` reads one string as a number: anything else is already one, or converts by rules the subset leaves out',
+          )
+        }
+        return { args, at, kind: 'builtin', name: 'Number', type }
       }
       report(expression, `\`${expression.text}\` is not a function the generator can read`)
       return { at, kind: 'literal', type, value: null }
