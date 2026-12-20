@@ -10,4 +10,5 @@ export { Button, useButton } from './button.js';
 export { ToggleButton, useToggleButton } from './toggle-button.js';
 export { Checkbox, useCheckbox } from './checkbox.js';
 export { Switch, useSwitch } from './switch.js';
+export { Disclosure, useDisclosure } from './disclosure.js';
 export { readyComponent, readyHook } from './ready.js';

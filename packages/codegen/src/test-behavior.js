@@ -1210,6 +1210,7 @@ const LISTED = {
   },
   button: buttonEntry(),
   checkbox: buttonEntry(),
+  disclosure: buttonEntry(),
   switchWidget: buttonEntry(),
   toggleButton: buttonEntry(),
   defaultSlider: {

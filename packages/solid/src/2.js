@@ -21,6 +21,7 @@ export { Button, createButton } from './2/button.js'
 export { ToggleButton, createToggleButton } from './2/toggle-button.js'
 export { Checkbox, createCheckbox } from './2/checkbox.js'
 export { Switch, createSwitch } from './2/switch.js'
+export { Disclosure, createDisclosure } from './2/disclosure.js'
 export { toSet } from './to-set.js'
 export { toValue } from './to-value.js'
 

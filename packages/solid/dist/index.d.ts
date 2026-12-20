@@ -13,6 +13,7 @@ export { Button, createButton } from './button.js';
 export { ToggleButton, createToggleButton } from './toggle-button.js';
 export { Checkbox, createCheckbox } from './checkbox.js';
 export { Switch, createSwitch } from './switch.js';
+export { Disclosure, createDisclosure } from './disclosure.js';
 export { toSet } from './to-set.js';
 export { toValue } from './to-value.js';
 declare const fromKeyed: <K, T>(read: (key: K) => T, watch: (listener: (keys?: readonly K[]) => void) => () => void) => (key: K) => T;

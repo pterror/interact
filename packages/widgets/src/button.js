@@ -7,8 +7,8 @@
  * `press` is a press from the keyboard, and `pointerPress` the pointer's release: the latter counts only when the
  * pointer came up on the control, as the platform's activation does (one pressed there and let go elsewhere does
  * nothing). `arm` is a key going down that a press as it comes up completes: it does nothing, and binding it keeps
- * the key from the platform (Space would scroll the page). A button tells the app `press`; the others flip their bound value, held optimistically until the app
- * settles the change. Which input makes which command is the bindings' (button-bindings.js); nothing here names a key.
+ * the key from the platform (Space would scroll the page). A button tells the app `press`; the others flip their bound
+ * value, held optimistically until the app settles the change. Which input makes which command is the bindings' (button-bindings.js); nothing here names a key.
  */
 
 import { optimistic } from '@pterror/interact-behavior/optimistic'
@@ -83,12 +83,12 @@ import { part } from '@pterror/interact-behavior/view'
  */
 
 /**
- * What makes a control the kind it is: its role, the part's name, and the ARIA state its state is (`null` for a
- * button, which has none), and the bound value a change is to
+ * What makes a control the kind it is: its role, the part's name, the ARIA state its state is (`null` for a button,
+ * which has none), and the bound value a change is to
  * @typedef {Readonly<{
  *   role: 'button' | 'checkbox' | 'switch',
  *   name: string,
- *   state: 'pressed' | 'checked' | null,
+ *   aria: 'pressed' | 'checked' | 'expanded' | null,
  *   value: string,
  * }>} ButtonKind
  */
@@ -103,8 +103,8 @@ import { part } from '@pterror/interact-behavior/view'
  * }>} Button
  */
 
-/** The id of the one part */
-const ROOT = 'control'
+/** The id of the part a press is on */
+const CONTROL = 'control'
 
 /**
  * @param {Checked} checked - A state
@@ -134,7 +134,7 @@ function pressed(kind, state) {
   if (state.disabled) {
     return [state, []]
   }
-  if (kind.state === null) {
+  if (kind.aria === null) {
     return [state, [{ type: 'press' }]]
   }
   const [changes, made] = optimistic.step(state.changes, { op: { set: flipped(state.checked) }, type: 'change' })
@@ -158,7 +158,7 @@ function step(kind, state, input) {
       return pressed(kind, { ...state, upOn: false })
     }
     case 'pointer': {
-      return input.phase === 'up' ? [{ ...state, upOn: input.part === ROOT }, []] : [state, []]
+      return input.phase === 'up' ? [{ ...state, upOn: input.part === CONTROL }, []] : [state, []]
     }
     case 'value': {
       return [shown({ ...state, app: input.checked }), []]
@@ -172,7 +172,7 @@ function step(kind, state, input) {
       return [{ ...state, disabled: input.params.disabled }, []]
     }
     case 'focused': {
-      return [{ ...state, focused: (input.part?.part ?? '') === ROOT }, []]
+      return [{ ...state, focused: (input.part?.part ?? '') === CONTROL }, []]
     }
     case 'measured':
     case 'time':
@@ -212,22 +212,22 @@ function init(params) {
  * @returns {View} The view
  */
 function viewOf(kind, state, params) {
-  const on = kind.state === null ? null : state.checked
+  const on = kind.aria === null ? null : state.checked
   /** @type {Part} */
   const root = {
-    ...part(ROOT, kind.name, null),
+    ...part(CONTROL, kind.name, null),
     aria: {
-      checked: kind.state === 'checked' ? on : null,
+      checked: kind.aria === 'checked' ? on : null,
       disabled: state.disabled,
       label: params.label,
-      pressed: kind.state === 'pressed' ? on : null,
+      pressed: kind.aria === 'pressed' ? on : null,
     },
     content: [{ slot: 'default' }],
     role: kind.role,
     states: { checked: on, disabled: state.disabled },
     tabindex: kind.role === 'button' ? null : 0,
   }
-  return { focus: state.focused ? { item: null, part: ROOT } : null, reveal: null, root }
+  return { focus: state.focused ? { item: null, part: CONTROL } : null, reveal: null, root }
 }
 
 /**
@@ -239,16 +239,16 @@ function checkedOf(state) {
 }
 
 /** @type {ButtonKind} */
-const BUTTON = { name: 'button', role: 'button', state: null, value: '' }
+const BUTTON = { aria: null, name: 'button', role: 'button', value: '' }
 
 /** @type {ButtonKind} */
-const TOGGLE_BUTTON = { name: 'button', role: 'button', state: 'pressed', value: 'pressed' }
+const TOGGLE_BUTTON = { aria: 'pressed', name: 'button', role: 'button', value: 'pressed' }
 
 /** @type {ButtonKind} */
-const CHECKBOX = { name: 'checkbox', role: 'checkbox', state: 'checked', value: 'checked' }
+const CHECKBOX = { aria: 'checked', name: 'checkbox', role: 'checkbox', value: 'checked' }
 
 /** @type {ButtonKind} */
-const SWITCH = { name: 'switch', role: 'switch', state: 'checked', value: 'checked' }
+const SWITCH = { aria: 'checked', name: 'switch', role: 'switch', value: 'checked' }
 
 /**
  * The button: a press is told to the app
@@ -294,4 +294,4 @@ const switchWidget = {
   view: (state, params) => viewOf(SWITCH, state, params),
 }
 
-export { button, checkbox, switchWidget, toggleButton }
+export { CONTROL, button, checkbox, init as controlInit, step as controlStep, switchWidget, toggleButton }

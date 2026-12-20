@@ -463,6 +463,269 @@
         {
           "attributes": [
             {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The bound value `open` now; a change to it is a `openchange` event",
+              "fieldName": "open",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `defaultOpen`",
+              "fieldName": "defaultOpen",
+              "name": "default-open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The disclosure of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/): a button that shows and\nhides a panel. `open` is its state: the app's when its prop is given, and the component's own otherwise, starting\nfrom `defaultOpen` (closed when neither is given). A press on the button (Enter, Space, or the pointer let go on it)\nflips it, a change told to the app, which settles it. `trigger` is the button, drawn as a `<button>` holding the\n`summary` slot, and `panel` the panel, holding the default slot and hidden while the disclosure is closed.",
+          "events": [
+            {
+              "description": "`open` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "openchange",
+              "type": {
+                "text": "CustomEvent<{ value: DisclosureProps['open'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "DisclosureProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "DisclosureProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "DisclosureProps['implementations']"
+              }
+            },
+            {
+              "description": "The bound value `open` now; a change to it is a `openchange` event",
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "DisclosureProps['open']"
+              },
+              "attribute": "open"
+            },
+            {
+              "description": "The widget's `defaultOpen`",
+              "kind": "field",
+              "name": "defaultOpen",
+              "type": {
+                "text": "DisclosureProps['defaultOpen']"
+              },
+              "attribute": "default-open"
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "DisclosureElement",
+          "slots": [
+            {
+              "description": "The `summary` slot: the element's children with `slot=\"summary\"`",
+              "name": "summary"
+            },
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-disclosure"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "disclosureElement",
+          "return": {
+            "type": {
+              "text": "new () => DisclosureElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-disclosure`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineDisclosure",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "disclosureHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "DisclosureProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/disclosure.js",
+            "name": "disclosureElement"
+          },
+          "kind": "js",
+          "name": "disclosureElement"
+        },
+        {
+          "declaration": {
+            "module": "src/disclosure.js",
+            "name": "defineDisclosure"
+          },
+          "kind": "js",
+          "name": "defineDisclosure"
+        },
+        {
+          "declaration": {
+            "module": "src/disclosure.js",
+            "name": "disclosureHTML"
+          },
+          "kind": "js",
+          "name": "disclosureHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/disclosure.js",
+            "name": "DisclosureElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-disclosure"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/disclosure.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",

@@ -30,3 +30,6 @@ export {
   toggleButtonSyntax,
 } from './button-bindings.js'
 export { buttonMessages, checkboxMessages, switchMessages, toggleButtonMessages } from './button-messages.js'
+export { disclosure } from './disclosure.js'
+export { disclosureBindings, disclosureSyntax } from './disclosure-bindings.js'
+export { disclosureMessages } from './disclosure-messages.js'

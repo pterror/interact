@@ -8,7 +8,18 @@ import { afterEach, describe, test } from 'bun:test'
 import { READY_CASES, runCase } from '@pterror/interact-widgets/test/test-ready'
 import { createComponent, createRoot } from 'solid-js'
 
-import { Button, Checkbox, MultiThumbSlider, Slider, Switch, ToggleButton, adapter, flush, insert } from '#test-solid'
+import {
+  Button,
+  Checkbox,
+  Disclosure,
+  MultiThumbSlider,
+  Slider,
+  Switch,
+  ToggleButton,
+  adapter,
+  flush,
+  insert,
+} from '#test-solid'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
 
@@ -16,6 +27,7 @@ import { Button, Checkbox, MultiThumbSlider, Slider, Switch, ToggleButton, adapt
 const COMPONENTS = {
   button: Button,
   checkbox: Checkbox,
+  disclosure: Disclosure,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

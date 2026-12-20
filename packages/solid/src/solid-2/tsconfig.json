@@ -22,6 +22,7 @@
     "../toggle-button.js",
     "../checkbox.js",
     "../switch.js",
+    "../disclosure.js",
     "../solid-1/**"
   ]
 }

@@ -139,6 +139,27 @@ async function focus(mounted, element) {
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
+    name: 'the disclosure shows its panel when its button is pressed, and hides it again',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const more = await start({ id: 'd', onOpenChange: (/** @type {unknown} */ value) => told.push(value) })
+      const trigger = one(more, 'button')
+      const panel = one(more, part('panel'))
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
+      expect(panel.hidden).toBe(true)
+      await focus(more, trigger)
+      await press(more, 'Enter')
+      expect(one(more, 'button').getAttribute('aria-expanded')).toBe('true')
+      expect(one(more, part('panel')).hidden).toBe(false)
+      await press(more, ' ')
+      expect(one(more, part('panel')).hidden).toBe(true)
+      expect(told).toEqual([true, false])
+    },
+    widget: 'disclosure',
+  },
+  {
     name: 'the button draws the app’s content, and tells the app each press',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
