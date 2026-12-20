@@ -44,15 +44,20 @@
 
 /**
  * A move that may wait for comparisons: `toggle` selects `item` if it isn't selected and unselects it if it is;
- * `extend` selects the items from `anchor` to `item`, over what is selected; extends from the same anchor one after
- * another each replace what the one before added, so a range shrinks as well as grows
- * @typedef {Readonly<{ type: 'toggle', item: ItemId }> | Readonly<{ type: 'extend', anchor: ItemId, item: ItemId }>} Waiting
+ * `extend` selects the items from `anchor` to `item` but those in `except` (the disabled ones among them), over what
+ * is selected; extends from the same anchor one after another each replace what the one before added, so a range
+ * shrinks as well as grows
+ * @typedef {Readonly<{ type: 'toggle', item: ItemId }>
+ *   | Readonly<{ type: 'extend', anchor: ItemId, item: ItemId, except: readonly ItemId[] }>} Waiting
  */
 
 /**
- * A move: `all` selects every item and `none` unselects every item, dropping the moves that wait; `stop` gives up the
- * question out and the moves that wait
- * @typedef {Waiting | Readonly<{ type: 'all' }> | Readonly<{ type: 'none' }> | Readonly<{ type: 'stop' }>} RangeSelectionMove
+ * A move: `all` selects every item but those in `except` (the disabled ones) and `none` unselects every item, dropping
+ * the moves that wait; `stop` gives up the question out and the moves that wait
+ * @typedef {Waiting
+ *   | Readonly<{ type: 'all', except: readonly ItemId[] }>
+ *   | Readonly<{ type: 'none' }>
+ *   | Readonly<{ type: 'stop' }>} RangeSelectionMove
  */
 
 /**
@@ -175,6 +180,19 @@ function trimmed(given) {
   )
   const first = kept.findIndex((one) => one.selected)
   return first === -1 ? [] : kept.slice(first)
+}
+
+/**
+ * The intervals that keep a range from selecting items it passes over: one for each of them not selected already (an
+ * item whose selection isn't known yet counts as not selected)
+ * @param {RangeSelectionState} state - The state
+ * @param {readonly ItemId[]} except - The items the range passes over
+ * @returns {readonly Interval[]} An unselecting interval of each
+ */
+function holesFor(state, except) {
+  return except
+    .filter((one) => membership(state.intervals, state, one) !== true)
+    .map((one) => ({ from: one, selected: false, to: one }))
 }
 
 /**
@@ -459,16 +477,15 @@ function runFirst(state, effects) {
   const anchorFirst = (orderOf(state, anchor, item) ?? 0) <= 0
   const from = anchorFirst ? anchor : item
   const to = anchorFirst ? item : anchor
+  const holes = holesFor(state, head.except)
   if (state.extending === anchor) {
-    const after = trimmed([...state.beforeExtending, { from, selected: true, to }])
+    const after = trimmed([...state.beforeExtending, { from, selected: true, to }, ...holes])
     return changed(rest, after, { intervals: after, type: 'replace' }, effects)
   }
-  return changed(
-    { ...rest, beforeExtending: state.intervals, extending: anchor },
-    trimmed([...state.intervals, { from, selected: true, to }]),
-    { from, to, type: 'add' },
-    effects,
-  )
+  const after = trimmed([...state.intervals, { from, selected: true, to }, ...holes])
+  /** @type {IntervalOp} */
+  const op = holes.length === 0 ? { from, to, type: 'add' } : { intervals: after, type: 'replace' }
+  return changed({ ...rest, beforeExtending: state.intervals, extending: anchor }, after, op, effects)
 }
 
 /**
@@ -693,7 +710,7 @@ function step(state, input) {
       return settle({ ...fresh, queue: [...fresh.queue, input] }, [])
     }
     case 'all': {
-      return replaced(fresh, [{ from: null, selected: true, to: null }])
+      return replaced(fresh, [{ from: null, selected: true, to: null }, ...holesFor(fresh, input.except)])
     }
     case 'none': {
       return replaced(fresh, [])

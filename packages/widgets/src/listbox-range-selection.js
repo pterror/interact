@@ -67,14 +67,52 @@ const SELECTION = 'selection'
  */
 
 /**
- * The implementations range selection is wired with: Compare (`null` lets its questions out), and the `apply` of the
- * selection
+ * The implementations range selection is wired with: Compare (`null` lets its questions out), Locate and ItemsAt with
+ * whether an option is disabled, which find the disabled options a range passes over (with either let out, a range
+ * takes them in), and the `apply` of the selection
  * @template C
  * @typedef {Readonly<{
  *   compare: ((collection: C, a: ItemId, b: ItemId) => i32 | null) | null,
+ *   locate: ((collection: C, item: ItemId) => i53 | null) | null,
+ *   itemsAt: ((collection: C, from: i53, to: i53) => readonly ItemId[]) | null,
+ *   disabled: (collection: C, item: ItemId) => boolean,
  *   applySelection: (intervals: readonly Interval[], op: IntervalOp) => readonly Interval[],
  * }>} RangeSelectionImplementations
  */
+
+/**
+ * The disabled options of ranks `from` up to `to`, as the collection shows them, where it answers in place
+ * @template C
+ * @param {RangeSelectionImplementations<C>} impl - The implementations
+ * @param {C} collection - The collection
+ * @param {i53} from - The first rank
+ * @param {i53} to - The rank after the last
+ * @returns {readonly ItemId[]} The disabled options (none, where ItemsAt is let out)
+ */
+function disabledAt(impl, collection, from, to) {
+  return impl.itemsAt === null
+    ? []
+    : impl.itemsAt(collection, from, to).filter((item) => impl.disabled(collection, item))
+}
+
+/**
+ * The disabled options from one option to another, either way round, where the collection answers in place
+ * @template C
+ * @param {RangeSelectionImplementations<C>} impl - The implementations
+ * @param {C} collection - The collection
+ * @param {ItemId} a - One end
+ * @param {ItemId} b - The other
+ * @returns {readonly ItemId[]} The disabled options (none, where Locate is let out)
+ */
+function disabledBetween(impl, collection, a, b) {
+  const at = impl.locate === null ? null : impl.locate(collection, a)
+  const other = impl.locate === null ? null : impl.locate(collection, b)
+  if (at === null || other === null) {
+    return []
+  }
+  // Exact: a rank Locate answers in place indexes an array held in memory, far below 2^31 items
+  return disabledAt(impl, collection, Math.min(at, other), (Math.max(at, other) + 1) | 0)
+}
 
 /**
  * Where each of some items is relative to each of others, as a local Compare tells it; an item any of whose places it
@@ -158,7 +196,8 @@ function extendToActive(impl, state, out) {
     return [state, out]
   }
   const anchor = state.anchor ?? active
-  return toRangeSelection(impl, { ...state, anchor }, { anchor, item: active, type: 'extend' }, out)
+  const except = disabledBetween(impl, state.shown, anchor, active)
+  return toRangeSelection(impl, { ...state, anchor }, { anchor, except, item: active, type: 'extend' }, out)
 }
 
 /**
@@ -295,6 +334,7 @@ function rangeSelectionReply(found, _reply) {
 }
 
 export {
+  disabledAt,
   extendToActive,
   extendingMove,
   rangeNavigate,

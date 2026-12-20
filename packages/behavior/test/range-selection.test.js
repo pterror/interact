@@ -113,7 +113,7 @@ describe('rangeSelection over arrayCompare', () => {
     const it = run([], ITEMS)
     sendNow(it, inArray, { item: 'b', type: 'toggle' })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['b'])
-    expect(sendNow(it, inArray, { anchor: 'b', item: 'd', type: 'extend' })).toEqual([
+    expect(sendNow(it, inArray, { anchor: 'b', item: 'd', type: 'extend', except: [] })).toEqual([
       { from: 'b', to: 'd', type: 'add' },
     ])
     expect(selectedOf(it.state(), ITEMS)).toEqual(['b', 'c', 'd'])
@@ -122,18 +122,18 @@ describe('rangeSelection over arrayCompare', () => {
   test('extending again from the same anchor replaces the interval it added, keeping what was selected before', () => {
     const it = run([], ITEMS)
     sendNow(it, inArray, { item: 'f', type: 'toggle' })
-    sendNow(it, inArray, { anchor: 'c', item: 'e', type: 'extend' })
+    sendNow(it, inArray, { anchor: 'c', item: 'e', type: 'extend', except: [] })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['c', 'd', 'e', 'f'])
-    sendNow(it, inArray, { anchor: 'c', item: 'a', type: 'extend' })
+    sendNow(it, inArray, { anchor: 'c', item: 'a', type: 'extend', except: [] })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['a', 'b', 'c', 'f'])
     sendNow(it, inArray, { item: 'e', type: 'toggle' })
-    sendNow(it, inArray, { anchor: 'c', item: 'd', type: 'extend' })
+    sendNow(it, inArray, { anchor: 'c', item: 'd', type: 'extend', except: [] })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
   })
 
   test('toggling inside an interval unselects that item alone', () => {
     const it = run([], ITEMS)
-    sendNow(it, inArray, { anchor: 'a', item: 'f', type: 'extend' })
+    sendNow(it, inArray, { anchor: 'a', item: 'f', type: 'extend', except: [] })
     sendNow(it, inArray, { item: 'c', type: 'toggle' })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['a', 'b', 'd', 'e', 'f'])
     sendNow(it, inArray, { item: 'c', type: 'toggle' })
@@ -146,20 +146,31 @@ describe('rangeSelection over arrayCompare', () => {
 
   test('all and none', () => {
     const it = run([], ITEMS)
-    expect(sendNow(it, inArray, { type: 'all' })).toEqual([
+    expect(sendNow(it, inArray, { except: [], type: 'all' })).toEqual([
       { intervals: [{ from: null, selected: true, to: null }], type: 'replace' },
     ])
     expect(selectedOf(it.state(), ITEMS)).toEqual(ITEMS)
-    expect(sendNow(it, inArray, { type: 'all' })).toEqual([])
+    expect(sendNow(it, inArray, { except: [], type: 'all' })).toEqual([])
     sendNow(it, inArray, { type: 'none' })
     expect(selectedOf(it.state(), ITEMS)).toEqual([])
+  })
+  test('a range and all pass over the items they are told to, leaving those already selected selected', () => {
+    const it = run([], ITEMS)
+    sendNow(it, inArray, { item: 'd', type: 'toggle' })
+    sendNow(it, inArray, { anchor: 'b', except: ['c', 'd'], item: 'e', type: 'extend' })
+    expect(selectedOf(it.state(), ITEMS)).toEqual(['b', 'd', 'e'])
+    sendNow(it, inArray, { anchor: 'b', except: ['c', 'd'], item: 'f', type: 'extend' })
+    expect(selectedOf(it.state(), ITEMS)).toEqual(['b', 'd', 'e', 'f'])
+    sendNow(it, inArray, { type: 'none' })
+    sendNow(it, inArray, { except: ['a', 'e'], type: 'all' })
+    expect(selectedOf(it.state(), ITEMS)).toEqual(['b', 'c', 'd', 'f'])
   })
 })
 
 describe('rangeSelection over groupsCompare', () => {
   test('extends across groups, in the groups order', () => {
     const it = run([], ITEMS)
-    sendNow(it, inGroups, { anchor: 'e', item: 'b', type: 'extend' })
+    sendNow(it, inGroups, { anchor: 'e', item: 'b', type: 'extend', except: [] })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['b', 'c', 'd', 'e'])
     expect(rangeSelection.intervals(it.state())).toEqual([{ from: 'b', selected: true, to: 'e' }])
     sendNow(it, inGroups, { item: 'c', type: 'toggle' })
@@ -171,12 +182,12 @@ describe('rangeSelection costs nothing per item', () => {
   test('all of a billion is one interval, and a toggle in it is one more', () => {
     const drawn = [1, 2, 3, 500_000_000, 999_999_999, 1_000_000_000]
     const it = run([], drawn)
-    sendNow(it, byNumber, { type: 'all' })
+    sendNow(it, byNumber, { except: [], type: 'all' })
     sendNow(it, byNumber, { item: 500_000_000, type: 'toggle' })
     expect(rangeSelection.intervals(it.state())).toHaveLength(2)
     expect(selectedOf(it.state(), drawn)).toEqual([1, 2, 3, 999_999_999, 1_000_000_000])
     sendNow(it, byNumber, { type: 'none' })
-    sendNow(it, byNumber, { anchor: 2, item: 999_999_999, type: 'extend' })
+    sendNow(it, byNumber, { anchor: 2, item: 999_999_999, type: 'extend', except: [] })
     expect(rangeSelection.intervals(it.state())).toEqual([{ from: 2, selected: true, to: 999_999_999 }])
     expect(selectedOf(it.state(), drawn)).toEqual([2, 3, 500_000_000, 999_999_999])
   })
@@ -277,7 +288,7 @@ describe('rangeSelection when Compare answers late', () => {
     /** @type {Compare} */
     const current = (a, b) => arrayCompare(items, a, b)
     const it = run([], items)
-    sendNow(it, current, { anchor: 'a', item: 'c', type: 'extend' })
+    sendNow(it, current, { anchor: 'a', item: 'c', type: 'extend', except: [] })
     expect(selectedOf(it.state(), items)).toEqual(['a', 'b', 'c'])
     items = ['a', 'd', 'b', 'c']
     sendNow(it, current, { type: 'reordered' })
@@ -375,8 +386,8 @@ function randomInput(draw, state) {
   const placement = { item, orders: others.map((other) => inArray(item, other) ?? 0), others }
   const inputs = /** @type {const} */ ([
     { item: pick(draw, ITEMS), type: 'toggle' },
-    { anchor: pick(draw, ITEMS), item: pick(draw, ITEMS), type: 'extend' },
-    { type: 'all' },
+    { anchor: pick(draw, ITEMS), item: pick(draw, ITEMS), type: 'extend', except: [] },
+    { except: [], type: 'all' },
     { type: 'none' },
     { type: 'stop' },
     { items: ITEMS.filter(() => draw() < 0.5), type: 'drawn' },
@@ -422,7 +433,7 @@ describe('rangeSelection against a set of items', () => {
         const before = rangeSelection.intervals(it.state())
         const move =
           draw() < 0.5
-            ? /** @type {const} */ ({ anchor: pick(draw, ITEMS), item: pick(draw, ITEMS), type: 'extend' })
+            ? /** @type {const} */ ({ anchor: pick(draw, ITEMS), except: [], item: pick(draw, ITEMS), type: 'extend' })
             : /** @type {const} */ ({ item: pick(draw, ITEMS), type: 'toggle' })
         model = modelMove(model, move)
         const changes = sendNow(it, inArray, move)
@@ -457,7 +468,7 @@ describe('rangeSelection as an optimistic value', () => {
       const shown = optimistic.unsettled(pending).reduce((value, change) => applyIntervals(value, change.op), app)
       sendNow(it, inArray, { intervals: shown, type: 'value' })
     }
-    move({ anchor: 'a', item: 'c', type: 'extend' })
+    move({ anchor: 'a', item: 'c', type: 'extend', except: [] })
     move({ item: 'e', type: 'toggle' })
     move({ item: 'b', type: 'toggle' })
     expect(selectedOf(it.state(), ITEMS)).toEqual(['a', 'c', 'e'])

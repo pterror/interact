@@ -365,6 +365,18 @@ function changed(state, after, op, effects) {
 }
 
 /**
+ * The intervals that keep a range from selecting items it passes over: one for each of them not selected already (an
+ * item whose selection isn't known yet counts as not selected)
+ * @param state - The state
+ * @param except - The items the range passes over
+ */
+function holesFor(state, except) {
+  return except
+    .filter((one) => membership(state.intervals, state, one) !== true)
+    .map((one2) => ({ from: one2, selected: false, to: one2 }))
+}
+
+/**
  * Makes the first waiting move, if what it needs is known
  * @param state - The state
  * @param effects - Effects made before
@@ -395,13 +407,16 @@ function runFirst(state, effects) {
   const anchorFirst = (orderOf(state, anchor, item2) ?? 0) <= 0
   const from = anchorFirst ? anchor : item2
   const to = anchorFirst ? item2 : anchor
+  const holes = holesFor(state, head.except)
   if (state.extending === anchor) {
-    const after = trimmed([...state.beforeExtending, { from, selected: true, to }])
+    const after = trimmed([...state.beforeExtending, { from, selected: true, to }, ...holes])
     return changed(rest, after, { intervals: after, type: 'replace' }, effects)
   }
+  const after2 = trimmed([...state.intervals, { from, selected: true, to }, ...holes])
+  const op = holes.length === 0 ? { from, to, type: 'add' } : { intervals: after2, type: 'replace' }
   rest.beforeExtending = state.intervals
   rest.extending = anchor
-  return changed(rest, trimmed([...state.intervals, { from, selected: true, to }]), { from, to, type: 'add' }, effects)
+  return changed(rest, after2, op, effects)
 }
 
 /**
@@ -840,7 +855,7 @@ function step(state, input, host) {
       return settle2(fresh, [], host)
     }
     case 'all': {
-      return replaced(fresh, [{ from: null, selected: true, to: null }], host)
+      return replaced(fresh, [{ from: null, selected: true, to: null }, ...holesFor(fresh, input.except)], host)
     }
     case 'none': {
       return replaced(fresh, [], host)

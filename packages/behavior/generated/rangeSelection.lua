@@ -571,6 +571,27 @@ local function changed(state, after, op, effects)
   return state, list
 end
 
+--- The intervals that keep a range from selecting items it passes over: one for each of them not selected already (an
+--- item whose selection isn't known yet counts as not selected)
+---@param state any The state
+---@param except any The items the range passes over
+local function holes_for(state, except)
+  local kept, size = {}, 0
+  for i = 1, #except do
+    local one = except[i]
+    if (membership(state.intervals, state, one)) ~= true then
+      size = size + 1
+      kept[size] = except[i]
+    end
+  end
+  local mapped = {}
+  for i2 = 1, #kept do
+    local one2 = kept[i2]
+    mapped[i2] = { from = one2, selected = false, to = one2 }
+  end
+  return mapped
+end
+
 --- Makes the first waiting move, if what it needs is known
 ---@param state any The state
 ---@param effects any Effects made before
@@ -617,6 +638,7 @@ local function run_first(state, effects)
   local anchor_first = (chosen) <= 0
   local from = anchor_first and anchor or item2
   local to = anchor_first and item2 or anchor
+  local holes = holes_for(state, head.except)
   if state.extending == anchor then
     local list4, size4 = {}, 0
     for i = 1, #state.beforeExtending do
@@ -625,11 +647,13 @@ local function run_first(state, effects)
     end
     size4 = size4 + 1
     list4[size4] = { from = from, selected = true, to = to }
+    for i = 1, #holes do
+      size4 = size4 + 1
+      list4[size4] = holes[i]
+    end
     local after = trimmed(list4)
     return changed(rest, after, { intervals = after, type = "replace" }, effects)
   end
-  rest.beforeExtending = state.intervals
-  rest.extending = anchor
   local list5, size5 = {}, 0
   for i = 1, #state.intervals do
     size5 = size5 + 1
@@ -637,7 +661,15 @@ local function run_first(state, effects)
   end
   size5 = size5 + 1
   list5[size5] = { from = from, selected = true, to = to }
-  return changed(rest, trimmed(list5), { from = from, to = to, type = "add" }, effects)
+  for i = 1, #holes do
+    size5 = size5 + 1
+    list5[size5] = holes[i]
+  end
+  local after2 = trimmed(list5)
+  local op = ((#holes) == 0) and ({ from = from, to = to, type = "add" }) or ({ intervals = after2, type = "replace" })
+  rest.beforeExtending = state.intervals
+  rest.extending = anchor
+  return changed(rest, after2, op, effects)
 end
 
 ---@param items any Items
@@ -1248,7 +1280,15 @@ local function step(state, input, host)
     fresh_queue[#fresh_queue + 1] = input
     return settle2(fresh, {}, host)
   elseif input.type == "all" then
-    return replaced(fresh, { { selected = true } }, host)
+    local list5, size6 = {}, 0
+    size6 = size6 + 1
+    list5[size6] = { selected = true }
+    local list6 = holes_for(fresh, input.except)
+    for i = 1, #list6 do
+      size6 = size6 + 1
+      list5[size6] = list6[i]
+    end
+    return replaced(fresh, list5, host)
   elseif input.type == "none" then
     return replaced(fresh, {}, host)
   elseif input.type == "stop" then

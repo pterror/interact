@@ -31,6 +31,7 @@ import { dragReply, dragging, shiftOf, toDrag } from './listbox-drag.js'
 import { navigationReady, navigationReply } from './listbox-navigation.js'
 import { orderSettled, showOrder } from './listbox-order.js'
 import {
+  disabledAt,
   extendToActive,
   extendingMove,
   rangeNavigate,
@@ -77,7 +78,8 @@ import { taken } from './routes.js'
  * drawn where the layout puts them, and lands a drag along `axis`. `drop` gives the order change a drag's drop makes,
  * which the listbox makes as the order's (`null` from it refuses the drop); let out, the drop is the host's, and the
  * order shown changes when the app's collection does. `disabled` says, in place, whether an option is disabled: it is
- * neither toggled nor picked (a range or select-all still takes it in). `applyOrder` and `applySelection` are the
+ * neither toggled nor picked, and a range or select-all passes over it where ItemsAt (and, for a range, Locate) answers in
+ * place. `applyOrder` and `applySelection` are the
  * `apply` of the two optimistic values
  * @template C, L
  * @typedef {Readonly<{
@@ -425,8 +427,9 @@ function timedCommand(w, impl, state, input) {
       return extendToActive(impl, state, [])
     }
     case 'selectAll': {
-      return toRangeSelection(impl, state, { type: 'all' }, [
-        { message: 'selectedAll', type: 'announce', values: { count: state.count } },
+      const except = disabledAt(impl, state.shown, 0, state.count)
+      return toRangeSelection(impl, state, { except, type: 'all' }, [
+        { message: 'selectedAll', type: 'announce', values: { count: state.count - except.length } },
       ])
     }
     case 'moveNext':

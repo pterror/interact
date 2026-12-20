@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
+import { indexOptions } from '@pterror/interact-behavior/indexed-items'
+
 import { arrayFullListbox } from '../src/array-full-listbox.js'
+import { indexedFullListbox } from '../src/indexed-full-listbox.js'
 import { ITEMS, lateListbox, paramsFor } from './test-listbox.js'
 
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
@@ -154,6 +157,39 @@ describe('the keyboard model', () => {
       },
     ])
     expect(selectedIn(it.view())).toEqual(ITEMS.slice(0, 10))
+  })
+
+  test('disabled options say so, and arrows, a press, a range and select all pass over them', () => {
+    const disabled = new Set(['apricot', 'blueberry'])
+    const collection = indexOptions(ITEMS.map((id) => ({ disabled: disabled.has(id), id, label: id })))
+    const [state] = indexedFullListbox.init({ ...PARAMS, collection })
+    /** @type {FullListboxState<typeof collection, Rows>} */
+    let now = state
+    /** @type {FullListboxEffect[]} */
+    const made = []
+    /**
+     * @param {FullListboxCommand} name - A command
+     * @param {ItemId | null} [item] - Its option
+     */
+    const command = (name, item = null) => {
+      const [next, effects] = indexedFullListbox.step(now, { command: name, item, now: 0, text: '', type: 'command' })
+      now = next
+      made.push(...effects)
+    }
+    const view = () => indexedFullListbox.view(now, { ...PARAMS, collection })
+    expect(optionOf(view(), 'apricot')?.aria['disabled']).toBe(true)
+    expect(optionOf(view(), 'apricot')?.states['disabled']).toBe(true)
+    command('next')
+    command('next')
+    expect(indexedFullListbox.active(now)).toBe('banana')
+    command('pick', 'blueberry')
+    expect(selectedIn(view())).toEqual([])
+    command('pick', 'apple')
+    command('extendPick', 'cherry')
+    expect(selectedIn(view())).toEqual(['apple', 'banana', 'cherry'])
+    command('selectAll')
+    expect(selectedIn(view())).toEqual(ITEMS.slice(0, 10).filter((item) => !disabled.has(item)))
+    expect(made).toContainEqual({ message: 'selectedAll', type: 'announce', values: { count: 38 } })
   })
 })
 

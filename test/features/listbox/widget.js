@@ -379,7 +379,7 @@ function stepped(state, input) {
       if (anchor === null || item === null) {
         return [moved, made]
       }
-      const [extended, more] = toSelection({ ...moved, anchor }, { anchor, item, type: 'extend' })
+      const [extended, more] = toSelection({ ...moved, anchor }, { anchor, except: [], item, type: 'extend' })
       return [extended, [...made, ...more]]
     }
     case 'type': {

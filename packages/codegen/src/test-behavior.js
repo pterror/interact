@@ -1281,9 +1281,15 @@ const LISTED = {
       return [
         { item: pick.pick(LETTERS), type: 'toggle' },
         { item: pick.pick(LETTERS), type: 'toggle' },
-        { anchor: pick.pick(LETTERS), item: pick.pick(LETTERS), type: 'extend' },
-        { anchor: pick.pick(LETTERS), item: pick.pick(LETTERS), type: 'extend' },
-        { type: 'all' },
+        { anchor: pick.pick(LETTERS), except: [], item: pick.pick(LETTERS), type: 'extend' },
+        {
+          anchor: pick.pick(LETTERS),
+          except: LETTERS.filter(() => pick.chance(20)),
+          item: pick.pick(LETTERS),
+          type: 'extend',
+        },
+        { except: [], type: 'all' },
+        { except: LETTERS.filter(() => pick.chance(20)), type: 'all' },
         { type: 'none' },
         { type: 'stop' },
         { items: LETTERS.filter(() => pick.chance(50)), type: 'drawn' },
