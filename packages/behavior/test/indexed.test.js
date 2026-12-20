@@ -11,12 +11,15 @@ import { arrayLocate } from '../src/array-locate.js'
 import { arrayNeighbor } from '../src/array-neighbor.js'
 import { idPrefixFind } from '../src/id-prefix-find.js'
 import { indexedCompare } from '../src/indexed-compare.js'
+import { indexedDisabled } from '../src/indexed-disabled.js'
 import { indexedDrop } from '../src/indexed-drop.js'
 import { indexedItemsAt } from '../src/indexed-items-at.js'
-import { indexItems, indexTextItems } from '../src/indexed-items.js'
+import { indexItems, indexOptions, indexTextItems } from '../src/indexed-items.js'
+import { indexedLabel } from '../src/indexed-label.js'
 import { indexedLocate } from '../src/indexed-locate.js'
 import { indexedNeighbor } from '../src/indexed-neighbor.js'
 import { indexedPrefixFind } from '../src/indexed-prefix-find.js'
+import { indexedWordFilter } from '../src/indexed-word-filter.js'
 import { prefixFind } from '../src/prefix-find.js'
 import { below, pick, random } from './test-random.js'
 
@@ -234,5 +237,120 @@ describe('applyIndexedOrder', () => {
     }
     expect(most).toBeLessThan(32)
     expect(most).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * The option `by` enabled options on from `from`, as indexedNeighbor's contract says, over arrays (`from` looked
+ * for as `indexOf` looks, as arrayNeighbor does)
+ * @param {readonly ItemId[]} order - The options, in order
+ * @param {readonly boolean[]} off - Whether each is disabled, in the same order
+ * @param {ItemId | null} from - Where to count from
+ * @param {number} by - How far, back if negative
+ * @returns {ItemId | null} The neighbor
+ */
+function enabledNeighbor(order, off, from, by) {
+  const at = from === null ? -1 : order.indexOf(from)
+  const toward = by < 0 ? -1 : 1
+  const start = at !== -1 ? at : toward < 0 ? order.length : -1
+  const ahead = []
+  for (let rank = start + toward; rank >= 0 && rank < order.length; rank += toward) {
+    if (off[rank] !== true) {
+      ahead.push(rank)
+    }
+  }
+  if (ahead.length > 0 && by !== 0) {
+    return order[ahead[Math.min(Math.abs(by), ahead.length) - 1] ?? -1] ?? null
+  }
+  if (at !== -1 && off[at] !== true) {
+    return order[at] ?? null
+  }
+  for (
+    let rank = Math.min(Math.max(start - toward, 0), order.length - 1);
+    rank >= 0 && rank < order.length;
+    rank -= toward
+  ) {
+    if (off[rank] !== true) {
+      return order[rank] ?? null
+    }
+  }
+  return null
+}
+
+/**
+ * @param {readonly ItemId[]} order - Options, in order
+ * @param {readonly boolean[]} off - Whether each is disabled, in the same order
+ * @param {OrderOp} op - A reorder
+ * @returns {boolean[]} Whether each is disabled, in the order after it
+ */
+function disabledAfter(order, off, op) {
+  return applyOrder(order, op).map((one) => off[order.findIndex((was) => Object.is(was, one) || was === one)] === true)
+}
+
+describe('options with labels, some disabled', () => {
+  test('Neighbor passes over the disabled ones, and stops at the last enabled one at each end', () => {
+    const draw = random(44)
+    for (let run = 0; run < RUNS; run += 1) {
+      /** @type {ItemId[]} */
+      let order = itemsOf(draw, false)
+      /** @type {boolean[]} */
+      let off = order.map(() => below(draw, 3) === 0)
+      let indexed = indexOptions(order.map((id, at) => ({ disabled: off[at] === true, id, label: String(id) })))
+      const moves = below(draw, 20)
+      for (let move = 0; move <= moves; move += 1) {
+        for (let question = 0; question < 4; question += 1) {
+          const from = itemOrNull(draw)
+          const by = below(draw, 9) - 4
+          expect(indexedNeighbor(indexed, from, by)).toBe(enabledNeighbor(order, off, from, by))
+        }
+        const op = opOf(draw)
+        off = disabledAfter(order, off, op)
+        order = [...applyOrder(order, op)]
+        indexed = applyIndexedOrder(indexed, op)
+      }
+    }
+  })
+
+  test('Find matches labels, not identities, and never finds a disabled option', () => {
+    const indexed = indexOptions([
+      { disabled: false, id: 'fr', label: 'French' },
+      { disabled: true, id: 'ge', label: 'German' },
+      { disabled: false, id: 'gr', label: 'Greek' },
+      { disabled: false, id: 'en', label: 'English' },
+    ])
+    expect(indexedPrefixFind(indexed, 'f', null, false)).toBe('fr')
+    expect(indexedPrefixFind(indexed, 'g', null, false)).toBe('gr')
+    expect(indexedPrefixFind(indexed, 'ge', null, false)).toBeNull()
+    expect(indexedPrefixFind(indexed, 'e', 'gr', true)).toBe('en')
+    expect(indexedPrefixFind(indexed, 'g', 'gr', true)).toBe('gr')
+    expect(indexedDisabled(indexed, 'ge')).toBe(true)
+    expect(indexedDisabled(indexed, 'gr')).toBe(false)
+    expect(indexedDisabled(indexed, 'xx')).toBe(false)
+    expect(indexedLabel(indexed, 'en')).toBe('English')
+    expect(indexedLabel(indexed, 'xx')).toBe('xx')
+  })
+
+  test('a reorder and a filter keep each option’s label and whether it is disabled', () => {
+    const indexed = indexOptions([
+      { disabled: false, id: 'a', label: 'Alpha' },
+      { disabled: true, id: 'b', label: 'Beta' },
+      { disabled: false, id: 'a', label: 'Again' },
+      { disabled: false, id: 'c', label: 'Gamma' },
+    ])
+    const moved = applyIndexedOrder(indexed, { after: true, item: 'b', target: 'c', type: 'reorder' })
+    expect(indexedItemsAt(moved, 0, 10)).toEqual(['a', 'a', 'c', 'b'])
+    expect([indexedLabel(moved, 'b'), indexedDisabled(moved, 'b')]).toEqual(['Beta', true])
+    expect(indexedNeighbor(moved, 'c', 1)).toBe('c')
+    const found = indexedWordFilter(
+      indexOptions([
+        { disabled: false, id: 1, label: 'One' },
+        { disabled: true, id: 2, label: 'Two' },
+        { disabled: false, id: 3, label: 'Three' },
+      ]),
+      't',
+    )
+    expect(indexedItemsAt(found.collection, 0, 10)).toEqual([2, 3])
+    expect([indexedLabel(found.collection, 2), indexedDisabled(found.collection, 2)]).toEqual(['Two', true])
+    expect(indexedNeighbor(found.collection, null, 1)).toBe(3)
   })
 })

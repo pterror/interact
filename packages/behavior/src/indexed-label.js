@@ -1,0 +1,57 @@
+/**
+ * An indexed item's label (indexed-items.js): the text it was indexed with, as written, looked up.
+ */
+
+/** @typedef {number} i53 */
+
+/**
+ * An item's identity. Opaque: compared with `===`, never read into
+ * @typedef {string | number} ItemId
+ */
+/**
+ * One item moved: the item at rank `from` taken out and `item` put in its place at rank `to`, the items between
+ * closing up behind it. `item` is the item as the change gave it, which is the one taken out, though maybe written
+ * otherwise (`-0` for `0`)
+ * @typedef {Readonly<{ from: i53, to: i53, item: ItemId }>} Move
+ */
+/**
+ * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
+ * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (the indexed Neighbor and
+ * Find pass over a disabled item), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
+ * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
+ * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
+ * index has moves
+ * @typedef {Readonly<{
+ *   items: readonly ItemId[],
+ *   labels: readonly string[],
+ *   texts: readonly string[],
+ *   disabled: readonly boolean[],
+ *   ranks: Readonly<Record<string, i53>>,
+ *   unique: boolean,
+ *   moves: readonly Move[],
+ * }>} IndexedItems
+ */
+
+/**
+ * @param {IndexedItems} indexed - The items
+ * @param {ItemId} item - An item
+ * @returns {i53} Its first rank in the order indexed, or -1 if it isn't there
+ */
+function indexedRank(indexed, item) {
+  const { items, ranks } = indexed
+  /** @type {i53} */
+  const at = Object.hasOwn(ranks, item) ? (ranks[item] ?? -1) : -1
+  return at === -1 || (items[at] ?? null) === item ? at : items.indexOf(item)
+}
+
+/**
+ * @param {IndexedItems} indexed - The items
+ * @param {ItemId} item - An item
+ * @returns {string} Its label; for an item not among them, its identity as text
+ */
+function indexedLabel(indexed, item) {
+  const at = indexedRank(indexed, item)
+  return at === -1 ? String(item) : (indexed.labels[at] ?? String(item))
+}
+
+export { indexedLabel }

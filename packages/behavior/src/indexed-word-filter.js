@@ -21,7 +21,9 @@
  * Items in an order, with what makes finding one cheap, as indexed-items.js makes them
  * @typedef {Readonly<{
  *   items: readonly ItemId[],
+ *   labels: readonly string[],
  *   texts: readonly string[],
+ *   disabled: readonly boolean[],
  *   ranks: Readonly<Record<string, i53>>,
  *   unique: boolean,
  *   moves: readonly Move[],
@@ -96,15 +98,25 @@ function movedIn(order, move) {
 }
 
 /**
- * @param {readonly ItemId[]} items - The items, in order
- * @param {readonly string[]} texts - Their texts lowercased, in the same order
- * @returns {IndexedItems} The items indexed, with no moves, as indexed-items.js indexes them
+ * @param {IndexedItems} indexed - The items found among
+ * @param {readonly ItemId[]} items - Some of them, in order
+ * @returns {IndexedItems} Those items indexed, each with its label, text and whether it is disabled, with no moves,
+ *   as indexed-items.js indexes them
  */
-function indexOrder(items, texts) {
+function indexOrder(indexed, items) {
   const last = items.length - 1
   const ranks = Object.fromEntries(items.map((item, at) => [items[last - at] ?? item, last - at]))
+  const was = items.map((item) => rankOf(indexed, item))
   /** @type {IndexedItems} */
-  const made = { items, moves: [], ranks, texts, unique: true }
+  const made = {
+    disabled: was.map((rank) => indexed.disabled[rank] ?? false),
+    items,
+    labels: was.map((rank) => indexed.labels[rank] ?? ''),
+    moves: [],
+    ranks,
+    texts: was.map((rank) => indexed.texts[rank] ?? ''),
+    unique: true,
+  }
   return { ...made, unique: items.every((item, at) => rankOf(made, item) === at) }
 }
 
@@ -120,8 +132,7 @@ function indexedWordFilter(indexed, query) {
     const text = indexed.texts[rankOf(indexed, item)] ?? ''
     return words.every((word) => text.includes(word))
   })
-  const texts = kept.map((item) => indexed.texts[rankOf(indexed, item)] ?? '')
-  return { collection: indexOrder(kept, texts), count: kept.length }
+  return { collection: indexOrder(indexed, kept), count: kept.length }
 }
 
 export { indexedWordFilter }

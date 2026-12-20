@@ -40,21 +40,27 @@ declare const Combobox: (props: Readonly<{
     implementations?: Partial<Readonly<{
         neighbor: ((collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/combobox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
         itemsAt: ((collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>, from: import("@pterror/interact-widgets/combobox").i53, to: import("@pterror/interact-widgets/combobox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
         locate: ((collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -82,14 +88,18 @@ declare const Combobox: (props: Readonly<{
         }>;
         filter: ((collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>, query: string) => Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -98,7 +108,9 @@ declare const Combobox: (props: Readonly<{
         }>) | null;
         text: (collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -135,21 +147,27 @@ declare const createCombobox: (props: import("./ready.js").ReadyProps<Readonly<{
 }>, Readonly<{
     neighbor: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/combobox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
     itemsAt: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, from: import("@pterror/interact-widgets/combobox").i53, to: import("@pterror/interact-widgets/combobox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
     locate: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -177,14 +195,18 @@ declare const createCombobox: (props: import("./ready.js").ReadyProps<Readonly<{
     }>;
     filter: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, query: string) => Readonly<{
         collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -193,7 +215,9 @@ declare const createCombobox: (props: import("./ready.js").ReadyProps<Readonly<{
     }>) | null;
     text: (collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];

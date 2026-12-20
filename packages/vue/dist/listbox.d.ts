@@ -20,14 +20,18 @@ declare const Listbox: import("vue").DefineSetupFnComponent<import("./ready.js")
 }>, Readonly<{
     neighbor: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
     itemsAt: (collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -60,14 +64,18 @@ declare const useListbox: (props: () => import("./ready.js").ReadyProps<Readonly
 }>, Readonly<{
     neighbor: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/listbox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
     itemsAt: (collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];

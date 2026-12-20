@@ -36,7 +36,9 @@ declare const Select: (props: Readonly<{
 }> & Readonly<{
     implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
         texts: readonly string[];
+        disabled: readonly boolean[];
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -68,7 +70,9 @@ declare const createSelect: (props: import("./ready.js").ReadyProps<Readonly<{
     implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }>, import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+    labels: readonly string[];
     texts: readonly string[];
+    disabled: readonly boolean[];
     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
     unique: boolean;
     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];

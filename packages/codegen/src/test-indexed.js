@@ -6,14 +6,16 @@
 
 import { applyIndexedOrder } from '@pterror/interact-behavior/apply-indexed-order'
 import { indexedCompare } from '@pterror/interact-behavior/indexed-compare'
+import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedDrop } from '@pterror/interact-behavior/indexed-drop'
-import { indexItems, indexTextItems } from '@pterror/interact-behavior/indexed-items'
+import { indexItems, indexOptions, indexTextItems } from '@pterror/interact-behavior/indexed-items'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
+import { indexedLabel } from '@pterror/interact-behavior/indexed-label'
 import { indexedLocate } from '@pterror/interact-behavior/indexed-locate'
 import { indexedNeighbor } from '@pterror/interact-behavior/indexed-neighbor'
 import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-find'
 
-/** @import { IndexedItems, TextItem } from '@pterror/interact-behavior/indexed-items' */
+/** @import { IndexedItems, OptionItem, TextItem } from '@pterror/interact-behavior/indexed-items' */
 /** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
 
 /** @typedef {number} i32 */
@@ -25,6 +27,7 @@ import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-fin
 /**
  * @typedef {Readonly<{ type: 'index', items: readonly ItemId[] }>
  *   | Readonly<{ type: 'indexTexts', items: readonly TextItem[] }>
+ *   | Readonly<{ type: 'indexOptions', items: readonly OptionItem[] }>
  *   | Readonly<{ type: 'move', op: OrderOp }>
  *   | Readonly<{
  *       type: 'ask',
@@ -49,6 +52,8 @@ import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-fin
  *   compare: i32,
  *   itemsAt: readonly ItemId[],
  *   find: readonly ItemId[],
+ *   disabled: boolean,
+ *   label: string,
  *   drop: readonly OrderOp[],
  * }>} Answered
  */
@@ -78,6 +83,9 @@ function step(state, input) {
   if (input.type === 'indexTexts') {
     return [{ ...state, indexed: indexTextItems(input.items) }, NONE]
   }
+  if (input.type === 'indexOptions') {
+    return [{ ...state, indexed: indexOptions(input.items) }, NONE]
+  }
   if (input.type === 'move') {
     return [{ ...state, indexed: applyIndexedOrder(state.indexed, input.op) }, NONE]
   }
@@ -88,9 +96,11 @@ function step(state, input) {
     [
       {
         compare: indexedCompare(indexed, input.a, input.b) ?? -2,
+        disabled: indexedDisabled(indexed, input.a),
         drop: drop === null ? [] : [drop],
         find: maybe(indexedPrefixFind(indexed, input.prefix, input.from, input.next)),
         itemsAt: indexedItemsAt(indexed, input.at, input.to),
+        label: indexedLabel(indexed, input.a),
         locate: indexedLocate(indexed, input.a) ?? -2,
         neighbor: maybe(indexedNeighbor(indexed, input.from, input.by)),
         type: 'answered',

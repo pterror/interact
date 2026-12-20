@@ -4,7 +4,9 @@ declare const ready: Readonly<{
     description: Readonly<{
         widget: (implementations: import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -12,7 +14,9 @@ declare const ready: Readonly<{
             init: (params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -47,7 +51,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -100,7 +106,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -128,7 +136,9 @@ declare const ready: Readonly<{
                 open: boolean;
             }>, input: import("@pterror/interact-widgets/select").SelectInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -158,7 +168,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -211,7 +223,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -240,7 +254,9 @@ declare const ready: Readonly<{
             }>, params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -280,7 +296,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -333,7 +351,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -386,7 +406,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -439,7 +461,9 @@ declare const ready: Readonly<{
                 }>;
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
                     texts: readonly string[];
+                    disabled: readonly boolean[];
                     ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -469,7 +493,9 @@ declare const ready: Readonly<{
         }>;
         implementations: import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -485,7 +511,9 @@ declare const ready: Readonly<{
         }>) => Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -498,7 +526,9 @@ declare const ready: Readonly<{
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -534,7 +564,9 @@ declare const ready: Readonly<{
             implementations?: Partial<import("@pterror/interact-widgets/select").SelectImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, implementations: import("@pterror/interact-widgets/select").SelectImplementations<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -563,7 +595,9 @@ declare const ready: Readonly<{
         init: (params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -598,7 +632,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -651,7 +687,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -679,7 +717,9 @@ declare const ready: Readonly<{
             open: boolean;
         }>, input: import("@pterror/interact-widgets/select").SelectInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -709,7 +749,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -762,7 +804,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -791,7 +835,9 @@ declare const ready: Readonly<{
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -831,7 +877,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -884,7 +932,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -937,7 +987,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -990,7 +1042,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1020,7 +1074,9 @@ declare const ready: Readonly<{
     }>, params: Readonly<{
         collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1038,7 +1094,9 @@ declare const ready: Readonly<{
         init: (params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1073,7 +1131,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1126,7 +1186,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1154,7 +1216,9 @@ declare const ready: Readonly<{
             open: boolean;
         }>, input: import("@pterror/interact-widgets/select").SelectInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1184,7 +1248,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1237,7 +1303,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1266,7 +1334,9 @@ declare const ready: Readonly<{
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1306,7 +1376,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1359,7 +1431,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1412,7 +1486,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1465,7 +1541,9 @@ declare const ready: Readonly<{
             }>;
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1495,7 +1573,9 @@ declare const ready: Readonly<{
     }>, params: Readonly<{
         collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
             texts: readonly string[];
+            disabled: readonly boolean[];
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
@@ -1523,7 +1603,9 @@ declare const ready: Readonly<{
         params: (params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
                 texts: readonly string[];
+                disabled: readonly boolean[];
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];

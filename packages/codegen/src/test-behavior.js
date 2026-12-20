@@ -1730,6 +1730,14 @@ const LISTED = {
             items: [...new Set(indexedItems(pick))].map((id) => ({ id, text: String(item()) })),
             type: 'indexTexts',
           },
+          {
+            items: [...new Set(indexedItems(pick))].map((id) => ({
+              disabled: pick.chance(30),
+              id,
+              label: String(item()),
+            })),
+            type: 'indexOptions',
+          },
         ]
       }
       return [

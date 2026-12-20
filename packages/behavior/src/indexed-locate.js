@@ -17,14 +17,17 @@
  */
 
 /**
- * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `texts` each of those
- * items' text lowercased, and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share it, and
- * `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no item
- * in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique` index
- * has moves
+ * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
+ * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (the indexed Neighbor and
+ * Find pass over a disabled item), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
+ * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
+ * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
+ * index has moves
  * @typedef {Readonly<{
  *   items: readonly ItemId[],
+ *   labels: readonly string[],
  *   texts: readonly string[],
+ *   disabled: readonly boolean[],
  *   ranks: Readonly<Record<string, i53>>,
  *   unique: boolean,
  *   moves: readonly Move[],
