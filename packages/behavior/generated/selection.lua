@@ -283,7 +283,7 @@ local function same_items(one, other)
     for i = 1, #one do
       local item = one[i]
       local at = i - 1
-      if not ((((at >= 0 and other[at + 1] or nil))) == item) then
+      if not (((other[at + 1])) == item) then
         all = false
         break
       end

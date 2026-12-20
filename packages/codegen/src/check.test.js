@@ -38,15 +38,17 @@ export const widget = {
 /**
  * What the width checker says about a step storing values in an i32 field
  * @param {string} value - What the step stores in \`n\`: \`state\` and \`input\` are in scope
+ * @param {string} more - Declarations before the step
  * @returns {readonly string[]} The diagnostics
  */
-function widths(value) {
+function widths(value, more = '') {
   const widget = `
 /** @typedef {number} i32 */
 /** @typedef {number} u32 */
 /** @typedef {number} i53 */
 /** @typedef {Readonly<{ n: i32, id: i53, list: readonly i32[] }>} S */
 /** @typedef {Readonly<{ type: 'go', by: i32, at: number }>} I */
+${more}
 /**
  * The step
  * @param {S} state - The state
@@ -80,6 +82,14 @@ describe('checkWidths', () => {
     ]) {
       expect([value, widths(value)]).toEqual([value, []])
     }
+  })
+
+  test('takes the index an array method gives its function as an index of an array', () => {
+    const past =
+      '/**\n * @param {i53} at - An index\n * @returns {boolean} Whether it is past the first two\n */\nfunction past(at) {\n  return at > 1\n}'
+    expect(widths('state.list.some((_, at) => past(at)) ? 1 : 0', past)).toEqual([])
+    expect(widths('state.list.reduce((most, _, at) => (past(at) ? 1 : most), 0) | 0', past)).toEqual([])
+    expect(widths('state.list.some((_, at) => past(at - 1)) ? 1 : 0', past)).toEqual([])
   })
 
   test('reports a value that may not be an i32', () => {

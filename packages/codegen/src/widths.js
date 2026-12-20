@@ -39,6 +39,23 @@ const I53 = WIDTHS['i53'] ?? I32
 const U32 = WIDTHS['u32'] ?? I32
 /** An index an array method gives: -1, or an index of an array */
 const FOUND = { hi: 2 ** 32 - 2, int: true, lo: -1 }
+/** An index of an array, as an array method gives its function each element's */
+const INDEX = { hi: 2 ** 32 - 2, int: true, lo: 0 }
+/** The array methods that give their function each element's index, by where among its parameters */
+const INDEXING = new Map([
+  ['every', 1],
+  ['filter', 1],
+  ['find', 1],
+  ['findIndex', 1],
+  ['findLast', 1],
+  ['findLastIndex', 1],
+  ['flatMap', 1],
+  ['forEach', 1],
+  ['map', 1],
+  ['reduce', 2],
+  ['reduceRight', 2],
+  ['some', 1],
+])
 
 /**
  * A declared width: of the value, or of an array's elements, or of a tuple's, or of a dictionary's values
@@ -66,6 +83,11 @@ function checkWidths(widgets, checker, root, implementations = []) {
   const known = new Map()
   /** @type {Map<number, Expr>} */
   const initial = new Map()
+  /**
+   * The locals an array method binds to each element's index, by id
+   * @type {Set<number>}
+   */
+  const indices = new Set()
   /** @type {Set<Fn>} */
   const fns = new Set()
 
@@ -92,6 +114,14 @@ function checkWidths(widgets, checker, root, implementations = []) {
     walkStmts(fn.body, (stmt) => {
       if (stmt.kind === 'const' && stmt.pattern.kind === 'bind') {
         initial.set(stmt.pattern.binding.id, stmt.value)
+      }
+    })
+    walk(fn.body, (expr) => {
+      const at = expr.kind === 'method' && checker.isArrayType(expr.object.type) ? INDEXING.get(expr.name) : undefined
+      const [given] = expr.kind === 'method' ? expr.args : []
+      const param = at === undefined || given?.kind !== 'lambda' ? undefined : given.params[at]
+      if (param?.kind === 'bind') {
+        indices.add(param.binding.id)
       }
     })
   }
@@ -353,9 +383,11 @@ function checkWidths(widgets, checker, root, implementations = []) {
         const value = initial.get(expr.binding.id)
         const range =
           declared === null
-            ? value === undefined || expr.binding.mutable
-              ? null
-              : rangeOf(value)
+            ? indices.has(expr.binding.id)
+              ? INDEX
+              : value === undefined || expr.binding.mutable
+                ? null
+                : rangeOf(value)
             : declared.kind === 'number'
               ? declared.range
               : null

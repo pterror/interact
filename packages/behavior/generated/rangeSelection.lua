@@ -541,7 +541,7 @@ local function same_intervals(one, other)
     for i = 1, #one do
       local interval = one[i]
       local at = i - 1
-      local that = (at >= 0 and other[at + 1] or nil)
+      local that = other[at + 1]
       if not ((((that ~= nil) and (that.selected == interval.selected)) and (that.from == interval.from)) and (that.to == interval.to)) then
         all = false
         break
