@@ -5677,6 +5677,356 @@
       ],
       "kind": "javascript-module",
       "path": "src/toggle-button.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `vertical`",
+              "fieldName": "vertical",
+              "name": "vertical",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The button `item`, one per item",
+              "name": "item"
+            },
+            {
+              "description": "The toolbar `toolbar`",
+              "name": "toolbar"
+            },
+            {
+              "description": "A part in state `active` (`item`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `disabled` (`item`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `pressed` (`item`), beside its own name",
+              "name": "pressed"
+            },
+            {
+              "description": "A part in state `toggle` (`item`), beside its own name",
+              "name": "toggle"
+            },
+            {
+              "description": "A part in state `rtl` (`toolbar`), beside its own name",
+              "name": "rtl"
+            },
+            {
+              "description": "A part in state `vertical` (`toolbar`), beside its own name",
+              "name": "vertical"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`toolbar` is `rtl`",
+              "name": "rtl"
+            },
+            {
+              "description": "`toolbar` is `vertical`",
+              "name": "vertical"
+            }
+          ],
+          "customElement": true,
+          "description": "The toolbar of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/): a row of the app's buttons,\ndrawn by the host (by default as their labels), one stop in the tab order, the arrows moving among them. `items` is\nthe buttons' identities in order, and `pressed` the toggle buttons pressed; each is the app's when its prop is given,\nand the component's own otherwise, starting from `defaultItems` or `defaultPressed`. `toggles` are the buttons that\nare toggle buttons; a press on one flips it, told to the app, which settles it, and a press on any other is the\n`press` event, its `item` the button. A disabled button (`disabledItems`) stays focusable and does nothing.\n`vertical` runs the toolbar down the page, and `direction` (`ltr` when not given) is the writing direction. The\ntoolbar never changes the buttons.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: ToolbarProps['items'] }>"
+              }
+            },
+            {
+              "description": "`pressed` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "pressedchange",
+              "type": {
+                "text": "CustomEvent<{ value: ToolbarProps['pressed'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "ToolbarProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "ToolbarProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "ToolbarProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "ToolbarProps['disabledItems']"
+              }
+            },
+            {
+              "description": "The widget's `toggles`",
+              "kind": "field",
+              "name": "toggles",
+              "type": {
+                "text": "ToolbarProps['toggles']"
+              }
+            },
+            {
+              "description": "The bound value `pressed` now; a change to it is a `pressedchange` event",
+              "kind": "field",
+              "name": "pressed",
+              "type": {
+                "text": "ToolbarProps['pressed']"
+              }
+            },
+            {
+              "description": "The widget's `defaultPressed`",
+              "kind": "field",
+              "name": "defaultPressed",
+              "type": {
+                "text": "ToolbarProps['defaultPressed']"
+              }
+            },
+            {
+              "description": "The widget's `vertical`",
+              "kind": "field",
+              "name": "vertical",
+              "type": {
+                "text": "ToolbarProps['vertical']"
+              },
+              "attribute": "vertical"
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "ToolbarProps['direction']"
+              },
+              "attribute": "direction"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "ToolbarProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "ToolbarProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "ToolbarElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-toolbar"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "toolbarElement",
+          "return": {
+            "type": {
+              "text": "new () => ToolbarElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-toolbar`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineToolbar",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "toolbarHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "ToolbarProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/toolbar.js",
+            "name": "toolbarElement"
+          },
+          "kind": "js",
+          "name": "toolbarElement"
+        },
+        {
+          "declaration": {
+            "module": "src/toolbar.js",
+            "name": "defineToolbar"
+          },
+          "kind": "js",
+          "name": "defineToolbar"
+        },
+        {
+          "declaration": {
+            "module": "src/toolbar.js",
+            "name": "toolbarHTML"
+          },
+          "kind": "js",
+          "name": "toolbarHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/toolbar.js",
+            "name": "ToolbarElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-toolbar"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/toolbar.js"
     }
   ],
   "schemaVersion": "2.1.0"

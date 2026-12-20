@@ -2058,6 +2058,50 @@ const TABS_RUNS = {
   reads: () => [...plainReads(['active', 'value']), { args: [{ label: 'Letters', vertical: false }], reader: 'view' }],
 }
 
+/**
+ * Random runs of a toolbar over a list of letters, as the tabs' are made, some of the letters toggle buttons
+ * @type {Inputs}
+ */
+const TOOLBAR_RUNS = {
+  inputs: (pick, state) => {
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(chosen + 1)
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return [
+      ...['next', 'previous', 'first', 'last', 'press', 'pick', 'arm'].map((command) => ({
+        command,
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        now: 0,
+        text: '',
+        type: 'command',
+      })),
+      { part: pick.chance(30) ? null : { item: pick.pick(LETTERS), part: 'item' }, type: 'focused' },
+      { collection, count: collection.length, type: 'collection' },
+      { items: LETTERS.filter(() => pick.chance(30)), type: 'selected' },
+      { id, type: 'confirmed', value: 'selection' },
+      { id, type: 'rejected', value: 'selection' },
+      { params: { toggles: LETTERS.filter(() => pick.chance(50)) }, type: 'params' },
+      { type: 'stop' },
+      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
+    ]
+  },
+  params: (pick) => {
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return {
+      collection,
+      count: collection.length,
+      direction: 'ltr',
+      label: 'Letters',
+      pressed: LETTERS.filter(() => pick.chance(20)),
+      toggles: LETTERS.filter(() => pick.chance(50)),
+      vertical: pick.chance(50),
+    }
+  },
+  reads: () => [
+    ...plainReads(['active', 'pressed']),
+    { args: [{ direction: 'rtl', label: 'Letters', vertical: false }], reader: 'view' },
+  ],
+}
 /** How each module's runs are made, the indexed listboxes' too */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
@@ -2067,6 +2111,7 @@ const INPUTS = {
   indexedListbox: indexedRuns(LISTED['arrayListbox']),
   indexedSelect: indexedRuns(SELECT_RUNS),
   indexedTabs: indexedRuns(TABS_RUNS),
+  indexedToolbar: indexedRuns(TOOLBAR_RUNS),
 }
 
 /**

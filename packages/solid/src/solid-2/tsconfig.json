@@ -25,6 +25,7 @@
     "../disclosure.js",
     "../select.js",
     "../tabs.js",
+    "../toolbar.js",
     "../dialog.js",
     "../text-field.js",
     "../spinbutton.js",

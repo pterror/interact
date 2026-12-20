@@ -16,6 +16,7 @@ export { Switch, createSwitch } from './switch.js';
 export { Disclosure, createDisclosure } from './disclosure.js';
 export { Select, createSelect } from './select.js';
 export { Tabs, createTabs } from './tabs.js';
+export { Toolbar, createToolbar } from './toolbar.js';
 export { Dialog, createDialog } from './dialog.js';
 export { TextField, createTextField } from './text-field.js';
 export { RichTextField, createRichTextField } from './rich-text-field.js';

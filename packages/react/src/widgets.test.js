@@ -23,6 +23,7 @@ import { Switch } from './switch.js'
 import { Tabs } from './tabs.js'
 import { TextField } from './text-field.js'
 import { ToggleButton } from './toggle-button.js'
+import { Toolbar } from './toolbar.js'
 
 /** @import { MountReady } from '@pterror/interact-widgets/test/test-ready' */
 
@@ -38,6 +39,7 @@ const COMPONENTS = {
   textField: TextField,
   richTextField: RichTextField,
   tabs: Tabs,
+  toolbar: Toolbar,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

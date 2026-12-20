@@ -22,6 +22,7 @@ import { defineSwitch } from '../src/switch.js'
 import { defineTabs } from '../src/tabs.js'
 import { defineTextField } from '../src/text-field.js'
 import { defineToggleButton } from '../src/toggle-button.js'
+import { defineToolbar } from '../src/toolbar.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
 
@@ -40,6 +41,7 @@ const TAGS = {
   textField: 'interact-text-field',
   richTextField: 'interact-rich-text-field',
   tabs: 'interact-tabs',
+  toolbar: 'interact-toolbar',
   multiThumbSlider: 'interact-multi-thumb-slider',
   slider: 'interact-slider',
   switch: 'interact-switch',
@@ -58,6 +60,7 @@ defineSpinbutton()
 defineTextField()
 defineRichTextField()
 defineTabs()
+defineToolbar()
 defineSwitch()
 defineToggleButton()
 

@@ -13,6 +13,7 @@ export { Switch, useSwitch } from './switch.js';
 export { Disclosure, useDisclosure } from './disclosure.js';
 export { Select, useSelect } from './select.js';
 export { Tabs, useTabs } from './tabs.js';
+export { Toolbar, useToolbar } from './toolbar.js';
 export { Dialog, useDialog } from './dialog.js';
 export { TextField, useTextField } from './text-field.js';
 export { RichTextField, useRichTextField } from './rich-text-field.js';

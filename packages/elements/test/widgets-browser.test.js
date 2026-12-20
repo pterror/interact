@@ -760,3 +760,73 @@ describe.each(BROWSERS)('the rich text field element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A toolbar in its own shadow root between two buttons to Tab from and to */
+const TOOLBAR = `<button id="before" type="button">Before</button>
+<interact-toolbar id="format" label="Format"></interact-toolbar>
+<button id="after" type="button">After</button>`
+
+describe.each(BROWSERS)('the toolbar element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('is one stop in the tab order, the arrows moving focus in it, and presses its buttons by keys and a pointer', async () => {
+    const seen = await withPage({ body: TOOLBAR, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const format = document.querySelector('interact-toolbar')
+        if (format !== null) {
+          Object.assign(format, {
+            defaultItems: ['bold', 'italic', 'copy'],
+            itemLabels: { bold: 'Bold', copy: 'Copy', italic: 'Italic' },
+            toggles: ['bold', 'italic'],
+          })
+          format.addEventListener('press', () => {
+            document.body.dataset['presses'] = String(Number(document.body.dataset['presses'] ?? '0') + 1)
+          })
+        }
+        const { defineToolbar } = await import('../src/toolbar.js')
+        defineToolbar()
+      })
+      const buttons = page.locator('interact-toolbar').locator('button')
+      await buttons.first().waitFor()
+      /** @returns {Promise<string>} The label of the element with focus, inside the toolbar's shadow root or not */
+      const focused = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          const inner = outer?.shadowRoot?.activeElement ?? outer
+          return inner?.textContent ?? ''
+        })
+      await page.locator('#before').focus()
+      /** @type {string[]} */
+      const path = []
+      for (const key of ['Tab', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'End', 'Home', 'Tab', 'Shift+Tab']) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+        // oxlint-disable-next-line no-await-in-loop -- where focus is after this key
+        path.push(await focused())
+      }
+      await page.keyboard.press('Enter')
+      const afterEnter = await buttons.first().getAttribute('aria-pressed')
+      await page.keyboard.press('Space')
+      const afterSpace = await buttons.first().getAttribute('aria-pressed')
+      await buttons.nth(2).click()
+      const presses = await page.evaluate(() => document.body.dataset['presses'] ?? '0')
+      const tabindexes = await Promise.all([0, 1, 2].map(async (at) => buttons.nth(at).getAttribute('tabindex')))
+      return {
+        afterEnter,
+        afterSpace,
+        path,
+        presses,
+        problems: await audit(page, 'interact-toolbar'),
+        tabindexes,
+      }
+    })
+    expect(seen).toEqual({
+      afterEnter: 'true',
+      afterSpace: 'false',
+      path: ['Bold', 'Italic', 'Copy', 'Bold', 'Copy', 'Bold', 'After', 'Bold'],
+      presses: '1',
+      problems: [],
+      tabindexes: ['-1', '-1', '0'],
+    })
+  }, 30_000)
+})

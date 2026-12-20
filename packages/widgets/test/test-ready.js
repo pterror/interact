@@ -462,6 +462,39 @@ const READY_CASES = [
     widget: 'tabs',
   },
   {
+    name: 'the toolbar is one tab stop, moves focus with the arrows, flips its toggle buttons and presses the rest',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const format = await start({
+        defaultItems: ['bold', 'italic', 'copy'],
+        id: 'b',
+        itemLabels: { bold: 'Bold', copy: 'Copy', italic: 'Italic' },
+        label: 'Format',
+        onPress: (/** @type {unknown} */ effect) => told.push(effect),
+        onPressedChange: (/** @type {unknown} */ value) => told.push(value),
+        toggles: ['bold', 'italic'],
+      })
+      const bar = one(format, '[role="toolbar"]')
+      expect([bar.getAttribute('aria-label'), bar.getAttribute('aria-orientation')]).toEqual(['Format', 'horizontal'])
+      const buttons = () => all(format, 'button')
+      expect(buttons().map((button) => shownText(button))).toEqual(['Bold', 'Italic', 'Copy'])
+      expect(buttons().map((button) => button.getAttribute('tabindex'))).toEqual(['0', '-1', '-1'])
+      expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'false', null])
+      await focus(format, one(format, 'button'))
+      await press(format, 'Enter')
+      expect(told).toEqual([['bold']])
+      expect(buttons()[0]?.getAttribute('aria-pressed')).toBe('true')
+      await press(format, 'ArrowLeft')
+      const root = format.drawn.getRootNode()
+      expect('activeElement' in root ? root.activeElement : null).toBe(buttons()[2])
+      expect(buttons().map((button) => button.getAttribute('tabindex'))).toEqual(['-1', '-1', '0'])
+      await press(format, 'Enter')
+      expect(told.slice(1)).toEqual([{ item: 'copy', type: 'press' }])
+    },
+    widget: 'toolbar',
+  },
+  {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
