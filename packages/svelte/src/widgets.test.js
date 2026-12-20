@@ -21,6 +21,7 @@ const { default: Button } = await load(`${out}/${under}button.svelte.js`)
 const { default: Checkbox } = await load(`${out}/${under}checkbox.svelte.js`)
 const { default: Disclosure } = await load(`${out}/${under}disclosure.svelte.js`)
 const { default: Select } = await load(`${out}/${under}select.svelte.js`)
+const { default: Dialog } = await load(`${out}/${under}dialog.svelte.js`)
 const { default: Tabs } = await load(`${out}/${under}tabs.svelte.js`)
 const { default: MultiThumbSlider } = await load(`${out}/${under}multi-thumb-slider.svelte.js`)
 const { default: Slider } = await load(`${out}/${under}slider.svelte.js`)
@@ -33,6 +34,7 @@ const COMPONENTS = {
   checkbox: Checkbox,
   disclosure: Disclosure,
   select: Select,
+  dialog: Dialog,
   tabs: Tabs,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,

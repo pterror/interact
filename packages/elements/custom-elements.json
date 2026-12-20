@@ -463,6 +463,248 @@
         {
           "attributes": [
             {
+              "description": "The bound value `open` now; a change to it is a `openchange` event",
+              "fieldName": "open",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `defaultOpen`",
+              "fieldName": "defaultOpen",
+              "name": "default-open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [],
+          "cssStates": [],
+          "customElement": true,
+          "description": "The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's\nchildren over the page while it is open, everything else inert. `open` is its state: the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens\nit; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible\nname, where its content has no heading the app names it by.",
+          "events": [
+            {
+              "description": "`open` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "openchange",
+              "type": {
+                "text": "CustomEvent<{ value: DialogProps['open'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `open` now; a change to it is a `openchange` event",
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "DialogProps['open']"
+              },
+              "attribute": "open"
+            },
+            {
+              "description": "The widget's `defaultOpen`",
+              "kind": "field",
+              "name": "defaultOpen",
+              "type": {
+                "text": "DialogProps['defaultOpen']"
+              },
+              "attribute": "default-open"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "DialogProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "DialogProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "DialogElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-dialog"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "dialogElement",
+          "return": {
+            "type": {
+              "text": "new () => DialogElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-dialog`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineDialog",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "dialogHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "DialogProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/dialog.js",
+            "name": "dialogElement"
+          },
+          "kind": "js",
+          "name": "dialogElement"
+        },
+        {
+          "declaration": {
+            "module": "src/dialog.js",
+            "name": "defineDialog"
+          },
+          "kind": "js",
+          "name": "defineDialog"
+        },
+        {
+          "declaration": {
+            "module": "src/dialog.js",
+            "name": "dialogHTML"
+          },
+          "kind": "js",
+          "name": "dialogHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/dialog.js",
+            "name": "DialogElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-dialog"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/dialog.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `disabled`",
               "fieldName": "disabled",
               "name": "disabled",

@@ -1210,6 +1210,23 @@ const LISTED = {
   },
   button: buttonEntry(),
   checkbox: buttonEntry(),
+  dialog: {
+    inputs: (pick, state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      return [
+        { command: 'close', item: null, now: 0, text: '', type: 'command' },
+        { part: pick.pick([null, 'dialog']), phase: pick.pick(['down', 'up']), type: 'pointer' },
+        { open: pick.chance(50), type: 'value' },
+        { id, type: 'confirmed', value: 'open' },
+        { id, type: 'rejected', value: 'open' },
+        { part: pick.chance(50) ? null : { item: null, part: 'dialog' }, type: 'focused' },
+        { now: 0, type: 'time' },
+      ]
+    },
+    params: (pick) => ({ label: 'Settings', open: pick.chance(70) }),
+    reads: () => [...plainReads(['isOpen']), { args: [{ label: 'Settings', open: true }], reader: 'view' }],
+  },
   disclosure: buttonEntry(),
   switchWidget: buttonEntry(),
   toggleButton: buttonEntry(),

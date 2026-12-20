@@ -24,6 +24,7 @@ export { Switch, createSwitch } from './2/switch.js'
 export { Disclosure, createDisclosure } from './2/disclosure.js'
 export { Select, createSelect } from './2/select.js'
 export { Tabs, createTabs } from './2/tabs.js'
+export { Dialog, createDialog } from './2/dialog.js'
 export { toSet } from './to-set.js'
 export { toValue } from './to-value.js'
 

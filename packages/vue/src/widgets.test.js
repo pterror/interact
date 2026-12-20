@@ -11,6 +11,7 @@ import { createApp, h, nextTick, shallowRef } from 'vue'
 
 import { Button } from './button.js'
 import { Checkbox } from './checkbox.js'
+import { Dialog } from './dialog.js'
 import { Disclosure } from './disclosure.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
 import { Select } from './select.js'
@@ -28,6 +29,7 @@ const COMPONENTS = {
   checkbox: Checkbox,
   disclosure: Disclosure,
   select: Select,
+  dialog: Dialog,
   tabs: Tabs,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,

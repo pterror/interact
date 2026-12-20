@@ -25,6 +25,7 @@
     "../disclosure.js",
     "../select.js",
     "../tabs.js",
+    "../dialog.js",
     "../solid-1/**"
   ]
 }

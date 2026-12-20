@@ -139,6 +139,30 @@ async function focus(mounted, element) {
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
+    name: 'the dialog opens over the page with focus, and Escape closes it',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const settings = await start({
+        children: 'Body',
+        defaultOpen: true,
+        id: 'g',
+        label: 'Settings',
+        onOpenChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const shown = one(settings, '[role="dialog"]')
+      expect(shown.getAttribute('aria-modal')).toBe('true')
+      expect(shown.getAttribute('aria-label')).toBe('Settings')
+      expect(shown.hidden).toBe(false)
+      const root = settings.drawn.getRootNode()
+      expect('activeElement' in root ? root.activeElement : null).toBe(shown)
+      await press(settings, 'Escape')
+      expect(told).toEqual([false])
+      expect(one(settings, '[role="dialog"]').hidden).toBe(true)
+    },
+    widget: 'dialog',
+  },
+  {
     name: 'the tabs move focus and select with the arrows, the panel labelled by the tab selected',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

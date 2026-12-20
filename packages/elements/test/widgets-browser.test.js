@@ -3,7 +3,8 @@
  * thumb follows a real pointer pressed and dragged along its measured track, and its keys move it; a checkbox and a
  * button holding the app's content are pressed by a real pointer let go on them (not by one let go elsewhere) and by
  * their keys; a select opens its listbox in the top layer and chooses from it by a real pointer, keeping focus, and by
- * its keys; axe-core finds no problem with any of them.
+ * its keys; a dialog opens modal with focus in it and gives focus back as Escape closes it; axe-core finds no problem
+ * with any of them.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -177,6 +178,51 @@ describe.each(BROWSERS)('the select element (%s)', (engine) => {
       outside: true,
       placeholder: '',
       problems: [],
+    })
+  }, 30_000)
+})
+
+/** A dialog in its own shadow root holding a field, and the button that opens it */
+const DIALOG = `<button id="opener" type="button">Settings</button>
+<interact-dialog id="settings" label="Settings"><input id="name" aria-label="Name"></interact-dialog>`
+
+describe.each(BROWSERS)('the dialog element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('opens modal with focus in it, and Escape closes it, giving focus back', async () => {
+    const seen = await withPage({ body: DIALOG, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineDialog } = await import('../src/dialog.js')
+        defineDialog()
+        document.querySelector('#opener')?.addEventListener('click', () => {
+          const settings = document.querySelector('interact-dialog')
+          if (settings !== null) {
+            Reflect.set(settings, 'open', true)
+          }
+        })
+      })
+      const shown = page.locator('interact-dialog').locator('[role="dialog"]')
+      await shown.waitFor({ state: 'attached' })
+      await page.locator('#opener').click()
+      await shown.waitFor()
+      const opened = {
+        focused: await shown.evaluate((element) => Reflect.get(element.getRootNode(), 'activeElement') === element),
+        outsideInert: await page
+          .locator('#opener')
+          .evaluate((element) => element.closest('[inert]') !== null || Reflect.get(element, 'inert') === true),
+        problems: await audit(page, 'interact-dialog'),
+      }
+      await page.locator('#name').focus()
+      const fieldKept = await page.evaluate(() => document.activeElement?.id ?? null)
+      await page.keyboard.press('Escape')
+      await shown.waitFor({ state: 'hidden' })
+      const back = await page.evaluate(() => document.activeElement?.id ?? null)
+      return { back, fieldKept, opened }
+    })
+    expect(seen).toEqual({
+      back: 'opener',
+      fieldKept: 'name',
+      opened: { focused: true, outsideInert: true, problems: [] },
     })
   }, 30_000)
 })

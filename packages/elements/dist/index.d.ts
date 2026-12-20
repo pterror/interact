@@ -13,4 +13,5 @@ export { defineSwitch, switchElement, switchHTML } from './switch.js';
 export { defineDisclosure, disclosureElement, disclosureHTML } from './disclosure.js';
 export { defineSelect, selectElement, selectHTML } from './select.js';
 export { defineTabs, tabsElement, tabsHTML } from './tabs.js';
+export { defineDialog, dialogElement, dialogHTML } from './dialog.js';
 export { readyElement } from './ready.js';
