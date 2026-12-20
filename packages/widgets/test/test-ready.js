@@ -492,6 +492,50 @@ const READY_CASES = [
     widget: 'select',
   },
   {
+    name: 'the select takes keys when focus comes back to it from outside, before it is drawn again as after, chosen in or not',
+    run: async ({ press, start }) => {
+      const fruit = await start({ defaultItems: ['apple', 'banana'], defaultValue: 'apple', id: 'r', label: 'Fruit' })
+      const outside = document.createElement('input')
+      document.body.append(outside)
+      const trigger = () => one(fruit, '[role="combobox"]')
+      const expanded = () => trigger().getAttribute('aria-expanded')
+      /**
+       * Focuses the trigger, chooses an option if asked, and moves focus out and back
+       * @param {boolean} choose - Whether to choose an option first
+       * @param {boolean} drawnBetween - Whether the widget is drawn while focus is out
+       * @returns {Promise<void>} When the select has opened by a key and closed again
+       */
+      const round = async (choose, drawnBetween) => {
+        await focus(fruit, trigger())
+        if (choose) {
+          await press(fruit, 'ArrowDown')
+          await press(fruit, 'ArrowDown')
+          await press(fruit, 'Enter')
+          expect(shownText(trigger())).toBe('banana')
+        }
+        if (drawnBetween) {
+          await focus(fruit, outside)
+        } else {
+          outside.focus()
+        }
+        await focus(fruit, trigger())
+        await press(fruit, 'ArrowDown')
+        expect(expanded()).toBe('true')
+        await press(fruit, 'Escape')
+        expect(expanded()).toBe('false')
+      }
+      try {
+        await round(false, false)
+        await round(false, true)
+        await round(true, false)
+        await round(true, true)
+      } finally {
+        outside.remove()
+      }
+    },
+    widget: 'select',
+  },
+  {
     name: 'the select draws its options by their labels, typeahead finds them by label, and arrows pass over a disabled one',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

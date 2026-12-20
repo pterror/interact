@@ -268,6 +268,12 @@ function domPlatform(options) {
   let popups = []
   /** @type {View | null} */
   let shown = null
+  /**
+   * Where the widget has focus as far as it knows: the view drawn last says, or a report since does. A framework draws
+   * a view after the widget made it, so focus can leave and come back before the view that heard it leave is drawn.
+   * @type {Ref | null}
+   */
+  let told = null
   /** @type {Ref | null} */
   let revealed = null
   /** @type {HTMLElement | null} */
@@ -335,12 +341,13 @@ function domPlatform(options) {
   const elementOf = (ref) => placed.get(keyOf(ref))?.element ?? null
 
   /**
-   * Reports where focus is, if the view drawn last says otherwise
+   * Reports where focus is, if the widget knows otherwise
    * @returns {void}
    */
   const reportFocus = () => {
     const now = partOf(focusedElement(document))
-    if (!sameRef(now, shown?.focus ?? null)) {
+    if (!sameRef(now, told)) {
+      told = now
       send({ part: now, type: 'focused' })
     }
   }
@@ -627,6 +634,7 @@ function domPlatform(options) {
    */
   const finish = (view) => {
     shown = view
+    told = view.focus
     for (const [key, record] of placed) {
       if (!record.placed) {
         release(key)

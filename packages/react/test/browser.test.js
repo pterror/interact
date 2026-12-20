@@ -2,8 +2,9 @@
  * C8 for React in real browsers: the ready listbox React renders on a server (Bun, no DOM) is loaded in Chrome,
  * Firefox and WebKit and hydrated with no change to the DOM, and C1's script then shows after every step what it shows
  * drawn on the client. (The platform measures the listbox in a browser, so its window follows the page's layout; C1's
- * comparison with behavior's host alone runs in happy-dom, src/listbox.test.js.) The page's module is bundled for the browser here, since
- * React ships CommonJS.
+ * comparison with behavior's host alone runs in happy-dom, src/listbox.test.js.) And React's select, drawn a frame after
+ * its widget made each view, takes keys when focus leaves and comes back in between. The pages' modules are bundled for
+ * the browser here, since React ships CommonJS.
  * @import { Page } from 'playwright-core'
  * @import { Shown } from '@pterror/interact-widgets/test/test-components'
  * @import { Step } from '@pterror/interact-widgets/test/test-script'
@@ -23,13 +24,18 @@ const ROOT = new URL('../../..', import.meta.url).pathname
 const PAGES = `${ROOT}node_modules/.cache/interact-react-pages`
 /** The bundled page module, as the page imports it */
 const PAGE = `/${PAGES.slice(ROOT.length)}/page-listbox.js`
+/** The bundled select page's module, as the page imports it */
+const SELECT_PAGE = `/${PAGES.slice(ROOT.length)}/page-select.js`
 /** How long two pages may take to run the script, each step a round trip to the browser */
 const PAGES_MS = 30_000
 
 beforeAll(async () => {
   const built = await Bun.build({
     define: { 'process.env.NODE_ENV': '"development"' },
-    entrypoints: [new URL('page-listbox.js', import.meta.url).pathname],
+    entrypoints: [
+      new URL('page-listbox.js', import.meta.url).pathname,
+      new URL('page-select.js', import.meta.url).pathname,
+    ],
     format: 'esm',
     outdir: PAGES,
     target: 'browser',
@@ -109,4 +115,39 @@ describe.each(BROWSERS)('C8: React’s server HTML in a browser (%s)', (engine) 
     },
     PAGES_MS,
   )
+})
+
+/**
+ * Runs one of the select page's functions in the page
+ * @param {Page} page - The page
+ * @param {'start' | 'awayAndBack' | 'expanded'} name - The function
+ * @returns {Promise<boolean | void>} What it returned
+ */
+async function inSelectPage(page, name) {
+  return page.evaluate(
+    async ([module, what]) => {
+      /** @type {typeof import('./page-select.js')} */
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-select.js, bundled
+      const select = await import(module)
+      return select[what]()
+    },
+    /** @type {const} */ ([SELECT_PAGE, name]),
+  )
+}
+
+describe.each(BROWSERS)('React’s select in a browser (%s)', (engine) => {
+  test('takes keys when focus leaves it and comes back before React draws again, after a choice', async () => {
+    const moduleUrl = import.meta.url
+    const expanded = await withPage({ body: '<input id="outside">', engine, moduleUrl }, async (page) => {
+      await inSelectPage(page, 'start')
+      await page.focus('#fruit-trigger')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await inSelectPage(page, 'awayAndBack')
+      await page.keyboard.press('ArrowDown')
+      return inSelectPage(page, 'expanded')
+    })
+    expect(expanded).toBe(true)
+  })
 })
