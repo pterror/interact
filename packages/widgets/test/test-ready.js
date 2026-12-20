@@ -868,6 +868,93 @@ const READY_CASES = [
     widget: 'popup',
   },
   {
+    name: 'the menu button opens its menu on its first item, toggles a checkbox item, opens a submenu, and tells an action',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const actions = await start({
+        children: 'Actions',
+        defaultItems: ['cut', 'bold', 'more'],
+        id: 'm',
+        itemKinds: { bold: 'checkbox' },
+        itemLabels: { bold: 'Bold', cut: 'Cut', more: 'More', zoom: 'Zoom' },
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+        onCheckedChange: (/** @type {unknown} */ value) => told.push(value),
+        submenus: { more: ['zoom'] },
+      })
+      const root = actions.drawn.getRootNode()
+      /** @returns {Element | null} The element with focus */
+      const focused = () =>
+        'activeElement' in root && root.activeElement instanceof Element ? root.activeElement : null
+      const trigger = one(actions, 'button')
+      expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      const shown = one(actions, '[role="menu"]')
+      expect(trigger.getAttribute('aria-controls')).toBe(shown.id)
+      expect(shown.getAttribute('aria-labelledby')).toBe(trigger.id)
+      expect(shown.hidden).toBe(true)
+      await focus(actions, trigger)
+      await press(actions, 'Enter')
+      expect(one(actions, '[role="menu"]').hidden).toBe(false)
+      expect(shownText(focused() ?? trigger)).toBe('Cut')
+      await press(actions, 'ArrowDown')
+      expect(focused()?.getAttribute('role')).toBe('menuitemcheckbox')
+      await press(actions, ' ')
+      expect(told).toEqual([['bold']])
+      expect(one(actions, '[role="menuitemcheckbox"]').getAttribute('aria-checked')).toBe('true')
+      await press(actions, 'ArrowDown')
+      expect(focused()?.getAttribute('aria-haspopup')).toBe('menu')
+      await press(actions, 'ArrowRight')
+      expect(all(actions, '[role="menu"]')).toHaveLength(2)
+      expect(shownText(focused() ?? trigger)).toBe('Zoom')
+      await press(actions, 'Escape')
+      expect(shownText(focused() ?? trigger)).toBe('More')
+      await press(actions, 'Escape')
+      expect(one(actions, '[role="menu"]').hidden).toBe(true)
+      expect(focused()).toBe(one(actions, 'button'))
+      await press(actions, 'Enter')
+      await press(actions, 'Enter')
+      expect(told.slice(1)).toEqual([{ item: 'cut', type: 'action' }])
+      expect(focused()).toBe(one(actions, 'button'))
+    },
+    widget: 'menuButton',
+  },
+  {
+    name: 'the menubar is one tab stop, opens a submenu by Down, goes on along it by Right, and tells an action',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const main = await start({
+        defaultItems: ['file', 'help'],
+        id: 'n',
+        itemLabels: { file: 'File', help: 'Help', new: 'New', open: 'Open' },
+        label: 'Main',
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+        submenus: { file: ['new', 'open'] },
+      })
+      const root = main.drawn.getRootNode()
+      /** @returns {Element | null} The element with focus */
+      const focused = () =>
+        'activeElement' in root && root.activeElement instanceof Element ? root.activeElement : null
+      const bar = one(main, '[role="menubar"]')
+      expect(bar.getAttribute('aria-label')).toBe('Main')
+      const items = () => all(main, '[role="menubar"] > [role="menuitem"]')
+      expect(items().map((item) => item.getAttribute('tabindex'))).toEqual(['0', '-1'])
+      expect(all(main, '[role="menu"]')).toHaveLength(0)
+      await focus(main, one(main, '[role="menuitem"]'))
+      await press(main, 'ArrowDown')
+      expect(all(main, '[role="menu"]')).toHaveLength(1)
+      expect(shownText(focused() ?? bar)).toBe('New')
+      await press(main, 'ArrowRight')
+      expect(all(main, '[role="menu"]')).toHaveLength(0)
+      expect(shownText(focused() ?? bar)).toBe('Help')
+      expect(items().map((item) => item.getAttribute('tabindex'))).toEqual(['-1', '0'])
+      await press(main, 'Enter')
+      expect(told).toEqual([{ item: 'help', type: 'action' }])
+    },
+    widget: 'menubar',
+  },
+  {
     name: 'the button draws the app’s content, and tells the app each press',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

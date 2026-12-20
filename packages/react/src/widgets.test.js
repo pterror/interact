@@ -14,6 +14,8 @@ import { Checkbox } from './checkbox.js'
 import { Combobox } from './combobox.js'
 import { Dialog } from './dialog.js'
 import { Disclosure } from './disclosure.js'
+import { MenuButton } from './menu-button.js'
+import { Menubar } from './menubar.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
 import { Popup } from './popup.js'
 import { RichTextField } from './rich-text-field.js'
@@ -42,6 +44,8 @@ const COMPONENTS = {
   tabs: Tabs,
   toolbar: Toolbar,
   popup: Popup,
+  menuButton: MenuButton,
+  menubar: Menubar,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

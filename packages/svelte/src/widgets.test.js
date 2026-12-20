@@ -29,6 +29,8 @@ const { default: RichTextField } = await load(`${out}/${under}rich-text-field.sv
 const { default: Tabs } = await load(`${out}/${under}tabs.svelte.js`)
 const { default: Toolbar } = await load(`${out}/${under}toolbar.svelte.js`)
 const { default: Popup } = await load(`${out}/${under}popup.svelte.js`)
+const { default: MenuButton } = await load(`${out}/${under}menu-button.svelte.js`)
+const { default: Menubar } = await load(`${out}/${under}menubar.svelte.js`)
 const { default: MultiThumbSlider } = await load(`${out}/${under}multi-thumb-slider.svelte.js`)
 const { default: Slider } = await load(`${out}/${under}slider.svelte.js`)
 const { default: Switch } = await load(`${out}/${under}switch.svelte.js`)
@@ -48,6 +50,8 @@ const COMPONENTS = {
   tabs: Tabs,
   toolbar: Toolbar,
   popup: Popup,
+  menuButton: MenuButton,
+  menubar: Menubar,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

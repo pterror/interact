@@ -6,10 +6,12 @@
  */
 
 import { indexItems, indexOptions } from '@pterror/interact-behavior/indexed-items'
+import { menuParams } from '@pterror/interact-widgets/menu-parts'
 
 import { canon, LUA_CANON, random, toLua } from './test-data.js'
 
 /** @import { Random } from './test-data.js' */
+/** @import { MenuProps } from '@pterror/interact-widgets/menu-parts' */
 
 /**
  * A reader read: its name, and what it is given after the state
@@ -2087,6 +2089,91 @@ const TABS_RUNS = {
   reads: () => [...plainReads(['active', 'value']), { args: [{ label: 'Letters', vertical: false }], reader: 'view' }],
 }
 
+/** The items of the menus the menus' runs are over */
+const MENU_ITEMS = ['f', 'e', 'h', 'n', 'o', 'r', 'a', 'b', 'u', 'd', 'x', 'c', 'k', 'l', 'm']
+
+/**
+ * Menus over the menu items, some of them left out: submenus, a nested one, checkbox and radio items in a group, a
+ * separator and a disabled item
+ * @param {Random} pick - Where choices come from
+ * @returns {MenuProps} The menus' props
+ */
+function menuProps(pick) {
+  const kept = new Set(MENU_ITEMS.filter(() => pick.chance(85)))
+  /** @type {(items: readonly string[]) => readonly string[]} */
+  const some = (items) => items.filter((item) => kept.has(item))
+  return {
+    defaultItems: some(['f', 'e', 'h']),
+    disabledItems: some(['o', 'k']),
+    groupLabels: { g: 'G' },
+    itemGroups: { l: 'g', m: 'g' },
+    itemKinds: { c: 'checkbox', k: 'checkbox', l: 'radio', m: 'radio', x: 'separator' },
+    itemLabels: Object.fromEntries(MENU_ITEMS.map((item) => [item, item.toUpperCase()])),
+    submenus: { e: some(['u', 'd', 'x', 'c', 'k', 'l', 'm']), f: some(['n', 'o', 'r']), r: some(['a', 'b']) },
+  }
+}
+
+/** Every command of the menus */
+const MENU_COMMANDS = [
+  'next',
+  'previous',
+  'first',
+  'last',
+  'openFirst',
+  'openLast',
+  'press',
+  'pick',
+  'activate',
+  'toggle',
+  'into',
+  'out',
+  'close',
+  'type',
+  'arm',
+]
+
+/**
+ * Random runs of menus, a menubar or a menu button: each command on any item, focus and presses on and off them, the
+ * app's values, settles and replies
+ * @type {Inputs}
+ */
+const MENU_RUNS = {
+  inputs: (pick, state) => {
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(chosen + 1)
+    const item = pick.pick([null, ...MENU_ITEMS])
+    return [
+      ...MENU_COMMANDS.map((command) => ({
+        command,
+        item,
+        now: pick.int(2000),
+        text: pick.pick(['a', 'u', 'm', ' ']),
+        type: 'command',
+      })),
+      {
+        part: pick.pick([null, { item: null, part: 'trigger' }, { item: pick.pick(MENU_ITEMS), part: 'item' }]),
+        type: 'focused',
+      },
+      { item, part: pick.pick([null, 'trigger', 'item']), phase: pick.pick(['down', 'up']), type: 'pointer' },
+      { collection: menuParams(menuProps(pick), false).collection, type: 'collection' },
+      { items: MENU_ITEMS.filter(() => pick.chance(20)), type: 'selected' },
+      { id, type: 'confirmed', value: 'selection' },
+      { id, type: 'rejected', value: 'selection' },
+      { type: 'stop' },
+      { now: pick.int(4000), type: 'time' },
+      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...MENU_ITEMS]) },
+    ]
+  },
+  params: (pick) => menuParams(menuProps(pick), pick.chance(50)),
+  reads: () => [
+    ...plainReads(['active', 'checked', 'path', 'isOpen']),
+    {
+      args: [{ ...menuParams({ defaultItems: ['f', 'e'] }, false), direction: 'rtl', label: 'Menus' }],
+      reader: 'view',
+    },
+  ],
+}
+
 /**
  * Random runs of a toolbar over a list of letters, as the tabs' are made, some of the letters toggle buttons
  * @type {Inputs}
@@ -2141,6 +2228,7 @@ const INPUTS = {
   indexedSelect: indexedRuns(SELECT_RUNS),
   indexedTabs: indexedRuns(TABS_RUNS),
   indexedToolbar: indexedRuns(TOOLBAR_RUNS),
+  indexedMenu: MENU_RUNS,
 }
 
 /**

@@ -2261,6 +2261,823 @@
         {
           "attributes": [
             {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The separator `separator`, one per item",
+              "name": "separator"
+            },
+            {
+              "description": "The part `item`, one per item",
+              "name": "item"
+            },
+            {
+              "description": "The group `group`, one per item",
+              "name": "group"
+            },
+            {
+              "description": "The menu `menu`, one per item",
+              "name": "menu"
+            },
+            {
+              "description": "The menubar `menubar`",
+              "name": "menubar"
+            },
+            {
+              "description": "The button `trigger`",
+              "name": "trigger"
+            },
+            {
+              "description": "The part `menus`",
+              "name": "menus"
+            },
+            {
+              "description": "A part in state `active` (`item`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `checked` (`item`), beside its own name",
+              "name": "checked"
+            },
+            {
+              "description": "A part in state `disabled` (`item`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `expanded` (`item`), beside its own name",
+              "name": "expanded"
+            },
+            {
+              "description": "A part in state `submenu` (`item`), beside its own name",
+              "name": "submenu"
+            },
+            {
+              "description": "A part in state `rtl` (`menu`, `menubar`), beside its own name",
+              "name": "rtl"
+            },
+            {
+              "description": "A part in state `typing` (`menu`, `menubar`), beside its own name",
+              "name": "typing"
+            },
+            {
+              "description": "A part in state `open` (`trigger`, `menus`), beside its own name",
+              "name": "open"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`menubar` is `rtl`",
+              "name": "rtl"
+            },
+            {
+              "description": "`menubar` is `typing`",
+              "name": "typing"
+            },
+            {
+              "description": "`trigger`, `menus` is `open`",
+              "name": "open"
+            }
+          ],
+          "customElement": true,
+          "description": "The menu button of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/): a button holding the\napp's content that opens a menu of the app's items against it, drawn by the host (by default as their labels), with\nsubmenus, checkbox and radio items, separators and groups (menu-parts.js has the props). Opening it gives the menu's\nfirst item focus (its last, by Up); an item activated tells its action (the `action` event, its `item` the item) or\ntoggles it, told to the app, which settles it, and the menu closes, focus back on the button; Escape closes a menu,\nand focus leaving or a press outside closes them all. The menus never change the items.",
+          "events": [
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: MenuButtonProps['checked'] }>"
+              }
+            },
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: MenuButtonProps['items'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "MenuButtonProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "MenuButtonProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `submenus`",
+              "kind": "field",
+              "name": "submenus",
+              "type": {
+                "text": "MenuButtonProps['submenus']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "MenuButtonProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "MenuButtonProps['disabledItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemKinds`",
+              "kind": "field",
+              "name": "itemKinds",
+              "type": {
+                "text": "MenuButtonProps['itemKinds']"
+              }
+            },
+            {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "MenuButtonProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "MenuButtonProps['groupLabels']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "MenuButtonProps['checked']"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "MenuButtonProps['defaultChecked']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "MenuButtonProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "MenuButtonProps['direction']"
+              },
+              "attribute": "direction"
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "MenuButtonProps['pause']"
+              },
+              "attribute": "pause"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "MenuButtonProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "MenuButtonElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-menu-button"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "menuButtonElement",
+          "return": {
+            "type": {
+              "text": "new () => MenuButtonElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-menu-button`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineMenuButton",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "menuButtonHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "MenuButtonProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/menu-button.js",
+            "name": "menuButtonElement"
+          },
+          "kind": "js",
+          "name": "menuButtonElement"
+        },
+        {
+          "declaration": {
+            "module": "src/menu-button.js",
+            "name": "defineMenuButton"
+          },
+          "kind": "js",
+          "name": "defineMenuButton"
+        },
+        {
+          "declaration": {
+            "module": "src/menu-button.js",
+            "name": "menuButtonHTML"
+          },
+          "kind": "js",
+          "name": "menuButtonHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/menu-button.js",
+            "name": "MenuButtonElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-menu-button"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/menu-button.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The separator `separator`, one per item",
+              "name": "separator"
+            },
+            {
+              "description": "The part `item`, one per item",
+              "name": "item"
+            },
+            {
+              "description": "The group `group`, one per item",
+              "name": "group"
+            },
+            {
+              "description": "The menu `menu`, one per item",
+              "name": "menu"
+            },
+            {
+              "description": "The menubar `menubar`",
+              "name": "menubar"
+            },
+            {
+              "description": "The button `trigger`",
+              "name": "trigger"
+            },
+            {
+              "description": "The part `menus`",
+              "name": "menus"
+            },
+            {
+              "description": "A part in state `active` (`item`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `checked` (`item`), beside its own name",
+              "name": "checked"
+            },
+            {
+              "description": "A part in state `disabled` (`item`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `expanded` (`item`), beside its own name",
+              "name": "expanded"
+            },
+            {
+              "description": "A part in state `submenu` (`item`), beside its own name",
+              "name": "submenu"
+            },
+            {
+              "description": "A part in state `rtl` (`menu`, `menubar`), beside its own name",
+              "name": "rtl"
+            },
+            {
+              "description": "A part in state `typing` (`menu`, `menubar`), beside its own name",
+              "name": "typing"
+            },
+            {
+              "description": "A part in state `open` (`trigger`, `menus`), beside its own name",
+              "name": "open"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`menubar` is `rtl`",
+              "name": "rtl"
+            },
+            {
+              "description": "`menubar` is `typing`",
+              "name": "typing"
+            },
+            {
+              "description": "`trigger`, `menus` is `open`",
+              "name": "open"
+            }
+          ],
+          "customElement": true,
+          "description": "The menubar of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/menubar/): a row of the app's items\nalways shown, one stop in the tab order, each opening a submenu or acting itself, drawn by the host (by default as\ntheir labels), with submenus, checkbox and radio items, separators and groups (menu-parts.js has the props). The\narrows move along it and open, move in and close its submenus; an item activated tells its action (the `action`\nevent, its `item` the item) or toggles it, told to the app, which settles it, and the submenus close, focus back on\nthe menubar; Escape closes a submenu, and focus leaving or a press outside closes them all. The menus never change\nthe items.",
+          "events": [
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: MenubarProps['checked'] }>"
+              }
+            },
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: MenubarProps['items'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "MenubarProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "MenubarProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `submenus`",
+              "kind": "field",
+              "name": "submenus",
+              "type": {
+                "text": "MenubarProps['submenus']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "MenubarProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "MenubarProps['disabledItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemKinds`",
+              "kind": "field",
+              "name": "itemKinds",
+              "type": {
+                "text": "MenubarProps['itemKinds']"
+              }
+            },
+            {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "MenubarProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "MenubarProps['groupLabels']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "MenubarProps['checked']"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "MenubarProps['defaultChecked']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "MenubarProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "MenubarProps['direction']"
+              },
+              "attribute": "direction"
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "MenubarProps['pause']"
+              },
+              "attribute": "pause"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "MenubarProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "MenubarElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-menubar"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "menubarElement",
+          "return": {
+            "type": {
+              "text": "new () => MenubarElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-menubar`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineMenubar",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "menubarHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "MenubarProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/menubar.js",
+            "name": "menubarElement"
+          },
+          "kind": "js",
+          "name": "menubarElement"
+        },
+        {
+          "declaration": {
+            "module": "src/menubar.js",
+            "name": "defineMenubar"
+          },
+          "kind": "js",
+          "name": "defineMenubar"
+        },
+        {
+          "declaration": {
+            "module": "src/menubar.js",
+            "name": "menubarHTML"
+          },
+          "kind": "js",
+          "name": "menubarHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/menubar.js",
+            "name": "MenubarElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-menubar"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/menubar.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `min`",
               "fieldName": "min",
               "name": "min",

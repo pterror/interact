@@ -27,6 +27,8 @@
     "../tabs.js",
     "../toolbar.js",
     "../popup.js",
+    "../menu-button.js",
+    "../menubar.js",
     "../dialog.js",
     "../text-field.js",
     "../spinbutton.js",

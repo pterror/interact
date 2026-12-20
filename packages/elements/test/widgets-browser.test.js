@@ -893,3 +893,129 @@ describe.each(BROWSERS)('the popup element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A menu button with a checkbox item and a submenu, and a menubar, between buttons to Tab from and to */
+const MENUS = `<button id="before" type="button">Before</button>
+<interact-menu-button id="actions">Actions</interact-menu-button>
+<interact-menubar id="main" label="Main"></interact-menubar>
+<button id="after" type="button">After</button>`
+
+describe.each(BROWSERS)('the menu elements (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('the menu button and the menubar take the APG’s keys, their menus in the top layer, focus going back as they close', async () => {
+    const seen = await withPage({ body: MENUS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const labels = {
+          bold: 'Bold',
+          cut: 'Cut',
+          edit: 'Edit',
+          file: 'File',
+          more: 'More',
+          new: 'New',
+          open: 'Open',
+          undo: 'Undo',
+          zoom: 'Zoom',
+        }
+        Object.assign(document.querySelector('#actions') ?? {}, {
+          defaultItems: ['cut', 'bold', 'more'],
+          itemKinds: { bold: 'checkbox' },
+          itemLabels: labels,
+          submenus: { more: ['zoom'] },
+        })
+        Object.assign(document.querySelector('#main') ?? {}, {
+          defaultItems: ['file', 'edit'],
+          itemLabels: labels,
+          submenus: { edit: ['undo'], file: ['new', 'open'] },
+        })
+        for (const id of ['actions', 'main']) {
+          document.querySelector(`#${id}`)?.addEventListener('action', (event) => {
+            /** @type {unknown} */
+            const detail = event instanceof CustomEvent ? event.detail : null
+            document.body.dataset['actions'] = `${document.body.dataset['actions'] ?? ''} ${JSON.stringify(detail)}`
+          })
+        }
+        const [button, bar] = await Promise.all([import('../src/menu-button.js'), import('../src/menubar.js')])
+        button.defineMenuButton()
+        bar.defineMenubar()
+      })
+      const trigger = page.locator('#actions').locator('button')
+      await trigger.waitFor()
+      /** @returns {Promise<string>} The text of the element with focus, inside a shadow root or not (the menu button's, its host's) */
+      const focused = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          const own = (outer?.shadowRoot?.activeElement ?? outer)?.textContent.trim() ?? ''
+          return own === '' ? (outer?.textContent.trim() ?? '') : own
+        })
+      /** @returns {Promise<number>} How many menus are shown in the top layer */
+      const shownMenus = () =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll('interact-menu-button, interact-menubar')]
+              .flatMap((host) => [...(host.shadowRoot ?? host).querySelectorAll('[role="menu"]')])
+              .filter((menu) => menu.matches(':popover-open')).length,
+        )
+      await page.locator('#before').focus()
+      /** @type {Readonly<{ key: string, focused: string, menus: number }>[]} */
+      const path = []
+      /** @type {(keys: readonly string[]) => Promise<void>} */
+      const pressAll = async (keys) => {
+        for (const key of keys) {
+          // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+          await page.keyboard.press(key)
+          // oxlint-disable-next-line no-await-in-loop -- where focus is after this key
+          path.push({ focused: await focused(), key, menus: await shownMenus() })
+        }
+      }
+      await pressAll(['Tab', 'Enter', 'ArrowDown', 'Space', 'ArrowDown', 'ArrowRight', 'Escape', 'Escape', 'ArrowDown'])
+      await page.keyboard.press('Tab')
+      const tabbedOut = { focused: await focused(), menus: await shownMenus() }
+      await page.locator('#main').locator('[role="menuitem"]').first().focus()
+      await pressAll(['ArrowDown', 'ArrowRight', 'ArrowLeft', 'Escape', 'ArrowDown', 'ArrowDown', 'Enter', 'Tab'])
+      await trigger.click()
+      // A press on the page outside every widget, where no menu is drawn over it
+      await page.mouse.click(400, 5)
+      const afterOutside = await shownMenus()
+      await trigger.click()
+      const problems = [...(await audit(page, 'interact-menu-button')), ...(await audit(page, 'interact-menubar'))]
+      const checked = await page.locator('#actions').locator('[role="menuitemcheckbox"]').getAttribute('aria-checked')
+      return {
+        actions: await page.evaluate(() => document.body.dataset['actions'] ?? ''),
+        afterOutside,
+        checked,
+        path,
+        problems,
+        tabbedOut,
+      }
+    })
+    expect(seen).toEqual({
+      actions: ' {"item":"open","type":"action"}',
+      afterOutside: 0,
+      checked: 'true',
+      path: [
+        { focused: 'Actions', key: 'Tab', menus: 0 },
+        { focused: 'Cut', key: 'Enter', menus: 1 },
+        { focused: 'Bold', key: 'ArrowDown', menus: 1 },
+        { focused: 'Bold', key: 'Space', menus: 1 },
+        { focused: 'More', key: 'ArrowDown', menus: 1 },
+        { focused: 'Zoom', key: 'ArrowRight', menus: 2 },
+        { focused: 'More', key: 'Escape', menus: 1 },
+        { focused: 'Actions', key: 'Escape', menus: 0 },
+        { focused: 'Cut', key: 'ArrowDown', menus: 1 },
+        { focused: 'New', key: 'ArrowDown', menus: 1 },
+        { focused: 'Undo', key: 'ArrowRight', menus: 1 },
+        { focused: 'New', key: 'ArrowLeft', menus: 1 },
+        { focused: 'File', key: 'Escape', menus: 0 },
+        { focused: 'New', key: 'ArrowDown', menus: 1 },
+        { focused: 'Open', key: 'ArrowDown', menus: 1 },
+        { focused: 'File', key: 'Enter', menus: 0 },
+        { focused: 'After', key: 'Tab', menus: 0 },
+      ],
+      problems: [],
+      // WebKit moves focus from an element in a popover that Tab doesn't reach to the first one Tab does in its tree
+      // scope, not on past the popover: here the menu button, which closes its menu all the same
+      tabbedOut: { focused: engine === 'webkit' ? 'Actions' : 'File', menus: 0 },
+    })
+  }, 30_000)
+})

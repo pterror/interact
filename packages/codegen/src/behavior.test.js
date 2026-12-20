@@ -28,6 +28,7 @@ import {
   disclosure,
   indexedFullListbox,
   indexedListbox,
+  indexedMenu,
   indexedSelect,
   indexedCombobox,
   indexedTabs,
@@ -169,6 +170,8 @@ const MODULES = [
     syntaxTree,
     textHistory,
     overlays,
+    // Last, so the seeds of the modules before it, which name their runs by place, stay as they were
+    indexedMenu,
   }).map(([name, source], at) => ({ name, runs: () => runsOf(name, source, 13 + at), source })),
   {
     name: 'schemes',

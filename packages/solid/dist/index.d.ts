@@ -18,6 +18,8 @@ export { Select, createSelect } from './select.js';
 export { Tabs, createTabs } from './tabs.js';
 export { Toolbar, createToolbar } from './toolbar.js';
 export { Popup, createPopup } from './popup.js';
+export { MenuButton, createMenuButton } from './menu-button.js';
+export { Menubar, createMenubar } from './menubar.js';
 export { Dialog, createDialog } from './dialog.js';
 export { TextField, createTextField } from './text-field.js';
 export { RichTextField, createRichTextField } from './rich-text-field.js';

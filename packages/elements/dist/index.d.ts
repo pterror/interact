@@ -15,6 +15,8 @@ export { defineSelect, selectElement, selectHTML } from './select.js';
 export { defineTabs, tabsElement, tabsHTML } from './tabs.js';
 export { defineToolbar, toolbarElement, toolbarHTML } from './toolbar.js';
 export { definePopup, popupElement, popupHTML } from './popup.js';
+export { defineMenuButton, menuButtonElement, menuButtonHTML } from './menu-button.js';
+export { defineMenubar, menubarElement, menubarHTML } from './menubar.js';
 export { defineDialog, dialogElement, dialogHTML } from './dialog.js';
 export { defineTextField, textFieldElement, textFieldHTML } from './text-field.js';
 export { defineRichTextField, richTextFieldElement, richTextFieldHTML } from './rich-text-field.js';
