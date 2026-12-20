@@ -165,10 +165,19 @@ function placement(popup, naming) {
 }
 
 /**
+ * @param {number} fraction - A fraction of a length
+ * @returns {string} It as a CSS percentage
+ */
+function percent(fraction) {
+  return `${String(fraction * 100)}%`
+}
+
+/**
  * A part's inline style: its anchor name when a popup is placed against it, the layout's place for it and its shift,
  * and its placement when it is a popup. Lengths are CSS pixels, the DOM's units; the place is measured from the start
  * edges of what holds the part, and the shift is physical (as pointer input is). A place with no width reaches the end
- * edge of what holds it, and one with no height is as tall as its content
+ * edge of what holds it, and one with no height is as tall as its content. A span is a percentage of what holds the
+ * part, along its axis
  * @param {Part} part - The part
  * @param {AttributeContext} context - The naming, and whether it is an anchor
  * @returns {string | null} The style, or `null` for none
@@ -194,6 +203,13 @@ function styleOf(part, context) {
   const translate = part.geometry?.translate ?? null
   if (translate !== null) {
     declarations.push(`translate: ${String(translate.x)}px ${String(translate.y)}px`)
+  }
+  const span = part.geometry?.span ?? null
+  if (span !== null) {
+    declarations.push('position: absolute', `inset-${span.axis}-start: ${percent(span.start)}`)
+    if (span.end !== null) {
+      declarations.push(`inset-${span.axis}-end: ${percent(1 - span.end)}`)
+    }
   }
   if (part.popup !== null) {
     declarations.push(...placement(part.popup, context.naming))

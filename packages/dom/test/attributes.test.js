@@ -9,6 +9,14 @@ import { anchorName, anchorsOf, attributesOf, childrenOf, idOf } from '../src/at
 const NAMING = { outside: { label: 'field-label' }, prefix: 'w' }
 const CONTEXT = { anchor: false, focused: false, naming: NAMING, shadow: false }
 
+/**
+ * @param {Part['geometry']} geometry - Where a part is
+ * @returns {unknown} Its style attribute
+ */
+function styleOf(geometry) {
+  return attributesOf({ ...part('range', 'range', null), geometry }, CONTEXT).at(-1)
+}
+
 describe('ids', () => {
   test('are the prefix, the part id and the item, typed', () => {
     expect(idOf({ item: null, part: 'listbox' }, NAMING)).toBe('w-listbox')
@@ -83,7 +91,7 @@ describe('attributesOf', () => {
   test('geometry is inline style: the place from the start edges, and the shift', () => {
     const placed = {
       ...part('card', 'card', 'a'),
-      geometry: { rect: { height: 20, width: 40, x: 10, y: 30 }, translate: { x: -5, y: 6 } },
+      geometry: { rect: { height: 20, width: 40, x: 10, y: 30 }, span: null, translate: { x: -5, y: 6 } },
     }
     expect(attributesOf(placed, CONTEXT).at(-1)).toEqual([
       'style',
@@ -94,11 +102,22 @@ describe('attributesOf', () => {
   test('a place with no width reaches the end edge of what holds it, and one with no height is its content’s', () => {
     const placed = {
       ...part('row', 'row', 'a'),
-      geometry: { rect: { height: null, width: null, x: 0, y: 30 }, translate: null },
+      geometry: { rect: { height: null, width: null, x: 0, y: 30 }, span: null, translate: null },
     }
     expect(attributesOf(placed, CONTEXT).at(-1)).toEqual([
       'style',
       'position: absolute; inset-inline-start: 0px; inset-block-start: 30px; inset-inline-end: 0',
+    ])
+  })
+
+  test('a span is placed along one axis as fractions of what holds it, from its start and to its end', () => {
+    expect(styleOf({ rect: null, span: { axis: 'inline', end: 0.75, start: 0.25 }, translate: null })).toEqual([
+      'style',
+      'position: absolute; inset-inline-start: 25%; inset-inline-end: 25%',
+    ])
+    expect(styleOf({ rect: null, span: { axis: 'block', end: null, start: 0.5 }, translate: null })).toEqual([
+      'style',
+      'position: absolute; inset-block-start: 50%',
     ])
   })
 

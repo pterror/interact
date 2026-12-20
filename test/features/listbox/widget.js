@@ -410,7 +410,7 @@ function view(state) {
       setsize: state.items.length,
     },
     content: [{ collection: 'options', item }],
-    geometry: { rect: null, translate: item === dragged ? shift : null },
+    geometry: { rect: null, span: null, translate: item === dragged ? shift : null },
     role: 'option',
     states: {
       active: item === active,

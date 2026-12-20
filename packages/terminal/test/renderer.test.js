@@ -172,14 +172,14 @@ function placed(shown, revealed) {
   return view(
     p('list', {
       content: [
-        c(p('sizer', { geometry: { rect: { height: 30, width: 0, x: 0, y: 0 }, translate: null } })),
+        c(p('sizer', { geometry: { rect: { height: 30, width: 0, x: 0, y: 0 }, span: null, translate: null } })),
         ...shown.map((at) =>
           c(
             p(
               'row',
               {
                 content: [t(`row ${String(at)}`)],
-                geometry: { rect: { height: 1, width: null, x: 0, y: at }, translate: null },
+                geometry: { rect: { height: 1, width: null, x: 0, y: at }, span: null, translate: null },
               },
               at,
             ),
@@ -461,7 +461,7 @@ describe('terminalRenderer: placed parts', () => {
             c(
               p('card', {
                 content: [t('card')],
-                geometry: { rect: { height: 1, width: 6, x: 2, y: 1 }, translate: { x: 1, y: 1 } },
+                geometry: { rect: { height: 1, width: 6, x: 2, y: 1 }, span: null, translate: { x: 1, y: 1 } },
               }),
             ),
           ],
@@ -480,7 +480,7 @@ describe('terminalRenderer: placed parts', () => {
             c(
               p('row', {
                 content: [t('row')],
-                geometry: { rect: { height: null, width: null, x: 2, y: 0 }, translate: null },
+                geometry: { rect: { height: null, width: null, x: 2, y: 0 }, span: null, translate: null },
                 states: { active: true },
               }),
             ),

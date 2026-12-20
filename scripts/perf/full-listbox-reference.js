@@ -1505,7 +1505,7 @@ function view(s, params) {
     {
       part: {
         ...part('sizer', 'sizer', null),
-        geometry: { rect: { height: s.count * height, width: 0, x: 0, y: 0 }, translate: null },
+        geometry: { rect: { height: s.count * height, width: 0, x: 0, y: 0 }, span: null, translate: null },
         role: 'none',
       },
     },
@@ -1518,7 +1518,7 @@ function view(s, params) {
         ...part('option', 'option', item),
         aria: { posinset: rank + 1, selected, setsize: s.count },
         content: [{ collection: 'options', item }],
-        geometry: { rect: { height, width: null, x: 0, y: rank * height }, translate },
+        geometry: { rect: { height, width: null, x: 0, y: rank * height }, span: null, translate },
         role: 'option',
         states: {
           active: item === active,

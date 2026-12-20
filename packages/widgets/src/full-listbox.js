@@ -769,7 +769,7 @@ function optionOf(impl, state, placed) {
     ...part(OPTION, 'option', item),
     aria: { posinset: rank + 1, selected, setsize: state.count },
     content: [{ collection: OPTIONS, item }],
-    geometry: { rect: place, translate },
+    geometry: { rect: place, span: null, translate },
     role: 'option',
     states: {
       active: item === navigation.active(state.navigation),
@@ -800,6 +800,7 @@ function viewOf(impl, state, params) {
     ...part('sizer', 'sizer', null),
     geometry: {
       rect: { height: impl.layout.extent(state.layout, state.count).height, width: 0, x: 0, y: 0 },
+      span: null,
       translate: null,
     },
     role: 'none',

@@ -59,10 +59,21 @@
  */
 
 /**
- * Geometry that is behavior: where a layout places the part (`rect`), and how far it is shifted from there (`translate`,
- * a drag's offset or a displacement). A renderer applies them as it can; `null` leaves the part where the platform
- * flows it
- * @typedef {Readonly<{ rect: Rect | null, translate: Readonly<{ x: number, y: number }> | null }>} Geometry
+ * Where a part sits along one axis of the part that holds it, as fractions of that part's length from its start edge
+ * (0 to 1): from `start` to `end`, or at `start` with its own length when `end` is `null` (a slider's thumb, and
+ * the range between its thumbs). Fractions place a part before anything is measured, on a server too
+ * @typedef {Readonly<{ axis: 'inline' | 'block', start: number, end: number | null }>} Span
+ */
+
+/**
+ * Geometry that is behavior: where a layout places the part (`rect`), how far it is shifted from there (`translate`,
+ * a drag's offset or a displacement), and where it sits along what holds it (`span`). A renderer applies them as it
+ * can; `null` leaves the part where the platform flows it
+ * @typedef {Readonly<{
+ *   rect: Rect | null,
+ *   translate: Readonly<{ x: number, y: number }> | null,
+ *   span: Span | null,
+ * }>} Geometry
  */
 
 /**
