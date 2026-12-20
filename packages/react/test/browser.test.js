@@ -213,3 +213,27 @@ describe.each(BROWSERS)('React’s text field in a browser (%s)', (engine) => {
     expect(value).toBe('Grace Hopper')
   })
 })
+
+describe.each(BROWSERS)('React’s button started in a document of its own, in a browser (%s)', (engine) => {
+  test('takes focus, keys and presses once it is moved into the page', async () => {
+    const moduleUrl = import.meta.url
+    const seen = await withPage({ body: '', engine, moduleUrl }, async (page) => {
+      await page.evaluate(async (module) => {
+        /** @type {typeof import('./page-focused.js')} */
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-focused.js, bundled
+        const focused = await import(module)
+        await focused.startDetached()
+      }, FOCUSED_PAGE)
+      await page.focus('button')
+      await page.keyboard.press('Enter')
+      await page.click('button')
+      return page.evaluate(async (module) => {
+        /** @type {typeof import('./page-focused.js')} */
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-focused.js, bundled
+        const focused = await import(module)
+        return focused.shown()
+      }, FOCUSED_PAGE)
+    })
+    expect(seen).toEqual({ expanded: 'none', focused: 'button', presses: 2 })
+  })
+})

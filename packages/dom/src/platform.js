@@ -281,7 +281,6 @@ function applyRich(element, want, focused, drawn) {
  */
 function domPlatform(options) {
   const { naming, target } = options
-  const document = target.ownerDocument
   const messages = options.messages ?? {}
   /** @type {Map<string, Placed>} */
   const placed = new Map()
@@ -384,7 +383,7 @@ function domPlatform(options) {
    * @returns {void}
    */
   const reportFocus = () => {
-    const now = partOf(focusedElement(document))
+    const now = partOf(focusedElement(target.ownerDocument))
     if (!sameRef(now, told)) {
       told = now
       send({ part: now, type: 'focused' })
@@ -499,7 +498,7 @@ function domPlatform(options) {
       const { element, part } = record
       const open = isOpenPopover(element)
       // Before showing it: showing a popup can move focus into it
-      const focused = focusedElement(document)
+      const focused = focusedElement(target.ownerDocument)
       if (!part.hidden && !open && typeof element.showPopover === 'function') {
         element.showPopover()
         openedPopup = element
@@ -509,7 +508,7 @@ function domPlatform(options) {
       const modal = !part.hidden && part.popup?.modal === true
       if (modal && record.modal === null) {
         const giveBack = inertOutside(element, new Set(live === null ? [] : [live]))
-        const unlock = lockScroll(document)
+        const unlock = lockScroll(target.ownerDocument)
         const untrap = trapTab(element)
         record.modal = {
           restore: focused,
@@ -545,11 +544,11 @@ function domPlatform(options) {
     restoreTo = null
     closedModal = null
     openedPopup = null
-    const focused = focusedElement(document)
+    const focused = focusedElement(target.ownerDocument)
     if (view.focus === null) {
       const lost =
         focused === null ||
-        focused === document.body ||
+        focused === target.ownerDocument.body ||
         !focused.isConnected ||
         (closed !== null && composedWithin(closed, focused))
       if (restore instanceof HTMLElement && restore.isConnected && lost) {
@@ -576,7 +575,7 @@ function domPlatform(options) {
    * @returns {void}
    */
   const applyFields = () => {
-    const focused = focusedElement(document)
+    const focused = focusedElement(target.ownerDocument)
     /** @type {Set<Element>} */
     const drawn = new Set()
     for (const record of placed.values()) {
@@ -684,6 +683,7 @@ function domPlatform(options) {
 
   /** @returns {void} */
   const begin = () => {
+    source.follow()
     drawing = true
     popups = []
     for (const record of placed.values()) {

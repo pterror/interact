@@ -75,6 +75,29 @@ const CONTROLS = `<interact-checkbox light id="remember">Remember me</interact-c
 describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
   const moduleUrl = import.meta.url
 
+  test('a button made in a document of its own takes focus, keys and presses once moved into the page', async () => {
+    const presses = await withPage({ body: '<p>Elsewhere</p>', engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineButton } = await import('../src/button.js')
+        defineButton()
+        const save = document.implementation.createHTMLDocument('').createElement('interact-button')
+        save.append(document.createElement('b'))
+        save.firstElementChild?.append('Save')
+        save.addEventListener('press', () => {
+          document.body.dataset['presses'] = String(Number(document.body.dataset['presses'] ?? '0') + 1)
+        })
+        document.body.append(save)
+      })
+      const save = page.locator('interact-button').locator('button')
+      await save.click()
+      const clicked = await page.evaluate(() => document.body.dataset['presses'])
+      await save.focus()
+      await page.keyboard.press('Enter')
+      return [clicked, await page.evaluate(() => document.body.dataset['presses'])]
+    })
+    expect(presses).toEqual(['1', '2'])
+  }, 30_000)
+
   test('are pressed by a pointer let go on them and by their keys', async () => {
     const seen = await withPage({ body: CONTROLS, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {

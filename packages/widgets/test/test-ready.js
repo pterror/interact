@@ -35,10 +35,10 @@ import { expect } from 'bun:test'
  */
 
 /**
- * What a case is given: mounting its widget (each mounted widget is unmounted after the case), and pressing a key on
- * what has focus
+ * What a case is given: mounting its widget (each mounted widget is unmounted after the case; `detached`, in a
+ * document of its own, then moved into the page's), and pressing a key on what has focus
  * @typedef {Readonly<{
- *   start: (props: ReadyProps) => Promise<MountedReady>,
+ *   start: (props: ReadyProps, detached?: boolean) => Promise<MountedReady>,
  *   press: (mounted: MountedReady, key: string) => Promise<void>,
  * }>} CaseTools
  */
@@ -291,6 +291,15 @@ async function startFocused(start, props, control) {
   }
 }
 
+/**
+ * @param {string} widget - A standalone control's widget
+ * @returns {ReadyProps} What it holds before the text a case types into it: a rich field some, since Svelte 4's
+ *   legacy component throws drawing the first run into an empty one in happy-dom
+ */
+function typedAfter(widget) {
+  return widget === 'richTextField' ? { defaultValue: 'a' } : {}
+}
+
 /** @type {readonly ReadyCase[]} */
 const FOCUSED_FIRST_CASES = DISABLED_CONTROLS.map((control) => ({
   name: `the ${control.widget} takes keys when focus was in it before it listened`,
@@ -298,11 +307,37 @@ const FOCUSED_FIRST_CASES = DISABLED_CONTROLS.map((control) => ({
     /** @type {unknown[]} */
     const told = []
     const callbacks = Object.fromEntries(control.told.map((name) => [name, () => told.push(name)]))
-    const mounted = await startFocused(start, { ...control.props, ...callbacks, id: 'x' }, control.control)
+    const mounted = await startFocused(
+      start,
+      { ...control.props, ...callbacks, ...typedAfter(control.widget), id: 'x' },
+      control.control,
+    )
     const element = one(mounted, control.control)
     const root = mounted.drawn.getRootNode()
     expect('activeElement' in root ? root.activeElement : null).toBe(element)
     // A text field commits only text edited
+    if (control.widget === 'textField' && element instanceof HTMLInputElement) {
+      await typeInto(mounted, element, 'x')
+    } else if (control.widget === 'richTextField') {
+      await typeRich(mounted, element, 'x')
+    }
+    await press(mounted, control.key)
+    expect(told.length > 0 || element.getAttribute('aria-expanded') === 'true').toBe(true)
+  },
+  widget: control.widget,
+}))
+
+/** @type {readonly ReadyCase[]} */
+const DETACHED_CASES = DISABLED_CONTROLS.map((control) => ({
+  name: `the ${control.widget} takes focus, keys and presses when started in a document of its own and moved into the page’s`,
+  run: async ({ press, start }) => {
+    /** @type {unknown[]} */
+    const told = []
+    const callbacks = Object.fromEntries(control.told.map((name) => [name, () => told.push(name)]))
+    const mounted = await start({ ...control.props, ...callbacks, ...typedAfter(control.widget), id: 'x' }, true)
+    const element = one(mounted, control.control)
+    expect(element.ownerDocument).toBe(document)
+    await focus(mounted, element)
     if (control.widget === 'textField' && element instanceof HTMLInputElement) {
       await typeInto(mounted, element, 'x')
     } else if (control.widget === 'richTextField') {
@@ -1292,6 +1327,7 @@ const READY_CASES = [
   },
   ...DISABLED_CASES,
   ...FOCUSED_FIRST_CASES,
+  ...DETACHED_CASES,
 ]
 
 /**
@@ -1317,11 +1353,17 @@ async function runCase(mount, ready) {
       focused.dispatchEvent(new KeyboardEvent('keyup', init))
       await widget.settled()
     },
-    start: async (props) => {
-      const into = document.createElement('div')
-      document.body.append(into)
+    start: async (props, detached = false) => {
+      // Detached: made in a document of its own, as a framework's template makes elements, and moved into the page's
+      const into = (detached ? document.implementation.createHTMLDocument('') : document).createElement('div')
+      if (!detached) {
+        document.body.append(into)
+      }
       const made = await mount(ready.widget, into, props)
       mounted.push(made)
+      if (detached) {
+        document.body.append(into)
+      }
       await made.settled()
       return made
     },

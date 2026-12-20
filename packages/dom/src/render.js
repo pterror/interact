@@ -182,7 +182,6 @@ function findsById(root) {
  */
 function render(options) {
   const { naming, target } = options
-  const document = target.ownerDocument
   const shadow = isShadowRoot(target)
   const platform = domPlatform({
     input: options.input,
@@ -227,7 +226,7 @@ function render(options) {
    */
   const make = (ref, tag) => {
     const adopted = hydrating ? serverElement(ref, tag) : null
-    const element = adopted ?? document.createElement(tag)
+    const element = adopted ?? target.ownerDocument.createElement(tag)
     /** @type {Text[]} */
     const texts = []
     /** @type {Holder[]} */
@@ -270,7 +269,7 @@ function render(options) {
     }
     const claimed = record.unclaimed.shift()
     /** @type {Holder} */
-    const holder = claimed ?? { element: document.createElement(ITEM_HOLDER.tag), release: undefined }
+    const holder = claimed ?? { element: target.ownerDocument.createElement(ITEM_HOLDER.tag), release: undefined }
     if (claimed === undefined) {
       setAttributes(holder.element, new Set(), ITEM_HOLDER.attributes)
     }
@@ -299,7 +298,7 @@ function render(options) {
     if (existing !== undefined) {
       return existing
     }
-    const made = document.createElement('slot')
+    const made = target.ownerDocument.createElement('slot')
     if (slot !== 'default') {
       made.setAttribute('name', slot)
     }
@@ -342,12 +341,12 @@ function render(options) {
         return drawPart(child.part, view, anchors)
       }
       if ('lineEnd' in child) {
-        const lineEnd = record.lineEnd ?? document.createElement(LINE_END.tag)
+        const lineEnd = record.lineEnd ?? target.ownerDocument.createElement(LINE_END.tag)
         record.lineEnd = lineEnd
         return lineEnd
       }
       if ('text' in child) {
-        const text = record.texts[texts] ?? document.createTextNode(child.text)
+        const text = record.texts[texts] ?? target.ownerDocument.createTextNode(child.text)
         record.texts[texts] = text
         texts += 1
         if (text.data !== child.text) {
@@ -404,7 +403,7 @@ function render(options) {
     if (hydrating && last instanceof HTMLElement && last !== root && last.getAttribute('role') === 'status') {
       live = last
     } else {
-      live = document.createElement(LIVE_REGION.tag)
+      live = target.ownerDocument.createElement(LIVE_REGION.tag)
       setAttributes(live, new Set(), LIVE_REGION.attributes)
     }
     platform.live(live)

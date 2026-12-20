@@ -84,17 +84,25 @@ function origin(event) {
  * @param {SourceOptions} options - What it listens on and reports to
  * @returns {Readonly<{
  *   effect: (effect: SourceEffect) => void,
+ *   follow: () => void,
  *   observe: (element: Element) => void,
  *   unobserve: (element: Element) => void,
  *   outside: (listening: boolean) => void,
  *   stop: () => void,
- * }>} Carrying out an effect; measuring an element or no longer; hearing presses outside the target (while a popup is
+ * }>} Carrying out an effect; following the target to the document it is in now; measuring an element or no longer; hearing presses outside the target (while a popup is
  *   shown), or no longer; and stopping
  */
 function inputSource(options) {
   const { partOf, send, target } = options
-  const document = target.ownerDocument
-  const window = document.defaultView
+  /**
+   * The document the target is in, and its window, as listened to: the target's own may change after the source
+   * starts (Solid makes elements in a template's document of its own, and the app moves them into the page's), and the
+   * source follows it (`follow`)
+   */
+  let document = target.ownerDocument
+  let window = document.defaultView
+  /** @type {(() => void)[]} */
+  const around = []
   /** @type {Map<number, Element>} */
   const pressed = new Map()
   /** @type {(() => void)[]} */
@@ -128,13 +136,17 @@ function inputSource(options) {
    * @param {string} type - The event
    * @param {(event: Event) => void} listener - The listener
    * @param {Readonly<{ capture?: boolean, passive?: boolean }>} [how] - How
+   * @param {boolean} [aroundTarget] - Whether it is on the target's document or window, heard until the target moves
    * @returns {void}
    */
-  const listen = (on, type, listener, how) => {
+  const listen = (on, type, listener, how, aroundTarget = false) => {
     /** @param {Event} event - The event */
     const heard = (event) => {
       if (stopped) {
         return
+      }
+      if (on === target) {
+        follow()
       }
       const before = handling
       handling = event
@@ -145,7 +157,7 @@ function inputSource(options) {
       }
     }
     on.addEventListener(type, heard, how)
-    stops.push(() => {
+    ;(aroundTarget ? around : stops).push(() => {
       on.removeEventListener(type, heard, how)
     })
   }
@@ -347,17 +359,6 @@ function inputSource(options) {
       send({ composing: type === 'compositionstart', part: rich.ref, type: 'composing' })
     })
   }
-  listen(document, 'selectionchange', () => {
-    let focused = document.activeElement
-    while (focused?.shadowRoot?.activeElement !== null && focused?.shadowRoot?.activeElement !== undefined) {
-      focused = focused.shadowRoot.activeElement
-    }
-    const rich = isRichField(focused) ? richAt(focused) : null
-    const selection = rich === null ? null : richSelection(rich.element)
-    if (rich !== null && selection !== null) {
-      send({ part: rich.ref, selection, type: 'textSelected' })
-    }
-  })
   for (const type of ['select', 'selectionchange']) {
     listen(target, type, (event) => {
       const field = fieldOf(event)
@@ -401,25 +402,57 @@ function inputSource(options) {
     return any
   }
 
-  if (window !== null) {
-    listen(window, 'blur', (event) => {
-      if (event.target === window) {
-        send({ now: options.now(), type: 'keyboardLost' })
-      }
-    })
-    stops.push(
+  /**
+   * Listens on the document the target is in and its window, until the target moves to another
+   * @param {Document} on - The document
+   * @returns {void}
+   */
+  const listenAround = (on) => {
+    const view = on.defaultView
+    listen(
+      on,
+      'selectionchange',
+      () => {
+        let focused = on.activeElement
+        while (focused?.shadowRoot?.activeElement !== null && focused?.shadowRoot?.activeElement !== undefined) {
+          focused = focused.shadowRoot.activeElement
+        }
+        const rich = isRichField(focused) ? richAt(focused) : null
+        const selection = rich === null ? null : richSelection(rich.element)
+        if (rich !== null && selection !== null) {
+          send({ part: rich.ref, selection, type: 'textSelected' })
+        }
+      },
+      {},
+      true,
+    )
+    if (view === null) {
+      return
+    }
+    listen(
+      view,
+      'blur',
+      (event) => {
+        if (event.target === view) {
+          send({ now: options.now(), type: 'keyboardLost' })
+        }
+      },
+      {},
+      true,
+    )
+    around.push(
       padButtons({
         now: options.now,
         reporting: () => {
-          const focused = isShadowRoot(target) ? target.activeElement : document.activeElement
+          const focused = isShadowRoot(target) ? target.activeElement : on.activeElement
           return focused !== null && (isShadowRoot(target) || target.contains(focused))
         },
         send,
-        window,
+        window: view,
       }),
     )
     listen(
-      window,
+      view,
       'click',
       (event) => {
         if (swallows(event)) {
@@ -428,9 +461,10 @@ function inputSource(options) {
         }
       },
       { capture: true },
+      true,
     )
     listen(
-      window,
+      view,
       'pointerdown',
       (event) => {
         if (event instanceof PointerEvent) {
@@ -438,14 +472,43 @@ function inputSource(options) {
         }
       },
       { capture: true },
+      true,
     )
     if (options.measure) {
-      listen(window, 'resize', () => {
-        send({ height: window.innerHeight, type: 'resized', width: window.innerWidth })
-      })
+      listen(
+        view,
+        'resize',
+        () => {
+          send({ height: view.innerHeight, type: 'resized', width: view.innerWidth })
+        },
+        {},
+        true,
+      )
     }
   }
 
+  /**
+   * Moves what the source hears around the target to the document the target is in now, if it moved
+   * @returns {void}
+   */
+  function follow() {
+    const now = target.ownerDocument
+    if (now === document || stopped) {
+      return
+    }
+    for (const stop of around.splice(0)) {
+      stop()
+    }
+    document.removeEventListener('pointerdown', outsidePress, true)
+    document = now
+    window = now.defaultView
+    listenAround(now)
+    if (outsideListening) {
+      now.addEventListener('pointerdown', outsidePress, true)
+    }
+  }
+
+  listenAround(document)
   return {
     effect: (effect) => {
       switch (effect.type) {
@@ -479,6 +542,7 @@ function inputSource(options) {
     observe: (element) => {
       observer?.observe(element)
     },
+    follow,
     outside: (listening) => {
       if (listening === outsideListening) {
         return
@@ -492,7 +556,7 @@ function inputSource(options) {
     },
     stop: () => {
       stopped = true
-      for (const stop of stops.splice(0)) {
+      for (const stop of [...stops.splice(0), ...around.splice(0)]) {
         stop()
       }
       document.removeEventListener('pointerdown', outsidePress, true)

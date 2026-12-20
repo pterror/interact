@@ -171,7 +171,11 @@ function mounting(light) {
     Object.assign(element, propertiesOf(props))
     into.append(element)
     return {
-      drawn: element.shadowRoot ?? element,
+      // Read when asked: an element made in a document of its own is upgraded, its shadow root attached, only once it
+      // is in the page's
+      get drawn() {
+        return element.shadowRoot ?? element
+      },
       refuses: true,
       slotted: true,
       settled,

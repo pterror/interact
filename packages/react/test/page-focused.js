@@ -62,6 +62,21 @@ async function start(which) {
 }
 
 /**
+ * Draws the button in a document of its own, as a framework's template makes elements, and moves it to the end of the
+ * page once React has drawn it and started its widget
+ * @returns {Promise<void>} When it is in the page
+ */
+async function startDetached() {
+  const into = document.implementation.createHTMLDocument('').createElement('div')
+  // Events are told to `on<Event>` props, which the component's types leave out
+  const saving = { children: 'Save', id: 'detached', onPress: () => (presses += 1) }
+  createRoot(into).render(createElement(Button, saving))
+  await settled()
+  document.body.append(into)
+  await settled()
+}
+
+/**
  * Draws a text field holding `Ada` at the end of the page
  * @returns {Promise<void>} When it is drawn
  */
@@ -85,4 +100,4 @@ async function shown() {
   }
 }
 
-export { settled, shown, start, startField }
+export { settled, shown, start, startDetached, startField }
