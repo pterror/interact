@@ -13,6 +13,7 @@
 
 import { navigation } from '@pterror/interact-behavior/navigation'
 import { optimistic } from '@pterror/interact-behavior/optimistic'
+import { rovingFocus, rovingStop, rovingTabindex } from '@pterror/interact-behavior/roving-tabindex'
 import { selection } from '@pterror/interact-behavior/selection'
 import { part } from '@pterror/interact-behavior/view'
 
@@ -368,7 +369,7 @@ function viewOf(impl, state, params) {
   const items = impl.itemsAt(state.shown, 0, state.count)
   const chosen = selectedTab(impl, state)
   const active = navigation.active(state.navigation)
-  const stop = active !== null && items.includes(active) ? active : chosen
+  const stop = rovingStop(items, active, chosen)
   /** @type {readonly Part[]} */
   const tabParts = items.map((item, /** @type {i53} */ rank) => {
     const selected = item === chosen
@@ -385,7 +386,7 @@ function viewOf(impl, state, params) {
       content: [{ collection: TABS, item }],
       role: 'tab',
       states: { active: item === active, disabled, selected },
-      tabindex: item === stop ? 0 : -1,
+      tabindex: rovingTabindex(stop, item),
     }
   })
   /** @type {Part} */
@@ -408,9 +409,7 @@ function viewOf(impl, state, params) {
     role: 'tabpanel',
     tabindex: 0,
   }
-  const inTablist = (state.focus?.part ?? '') === TAB
-  /** @type {Ref | null} */
-  const focus = inTablist && stop !== null ? { item: stop, part: TAB } : state.focus
+  const focus = rovingFocus(stop, TAB, state.focus)
   /** @type {Part} */
   const root = { ...part(ROOT, 'tabs', null), content: [{ part: tablist }, { part: panel }] }
   return { focus, reveal: null, root }
