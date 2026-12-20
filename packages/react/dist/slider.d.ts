@@ -22,6 +22,9 @@ declare const Slider: (props: Readonly<{
     defaultValue?: number | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

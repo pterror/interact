@@ -31,6 +31,9 @@ declare const RichTextField: (props: Readonly<{
     implementations?: Partial<import("@pterror/interact-widgets/rich-text-field-component").Implementations> | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

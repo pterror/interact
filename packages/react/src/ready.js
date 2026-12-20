@@ -40,12 +40,14 @@ import { createElement, Fragment, useEffect, useId, useLayoutEffect, useReducer,
 
 /**
  * What every ready component takes beside its widget's props: its id, which every part's id starts with (by default
- * one from `useId`); the ids of the elements outside it its view refers to, by the names it gives them (its visible
- * `label`); the implementations of the questions that leave the widget, by question name; its binding tables and
+ * one from `useId`); the ids it gives its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for
+ * a `<label for>` or a reference from outside); the ids of the elements outside it its view refers to, by the names it
+ * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; its binding tables and
  * its messages, in place of the ready ones; and the platform's clock
  * @template I, T
  * @typedef {Readonly<{
  *   id?: string | undefined,
+ *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
  *   bindings?: readonly T[] | undefined,
@@ -240,7 +242,11 @@ function reactProps(attributes) {
  */
 function useReady(ready, props) {
   const reactId = useId()
-  const naming = { outside: props.outside ?? {}, prefix: props.id ?? `i${reactId.replaceAll(/[^\w-]/gu, '')}` }
+  const naming = {
+    outside: props.outside ?? {},
+    parts: props.partIds,
+    prefix: props.id ?? `i${reactId.replaceAll(/[^\w-]/gu, '')}`,
+  }
   const [view, setView] = useState(() =>
     ready.first(
       ready.description.widget({ ...ready.description.implementations, ...props.implementations }),
@@ -263,7 +269,10 @@ function useReady(ready, props) {
     const root =
       region === null
         ? null
-        : elementById(region.parentElement ?? region, idOf(refOf(view.root), { outside: {}, prefix }))
+        : elementById(
+            region.parentElement ?? region,
+            idOf(refOf(view.root), { outside: {}, parts: latest.current.partIds, prefix }),
+          )
     if (region === null || root === null) {
       return () => {}
     }
@@ -276,7 +285,7 @@ function useReady(ready, props) {
       },
       measure: true,
       messages: { ...ready.description.messages, ...latest.current.messages },
-      naming: { outside: latest.current.outside ?? {}, prefix },
+      naming: { outside: latest.current.outside ?? {}, parts: latest.current.partIds, prefix },
       now: clock.now,
       target: root,
     })

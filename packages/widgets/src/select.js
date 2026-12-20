@@ -142,6 +142,8 @@ const OPTION = 'option'
 const OPTIONS = 'options'
 /** How many options Page Up and Page Down move, as the APG's example does */
 const PAGE = 10
+/** The elements outside it the trigger refers to, where the host has them: its visible label and its description */
+const OUTSIDE = { describedby: { outside: 'description' }, labelledby: { outside: 'label' } }
 
 /**
  * @template C
@@ -478,6 +480,7 @@ function viewOf(impl, state, params) {
   const trigger = {
     ...part(TRIGGER, 'trigger', null),
     aria: {
+      ...OUTSIDE,
       activedescendant: activeRef,
       controls: { item: null, part: LISTBOX },
       expanded: state.open,
@@ -492,7 +495,7 @@ function viewOf(impl, state, params) {
   /** @type {Part} */
   const list = {
     ...part(LISTBOX, 'listbox', null),
-    aria: { label: params.label },
+    aria: { label: params.label, labelledby: OUTSIDE.labelledby },
     content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(state, item, rank) })),
     hidden: !state.open,
     popup: { anchor: triggerRef, fallbacks: ['block-start'], modal: false, side: 'block-end' },

@@ -14,7 +14,8 @@
  * slot's place when it starts, each by its `slot` attribute (those without one into the default slot).
  *
  * Its parts' ids start with its own `id`; in a shadow root, where ids are the root's own, an element without one uses
- * its tag, and in light DOM one is made for it (so light DOM is hydrated only with an `id` the server used too).
+ * its tag, and in light DOM one is made for it (so light DOM is hydrated only with an `id` the server used too). Its
+ * `partIds` property gives parts drawn once the ids it chooses in place of those, by part id (`{ trigger: 'fruit' }`).
  *
  * Each of its widget's props is a property, and those whose kind an attribute can give (text, a number, a flag) an
  * attribute too, in kebab case. A bound value is a property holding the value now: a change to it is a cancelable
@@ -27,7 +28,7 @@
  *
  * It starts when it is connected, from the properties it has then (those set before the element was defined too), and
  * stops when it is disconnected (not when it is only moved), leaving what it drew. Properties set while it runs reach
- * the widget together, once the current task's microtasks run. `outside`, `hostImplementations`, `bindings`,
+ * the widget together, once the current task's microtasks run. `partIds`, `outside`, `hostImplementations`, `bindings`,
  * `messages` and `clock` are read when it starts.
  */
 
@@ -70,13 +71,14 @@ import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/inte
 
 /**
  * How a server renders an element: its `id` (needed in light DOM), whether it draws in light DOM, its tag (by default
- * the element's), the ids of the elements outside it its view refers to, the HTML an item is drawn as (by default
+ * the element's), the ids of its parts drawn once in place of those its `id` starts, the ids of the elements outside it its view refers to, the HTML an item is drawn as (by default
  * its identity's text), and the HTML of the app's content for each slot (by default none): in light DOM in the slot's
  * place, in a shadow root as the element's children after it (a named slot's in a `<span slot>` of its name)
  * @typedef {Readonly<{
  *   id?: string | undefined,
  *   light?: boolean | undefined,
  *   tag?: string | undefined,
+ *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   item?: ((item: ItemId, collection: string) => string) | undefined,
  *   slot?: ((slot: string) => string) | undefined,
@@ -88,6 +90,7 @@ import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/inte
  * accessors' way to its props
  * @template P, I, T
  * @typedef {HTMLElement & {
+ *   partIds: Readonly<{ [part: string]: string }> | undefined,
  *   outside: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations: Readonly<{ [question: string]: Implementation<I> }> | undefined,
  *   bindings: readonly T[] | undefined,
@@ -124,7 +127,7 @@ const READ = Symbol('read')
 const WRITE = Symbol('write')
 
 /** The properties every element takes beside its widget's props */
-const HOST = ['outside', 'hostImplementations', 'bindings', 'messages', 'clock', 'item']
+const HOST = ['partIds', 'outside', 'hostImplementations', 'bindings', 'messages', 'clock', 'item']
 
 /** The real clock */
 const PLATFORM_CLOCK = {
@@ -304,7 +307,7 @@ function readyElement(ready, spec) {
       const fill = options.slot ?? (() => '')
       const drawn = renderToString(view, {
         item,
-        naming: { outside: options.outside ?? {}, prefix: options.id ?? tag },
+        naming: { outside: options.outside ?? {}, parts: options.partIds, prefix: options.id ?? tag },
         shadow: !light,
         slot: fill,
       })
@@ -363,6 +366,9 @@ function elementClass(ready, spec) {
      */
     #running = null
 
+    /** @type {Readonly<{ [part: string]: string }> | undefined} */
+    #partIds = undefined
+
     /** @type {Readonly<{ [name: string]: string }> | undefined} */
     #outside = undefined
 
@@ -398,6 +404,19 @@ function elementClass(ready, spec) {
           Reflect.set(this, name, value)
         }
       }
+    }
+
+    /**
+     * The ids it gives its parts drawn once, by part id, in place of those its `id` starts
+     * @returns {Readonly<{ [part: string]: string }> | undefined} They
+     */
+    get partIds() {
+      return this.#partIds
+    }
+
+    /** @param {Readonly<{ [part: string]: string }> | undefined} value - They */
+    set partIds(value) {
+      this.#partIds = value
     }
 
     /**
@@ -639,7 +658,7 @@ function elementClass(ready, spec) {
             holder.replaceChildren(...(slotted.get(slot) ?? []))
           }
         },
-        naming: { outside: this.#outside ?? {}, prefix },
+        naming: { outside: this.#outside ?? {}, parts: this.#partIds, prefix },
         now: clock.now,
         target,
         ...(shadow && internals !== null ? { states: internals.states } : {}),

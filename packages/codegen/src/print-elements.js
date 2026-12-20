@@ -18,6 +18,11 @@ const LINE = 117
  */
 const HOST = [
   [
+    'partIds',
+    'Readonly<{ [part: string]: string }> | undefined',
+    "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+  ],
+  [
     'outside',
     'Readonly<{ [name: string]: string }> | undefined',
     'The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts',

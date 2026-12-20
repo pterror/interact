@@ -18,6 +18,9 @@ declare const Listbox: (props: Readonly<{
     implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

@@ -44,13 +44,16 @@ import { createUniqueId, untrack } from 'solid-js'
 
 /**
  * What every ready component takes beside its widget's props: its id, which every part's id starts with (by default
- * one from `createUniqueId`, which a server and the client it hydrates agree on); the ids of the elements outside it
+ * one from `createUniqueId`, which a server and the client it hydrates agree on); the ids it gives
+ * its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for a `<label for>` or a reference from
+ * outside); the ids of the elements outside it
  * its view refers to, by the names it gives them (its visible `label`); the implementations of the questions that
  * leave the widget, by question name; its binding tables and its messages, in place of the ready ones; and the
  * platform's clock
  * @template I, T
  * @typedef {Readonly<{
  *   id?: string | undefined,
+ *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
  *   bindings?: readonly T[] | undefined,
@@ -222,7 +225,7 @@ function runReady(solid, ready, props) {
   const { description } = ready
   const prefix = untrack(() => props.id) ?? `i${createUniqueId().replaceAll(/[^\w-]/gu, '')}`
   /** @returns {Naming} The naming, as the props give it now */
-  const naming = () => ({ outside: props.outside ?? {}, prefix })
+  const naming = () => ({ outside: props.outside ?? {}, parts: props.partIds, prefix })
   const [view, setView] = solid.signal(
     untrack(() =>
       ready.first(
@@ -275,7 +278,7 @@ function runReady(solid, ready, props) {
     const root =
       live === undefined
         ? null
-        : elementById(live.parentElement ?? live, idOf(refOf(untrack(view).root), { outside: {}, prefix }))
+        : elementById(live.parentElement ?? live, idOf(refOf(untrack(view).root), untrack(naming)))
     if (live === undefined || root === null) {
       return undefined
     }
@@ -288,7 +291,7 @@ function runReady(solid, ready, props) {
       },
       measure: true,
       messages: { ...description.messages, ...props.messages },
-      naming: naming(),
+      naming: untrack(naming),
       now: clock.now,
       target: root,
     })

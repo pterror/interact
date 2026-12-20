@@ -20,6 +20,9 @@ export type Clock = Readonly<{
 }>;
 export type HostProps<I, T> = Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

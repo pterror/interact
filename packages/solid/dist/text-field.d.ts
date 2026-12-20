@@ -26,6 +26,9 @@ declare const TextField: (props: Readonly<{
     implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

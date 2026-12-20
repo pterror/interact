@@ -25,6 +25,9 @@ declare const MultiThumbSlider: (props: Readonly<{
     thumbLabels?: readonly string[] | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

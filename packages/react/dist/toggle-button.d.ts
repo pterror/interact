@@ -17,6 +17,9 @@ declare const ToggleButton: (props: Readonly<{
     defaultPressed?: boolean | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

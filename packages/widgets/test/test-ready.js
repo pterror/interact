@@ -398,6 +398,35 @@ const READY_CASES = [
     widget: 'select',
   },
   {
+    name: 'the select’s parts have the ids the host gives them, and an outside label names it',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const fruit = await start({
+        defaultItems: ['apple', 'banana', 'cherry'],
+        defaultValue: 'apple',
+        id: 'p',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+        outside: { label: 'fruit-label' },
+        partIds: { listbox: 'fruit-list', trigger: 'fruit' },
+      })
+      const trigger = one(fruit, '[role="combobox"]')
+      expect(trigger.id).toBe('fruit')
+      expect(one(fruit, '[role="listbox"]').id).toBe('fruit-list')
+      expect(trigger.getAttribute('aria-controls')).toBe('fruit-list')
+      expect(trigger.getAttribute('aria-labelledby')).toBe('fruit-label')
+      expect(one(fruit, '[role="listbox"]').getAttribute('aria-labelledby')).toBe('fruit-label')
+      expect(one(fruit, '[role="option"]').id).toBe('p-option.sapple')
+      await focus(fruit, trigger)
+      await press(fruit, 'ArrowDown')
+      expect(one(fruit, '[role="combobox"]').getAttribute('aria-activedescendant')).toBe('p-option.sapple')
+      await press(fruit, 'ArrowDown')
+      await press(fruit, 'Enter')
+      expect(told).toEqual(['banana'])
+    },
+    widget: 'select',
+  },
+  {
     name: 'the disclosure shows its panel when its button is pressed, and hides it again',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

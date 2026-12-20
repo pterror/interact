@@ -33,6 +33,7 @@ import * as vue from 'vue'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
+/** @import { Naming } from '@pterror/interact-dom/attributes' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /** @import { Platform } from '@pterror/interact-dom/platform' */
@@ -47,12 +48,15 @@ const { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, wa
 
 /**
  * What every ready component takes beside its widget's props: its id, which every part's id starts with (by default
- * one from `useId`, which only Vue 3.5 on has); the ids of the elements outside it its view refers to, by the names it
+ * one from `useId`, which only Vue 3.5 on has); the ids it gives
+ * its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for a `<label for>` or a reference from
+ * outside); the ids of the elements outside it its view refers to, by the names it
  * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; its
  * binding tables and its messages, in place of the ready ones; and the platform's clock
  * @template I, T
  * @typedef {Readonly<{
  *   id?: string | undefined,
+ *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
  *   bindings?: readonly T[] | undefined,
@@ -109,7 +113,15 @@ function slotContent(slot) {
  * The props every ready component declares beside its widget's
  * @satisfies {ComponentObjectPropsOptions<HostProps<unknown, unknown>>}
  */
-const hostProps = { bindings: null, clock: null, hostImplementations: null, id: null, messages: null, outside: null }
+const hostProps = {
+  bindings: null,
+  clock: null,
+  hostImplementations: null,
+  id: null,
+  messages: null,
+  outside: null,
+  partIds: null,
+}
 
 /** The real clock */
 const PLATFORM_CLOCK = {
@@ -175,7 +187,7 @@ function useOwnId() {
  * @param {(event: string, value: unknown) => void} tell - The app told an event (`update:selected`, or the widget's)
  * @returns {Readonly<{
  *   view: ShallowRef<View>,
- *   naming: () => Readonly<{ prefix: string, outside: Readonly<{ [name: string]: string }> }>,
+ *   naming: () => Naming,
  *   live: (element: unknown) => void,
  * }>} The view, the naming, and the live region's ref
  */
@@ -220,7 +232,10 @@ function useReady(ready, read, tell) {
     const root =
       region === null
         ? null
-        : elementById(region.parentElement ?? region, idOf(refOf(view.value.root), { outside: {}, prefix }))
+        : elementById(
+            region.parentElement ?? region,
+            idOf(refOf(view.value.root), { outside: {}, parts: now.partIds, prefix }),
+          )
     if (region === null || root === null) {
       return
     }
@@ -234,7 +249,7 @@ function useReady(ready, read, tell) {
       },
       measure: true,
       messages: { ...ready.description.messages, ...now.messages },
-      naming: { outside: now.outside ?? {}, prefix },
+      naming: { outside: now.outside ?? {}, parts: now.partIds, prefix },
       now: clock.now,
       target: root,
     })
@@ -305,7 +320,7 @@ function useReady(ready, read, tell) {
     live: (element) => {
       live = element instanceof HTMLElement ? element : null
     },
-    naming: () => ({ outside: read().outside ?? {}, prefix: prefixOf(read()) }),
+    naming: () => ({ outside: read().outside ?? {}, parts: read().partIds, prefix: prefixOf(read()) }),
     view,
   }
 }

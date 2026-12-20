@@ -29,6 +29,19 @@ describe('ids', () => {
     expect(idOf({ item: 'x', part: 'option' }, NAMING)).not.toBe(idOf({ item: null, part: 'option-sx' }, NAMING))
     expect(idOf({ item: 'a.b', part: 'o' }, NAMING)).toBe('w-o.sa%2Eb')
   })
+
+  test('of parts drawn once are the host’s where it gives them, references to them too', () => {
+    const naming = { ...NAMING, parts: { listbox: 'choices', trigger: 'fruit' } }
+    expect(idOf({ item: null, part: 'trigger' }, naming)).toBe('fruit')
+    expect(idOf({ item: null, part: 'root' }, naming)).toBe('w-root')
+    expect(idOf({ item: 'a', part: 'trigger' }, naming)).toBe('w-trigger.sa')
+    expect(idOf({ item: null, part: 'toString' }, naming)).toBe('w-toString')
+    const trigger = { ...part('trigger', 'trigger', null), aria: { controls: { item: null, part: 'listbox' } } }
+    expect(attributesOf(trigger, { ...CONTEXT, naming }).slice(0, 2)).toEqual([
+      ['id', 'fruit'],
+      ['aria-controls', 'choices'],
+    ])
+  })
 })
 
 describe('attributesOf', () => {

@@ -25,6 +25,9 @@ declare const FullListbox: (props: Readonly<{
     }>>> | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

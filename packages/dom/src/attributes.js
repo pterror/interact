@@ -10,8 +10,13 @@ import { hooksOf } from './hooks.js'
 /**
  * How parts are named in a document: `prefix` starts every id, and must be unique among the widgets in the document or
  * shadow root; `outside` gives the ids of the elements outside the widget the view refers to, by the names the widget
- * gives them
- * @typedef {Readonly<{ prefix: string, outside: Readonly<{ [name: string]: string }> }>} Naming
+ * gives them; `parts` gives parts drawn once the ids the host chooses for them, by part id (`trigger`), in place of
+ * `<prefix>-<part>`. Each must be unique in the document or shadow root, as `prefix` must
+ * @typedef {Readonly<{
+ *   prefix: string,
+ *   outside: Readonly<{ [name: string]: string }>,
+ *   parts?: Readonly<{ [part: string]: string }> | undefined,
+ * }>} Naming
  */
 
 /**
@@ -35,13 +40,18 @@ function itemText(item) {
 }
 
 /**
- * The id a part has in the document. Part ids are kebab-case, so the `.` before an item's text keeps every (part,
- * item) distinct
+ * The id a part has in the document: the one the host gives a part drawn once, or else `<prefix>-<part>`, with the
+ * item's text after a `.` for a part drawn per item. Part ids are kebab-case, so the `.` keeps every (part, item)
+ * distinct
  * @param {Ref} ref - The part, and its item
  * @param {Naming} naming - The naming
  * @returns {string} The id
  */
 function idOf(ref, naming) {
+  const given = naming.parts
+  if (ref.item === null && given !== undefined && Object.hasOwn(given, ref.part)) {
+    return given[ref.part] ?? ref.part
+  }
   const base = `${naming.prefix}-${ref.part}`
   return ref.item === null ? base : `${base}.${itemText(ref.item)}`
 }

@@ -24,6 +24,9 @@ export type Clock = Readonly<{
 }>;
 export type HostProps<I, T> = Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;
@@ -80,6 +83,7 @@ declare const hostProps: {
     id: null;
     messages: null;
     outside: null;
+    partIds: null;
 };
 /**
  * Makes a ready widget's generic component: Vue draws the view as the DOM renderer would, each item by the default

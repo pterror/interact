@@ -62,6 +62,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -318,6 +326,14 @@
                 "text": "CheckboxProps['triState']"
               },
               "attribute": "tri-state"
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
             },
             {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
@@ -735,6 +751,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -1023,6 +1047,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -1288,6 +1320,14 @@
                 "text": "DisclosureProps['defaultOpen']"
               },
               "attribute": "default-open"
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
             },
             {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
@@ -1701,6 +1741,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -1991,6 +2039,14 @@
               "name": "implementations",
               "type": {
                 "text": "ListboxProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
               }
             },
             {
@@ -2383,6 +2439,14 @@
               "name": "thumbLabels",
               "type": {
                 "text": "MultiThumbSliderProps['thumbLabels']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
               }
             },
             {
@@ -2819,6 +2883,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -3125,6 +3197,14 @@
               "name": "implementations",
               "type": {
                 "text": "SelectProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
               }
             },
             {
@@ -3533,6 +3613,14 @@
                 "text": "SliderProps['defaultValue']"
               },
               "attribute": "default-value"
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
             },
             {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
@@ -4018,6 +4106,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -4279,6 +4375,14 @@
                 "text": "SwitchProps['defaultChecked']"
               },
               "attribute": "default-checked"
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
             },
             {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
@@ -4643,6 +4747,14 @@
               "name": "implementations",
               "type": {
                 "text": "TabsProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
               }
             },
             {
@@ -5024,6 +5136,14 @@
               }
             },
             {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
               "kind": "field",
               "name": "outside",
@@ -5276,6 +5396,14 @@
                 "text": "ToggleButtonProps['defaultPressed']"
               },
               "attribute": "default-pressed"
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
             },
             {
               "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",

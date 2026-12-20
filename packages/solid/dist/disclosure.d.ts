@@ -18,6 +18,9 @@ declare const Disclosure: (props: Readonly<{
     defaultOpen?: boolean | undefined;
 }> & Readonly<{
     id?: string | undefined;
+    partIds?: Readonly<{
+        [part: string]: string;
+    }> | undefined;
     outside?: Readonly<{
         [name: string]: string;
     }> | undefined;

@@ -22,7 +22,7 @@ import { writable } from 'svelte/store'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { Part, View } from '@pterror/interact-behavior/view' */
-/** @import { Child } from '@pterror/interact-dom/attributes' */
+/** @import { Child, Naming } from '@pterror/interact-dom/attributes' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /** @import { Platform } from '@pterror/interact-dom/platform' */
@@ -35,12 +35,15 @@ import { writable } from 'svelte/store'
 
 /**
  * What every ready component takes beside its widget's props: its id, which every part's id starts with (by default
- * one Svelte makes); the ids of the elements outside it its view refers to, by the names it gives them (its visible
+ * one Svelte makes); the ids it gives
+ * its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for a `<label for>` or a reference from
+ * outside); the ids of the elements outside it its view refers to, by the names it gives them (its visible
  * `label`); the implementations of the questions that leave the widget, by question name; its binding tables and
  * its messages, in place of the ready ones; and the platform's clock
  * @template I, T
  * @typedef {Readonly<{
  *   id?: string | undefined,
+ *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
  *   bindings?: readonly T[] | undefined,
@@ -235,7 +238,7 @@ function prefixOf(id) {
 /**
  * A view as Svelte draws it
  * @param {View} view - The view
- * @param {Readonly<{ prefix: string, outside: Readonly<{ [name: string]: string }> }>} naming - The naming
+ * @param {Naming} naming - The naming
  * @param {boolean} headless - Whether the app draws the parts (so each part's role is always among its attributes,
  *   and a button's `type` never is)
  * @returns {Drawn} The view and its parts' attributes
@@ -277,7 +280,12 @@ function drawnOf(view, naming, headless) {
 function readyRun(ready, options) {
   const first = options.props()
   const claimed = first.id === undefined && options.prefix === undefined ? claim() : null
-  const naming = { outside: first.outside ?? {}, prefix: first.id ?? options.prefix ?? claimed?.prefix ?? '' }
+  /** @type {Naming} */
+  const naming = {
+    outside: first.outside ?? {},
+    parts: first.partIds,
+    prefix: first.id ?? options.prefix ?? claimed?.prefix ?? '',
+  }
   let shown = ready.first(
     ready.description.widget({ ...ready.description.implementations, ...first.implementations }),
     ready.description.params(first),

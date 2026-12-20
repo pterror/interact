@@ -909,8 +909,11 @@ engineering sense, and the reason is given. None changes a requirement or decisi
 **Frameworks and elements**
 
 - Generated components take `implementations` (answered in place) and `hostImplementations` (questions let out), plus
-  `id` and `outside`. Bound values are `items` and `selected` (the selection's own value: a set of options, or intervals
-  with range selection). Where a framework has no `useId` (Vue before 3.5), `id` is required.
+  `id`, `partIds` and `outside`. A part's id is `<id>-<part>` unless `partIds` gives a part drawn once an id of the
+  host's (**(P)** keyed by part id, `{ trigger: 'fruit' }`): one mechanism, in the DOM's naming, for every widget, so a
+  reference from outside (a `<label for>` on a labelable part, an `aria-labelledby` elsewhere) can name a part. Parts
+  drawn per item keep their made ids. Bound values are `items` and `selected` (the selection's own value: a set of
+  options, or intervals with range selection). Where a framework has no `useId` (Vue before 3.5), `id` is required.
 - Headless props carry attributes and a ref, and the platform listens on the root part's element: the same input source
   then serves every mode.
 - Each ready widget's element is `interact-<name>` (`interact-listbox`, `interact-full-listbox`), in a shadow root
