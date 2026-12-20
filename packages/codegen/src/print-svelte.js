@@ -25,9 +25,9 @@ function htmlComment(text) {
  * @returns {string} Its declaration, in a component's script
  */
 function writer(values) {
-  const branches = values.map((value) => `if (prop === '${value}') {\n      ${value} = value\n    }`)
-  return `  /** @type {(prop: string, value: unknown) => void} */
-  const write = (prop, value) => {
+  const branches = values.map((value) => `if (prop === '${value}') {\n      ${value} = written\n    }`)
+  return `  /** @type {(prop: string, written: unknown) => void} */
+  const write = (prop, written) => {
     ${branches.join(' else ')}
   }`
 }

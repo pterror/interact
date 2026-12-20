@@ -21,12 +21,12 @@
   /** @type {import('../ready.js').PropsOf<typeof ready>['selected']} */
   export let selected = undefined
 
-  /** @type {(prop: string, value: unknown) => void} */
-  const write = (prop, value) => {
+  /** @type {(prop: string, written: unknown) => void} */
+  const write = (prop, written) => {
     if (prop === 'items') {
-      items = value
+      items = written
     } else if (prop === 'selected') {
-      selected = value
+      selected = written
     }
   }
 </script>

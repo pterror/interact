@@ -17,12 +17,12 @@
   /** @type {import('./ready.js').PropsOf<typeof ready> & { item?: import('svelte').Snippet<[import('@pterror/interact-behavior/view').ItemId, string]> }} */
   let { items = $bindable(), selected = $bindable(), item, ...rest } = $props()
 
-  /** @type {(prop: string, value: unknown) => void} */
-  const write = (prop, value) => {
+  /** @type {(prop: string, written: unknown) => void} */
+  const write = (prop, written) => {
     if (prop === 'items') {
-      items = value
+      items = written
     } else if (prop === 'selected') {
-      selected = value
+      selected = written
     }
   }
 </script>
