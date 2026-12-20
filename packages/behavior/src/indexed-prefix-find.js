@@ -19,8 +19,8 @@
 
 /**
  * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
- * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (the indexed Neighbor and
- * Find pass over a disabled item), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
+ * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (which the indexed Neighbor
+ * and Find count as any other: none is chosen, selected or activated), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
  * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
  * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
  * index has moves
@@ -135,7 +135,8 @@ function itemAt(indexed, rank) {
  * The first item, going on and wrapping round, whose text starts with `prefix`, ignoring case: looking from `from`
  * (from the item after it when `next`), or from the first item when `from` is `null` or not among the items. The
  * text is the one the items were indexed with: an item's identity (`indexItems`, as `idPrefixFind`) or its own
- * (`indexTextItems`, as `prefixFind`; `indexOptions`, its label). A disabled item is never found
+ * (`indexTextItems`, as `prefixFind`; `indexOptions`, its label). A disabled item is found as any other, the
+ * APG keeping disabled items in a composite focusable
  * @param {IndexedItems} indexed - The items
  * @param {string} prefix - What the text starts with
  * @param {ItemId | null} from - Where to look from
@@ -143,7 +144,7 @@ function itemAt(indexed, rank) {
  * @returns {ItemId | null} The item found; `null` when none matches
  */
 function indexedPrefixFind(indexed, prefix, from, next) {
-  const { disabled, items, moves, texts } = indexed
+  const { items, moves, texts } = indexed
   const wanted = prefix.toLowerCase()
   const at = from === null ? -1 : indexedRank(indexed, from)
   /** @type {i53} */
@@ -155,7 +156,7 @@ function indexedPrefixFind(indexed, prefix, from, next) {
       rank = 0
     }
     const indexedAt = moves.length === 0 ? rank : rankBefore(moves, rank)
-    if (!(disabled[indexedAt] ?? false) && (texts[indexedAt] ?? '').startsWith(wanted)) {
+    if ((texts[indexedAt] ?? '').startsWith(wanted)) {
       return itemAt(indexed, rank)
     }
     rank += 1

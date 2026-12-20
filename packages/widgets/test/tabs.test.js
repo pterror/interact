@@ -247,23 +247,17 @@ describe('the tabs', () => {
     expect(tabsNeighbor(indexItems([]), null, 1)).toBe(null)
   })
 
-  test('the Neighbor passes over disabled tabs, wrapping and from an edge', () => {
+  test('the Neighbor counts a disabled tab as any other, wrapping', () => {
     const indexed = indexOptions([
       { disabled: true, id: 'a', label: 'a' },
       { disabled: false, id: 'b', label: 'b' },
       { disabled: true, id: 'c', label: 'c' },
-      { disabled: false, id: 'd', label: 'd' },
-      { disabled: true, id: 'e', label: 'e' },
     ])
-    expect(tabsNeighbor(indexed, 'b', 1)).toBe('d')
-    expect(tabsNeighbor(indexed, 'd', 1)).toBe('b')
-    expect(tabsNeighbor(indexed, 'b', -1)).toBe('d')
-    expect(tabsNeighbor(indexed, 'b', 3)).toBe('d')
-    expect(tabsNeighbor(indexed, 'c', 1)).toBe('d')
-    expect(tabsNeighbor(indexed, null, 1)).toBe('b')
-    expect(tabsNeighbor(indexed, null, -1)).toBe('d')
-    expect(tabsNeighbor(indexed, null, 5)).toBe('d')
-    expect(tabsNeighbor(indexOptions([{ disabled: true, id: 'a', label: 'a' }]), null, 1)).toBe(null)
+    expect(tabsNeighbor(indexed, 'b', 1)).toBe('c')
+    expect(tabsNeighbor(indexed, 'c', 1)).toBe('a')
+    expect(tabsNeighbor(indexed, 'a', -1)).toBe('c')
+    expect(tabsNeighbor(indexed, null, 1)).toBe('a')
+    expect(tabsNeighbor(indexOptions([{ disabled: true, id: 'a', label: 'a' }]), null, 1)).toBe('a')
   })
 
   test('C2: step, view and readers are pure', () => {

@@ -69,7 +69,8 @@ function checkedOf(props) {
 /**
  * @param {MenuProps} props - The props: labels and kinds
  * @param {readonly ItemId[]} items - A menu's items
- * @returns {IndexedItems} Them indexed, a separator marked disabled for the Neighbor and Find to pass over
+ * @returns {IndexedItems} Them indexed, a separator marked disabled for the Neighbor to pass over (Find matches none, its
+ *   label empty)
  */
 function levelOf(props, items) {
   const kinds = props.itemKinds ?? {}

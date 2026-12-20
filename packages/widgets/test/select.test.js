@@ -245,7 +245,7 @@ describe('the select', () => {
     expect(partsOf(again.view())[0]?.aria['activedescendant']).toEqual({ item: 'banana', part: 'option' })
   })
 
-  test('a disabled option says so; arrows, Home and End, typeahead and a press pass over it, and typeahead reads labels', () => {
+  test('a disabled option says so; arrows, Home and End and typeahead reach it, Enter and a press don’t choose it, and typeahead reads labels', () => {
     const collection = indexOptions([
       { disabled: true, id: 'a', label: 'Apple' },
       { disabled: false, id: 'b', label: 'Banana' },
@@ -258,13 +258,15 @@ describe('the select', () => {
     expect(options().map((option) => option.states['disabled'])).toEqual([true, false, true, false])
     run.key('ArrowDown')
     run.key('ArrowDown')
-    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'd', part: 'option' })
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'c', part: 'option' })
+    run.key('Enter')
+    expect(partsOf(run.view())[1]?.hidden).toBe(false)
     run.key('Home')
-    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'b', part: 'option' })
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'a', part: 'option' })
     run.press('option', 'c')
     expect(partsOf(run.view())[1]?.hidden).toBe(false)
     run.key('c')
-    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'b', part: 'option' })
+    expect(partsOf(run.view())[0]?.aria['activedescendant']).toEqual({ item: 'c', part: 'option' })
     run.key('Escape')
     const typed = started('b', [], { ...paramsOf('b'), collection, count: 4 })
     typed.key('d')

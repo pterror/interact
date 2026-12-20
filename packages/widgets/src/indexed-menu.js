@@ -1,16 +1,17 @@
 /**
  * Menus over indexed items: the collection holds each menu's items indexed (the menubar's or the menu button's first),
  * which menu each item opens, and each item's kind, whether it is disabled, and its group. In a menu's index an item
- * is marked disabled when it is a separator, so the Neighbor (tabsNeighbor, which wraps) and Find pass over
- * separators alone: a disabled item stays focusable, as the APG has menu items.
+ * is marked disabled when it is a separator, so the Neighbor (menuNeighbor, which wraps) passes over
+ * separators alone, and Find finds no separator, its label empty: a disabled item stays focusable, as the APG has
+ * menu items.
  */
 
 import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-find'
 
+import { menuNeighbor } from './menu-neighbor.js'
 import { menu } from './menu.js'
-import { tabsNeighbor } from './tabs-neighbor.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
@@ -123,7 +124,7 @@ const indexedMenuImplementations = {
   itemsAt: indexedItemsAt,
   kind: menuKind,
   level: menuLevel,
-  neighbor: tabsNeighbor,
+  neighbor: menuNeighbor,
   size: menuSize,
   submenu: menuOpens,
 }

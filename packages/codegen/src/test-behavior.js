@@ -1868,7 +1868,7 @@ const LISTED = {
   },
 }
 
-/** The letters an indexed widget's runs disable, so moves, finds and choices pass over them */
+/** The letters an indexed widget's runs disable, which moves and finds reach and choices pass over */
 const DISABLED_LETTERS = new Set(['b', 'e'])
 
 /**

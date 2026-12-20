@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { indexOptions } from '@pterror/interact-behavior/indexed-items'
 import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'
 
 import { checkPure } from '../../behavior/test/test-purity.js'
@@ -7,6 +8,7 @@ import { below, pick } from '../../behavior/test/test-random.js'
 import { indexedMenu } from '../src/indexed-menu.js'
 import { menuSyntax } from '../src/menu-bindings.js'
 import { menuButtonTables } from '../src/menu-button-bindings.js'
+import { menuNeighbor } from '../src/menu-neighbor.js'
 import { menuParams } from '../src/menu-parts.js'
 import { menubarTables } from '../src/menubar-bindings.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
@@ -582,6 +584,25 @@ describe('the menubar', () => {
 })
 
 describe('the menus', () => {
+  test('the Neighbor passes over separators (marked disabled in a menu’s index), wrapping and from an edge', () => {
+    const indexed = indexOptions([
+      { disabled: true, id: 'a', label: '' },
+      { disabled: false, id: 'b', label: 'b' },
+      { disabled: true, id: 'c', label: '' },
+      { disabled: false, id: 'd', label: 'd' },
+      { disabled: true, id: 'e', label: '' },
+    ])
+    expect(menuNeighbor(indexed, 'b', 1)).toBe('d')
+    expect(menuNeighbor(indexed, 'd', 1)).toBe('b')
+    expect(menuNeighbor(indexed, 'b', -1)).toBe('d')
+    expect(menuNeighbor(indexed, 'b', 3)).toBe('d')
+    expect(menuNeighbor(indexed, 'c', 1)).toBe('d')
+    expect(menuNeighbor(indexed, null, 1)).toBe('b')
+    expect(menuNeighbor(indexed, null, -1)).toBe('d')
+    expect(menuNeighbor(indexed, null, 5)).toBe('d')
+    expect(menuNeighbor(indexOptions([{ disabled: true, id: 'a', label: '' }]), null, 1)).toBe(null)
+  })
+
   test.each([
     ['menubar', menuParams(BAR, true)],
     ['menu button', menuParams(ACTIONS, false)],

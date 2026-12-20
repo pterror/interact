@@ -20,8 +20,8 @@
 
 /**
  * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
- * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (the indexed Neighbor and
- * Find pass over a disabled item), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
+ * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (which the indexed Neighbor
+ * and Find count as any other: none is chosen, selected or activated), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
  * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
  * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
  * index has moves
@@ -108,44 +108,9 @@ function itemAt(indexed, rank) {
 }
 
 /**
- * @param {readonly Move[]} moves - Moves, in turn
- * @param {i53} rank - A rank after them
- * @returns {i53} The rank the item there had before them
- */
-function rankBefore(moves, rank) {
-  /** @type {i53} */
-  let at = rank
-  /** @type {i53} */
-  let step = moves.length - 1
-  while (step >= 0) {
-    const { from, to } = moves[step] ?? STAY
-    if (at === to) {
-      at = from
-    } else if (from < to) {
-      at = at >= from && at < to ? at + 1 : at
-    } else {
-      at = at > to && at <= from ? at - 1 : at
-    }
-    step -= 1
-  }
-  return at
-}
-
-/**
- * @param {IndexedItems} indexed - The items
- * @param {i53} rank - A rank in the order now, within the items
- * @returns {boolean} Whether the item there can be made active
- */
-function enabledAt(indexed, rank) {
-  const { disabled, moves } = indexed
-  return !(disabled[moves.length === 0 ? rank : rankBefore(moves, rank)] ?? false)
-}
-
-/**
- * The item `by` enabled items on from `from`, over the order now: as `arrayNeighbor` gives it where no item is
- * disabled, passing over disabled items and stopping at the last enabled one toward the end. Where none is enabled
- * that way, `from` itself if it is enabled, else the nearest enabled item the other way; `null` only where no item is
- * enabled
+ * The item `by` items on from `from`, over the order now, as `arrayNeighbor` gives it: stopping at the ends, and from
+ * `null` (or an item not there) starting before the first going on and after the last going back. A disabled item is
+ * counted as any other, the APG keeping disabled items in a composite focusable; `null` only where there are no items
  * @param {IndexedItems} indexed - The items
  * @param {ItemId | null} from - Where to count from
  * @param {i32} by - How far, back if negative
@@ -155,29 +120,7 @@ function indexedNeighbor(indexed, from, by) {
   const count = indexed.items.length
   const at = from === null ? -1 : indexedRank(indexed, from)
   const start = at !== -1 ? rankAfter(indexed.moves, at) : by < 0 ? count : -1
-  /** @type {i32} */
-  const toward = by < 0 ? -1 : 1
-  /** @type {i53} */
-  let left = by < 0 ? -by : by
-  /** @type {i53} */
-  let found = at !== -1 && enabledAt(indexed, start) ? start : -1
-  /** @type {i53} */
-  let rank = Math.min(Math.max(start + toward, -1), count)
-  while (left > 0 && rank >= 0 && rank < count) {
-    if (enabledAt(indexed, rank)) {
-      found = rank
-      left -= 1
-    }
-    rank = Math.min(Math.max(rank + toward, -1), count)
-  }
-  rank = Math.min(Math.max(start - toward, 0), count - 1)
-  while (found === -1 && rank >= 0 && rank < count) {
-    if (enabledAt(indexed, rank)) {
-      found = rank
-    }
-    rank = Math.min(Math.max(rank - toward, -1), count)
-  }
-  return found === -1 ? null : itemAt(indexed, found)
+  return count === 0 ? null : itemAt(indexed, Math.min(Math.max(start + by, 0), count - 1))
 }
 
 export { indexedNeighbor }

@@ -159,7 +159,7 @@ describe('the keyboard model', () => {
     expect(selectedIn(it.view())).toEqual(ITEMS.slice(0, 10))
   })
 
-  test('disabled options say so, and arrows, a press, a range and select all pass over them', () => {
+  test('disabled options say so, arrows reach them, and a toggle, a press, a range and select all pass over them', () => {
     const disabled = new Set(['apricot', 'blueberry'])
     const collection = indexOptions(ITEMS.map((id) => ({ disabled: disabled.has(id), id, label: id })))
     const [state] = indexedFullListbox.init({ ...PARAMS, collection })
@@ -181,7 +181,9 @@ describe('the keyboard model', () => {
     expect(optionOf(view(), 'apricot')?.states['disabled']).toBe(true)
     command('next')
     command('next')
-    expect(indexedFullListbox.active(now)).toBe('banana')
+    expect(indexedFullListbox.active(now)).toBe('apricot')
+    command('toggle')
+    expect(selectedIn(view())).toEqual([])
     command('pick', 'blueberry')
     expect(selectedIn(view())).toEqual([])
     command('pick', 'apple')

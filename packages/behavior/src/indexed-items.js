@@ -19,8 +19,8 @@
 
 /**
  * Items in an order, with what makes finding one cheap. `items` is the order it was indexed in, `labels` each of those
- * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (the indexed Neighbor and
- * Find pass over a disabled item), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
+ * items' text as written, `texts` the same lowercased, `disabled` whether each is disabled (which the indexed Neighbor
+ * and Find count as any other: none is chosen, selected or activated), and `ranks` each item's first rank there, by the item's text (`3` and `'3'` share
  * it, and `items` tells them apart). `unique` is whether each item is found at its own rank, as `indexOf` finds it: no
  * item in `items` twice, and no `NaN`. The order now is `items` with `moves` made after, in turn; only a `unique`
  * index has moves
@@ -100,8 +100,7 @@ function indexTextItems(items) {
 }
 
 /**
- * Options, each with its label and whether it is disabled, indexed: found by their labels, the disabled ones passed
- * over
+ * Options, each with its label and whether it is disabled, indexed: found by their labels, the disabled ones too
  * @param {readonly OptionItem[]} options - The options, in order
  * @returns {IndexedItems} The options indexed
  */

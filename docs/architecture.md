@@ -279,14 +279,16 @@ Disabled is one concept across widgets, as the APG's focusability of disabled co
 the part it holds for (and on the root), and `aria-disabled` (a native field's `disabled`). A disabled standalone
 control (button, toggle button, checkbox, switch, slider, multi-thumb slider, disclosure, select, spinbutton, text
 field, combobox, rich text field) is out of the tab sequence (a `button` element by `tabindex="-1"`, anything else by
-having no tabindex) and takes no input. A disabled option or tab, inside a composite, is skipped instead: it is a column
-of the collection the widget is given (behavior's IndexedItems, beside each item's label), so a collection answers
-whether an item is disabled as it answers a Neighbor or a Find. A Neighbor and a Find pass over disabled items, the
-widget asks the implementation it was wired with (`disabled`) before it selects, chooses or accepts one, and the full
-listbox's ranges and select-all pass over them where ItemsAt and Locate answer in place (let out, they take them in).
-The ready components take them as `disabledItems` and the labels as `itemLabels`, by an item's identity's text **(P)**;
-a label is what typeahead and filters match and what an item is drawn as when the app draws none (Vue's `item` slot,
-React's and Solid's `item` prop, Svelte's `item` snippet or slot, an element's `item` property draw it otherwise).
+having no tabindex) and takes no input. A disabled item inside a composite (an option, a tab, a menu item, a toolbar
+button) stays focusable instead, as the APG recommends, so it can be found and read, and can't be selected, chosen or
+activated: it is a column of the collection the widget is given (behavior's IndexedItems, beside each item's label), so
+a collection answers whether an item is disabled as it answers a Neighbor or a Find. A Neighbor and a Find count
+disabled items as any other, the widget asks the implementation it was wired with (`disabled`) before it selects,
+chooses or accepts one, and the full listbox's ranges and select-all pass over them where ItemsAt and Locate answer in
+place (let out, they take them in). The ready components take them as `disabledItems` and the labels as `itemLabels`, by
+an item's identity's text **(P)**; a label is what typeahead and filters match and what an item is drawn as when the app
+draws none (Vue's `item` slot, React's and Solid's `item` prop, Svelte's `item` snippet or slot, an element's `item`
+property draw it otherwise).
 
 ### Meaning and the view
 

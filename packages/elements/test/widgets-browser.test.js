@@ -192,7 +192,7 @@ const LABELLED_SELECTS = `<button id="before" type="button">Before</button>
 describe.each(BROWSERS)('the select element’s labels and disabled options (%s)', (engine) => {
   const moduleUrl = import.meta.url
 
-  test('draws and finds options by label, passes over and ignores a disabled one, and a disabled select is skipped', async () => {
+  test('draws and finds options by label, reaches and ignores a disabled one, and a disabled select is skipped', async () => {
     const seen = await withPage({ body: LABELLED_SELECTS, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {
         const { defineSelect } = await import('../src/select.js')
@@ -223,6 +223,9 @@ describe.each(BROWSERS)('the select element’s labels and disabled options (%s)
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('ArrowUp')
       await page.keyboard.press('Enter')
+      const onDisabled = await trigger.textContent()
+      await page.keyboard.press('ArrowUp')
+      await page.keyboard.press('Enter')
       const passedOver = await trigger.textContent()
       await page.locator('#before').focus()
       await page.keyboard.press('Tab')
@@ -236,12 +239,13 @@ describe.each(BROWSERS)('the select element’s labels and disabled options (%s)
         .locator('#off')
         .locator('[role="listbox"]')
         .evaluate((element) => element.matches(':popover-open'))
-      return { afterDisabledPress, disabled, offOpened, passedOver, problems, shown, tabbedTo, typed }
+      return { afterDisabledPress, disabled, offOpened, onDisabled, passedOver, problems, shown, tabbedTo, typed }
     })
     expect(seen).toEqual({
       afterDisabledPress: { open: true, shown: 'Apple' },
       disabled: 'true',
       offOpened: false,
+      onDisabled: 'Cherry',
       passedOver: 'Apple',
       problems: [],
       shown: 'Apple',

@@ -573,7 +573,7 @@ const READY_CASES = [
     widget: 'select',
   },
   {
-    name: 'the select draws its options by their labels, typeahead finds them by label, and arrows pass over a disabled one',
+    name: 'the select draws its options by their labels, typeahead finds them by label, and arrows reach a disabled one, which Enter doesn’t choose',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
@@ -608,10 +608,15 @@ const READY_CASES = [
       await press(fruit, 'ArrowDown')
       expect(activeText()).toBe('Apple')
       await press(fruit, 'ArrowDown')
+      expect(activeText()).toBe('Banana')
+      await press(fruit, 'Enter')
+      expect(told).toEqual([])
+      expect(activeText()).toBe('Banana')
+      await press(fruit, 'ArrowDown')
       expect(activeText()).toBe('Cherry')
       await press(fruit, 'Home')
       await press(fruit, 'ArrowDown')
-      expect(activeText()).toBe('Cherry')
+      expect(activeText()).toBe('Banana')
       await press(fruit, 'd')
       expect(activeText()).toBe('Date')
       await press(fruit, 'Enter')
@@ -671,7 +676,7 @@ const READY_CASES = [
     widget: 'select',
   },
   {
-    name: 'the tabs draw their labels, apart from the panel’s content, and the arrows pass over a disabled tab',
+    name: 'the tabs draw their labels, apart from the panel’s content, and the arrows reach a disabled tab, which is never selected',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
@@ -693,13 +698,17 @@ const READY_CASES = [
       expect(tabs.map((tab) => tab.getAttribute('aria-disabled'))).toEqual([null, 'true', null])
       await focus(settings, one(settings, '[role="tab"]'))
       await press(settings, 'ArrowRight')
+      expect(told).toEqual([])
+      const root = settings.drawn.getRootNode()
+      expect('activeElement' in root ? root.activeElement : null).toBe(all(settings, '[role="tab"]')[1])
+      await press(settings, 'ArrowRight')
       await press(settings, 'ArrowRight')
       expect(told).toEqual(['about', 'general'])
     },
     widget: 'tabs',
   },
   {
-    name: 'the combobox filters by its options’ labels, writes the label chosen, and passes over a disabled option',
+    name: 'the combobox filters by its options’ labels, writes the label chosen, and accepts no disabled option',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
@@ -721,6 +730,8 @@ const READY_CASES = [
       const options = all(fruit, '[role="option"]')
       expect(options.map((option) => shownText(option))).toEqual(['Apple', 'Apricot'])
       expect(options.map((option) => option.getAttribute('aria-disabled'))).toEqual(['true', null])
+      await press(fruit, 'Enter')
+      expect(told).toEqual([])
       await press(fruit, 'ArrowDown')
       const active = field.getAttribute('aria-activedescendant')
       expect(active === null ? null : shownText(one(fruit, `[id="${active}"]`))).toBe('Apricot')

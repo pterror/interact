@@ -36,7 +36,7 @@ import { taken } from './routes.js'
  * The implementations a listbox over a collection `C` is wired with: its Neighbor, answered in place over the
  * collection as it shows, or `null`, which lets each question leave the widget; the options of ranks `from` up to `to`
  * of the collection (an ItemsAt, answered in place: every option is drawn); whether an option is disabled (answered
- * in place: a Neighbor passes over disabled options, and none is selected); and the `apply` of the selection
+ * in place: a Neighbor counts disabled options as any other, and none is selected); and the `apply` of the selection
  * @template C
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
