@@ -158,6 +158,7 @@ const READY_CASES = [
       const told = []
       const quantity = await start({
         defaultValue: 3,
+        id: 'q',
         label: 'Quantity',
         max: 20,
         min: 0,
@@ -196,6 +197,7 @@ const READY_CASES = [
       const commits = []
       const name = await start({
         defaultValue: 'Ad',
+        id: 'n',
         label: 'Name',
         onCommit: (/** @type {unknown} */ effect) => commits.push(effect),
         onValueChange: (/** @type {unknown} */ value) => told.push(value),
