@@ -17,13 +17,14 @@ import ts from 'typescript'
 
 import { placeOf } from './program.js'
 import { isNumber } from './types.js'
-import { blocksOf, eachExpr, exprsOf } from './walk.js'
+import { blocksOf, completes, eachExpr, exprsOf } from './walk.js'
 
-/** @import { Binding, Expr, Fn, Stmt, Widget } from './ir.js' */
+/** @import { BinaryOp, Binding, Expr, Fn, Stmt, Widget } from './ir.js' */
 
 /**
- * The values a number may have: integers or not, from `lo` to `hi`
- * @typedef {Readonly<{ lo: number, hi: number, int: boolean }>} Range
+ * The values a number may have: integers or not, from `lo` to `hi`, and, where a comparison found it, never 0
+ * (`nonZero`, which a range from 1 up or from -1 down says without it)
+ * @typedef {Readonly<{ lo: number, hi: number, int: boolean, nonZero?: boolean }>} Range
  */
 
 /** @type {Readonly<Record<string, Range>>} */
@@ -97,7 +98,10 @@ function checkWidths(widgets, checker, root, implementations = []) {
 
   /**
    * The bounds a comparison a condition holds gives a value read where it holds: a local that isn't a `let`, compared
-   * with a number of known range (`x >= 0 ? f(x) : 0`). A value that compares at all is no `NaN`
+   * with a number of known range (`x >= 0 ? f(x) : 0`), or found equal or unequal to a constant (`x !== 0` takes 0
+   * off the end of x's range it is at). A condition holds in its branch, its negation in the other, and after an `if`
+   * whose branch can't run off its end (`if (n === 0) { return null }`), in the statements after it. A value that
+   * compares at all is no `NaN`
    * @type {Map<Expr, Range[]>}
    */
   const bounds = new Map()
@@ -123,44 +127,102 @@ function checkWidths(widgets, checker, root, implementations = []) {
    * @param {Expr} test - The condition
    * @returns {Readonly<{ binding: Binding, range: Range }>[]} The bounds
    */
-  const comparisons = (test) => {
-    if (test.kind === 'logical' && test.op === '&&') {
-      return [...comparisons(test.left), ...comparisons(test.right)]
+  const comparisons = (test) => comparedWhere(test, false)
+  /**
+   * The bounds a condition sets on locals where it holds, or where it doesn't
+   * @param {Expr} test - The condition
+   * @param {boolean} negated - Whether it is where the condition doesn't hold
+   * @returns {Readonly<{ binding: Binding, range: Range }>[]} The bounds
+   */
+  const comparedWhere = (test, negated) => {
+    if (test.kind === 'logical' && test.op === (negated ? '||' : '&&')) {
+      return [...comparedWhere(test.left, negated), ...comparedWhere(test.right, negated)]
     }
-    if (test.kind !== 'binary' || !['<', '<=', '>', '>='].includes(test.op)) {
+    if (test.kind === 'unary' && test.op === '!') {
+      return comparedWhere(test.operand, !negated)
+    }
+    if (test.kind !== 'binary') {
       return []
     }
+    /** @type {Readonly<Partial<Record<BinaryOp, BinaryOp>>>} */
+    const NEGATED = { '!==': '===', '<': '>=', '<=': '>', '===': '!==', '>': '<=', '>=': '<' }
+    const op = negated ? NEGATED[test.op] : test.op
+    if (op === '===' || op === '!==') {
+      return equalities(test, op === '===')
+    }
+    if (op !== '<' && op !== '<=' && op !== '>' && op !== '>=') {
+      return []
+    }
+    return ordered({ ...test, op })
+  }
+  /**
+   * The bounds a local found equal or unequal to a constant has
+   * @param {Expr & { kind: 'binary' }} test - The comparison
+   * @param {boolean} equal - Whether they are found equal
+   * @returns {Readonly<{ binding: Binding, range: Range }>[]} The bounds
+   */
+  const equalities = (test, equal) => {
     const onLeft = test.left.kind === 'local'
     const [read, other] = onLeft ? [test.left, test.right] : [test.right, test.left]
     if (read.kind !== 'local' || read.binding.mutable) {
       return []
     }
     const limit = constantRange(other)
-    if (limit === null) {
+    if (limit === null || limit.lo !== limit.hi || !limit.int) {
       return []
     }
-    const below = (test.op === '<' || test.op === '<=') === onLeft
-    return [
-      {
-        binding: read.binding,
-        range: below ? { hi: limit.hi, int: false, lo: -Infinity } : { hi: Infinity, int: false, lo: limit.lo },
-      },
-    ]
+    if (equal) {
+      return [{ binding: read.binding, range: limit }]
+    }
+    const width = declaredFor(read)
+    const value = initial.get(read.binding.id)
+    const declared = width?.kind === 'number' ? width.range : value === undefined ? null : rangeOf(value)
+    if (declared === null || !declared.int) {
+      return []
+    }
+    if (declared.lo === limit.lo) {
+      return [{ binding: read.binding, range: { hi: Infinity, int: false, lo: limit.lo + 1 } }]
+    }
+    if (declared.hi === limit.hi) {
+      return [{ binding: read.binding, range: { hi: limit.hi - 1, int: false, lo: -Infinity } }]
+    }
+    return limit.lo === 0
+      ? [{ binding: read.binding, range: { hi: Infinity, int: false, lo: -Infinity, nonZero: true } }]
+      : []
   }
-  for (const fn of fns) {
-    walk(fn.body, (expr) => {
-      if (expr.kind === 'conditional') {
-        narrow(expr.test, [expr.whenTrue])
-      }
-    })
-    walkStmts(fn.body, (stmt) => {
-      if (stmt.kind === 'if') {
-        /** @type {Expr[]} */
-        const inside = []
-        walkStmts(stmt.whenTrue, (one) => {
-          inside.push(...exprsOf(one))
+  /**
+   * Notes the bounds a condition's negation gives the reads in what runs where it doesn't hold
+   * @param {Expr} test - The condition
+   * @param {readonly Expr[]} where - What runs where it doesn't hold
+   * @returns {void}
+   */
+  const narrowNot = (test, where) => {
+    for (const { binding, range } of comparedWhere(test, true)) {
+      for (const one of where) {
+        eachExpr(one, (read) => {
+          if (read.kind === 'local' && read.binding === binding) {
+            bounds.set(read, [...(bounds.get(read) ?? []), range])
+          }
         })
-        narrow(stmt.test, inside)
+      }
+    }
+  }
+  /**
+   * Narrows by the `if`s of a block and the blocks in it
+   * @param {readonly Stmt[]} stmts - The block
+   * @returns {void}
+   */
+  const narrowBlock = (stmts) => {
+    stmts.forEach((stmt, at) => {
+      if (stmt.kind === 'if') {
+        narrow(stmt.test, allExprs(stmt.whenTrue))
+        narrowNot(stmt.test, allExprs(stmt.whenFalse))
+        if (!completes(stmt.whenTrue) && stmt.whenFalse.length === 0) {
+          narrowNot(stmt.test, allExprs(stmts.slice(at + 1)))
+        }
+      }
+      for (const block of blocksOf(stmt)) {
+        narrowBlock(block)
       }
     })
   }
@@ -302,6 +364,7 @@ function checkWidths(widgets, checker, root, implementations = []) {
             hi: Math.min(narrowed?.hi ?? Infinity, bound.hi),
             int: narrowed?.int ?? false,
             lo: Math.max(narrowed?.lo ?? -Infinity, bound.lo),
+            nonZero: narrowed?.nonZero === true || bound.nonZero === true,
           }),
           range,
         )
@@ -408,14 +471,14 @@ function checkWidths(widgets, checker, root, implementations = []) {
         return { hi: Math.max(...corners), int: left.int && right.int, lo: Math.min(...corners) }
       }
       case '/': {
-        if (left === null || right === null || (right.lo <= 0 && right.hi >= 0)) {
+        if (left === null || right === null || mayBeZero(right)) {
           return null
         }
         const corners = [left.lo / right.lo, left.lo / right.hi, left.hi / right.lo, left.hi / right.hi]
         return { hi: Math.max(...corners), int: false, lo: Math.min(...corners) }
       }
       case '%': {
-        if (left === null || right === null || (right.lo <= 0 && right.hi >= 0)) {
+        if (left === null || right === null || mayBeZero(right)) {
           return null
         }
         const most = Math.max(Math.abs(right.lo), Math.abs(right.hi))
@@ -596,6 +659,15 @@ function checkWidths(widgets, checker, root, implementations = []) {
     return found.find((one) => one !== null) ?? null
   }
 
+  for (const fn of fns) {
+    walk(fn.body, (expr) => {
+      if (expr.kind === 'conditional') {
+        narrow(expr.test, [expr.whenTrue])
+        narrowNot(expr.test, [expr.whenFalse])
+      }
+    })
+    narrowBlock(fn.body)
+  }
   for (const fn of fns) {
     const declaration = fn.type.getDeclaration()
     const returned = fromTypeNode(ts.getJSDocReturnType(declaration) ?? declaration.type)
@@ -791,6 +863,51 @@ function walk(stmts, visit) {
       })
     }
   })
+}
+
+/**
+ * The bounds an ordering comparison gives
+ * @param {Expr & { kind: 'binary' }} test - The comparison
+ * @returns {Readonly<{ binding: Binding, range: Range }>[]} The bounds
+ */
+function ordered(test) {
+  const onLeft = test.left.kind === 'local'
+  const [read, other] = onLeft ? [test.left, test.right] : [test.right, test.left]
+  if (read.kind !== 'local' || read.binding.mutable) {
+    return []
+  }
+  const limit = constantRange(other)
+  if (limit === null) {
+    return []
+  }
+  const below = (test.op === '<' || test.op === '<=') === onLeft
+  return [
+    {
+      binding: read.binding,
+      range: below ? { hi: limit.hi, int: false, lo: -Infinity } : { hi: Infinity, int: false, lo: limit.lo },
+    },
+  ]
+}
+
+/**
+ * @param {readonly Stmt[]} stmts - Statements
+ * @returns {Expr[]} Every expression in them, nested blocks' too
+ */
+function allExprs(stmts) {
+  /** @type {Expr[]} */
+  const found = []
+  walkStmts(stmts, (one) => {
+    found.push(...exprsOf(one))
+  })
+  return found
+}
+
+/**
+ * @param {Range} range - A divisor's range
+ * @returns {boolean} Whether it may be 0
+ */
+function mayBeZero(range) {
+  return range.lo <= 0 && range.hi >= 0 && range.nonZero !== true
 }
 
 /**

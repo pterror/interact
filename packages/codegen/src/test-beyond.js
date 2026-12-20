@@ -2,7 +2,8 @@
  * Modules for the generator's tests, not library modules: what the packages' modules don't use (a `let` changed in a
  * loop, bitwise operators over any number, records a state owns nested in it and changed by spreads, a test over the
  * effects a call made, `??` over a result or `null`, `includes` over a slice, an `init` taking nothing, the length of a call's
- * effects, a step's result held whole, a dictionary with one key set, in place and copied, its values `null` too)
+ * effects, a step's result held whole, a dictionary with one key set, in place and copied, its values `null` too, and
+ * `Math.round` of halves either side of 0)
  */
 
 /** @typedef {number} i32 */
@@ -79,7 +80,21 @@ const search = { init: searchInit, step: searchStep }
  */
 function bitsStep(state, input) {
   const { a, b } = input
-  const values = [a >> 1, a >> b, a << 3, a << b, a >>> 2, a >>> b, a & b, a | b, a ^ b, (a + b) | 0, -a >> 31]
+  const values = [
+    a >> 1,
+    a >> b,
+    a << 3,
+    a << b,
+    a >>> 2,
+    a >>> b,
+    a & b,
+    a | b,
+    a ^ b,
+    (a + b) | 0,
+    -a >> 31,
+    Math.round(a / 4),
+    Math.round(-b / 2),
+  ]
   let total = state.total
   let at = 0
   while (at < values.length) {

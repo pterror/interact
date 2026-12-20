@@ -540,12 +540,70 @@ function lower(source, index, root) {
   }
 
   /**
+   * A name in a pattern with a default (`[first = null] = list`): the pattern binds what it is given to a local of its
+   * own, and `after` gets the name's declaration, the default where that is `undefined`, as JavaScript gives it
+   * @param {ts.BindingElement} element - The element
+   * @param {ts.Expression} initializer - Its default
+   * @param {Stmt[]} after - The declarations to put after the pattern's
+   * @returns {Pattern} The element's pattern
+   */
+  const defaulted = (element, initializer, after) => {
+    if (!ts.isIdentifier(element.name)) {
+      report(element, 'a default in a pattern is in the subset for a name only')
+      return pattern(element.name, false, after)
+    }
+    const givenType = checker.getTypeAtLocation(element)
+    const given = bind(`${element.name.text}Given`, givenType, false)
+    /** @type {Expr} */
+    const read = { at: element, binding: given, kind: 'local', type: givenType }
+    const fallback = expr(initializer)
+    const named = pattern(element.name, false, after)
+    after.push({
+      at: element,
+      kind: 'const',
+      pattern: named,
+      value: {
+        at: element,
+        kind: 'conditional',
+        test: {
+          at: element,
+          kind: 'binary',
+          left: read,
+          op: '===',
+          right: { at: element, kind: 'undefined', type: checker.getUndefinedType() },
+          type: checker.getBooleanType(),
+        },
+        type: typeOf(element.name),
+        whenFalse: read,
+        whenTrue: fallback,
+      },
+    })
+    return { binding: given, kind: 'bind' }
+  }
+
+  /**
+   * Lowers a parameter's name or pattern: a default in its pattern has no statement to go before, and is reported
+   * @param {ts.ParameterDeclaration} param - The parameter
+   * @returns {Pattern} The pattern
+   */
+  const paramPattern = (param) => {
+    /** @type {Stmt[]} */
+    const after = []
+    const lowered = pattern(param.name, false, after)
+    if (after.length > 0) {
+      report(param, "a default in a parameter's pattern is not in the subset")
+    }
+    return lowered
+  }
+
+  /**
    * Lowers a binding name or pattern, adding its names to the scope
    * @param {ts.BindingName} node - The name or pattern
    * @param {boolean} mutable - Whether it is a `let`
+   * @param {Stmt[]} after - Where declarations a default in the pattern makes go, after the pattern's own (`defaulted`)
    * @returns {Pattern} The pattern
    */
-  const pattern = (node, mutable) => {
+  const pattern = (node, mutable, after = []) => {
     if (ts.isIdentifier(node)) {
       const binding = bind(node.text, typeOf(node), mutable)
       const symbol = checker.getSymbolAtLocation(node)
@@ -560,10 +618,12 @@ function lower(source, index, root) {
           if (ts.isOmittedExpression(element)) {
             return null
           }
-          if (element.dotDotDotToken !== undefined || element.initializer !== undefined) {
-            report(element, 'a rest element or default in a pattern is not in the subset')
+          if (element.dotDotDotToken !== undefined) {
+            report(element, 'a rest element in a pattern is not in the subset')
           }
-          return pattern(element.name, mutable)
+          return element.initializer === undefined
+            ? pattern(element.name, mutable, after)
+            : defaulted(element, element.initializer, after)
         }),
         kind: 'tuple',
         type: typeOf(node),
@@ -571,11 +631,17 @@ function lower(source, index, root) {
     }
     return {
       fields: node.elements.map((element) => {
-        if (element.dotDotDotToken !== undefined || element.initializer !== undefined) {
-          report(element, 'a rest element or default in a pattern is not in the subset')
+        if (element.dotDotDotToken !== undefined) {
+          report(element, 'a rest element in a pattern is not in the subset')
         }
         const name = element.propertyName?.getText() ?? element.name.getText()
-        return { name, pattern: pattern(element.name, mutable) }
+        return {
+          name,
+          pattern:
+            element.initializer === undefined
+              ? pattern(element.name, mutable, after)
+              : defaulted(element, element.initializer, after),
+        }
       }),
       kind: 'object',
       type: typeOf(node),
@@ -673,7 +739,7 @@ function lower(source, index, root) {
         report(param, 'a rest, optional or default parameter is not in the subset')
       }
       checkData(typeOf(param), param)
-      return pattern(param.name, false)
+      return paramPattern(param)
     })
     const body = 'body' in decl ? decl.body : undefined
     if (body === undefined) {
@@ -769,7 +835,12 @@ function lower(source, index, root) {
           declared.push({ at: declaration, binding, kind: 'let', value })
           continue
         }
-        declared.push({ at: declaration, kind: 'const', pattern: pattern(declaration.name, false), value })
+        /** @type {Stmt[]} */
+        const after = []
+        declared.push(
+          { at: declaration, kind: 'const', pattern: pattern(declaration.name, false, after), value },
+          ...after,
+        )
       }
       return declared
     }
@@ -1229,7 +1300,7 @@ function lower(source, index, root) {
         if (param.dotDotDotToken !== undefined || param.initializer !== undefined) {
           report(param, 'a rest or default parameter is not in the subset')
         }
-        return pattern(param.name, false)
+        return paramPattern(param)
       })
       /** @type {Stmt[]} */
       const body = ts.isBlock(node.body)
@@ -1410,19 +1481,37 @@ function lower(source, index, root) {
    * @param {ts.Type} type - Its type
    * @returns {Expr} The expression
    */
-  const binary = (node, type) => {
+  const binary = (node, type) => coalescedOr(node, type)
+
+  /**
+   * Lowers `left ?? right`. In a chain (`a ?? b ?? c`, which is `(a ?? b) ?? c`) each operand but the last may be
+   * `undefined`, since a later one defaults it
+   * @param {ts.BinaryExpression} node - The expression
+   * @param {ts.Type} type - Its type
+   * @param {boolean} followed - Whether a `??` it is the left of defaults it
+   * @returns {Expr} The expression
+   */
+  const coalesced = (node, type, followed) => {
+    const inner = node.left
+    const left =
+      ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+        ? coalesced(inner, typeOf(inner), true)
+        : expr(inner, { undefinedOk: true })
+    return { at: node, kind: 'logical', left, op: '??', right: expr(node.right, { undefinedOk: followed }), type }
+  }
+
+  /**
+   * Lowers an operation of two operands
+   * @param {ts.BinaryExpression} node - The expression
+   * @param {ts.Type} type - Its type
+   * @returns {Expr} The expression
+   */
+  const coalescedOr = (node, type) => {
     const at = node
     const token = node.operatorToken.kind
     const logical = LOGICAL[token]
     if (logical === '??') {
-      return {
-        at,
-        kind: 'logical',
-        left: expr(node.left, { undefinedOk: true }),
-        op: '??',
-        right: expr(node.right),
-        type,
-      }
+      return coalesced(node, type, false)
     }
     if (logical !== undefined) {
       const left = condition(node.left)

@@ -382,6 +382,15 @@ const HELPERS = {
     '  return x',
     'end',
   ],
+  round: [
+    '-- Math.round: halves go up, and -0.5 up to 0 rounds to -0',
+    'local function round(x)',
+    '  local r = math.floor(x)',
+    '  if x - r >= 0.5 then r = r + 1 end',
+    '  if r == 0 and x < 0 then return -0.0 end',
+    '  return r',
+    'end',
+  ],
   trunc: [
     '-- Math.trunc',
     'local function trunc(x)',
@@ -1301,6 +1310,10 @@ function luaModule(planned, checker, imports) {
       case 'Math.abs':
       case 'Math.sqrt': {
         return `math.${value.name.slice(5)}(${texts.join(', ')})`
+      }
+      case 'Math.round': {
+        helpers.add('round')
+        return `round(${texts.join(', ')})`
       }
       case 'Math.trunc': {
         helpers.add('trunc')

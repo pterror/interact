@@ -179,6 +179,15 @@ describe('check', () => {
     ).toEqual([])
   })
 
+  test('accepts a default in a pattern, and a ?? chain whose operands but the last may be undefined', () => {
+    expect(diagnose('  const [first = 0] = state.list\n  return [{ ...state, n: first }, []]')).toEqual([])
+    expect(diagnose('  const { n = 1 } = state\n  return [{ ...state, n }, []]')).toEqual([])
+    expect(diagnose('  return [{ ...state, n: state.list[0] ?? state.list[1] ?? 0 }, []]')).toEqual([])
+    expect(diagnose('  return [{ ...state, n: state.list[0] ?? state.list[1] }, []]').join('\n')).toContain(
+      '`state.list[1]` may be undefined here',
+    )
+  })
+
   test('reports an optional field at the field', () => {
     expect(
       diagnose(
@@ -236,6 +245,24 @@ describe('implementations (the behavior contract)', () => {
         `${HEAD}/**\n * @param {number} at - A pixel\n * @param {i53} count - The ranks\n * @returns {i53} A rank\n */\nfunction rankOf(at, count) {\n  const rank = at / 10\n  return rank >= 0 ? Math.min(Math.floor(rank), count) : 0\n}\nexport { rankOf }\n`,
       ),
     ).toEqual([])
+  })
+
+  test('narrows past an early return and an unequal constant, so a wrap by a count shown not 0 fits', () => {
+    expect(
+      checked(
+        `${HEAD}/** @typedef {number} i32 */\n/**\n * @param {i53} at - A rank\n * @param {i32} by - How far\n * @param {i53} count - The ranks\n * @returns {i53} The rank after\n */\nfunction wrapped(at, by, count) {\n  if (count === 0) {\n    return 0\n  }\n  return (((at + by) % count) + count) % count\n}\nexport { wrapped }\n`,
+      ),
+    ).toEqual([])
+    expect(
+      checked(
+        `${HEAD}/**\n * @param {i53} at - A rank\n * @param {i53} count - The ranks\n * @returns {i53} The rank after\n */\nfunction wrapped(at, count) {\n  return count !== 0 ? at % count : 0\n}\nexport { wrapped }\n`,
+      ),
+    ).toEqual([])
+    expect(
+      checked(
+        `${HEAD}/**\n * @param {i53} at - A rank\n * @param {i53} count - The ranks\n * @returns {i53} The rank after\n */\nfunction wrapped(at, count) {\n  return at % count\n}\nexport { wrapped }\n`,
+      ),
+    ).toEqual([expect.stringContaining('may be any number, not an i53')])
   })
 
   test('leaves a function of functions to the widgets that give it its functions', () => {
