@@ -19,10 +19,21 @@ const PAGES = ['general', 'privacy', 'about']
 /**
  * @param {ItemId | null} value - The tab selected
  * @param {boolean} vertical - Whether the tablist runs down the page
+ * @param {Partial<TabsParams<IndexedItems>>} more - What else differs from left-to-right automatic tabs
  * @returns {TabsParams<IndexedItems>} Tabs of the pages
  */
-function paramsOf(value, vertical) {
-  return { collection: indexItems(PAGES), count: PAGES.length, label: 'Settings', value, vertical }
+function paramsOf(value, vertical, more = {}) {
+  return {
+    collection: indexItems(PAGES),
+    count: PAGES.length,
+    direction: 'ltr',
+    label: 'Settings',
+    manual: false,
+    removable: false,
+    value,
+    vertical,
+    ...more,
+  }
 }
 
 /**
@@ -37,6 +48,7 @@ function partsIn(holder) {
  * Tabs run with their bindings, focused on the tab selected
  * @param {ItemId | null} value - The tab selected at first
  * @param {boolean} vertical - Whether the tablist runs down the page
+ * @param {Partial<TabsParams<IndexedItems>>} more - What else differs
  * @returns {Readonly<{
  *   view: () => View,
  *   effects: unknown[],
@@ -44,7 +56,7 @@ function partsIn(holder) {
  *   press: (item: ItemId) => void,
  * }>} The run
  */
-function started(value, vertical) {
+function started(value, vertical, more = {}) {
   /** @type {View[]} */
   const views = []
   /** @type {unknown[]} */
@@ -58,7 +70,7 @@ function started(value, vertical) {
     },
     implementations: {},
     now: () => 0,
-    params: paramsOf(value, vertical),
+    params: paramsOf(value, vertical, more),
     schedule: () => () => {},
     view: (view) => {
       views.push(view)
@@ -70,7 +82,7 @@ function started(value, vertical) {
   const key = (pressed) => {
     const base = {
       alt: false,
-      code: pressed,
+      code: pressed === ' ' ? 'Space' : pressed,
       ctrl: false,
       key: pressed,
       meta: false,
@@ -182,6 +194,50 @@ describe('the tabs', () => {
     expect(chosenIn(run.effects)).toEqual(['about'])
   })
 
+  test('written right to left, a tablist across the page turns Left and Right round', () => {
+    const run = started('general', false, { direction: 'rtl' })
+    run.key('ArrowLeft')
+    run.key('ArrowLeft')
+    run.key('ArrowRight')
+    expect(chosenIn(run.effects)).toEqual(['privacy', 'about', 'privacy'])
+    const down = started('general', true, { direction: 'rtl' })
+    down.key('ArrowDown')
+    expect(chosenIn(down.effects)).toEqual(['privacy'])
+  })
+
+  test('with manual activation, moves only move focus; Enter, Space and a press select', () => {
+    const run = started('general', false, { manual: true })
+    run.key('ArrowRight')
+    run.key('End')
+    expect(run.view().focus).toEqual({ item: 'about', part: 'tab' })
+    expect(chosenIn(run.effects)).toEqual([])
+    run.key('Enter')
+    run.key('Home')
+    run.key(' ')
+    run.press('privacy')
+    expect(chosenIn(run.effects)).toEqual(['about', 'general', 'privacy'])
+  })
+
+  test('Enter and Space with automatic activation select nothing new', () => {
+    const run = started('general', false)
+    run.key('Enter')
+    run.key(' ')
+    expect(run.effects).toEqual([])
+  })
+
+  test('where tabs can be removed, Delete asks the app, moving to the tab after (before, for the last)', () => {
+    const run = started('privacy', false, { removable: true })
+    run.key('Delete')
+    expect(run.view().focus).toEqual({ item: 'about', part: 'tab' })
+    expect(run.effects.at(-1)).toEqual({ item: 'privacy', type: 'remove' })
+    run.key('Delete')
+    expect(run.view().focus).toEqual({ item: 'privacy', part: 'tab' })
+    expect(run.effects.at(-1)).toEqual({ item: 'about', type: 'remove' })
+    const kept = started('privacy', false)
+    kept.key('Delete')
+    expect(kept.effects).toEqual([])
+  })
+
   test('the Neighbor wraps at the ends, and from no tab stops at an edge', () => {
     const indexed = indexItems(PAGES)
     expect(tabsNeighbor(indexed, 'about', 1)).toBe('general')
@@ -193,7 +249,7 @@ describe('the tabs', () => {
 
   test('C2: step, view and readers are pure', () => {
     const params = paramsOf('general', false)
-    const commands = /** @type {const} */ (['next', 'previous', 'first', 'last', 'pick'])
+    const commands = /** @type {const} */ (['next', 'previous', 'first', 'last', 'activate', 'pick', 'remove'])
     checkPure(
       indexedTabs,
       () => indexedTabs.init(params),
@@ -202,6 +258,7 @@ describe('the tabs', () => {
           { command: pick(draw, commands), item: pick(draw, [null, ...PAGES]), now: 0, text: '', type: 'command' },
           { part: pick(draw, [null, { item: 'about', part: 'tab' }]), type: 'focused' },
           { items: PAGES.filter(() => below(draw, 3) === 0).slice(0, 1), type: 'selected' },
+          { params: paramsOf('general', false, { manual: below(draw, 2) === 0 }), type: 'params' },
           {
             id: 1 + below(draw, 4),
             type: pick(draw, /** @type {const} */ (['confirmed', 'rejected'])),

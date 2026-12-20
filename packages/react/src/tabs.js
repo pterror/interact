@@ -27,8 +27,10 @@ const ready = /* @__PURE__ */ readyWidget({
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  *
  * React draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
  * The app fills the view's slots (`default`): the default slot with its children, any other by the prop of its name.
@@ -40,8 +42,10 @@ const Tabs = /* @__PURE__ */ readyComponent(ready, 'Tabs', ['default'])
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  *
  * Headless: the app draws each part of `view` with its own markup, spreading `propsOf(part)` on it, and the live region
  * after the parts, spreading `liveRegion`.

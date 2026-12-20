@@ -30,6 +30,9 @@ declare const ready: Readonly<{
                 count: import("@pterror/interact-widgets/tabs").i53;
                 value: import("@pterror/interact-behavior/view").ItemId | null;
                 vertical: boolean;
+                direction: 'ltr' | 'rtl';
+                manual: boolean;
+                removable: boolean;
                 label: string | null;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
@@ -72,6 +75,7 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
+                manual: boolean;
             }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
             step: (state: Readonly<{
                 navigation: Readonly<{
@@ -114,6 +118,7 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
+                manual: boolean;
             }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 texts: readonly string[];
@@ -161,6 +166,7 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
+                manual: boolean;
             }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
             view: (state: Readonly<{
                 navigation: Readonly<{
@@ -203,6 +209,7 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
+                manual: boolean;
             }>, params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -214,6 +221,9 @@ declare const ready: Readonly<{
                 count: import("@pterror/interact-widgets/tabs").i53;
                 value: import("@pterror/interact-behavior/view").ItemId | null;
                 vertical: boolean;
+                direction: 'ltr' | 'rtl';
+                manual: boolean;
+                removable: boolean;
                 label: string | null;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
@@ -261,6 +271,7 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
+                manual: boolean;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             value: (state: Readonly<{
                 navigation: Readonly<{
@@ -303,6 +314,7 @@ declare const ready: Readonly<{
                     inner: import("@pterror/interact-widgets/routes").i53;
                 }>[];
                 last: import("@pterror/interact-widgets/tabs").i53;
+                manual: boolean;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
         }>;
         implementations: Readonly<{
@@ -328,6 +340,9 @@ declare const ready: Readonly<{
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             vertical?: boolean | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            manual?: boolean | undefined;
+            removable?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => Readonly<{
@@ -341,6 +356,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>;
         paramsChanged?: ((params: Readonly<{
@@ -354,6 +372,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/tabs-component").Input) | undefined;
         slots?: readonly string[] | undefined;
@@ -369,6 +390,9 @@ declare const ready: Readonly<{
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             vertical?: boolean | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            manual?: boolean | undefined;
+            removable?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => unknown;
@@ -378,6 +402,9 @@ declare const ready: Readonly<{
             value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             vertical?: boolean | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            manual?: boolean | undefined;
+            removable?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, implementations: Readonly<{
@@ -408,6 +435,9 @@ declare const ready: Readonly<{
                 value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 vertical?: boolean | undefined;
+                direction?: 'ltr' | 'rtl' | undefined;
+                manual?: boolean | undefined;
+                removable?: boolean | undefined;
                 label?: string | null | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/listbox").ListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
             }>) => void;
@@ -429,6 +459,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
@@ -471,6 +504,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -513,6 +547,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             texts: readonly string[];
@@ -560,6 +595,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -602,6 +638,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -613,6 +650,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
@@ -660,6 +700,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -702,6 +743,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -714,6 +756,9 @@ declare const ready: Readonly<{
         count: import("@pterror/interact-widgets/tabs").i53;
         value: import("@pterror/interact-behavior/view").ItemId | null;
         vertical: boolean;
+        direction: 'ltr' | 'rtl';
+        manual: boolean;
+        removable: boolean;
         label: string | null;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
@@ -732,6 +777,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
@@ -774,6 +822,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -816,6 +865,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             texts: readonly string[];
@@ -863,6 +913,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -905,6 +956,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -916,6 +968,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
@@ -963,6 +1018,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -1005,6 +1061,7 @@ declare const ready: Readonly<{
                 inner: import("@pterror/interact-widgets/routes").i53;
             }>[];
             last: import("@pterror/interact-widgets/tabs").i53;
+            manual: boolean;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -1017,6 +1074,9 @@ declare const ready: Readonly<{
         count: import("@pterror/interact-widgets/tabs").i53;
         value: import("@pterror/interact-behavior/view").ItemId | null;
         vertical: boolean;
+        direction: 'ltr' | 'rtl';
+        manual: boolean;
+        removable: boolean;
         label: string | null;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
@@ -1045,6 +1105,9 @@ declare const ready: Readonly<{
             count: import("@pterror/interact-widgets/tabs").i53;
             value: import("@pterror/interact-behavior/view").ItemId | null;
             vertical: boolean;
+            direction: 'ltr' | 'rtl';
+            manual: boolean;
+            removable: boolean;
             label: string | null;
         }>) => void;
         stop: () => void;
@@ -1057,8 +1120,10 @@ export type TabsElement = ElementOf<typeof ready>;
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  *
  * As a custom element (`<interact-tabs>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `value` hold the value now, and a change to one is a cancelable `itemschange` or

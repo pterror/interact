@@ -1,9 +1,11 @@
 /**
- * The tabs of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), with automatic activation: a
- * tablist whose tabs are the app's items, and one tabpanel holding the app's content for the tab selected (the
- * default slot), labelled by that tab. Navigation moves focus among the tabs (a roving tabindex: the tab active is
- * the one in the page's tab order), and each move that lands selects the tab it lands on, held optimistically until
- * the app settles the change, as in the listbox (listbox.js), whose module wiring this shares. Whether the tabs wrap
+ * The tabs of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/): a tablist whose tabs are the app's
+ * items, and one tabpanel holding the app's content for the tab selected (the default slot), labelled by that tab.
+ * Navigation moves focus among the tabs (a roving tabindex: the tab active is the one in the page's tab order). With
+ * automatic activation each move that lands selects the tab it lands on; with manual activation a tab is selected by
+ * `activate` or a press. A selection is held optimistically until the app settles the change, as in the listbox
+ * (listbox.js), whose module wiring this shares. Where the app lets tabs be removed, `remove` moves to the tab
+ * after the one removed (before it, for the last) and asks the app to remove it; the tabs never change the tabs. Whether the tabs wrap
  * at the ends is the Neighbor's: the ready one does (tabs-neighbor.js).
  *
  * Which input makes which command is the bindings' (tabs-bindings.js); nothing here names a key.
@@ -32,16 +34,27 @@ import { taken } from './routes.js'
 
 /**
  * What tabs start from: the app's collection of tabs and how many there are, the tab selected (`null`: the first),
- * whether the tablist runs down the page (or across), and the tablist's accessible name, if it has no visible one
+ * whether the tablist runs down the page (or across), its writing direction (`rtl`: right to left, which turns a
+ * tablist across the page round), whether a tab is selected only when activated (or as focus lands on it), whether the
+ * app lets tabs be removed, and the tablist's accessible name, if it has no visible one
  * @template C
- * @typedef {Readonly<{ collection: C, count: i53, value: ItemId | null, vertical: boolean, label: string | null }>}
- *   TabsParams
+ * @typedef {Readonly<{
+ *   collection: C,
+ *   count: i53,
+ *   value: ItemId | null,
+ *   vertical: boolean,
+ *   direction: 'ltr' | 'rtl',
+ *   manual: boolean,
+ *   removable: boolean,
+ *   label: string | null,
+ * }>} TabsParams
  */
 
 /**
- * The tabs' moves, which bindings give them: `next`, `previous`, `first` and `last` move to a tab and select it;
- * `pick` moves to the command's tab and selects it
- * @typedef {'next' | 'previous' | 'first' | 'last' | 'pick'} TabsCommand
+ * The tabs' moves, which bindings give them: `next`, `previous`, `first` and `last` move to a tab, selecting it
+ * with automatic activation; `activate` selects the tab active; `pick` moves to the command's tab and selects it;
+ * `remove` asks the app to remove the command's tab (the active one, with none), moving off it first
+ * @typedef {'next' | 'previous' | 'first' | 'last' | 'activate' | 'pick' | 'remove'} TabsCommand
  */
 
 /**
@@ -55,18 +68,20 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'selected', items: readonly ItemId[] }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
  *   | Readonly<{ type: 'stop' }>
+ *   | Readonly<{ type: 'params', params: TabsParams<C> }>
  *   | Reply<ItemId | null>
  *   | Readonly<{ type: 'time' | 'pointer' | 'scrolled' | 'measured' }>} TabsInput
  */
 
 /**
- * What leaves the tabs: the questions they let out and their cancels, and the changes to the tab selected (as a
- * selection of one)
- * @typedef {NavigationEffect | SelectionChangeEffect} TabsEffect
+ * What leaves the tabs: the questions they let out and their cancels, the changes to the tab selected (as a selection
+ * of one), and, for the app, a tab to remove
+ * @typedef {NavigationEffect | SelectionChangeEffect | Readonly<{ type: 'remove', item: ItemId }>} TabsEffect
  */
 
 /**
- * The listbox's state by field (listbox.js); focus is on the tab active while it is on a tab
+ * The listbox's state by field (listbox.js), and whether a tab is selected only when activated; focus is on the tab
+ * active while it is on a tab
  * @template C
  * @typedef {Readonly<{
  *   navigation: NavigationState,
@@ -79,6 +94,7 @@ import { taken } from './routes.js'
  *   focus: Ref | null,
  *   routes: readonly Route[],
  *   last: i53,
+ *   manual: boolean,
  * }>} TabsState
  */
 
@@ -125,7 +141,22 @@ function ready(state, _input) {
 }
 
 /**
- * Navigation handed an input: where a move lands, its tab is selected, unless it is selected already
+ * Selects a tab, unless it is selected already
+ * @template C
+ * @param {TabsState<C>} state - The state
+ * @param {ItemId | null} item - The tab (`null`: none)
+ * @param {readonly TabsEffect[]} out - Effects so far
+ * @returns {Result<TabsState<C>, TabsEffect>} The state after
+ */
+function activated(state, item, out) {
+  if (item === null || selection.isSelected(state.selection, item)) {
+    return [state, out]
+  }
+  return toSelection(state, { items: [item], type: 'replace' }, out)
+}
+
+/**
+ * Navigation handed an input: where a move lands, with automatic activation, its tab is selected
  * @template C
  * @param {TabsWiring<C>} w - The wiring
  * @param {ListboxImplementations<C>} impl - The implementations
@@ -136,11 +167,32 @@ function ready(state, _input) {
  */
 function navigate(w, impl, state, input, out) {
   const [moved, made] = toNavigation(w, impl, state, input, out)
-  const landed = navigation.active(moved.navigation)
-  if (landed === null || navigation.moving(moved.navigation) || selection.isSelected(moved.selection, landed)) {
+  if (state.manual || navigation.moving(moved.navigation)) {
     return [moved, made]
   }
-  return toSelection(moved, { items: [landed], type: 'replace' }, made)
+  return activated(moved, navigation.active(moved.navigation), made)
+}
+
+/**
+ * Moves off a tab the app is asked to remove, to the one after it (before it, for the last), and asks
+ * @template C
+ * @param {TabsWiring<C>} w - The wiring
+ * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {TabsState<C>} state - The state
+ * @param {ItemId} item - The tab
+ * @returns {Result<TabsState<C>, TabsEffect>} The state after
+ */
+function removed(w, impl, state, item) {
+  /** @type {readonly TabsEffect[]} */
+  const asked = [{ item, type: 'remove' }]
+  if (state.count <= 1) {
+    return [state, asked]
+  }
+  const [last = null] = impl.itemsAt(state.shown, state.count - 1, state.count)
+  const by = item === last ? -1 : 1
+  const [moved, made] = w.navigate(w, impl, state, { item, type: 'toItem' }, [])
+  const [next, more] = w.navigate(w, impl, moved, { by, type: 'by' }, made)
+  return [next, [...more, ...asked]]
 }
 
 /**
@@ -161,8 +213,19 @@ function commanded(w, impl, state, input) {
     case 'last': {
       return w.navigate(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
     }
+    case 'activate': {
+      return activated(state, navigation.active(state.navigation), [])
+    }
     case 'pick': {
-      return input.item === null ? [state, []] : w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
+      if (input.item === null) {
+        return [state, []]
+      }
+      const [moved, made] = w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
+      return activated(moved, input.item, made)
+    }
+    case 'remove': {
+      const item = input.item ?? navigation.active(state.navigation)
+      return item === null ? [state, []] : removed(w, impl, state, item)
     }
     default: {
       return [state, []]
@@ -209,6 +272,9 @@ function stepped(w, impl, state, input) {
     case 'stop': {
       return toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
     }
+    case 'params': {
+      return [{ ...state, manual: input.params.manual }, []]
+    }
     case 'time':
     case 'pointer':
     case 'scrolled':
@@ -252,6 +318,7 @@ function init(params) {
       count: params.count,
       focus: null,
       last: 0,
+      manual: params.manual,
       navigation: navigation.init({ active: params.value })[0],
       routes: [],
       selected,
@@ -288,7 +355,8 @@ function activeTab(state) {
  * @template C
  * @param {ListboxImplementations<C>} impl - The implementations
  * @param {TabsState<C>} state - The state
- * @param {TabsParams<C>} params - What they started from: their orientation and label
+ * @param {TabsParams<C>} params - What they started from: their orientation, direction, whether tabs can be removed,
+ *   and label
  * @returns {View} The view
  */
 function viewOf(impl, state, params) {
@@ -314,7 +382,11 @@ function viewOf(impl, state, params) {
     aria: { label: params.label, orientation: params.vertical ? 'vertical' : 'horizontal' },
     content: tabParts.map((tab) => ({ part: tab })),
     role: 'tablist',
-    states: { vertical: params.vertical },
+    states: {
+      removable: params.removable,
+      rtl: params.direction === 'rtl' && !params.vertical,
+      vertical: params.vertical,
+    },
   }
   /** @type {Part} */
   const panel = {

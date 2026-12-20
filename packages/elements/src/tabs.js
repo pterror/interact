@@ -30,10 +30,24 @@ const ready = /* @__PURE__ */ readyWidget({
 const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     vertical: 'boolean',
+    direction: 'string',
+    manual: 'boolean',
+    removable: 'boolean',
     label: 'string',
   },
   empty: {},
-  props: ['items', 'defaultItems', 'value', 'defaultValue', 'vertical', 'label', 'implementations'],
+  props: [
+    'items',
+    'defaultItems',
+    'value',
+    'defaultValue',
+    'vertical',
+    'direction',
+    'manual',
+    'removable',
+    'label',
+    'implementations',
+  ],
   tag: 'interact-tabs',
 })
 
@@ -42,8 +56,10 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  *
  * As a custom element (`<interact-tabs>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `value` hold the value now, and a change to one is a cancelable `itemschange` or
@@ -102,6 +118,36 @@ function tabsElement() {
     /** @param {TabsProps['vertical']} value - Its `vertical` */
     set vertical(value) {
       this[WRITE]('vertical', value)
+    }
+
+    /** @returns {TabsProps['direction']} Its `direction` */
+    get direction() {
+      return this[READ]('direction')
+    }
+
+    /** @param {TabsProps['direction']} value - Its `direction` */
+    set direction(value) {
+      this[WRITE]('direction', value)
+    }
+
+    /** @returns {TabsProps['manual']} Its `manual` */
+    get manual() {
+      return this[READ]('manual')
+    }
+
+    /** @param {TabsProps['manual']} value - Its `manual` */
+    set manual(value) {
+      this[WRITE]('manual', value)
+    }
+
+    /** @returns {TabsProps['removable']} Its `removable` */
+    get removable() {
+      return this[READ]('removable')
+    }
+
+    /** @param {TabsProps['removable']} value - Its `removable` */
+    set removable(value) {
+      this[WRITE]('removable', value)
     }
 
     /** @returns {TabsProps['label']} Its `label` */

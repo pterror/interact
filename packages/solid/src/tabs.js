@@ -28,8 +28,10 @@ const ready = /* @__PURE__ */ readyWidget({
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  *
  * Solid draws it (Solid 1.8+): each part as the element the DOM renderer would draw, so a server renders what the
  * client hydrates.
@@ -42,8 +44,10 @@ const Tabs = /* @__PURE__ */ readyComponent(adapter, ready, ['default'])
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  *
  * Headless (Solid 1.8+): the app draws each part of `view()` with its own markup, spreading `propsOf(part)` on it
  * (which follows that part as the view changes), and the live region after the parts, spreading `liveRegion`.

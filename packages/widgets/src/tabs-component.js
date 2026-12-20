@@ -3,8 +3,10 @@
  * of the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for
  * the tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each
  * is the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or
- * `defaultValue`. `vertical` runs the tablist down the page. A tab selected is told to the app, which settles it;
- * the tabs never change the tabs.
+ * `defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing
+ * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
+ * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
+ * (the `remove` event, its `item` the tab); the tabs never change the tabs.
  */
 
 import { indexItems } from '@pterror/interact-behavior/indexed-items'
@@ -32,6 +34,9 @@ import { tabs } from './tabs.js'
  *   value?: ItemId | null | undefined,
  *   defaultValue?: ItemId | null | undefined,
  *   vertical?: boolean | undefined,
+ *   direction?: 'ltr' | 'rtl' | undefined,
+ *   manual?: boolean | undefined,
+ *   removable?: boolean | undefined,
  *   label?: string | null | undefined,
  *   implementations?: Partial<ListboxImplementations<IndexedItems>> | undefined,
  * }>} TabsProps
@@ -65,10 +70,21 @@ function paramsOf(props) {
   return {
     collection: indexItems(items),
     count: items.length,
+    direction: props.direction ?? 'ltr',
     label: props.label ?? null,
+    manual: props.manual ?? false,
+    removable: props.removable ?? false,
     value: valueOf(props),
     vertical: props.vertical ?? false,
   }
+}
+
+/**
+ * @param {TabsParams<IndexedItems>} params - New parameters
+ * @returns {Input} The tabs told them
+ */
+function paramsInput(params) {
+  return { params, type: 'params' }
 }
 
 /**
@@ -189,6 +205,7 @@ const tabsComponent = {
   implementations: indexedTabsImplementations,
   messages: tabsMessages,
   params: paramsOf,
+  paramsChanged: paramsInput,
   slots: ['default'],
   values: {
     items: {

@@ -1,10 +1,11 @@
 /**
  * The tabs' default bindings, as data: the keyboard table of the WAI-ARIA APG tabs pattern
- * (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction), with automatic activation, and the pointer.
- * Its scope is the tablist's part name, the conditions its `vertical` state: a tablist across the page moves with
- * Left and Right, one down it with Up and Down. Where the APG leaves a choice open:
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/#keyboardinteraction), every row, and the pointer. Its scope is the
+ * tablist's part name, the conditions its states: a tablist across the page moves with Left and Right (turned round
+ * where it is written right to left, its `rtl` state), one down it with Up and Down (`vertical`); Delete removes a
+ * tab only where the app lets it (`removable`). Where the APG leaves a choice open:
  *
- * - Left goes back and Right on, whatever the writing direction.
+ * - Enter and Space select the tab active, which, with automatic activation, is already selected.
  * - A press selects on release (`Click:up`).
  *
  * The app uses the table as it is, rebinds it through `rebinding` (by each binding's id), or replaces it.
@@ -19,12 +20,12 @@ import { bind } from './listbox-bindings.js'
  * @param {string} id - The binding's id
  * @param {TabsCommand} command - Its command
  * @param {readonly string[]} keys - Its keys
- * @param {boolean} vertical - Whether it applies to a tablist down the page (or to one across it)
+ * @param {readonly string[]} when - The states it applies in
+ * @param {readonly string[]} unless - The states it doesn't
  * @returns {ListboxBinding<TabsCommand>} The binding
  */
-function oriented(id, command, keys, vertical) {
-  const binding = { ...bind(command, keys, [], []), id }
-  return vertical ? { ...binding, when: ['vertical'] } : { ...binding, unless: ['vertical'] }
+function bindIn(id, command, keys, when, unless) {
+  return { ...bind(command, keys, [], []), id, unless, when }
 }
 
 /**
@@ -33,12 +34,16 @@ function oriented(id, command, keys, vertical) {
  */
 const tabsBindings = {
   bindings: [
-    oriented('next', 'next', ['arrowright'], false),
-    oriented('previous', 'previous', ['arrowleft'], false),
-    oriented('down', 'next', ['arrowdown'], true),
-    oriented('up', 'previous', ['arrowup'], true),
+    bindIn('next', 'next', ['arrowright'], [], ['vertical', 'rtl']),
+    bindIn('previous', 'previous', ['arrowleft'], [], ['vertical', 'rtl']),
+    bindIn('nextLeft', 'next', ['arrowleft'], ['rtl'], []),
+    bindIn('previousRight', 'previous', ['arrowright'], ['rtl'], []),
+    bindIn('down', 'next', ['arrowdown'], ['vertical'], []),
+    bindIn('up', 'previous', ['arrowup'], ['vertical'], []),
     bind('first', ['home'], [], []),
     bind('last', ['end'], [], []),
+    bind('activate', ['enter', 'space'], [], []),
+    bindIn('remove', 'remove', ['delete'], ['removable'], []),
     bind('pick', [], ['Click:up'], []),
   ],
   scope: 'tablist',
