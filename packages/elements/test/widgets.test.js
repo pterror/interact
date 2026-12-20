@@ -15,6 +15,7 @@ import { defineDisclosure } from '../src/disclosure.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
 import { defineSelect } from '../src/select.js'
 import { defineSlider } from '../src/slider.js'
+import { defineSpinbutton } from '../src/spinbutton.js'
 import { defineSwitch } from '../src/switch.js'
 import { defineTabs } from '../src/tabs.js'
 import { defineTextField } from '../src/text-field.js'
@@ -32,6 +33,7 @@ const TAGS = {
   disclosure: 'interact-disclosure',
   select: 'interact-select',
   dialog: 'interact-dialog',
+  spinbutton: 'interact-spinbutton',
   textField: 'interact-text-field',
   tabs: 'interact-tabs',
   multiThumbSlider: 'interact-multi-thumb-slider',
@@ -47,6 +49,7 @@ defineCheckbox()
 defineDisclosure()
 defineSelect()
 defineDialog()
+defineSpinbutton()
 defineTextField()
 defineTabs()
 defineSwitch()

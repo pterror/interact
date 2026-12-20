@@ -330,3 +330,80 @@ describe.each(BROWSERS)('the text field element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A bounded spinbutton with its buttons and no number yet, an unbounded one in light DOM, and a field to Tab to */
+const SPINBUTTONS = `<interact-spinbutton id="quantity" label="Quantity" min="0" max="10" buttons>
+  <span slot="increase">+</span><span slot="decrease">-</span>
+</interact-spinbutton>
+<interact-spinbutton id="offset" light label="Offset" step="0.5"></interact-spinbutton>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the spinbutton element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('steps by keys and by its buttons, focus staying on its field, and takes typed text', async () => {
+    const seen = await withPage({ body: SPINBUTTONS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineSpinbutton } = await import('../src/spinbutton.js')
+        defineSpinbutton()
+        for (const spin of document.querySelectorAll('interact-spinbutton')) {
+          /** @type {unknown[]} */
+          const heard = []
+          Reflect.set(spin, 'heard', heard)
+          spin.addEventListener('valuechange', (event) => {
+            heard.push(event instanceof CustomEvent ? Reflect.get(event.detail, 'value') : null)
+          })
+        }
+      })
+      const quantity = page.locator('interact-spinbutton#quantity').locator('input')
+      await quantity.waitFor({ state: 'attached' })
+      await quantity.click()
+      await page.keyboard.press('ArrowUp')
+      await page.keyboard.press('PageUp')
+      await page.keyboard.press('Home')
+      await page.keyboard.press('End')
+      await page.keyboard.press('ArrowDown')
+      await page.locator('interact-spinbutton#quantity').locator('[part~="decrease"]').click()
+      const afterPress = await page.evaluate(() => document.activeElement?.id ?? null)
+      const inner = await page.evaluate(
+        () =>
+          document.querySelector('interact-spinbutton#quantity')?.shadowRoot?.activeElement?.getAttribute('role') ??
+          null,
+      )
+      await page.locator('interact-spinbutton#quantity').locator('[part~="increase"]').click()
+      const offset = page.locator('interact-spinbutton#offset').locator('input')
+      await offset.click()
+      await page.keyboard.type('3.3')
+      await page.keyboard.press('Home')
+      await page.keyboard.type('-')
+      const caretEdited = await offset.inputValue()
+      await page.keyboard.press('Tab')
+      return {
+        focused: await page.evaluate(() => document.activeElement?.id ?? null),
+        heard: await page.evaluate(() =>
+          [...document.querySelectorAll('interact-spinbutton')].map(
+            (spin) => /** @type {unknown} */ (Reflect.get(spin, 'heard')),
+          ),
+        ),
+        afterPress,
+        caretEdited,
+        inner,
+        offset: await offset.inputValue(),
+        problems: await audit(page, 'interact-spinbutton'),
+        quantity: await quantity.inputValue(),
+        valuenow: await quantity.getAttribute('aria-valuenow'),
+      }
+    })
+    expect(seen).toEqual({
+      afterPress: 'quantity',
+      caretEdited: '-3.3',
+      focused: 'after',
+      heard: [[0, 10, 0, 10, 9, 8, 9], [-3.5]],
+      inner: 'spinbutton',
+      offset: '-3.5',
+      problems: [],
+      quantity: '9',
+      valuenow: '9',
+    })
+  }, 30_000)
+})

@@ -40,7 +40,6 @@ const element = /* @__PURE__ */ readyElement(ready, {
     required: 'boolean',
     invalid: 'boolean',
     label: 'string',
-    description: 'string',
   },
   empty: {},
   props: [
@@ -55,7 +54,6 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'required',
     'invalid',
     'label',
-    'description',
     'implementations',
   ],
   tag: 'interact-text-field',
@@ -66,7 +64,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * prop is given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each
  * edit is a change told to the app, which settles it. `multiline` makes it a textarea. `type`, `placeholder` and
  * `autocomplete` are HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
- * accessible name, where no visible label names it; `description` the name of the element outside that describes it.
+ * accessible name, where no visible label names it (a host names the elements outside that label and describe it
+ * `label` and `description`).
  * Its text committed (Enter in a single-line field, focus leaving after an edit) is the `commit` event, its `value`
  * the text.
  *
@@ -186,16 +185,6 @@ function textFieldElement() {
     /** @param {TextFieldProps['label']} value - Its `label` */
     set label(value) {
       this[WRITE]('label', value)
-    }
-
-    /** @returns {TextFieldProps['description']} Its `description` */
-    get description() {
-      return this[READ]('description')
-    }
-
-    /** @param {TextFieldProps['description']} value - Its `description` */
-    set description(value) {
-      this[WRITE]('description', value)
     }
 
     /** @returns {TextFieldProps['implementations']} Its `implementations` */

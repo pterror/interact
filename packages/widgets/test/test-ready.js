@@ -152,6 +152,42 @@ async function typeInto(mounted, element, value) {
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
+    name: 'the spinbutton steps, pages and goes to its bounds by keys, and takes typed text on Enter',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const quantity = await start({
+        defaultValue: 3,
+        label: 'Quantity',
+        max: 20,
+        min: 0,
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+        page: 5,
+      })
+      const field = one(quantity, 'input')
+      if (!(field instanceof HTMLInputElement)) {
+        throw new TypeError('the spinbutton is no input')
+      }
+      expect(field.getAttribute('role')).toBe('spinbutton')
+      expect([field.getAttribute('aria-valuenow'), field.getAttribute('aria-valuemin')]).toEqual(['3', '0'])
+      expect(field.getAttribute('aria-valuemax')).toBe('20')
+      expect(field.value).toBe('3')
+      await focus(quantity, field)
+      await press(quantity, 'ArrowUp')
+      await press(quantity, 'PageUp')
+      await press(quantity, 'ArrowDown')
+      await press(quantity, 'End')
+      await press(quantity, 'PageDown')
+      await press(quantity, 'Home')
+      await typeInto(quantity, field, '12')
+      await press(quantity, 'Enter')
+      expect(told).toEqual([4, 9, 8, 20, 15, 0, 12])
+      expect(field.value).toBe('12')
+      expect(field.getAttribute('aria-valuenow')).toBe('12')
+    },
+    widget: 'spinbutton',
+  },
+  {
     name: 'the text field tells the app each edit, shows the text the app gives back, and commits on Enter',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

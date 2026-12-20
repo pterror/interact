@@ -23,8 +23,7 @@ import { field, part } from '@pterror/interact-behavior/view'
 /**
  * What a text field starts from: its text (the app's); whether it takes several lines; HTML's kind of text (which
  * also picks a touch keyboard), placeholder and `autocomplete` (`null`: the platform's); whether it is read-only, disabled, required,
- * and invalid; its accessible name, where no visible label names it; and the element outside that describes it (an
- * error message, a hint), by the name the host gives it
+ * and invalid; and its accessible name, where no visible label names it
  * @typedef {Readonly<{
  *   value: string,
  *   multiline: boolean,
@@ -36,7 +35,6 @@ import { field, part } from '@pterror/interact-behavior/view'
  *   required: boolean,
  *   invalid: boolean,
  *   label: string | null,
- *   description: string | null,
  * }>} TextFieldParams
  */
 
@@ -90,6 +88,13 @@ import { field, part } from '@pterror/interact-behavior/view'
 
 /** The id of the field's part */
 const FIELD = 'field'
+
+/**
+ * The elements outside a field that name and describe it, by the names a host gives their ids: its visible label and
+ * its description (a hint, an error). Where the host names neither, the field has its `label` alone
+ * @type {Readonly<{ labelledby: Outside, describedby: Outside }>}
+ */
+const OUTSIDE = { describedby: { outside: 'description' }, labelledby: { outside: 'label' } }
 
 /**
  * What shows: the last change the app hasn't settled, else the app's text
@@ -192,26 +197,19 @@ function init(params) {
 }
 
 /**
- * The view: one field, its text the one shown and its selection the platform's, named by `label` and described by
- * the element outside the host names `description`
+ * The view: one field, its text the one shown and its selection the platform's, named and described by the elements
+ * outside that do it, and by `label`
  * @param {TextFieldState} state - The state
  * @param {TextFieldParams} params - Its parameters
  * @returns {View} The view
  */
 function viewOf(state, params) {
-  /** @type {Outside | null} */
-  const describedby = params.description === null ? null : { outside: params.description }
   return {
     focus: state.focused ? { item: null, part: FIELD } : null,
     reveal: null,
     root: {
       ...part(FIELD, 'field', null),
-      aria: {
-        describedby,
-        invalid: params.invalid,
-        label: params.label,
-        required: params.required,
-      },
+      aria: { ...OUTSIDE, invalid: params.invalid, label: params.label, required: params.required },
       field: {
         ...field(state.value, state.selection),
         autocomplete: params.autocomplete,

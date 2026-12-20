@@ -29,6 +29,7 @@ import {
   switchWidget,
   textField,
   toggleButton,
+  defaultSpinbutton,
 } from '@pterror/interact-widgets'
 import ts from 'typescript'
 
@@ -151,6 +152,7 @@ const MODULES = [
     visibleRanks,
     windowing,
     textField,
+    defaultSpinbutton,
   }).map(([name, source], at) => ({ name, runs: () => runsOf(name, source, 13 + at), source })),
   {
     name: 'schemes',

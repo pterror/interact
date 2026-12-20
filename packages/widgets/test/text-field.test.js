@@ -22,7 +22,6 @@ const FIELD = { item: null, part: 'field' }
 function paramsOf(given) {
   return {
     autocomplete: null,
-    description: null,
     disabled: false,
     invalid: false,
     label: 'Name',
@@ -119,7 +118,6 @@ describe('the text field', () => {
   test('is one field, a textbox by its element, named, its states ARIA’s and its own HTML’s', () => {
     const params = paramsOf({
       autocomplete: 'name',
-      description: 'hint',
       invalid: true,
       placeholder: 'Ada',
       required: true,
@@ -129,7 +127,13 @@ describe('the text field', () => {
     const [state] = textField.init(params)
     const { root } = textField.view(state, params)
     expect(root.role).toBe(null)
-    expect(root.aria).toEqual({ describedby: { outside: 'hint' }, invalid: true, label: 'Name', required: true })
+    expect(root.aria).toEqual({
+      describedby: { outside: 'description' },
+      invalid: true,
+      label: 'Name',
+      labelledby: { outside: 'label' },
+      required: true,
+    })
     expect(root.field).toMatchObject({ autocomplete: 'name', placeholder: 'Ada', type: 'email', value: 'a@b' })
     expect(root.states).toEqual({ invalid: true, multiline: false })
   })

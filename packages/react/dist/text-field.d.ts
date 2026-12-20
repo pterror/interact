@@ -3,7 +3,8 @@
  * prop is given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each
  * edit is a change told to the app, which settles it. `multiline` makes it a textarea. `type`, `placeholder` and
  * `autocomplete` are HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
- * accessible name, where no visible label names it; `description` the name of the element outside that describes it.
+ * accessible name, where no visible label names it (a host names the elements outside that label and describe it
+ * `label` and `description`).
  * Its text committed (Enter in a single-line field, focus leaving after an edit) is the `commit` event, its `value`
  * the text.
  *
@@ -21,7 +22,6 @@ declare const TextField: (props: Readonly<{
     required?: boolean | undefined;
     invalid?: boolean | undefined;
     label?: string | null | undefined;
-    description?: string | null | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
 }> & Readonly<{
     id?: string | undefined;
@@ -47,7 +47,8 @@ declare const TextField: (props: Readonly<{
  * prop is given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each
  * edit is a change told to the app, which settles it. `multiline` makes it a textarea. `type`, `placeholder` and
  * `autocomplete` are HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
- * accessible name, where no visible label names it; `description` the name of the element outside that describes it.
+ * accessible name, where no visible label names it (a host names the elements outside that label and describe it
+ * `label` and `description`).
  * Its text committed (Enter in a single-line field, focus leaving after an edit) is the `commit` event, its `value`
  * the text.
  *
@@ -66,7 +67,6 @@ declare const useTextField: (props: import("./ready.js").ReadyProps<Readonly<{
     required?: boolean | undefined;
     invalid?: boolean | undefined;
     label?: string | null | undefined;
-    description?: string | null | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
 }>, Readonly<Record<string, never>>, import("@pterror/interact-widgets/text-field").TextFieldInput, Readonly<{
     scope: string;

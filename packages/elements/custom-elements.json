@@ -2847,6 +2847,498 @@
         {
           "attributes": [
             {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "fieldName": "value",
+              "name": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "fieldName": "defaultValue",
+              "name": "default-value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `min`",
+              "fieldName": "min",
+              "name": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `max`",
+              "fieldName": "max",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `step`",
+              "fieldName": "step",
+              "name": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `page`",
+              "fieldName": "page",
+              "name": "page",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "fieldName": "readOnly",
+              "name": "read-only",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `required`",
+              "fieldName": "required",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `invalid`",
+              "fieldName": "invalid",
+              "name": "invalid",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `buttons`",
+              "fieldName": "buttons",
+              "name": "buttons",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `increaseLabel`",
+              "fieldName": "increaseLabel",
+              "name": "increase-label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `decreaseLabel`",
+              "fieldName": "decreaseLabel",
+              "name": "decrease-label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "fieldName": "placeholder",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The spinbutton `field`",
+              "name": "field"
+            },
+            {
+              "description": "The part `spinbutton`",
+              "name": "spinbutton"
+            },
+            {
+              "description": "A part in state `invalid` (`field`, `spinbutton`), beside its own name",
+              "name": "invalid"
+            },
+            {
+              "description": "A part in state `maximum` (`field`), beside its own name",
+              "name": "maximum"
+            },
+            {
+              "description": "A part in state `minimum` (`field`), beside its own name",
+              "name": "minimum"
+            },
+            {
+              "description": "A part in state `disabled` (`spinbutton`), beside its own name",
+              "name": "disabled"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`field`, `spinbutton` is `invalid`",
+              "name": "invalid"
+            },
+            {
+              "description": "`field` is `maximum`",
+              "name": "maximum"
+            },
+            {
+              "description": "`field` is `minimum`",
+              "name": "minimum"
+            },
+            {
+              "description": "`spinbutton` is `disabled`",
+              "name": "disabled"
+            }
+          ],
+          "customElement": true,
+          "description": "The spinbutton (spinbutton.js) as a component. `value` is its number (`null`: none): the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultValue` (no number when neither is given); each change\nis told to the app, which settles it. `min` and `max` bound it where given, `step` (1) and `page` (10 steps) move it;\n`buttons` shows the increase and decrease buttons (the `increase` and `decrease` slots hold their content, and\n`increaseLabel` and `decreaseLabel` name them: \"Increase\" and \"Decrease\"). `disabled`, `readOnly`, `required` and\n`invalid` are its states, `label` its accessible name where no visible label names it (a host names the elements\noutside that label and describe it `label` and `description`), `placeholder` the field's. Its text is read and written as plain decimal\nnumbers unless `implementations` gives `parse` and `format` (a locale's, through `Intl.NumberFormat`), and\n`valueText` the text read for a number.",
+          "events": [
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: SpinbuttonProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "SpinbuttonProps['value']"
+              },
+              "attribute": "value"
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "SpinbuttonProps['defaultValue']"
+              },
+              "attribute": "default-value"
+            },
+            {
+              "description": "The widget's `min`",
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "SpinbuttonProps['min']"
+              },
+              "attribute": "min"
+            },
+            {
+              "description": "The widget's `max`",
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "SpinbuttonProps['max']"
+              },
+              "attribute": "max"
+            },
+            {
+              "description": "The widget's `step`",
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "SpinbuttonProps['step']"
+              },
+              "attribute": "step"
+            },
+            {
+              "description": "The widget's `page`",
+              "kind": "field",
+              "name": "page",
+              "type": {
+                "text": "SpinbuttonProps['page']"
+              },
+              "attribute": "page"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "SpinbuttonProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "kind": "field",
+              "name": "readOnly",
+              "type": {
+                "text": "SpinbuttonProps['readOnly']"
+              },
+              "attribute": "read-only"
+            },
+            {
+              "description": "The widget's `required`",
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "SpinbuttonProps['required']"
+              },
+              "attribute": "required"
+            },
+            {
+              "description": "The widget's `invalid`",
+              "kind": "field",
+              "name": "invalid",
+              "type": {
+                "text": "SpinbuttonProps['invalid']"
+              },
+              "attribute": "invalid"
+            },
+            {
+              "description": "The widget's `buttons`",
+              "kind": "field",
+              "name": "buttons",
+              "type": {
+                "text": "SpinbuttonProps['buttons']"
+              },
+              "attribute": "buttons"
+            },
+            {
+              "description": "The widget's `increaseLabel`",
+              "kind": "field",
+              "name": "increaseLabel",
+              "type": {
+                "text": "SpinbuttonProps['increaseLabel']"
+              },
+              "attribute": "increase-label"
+            },
+            {
+              "description": "The widget's `decreaseLabel`",
+              "kind": "field",
+              "name": "decreaseLabel",
+              "type": {
+                "text": "SpinbuttonProps['decreaseLabel']"
+              },
+              "attribute": "decrease-label"
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "SpinbuttonProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "SpinbuttonProps['placeholder']"
+              },
+              "attribute": "placeholder"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "SpinbuttonProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "SpinbuttonElement",
+          "slots": [
+            {
+              "description": "The `increase` slot: the element's children with `slot=\"increase\"`",
+              "name": "increase"
+            },
+            {
+              "description": "The `decrease` slot: the element's children with `slot=\"decrease\"`",
+              "name": "decrease"
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-spinbutton"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "spinbuttonElement",
+          "return": {
+            "type": {
+              "text": "new () => SpinbuttonElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-spinbutton`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineSpinbutton",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "spinbuttonHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "SpinbuttonProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/spinbutton.js",
+            "name": "spinbuttonElement"
+          },
+          "kind": "js",
+          "name": "spinbuttonElement"
+        },
+        {
+          "declaration": {
+            "module": "src/spinbutton.js",
+            "name": "defineSpinbutton"
+          },
+          "kind": "js",
+          "name": "defineSpinbutton"
+        },
+        {
+          "declaration": {
+            "module": "src/spinbutton.js",
+            "name": "spinbuttonHTML"
+          },
+          "kind": "js",
+          "name": "spinbuttonHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/spinbutton.js",
+            "name": "SpinbuttonElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-spinbutton"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/spinbutton.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `disabled`",
               "fieldName": "disabled",
               "name": "disabled",
@@ -3559,14 +4051,6 @@
               }
             },
             {
-              "description": "The widget's `description`",
-              "fieldName": "description",
-              "name": "description",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -3577,7 +4061,7 @@
           "cssParts": [],
           "cssStates": [],
           "customElement": true,
-          "description": "The text field (text-field.js) as a component: a field the platform edits. `value` is its text: the app's when its\nprop is given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each\nedit is a change told to the app, which settles it. `multiline` makes it a textarea. `type`, `placeholder` and\n`autocomplete` are HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its\naccessible name, where no visible label names it; `description` the name of the element outside that describes it.\nIts text committed (Enter in a single-line field, focus leaving after an edit) is the `commit` event, its `value`\nthe text.",
+          "description": "The text field (text-field.js) as a component: a field the platform edits. `value` is its text: the app's when its\nprop is given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each\nedit is a change told to the app, which settles it. `multiline` makes it a textarea. `type`, `placeholder` and\n`autocomplete` are HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its\naccessible name, where no visible label names it (a host names the elements outside that label and describe it\n`label` and `description`).\nIts text committed (Enter in a single-line field, focus leaving after an edit) is the `commit` event, its `value`\nthe text.",
           "events": [
             {
               "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -3687,15 +4171,6 @@
                 "text": "TextFieldProps['label']"
               },
               "attribute": "label"
-            },
-            {
-              "description": "The widget's `description`",
-              "kind": "field",
-              "name": "description",
-              "type": {
-                "text": "TextFieldProps['description']"
-              },
-              "attribute": "description"
             },
             {
               "description": "The widget's `implementations`",

@@ -15,4 +15,5 @@ export { Select, useSelect } from './select.js';
 export { Tabs, useTabs } from './tabs.js';
 export { Dialog, useDialog } from './dialog.js';
 export { TextField, useTextField } from './text-field.js';
+export { Spinbutton, useSpinbutton } from './spinbutton.js';
 export { readyComponent, readyHook } from './ready.js';

@@ -27,6 +27,7 @@
     "../tabs.js",
     "../dialog.js",
     "../text-field.js",
+    "../spinbutton.js",
     "../solid-1/**"
   ]
 }

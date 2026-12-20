@@ -16,6 +16,7 @@ import { Disclosure } from './disclosure.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
 import { Select } from './select.js'
 import { Slider } from './slider.js'
+import { Spinbutton } from './spinbutton.js'
 import { Switch } from './switch.js'
 import { Tabs } from './tabs.js'
 import { TextField } from './text-field.js'
@@ -31,6 +32,7 @@ const COMPONENTS = {
   disclosure: Disclosure,
   select: Select,
   dialog: Dialog,
+  spinbutton: Spinbutton,
   textField: TextField,
   tabs: Tabs,
   multiThumbSlider: MultiThumbSlider,

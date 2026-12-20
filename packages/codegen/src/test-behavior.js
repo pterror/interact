@@ -828,10 +828,46 @@ function buttonParams(pick) {
   }
 }
 
+/** A spinbutton's parameters, as plain as they come */
+const SPINBUTTON = {
+  buttons: false,
+  decreaseLabel: 'Decrease',
+  disabled: false,
+  increaseLabel: 'Increase',
+  invalid: false,
+  label: 'Quantity',
+  max: 10,
+  min: 0,
+  page: 3,
+  placeholder: null,
+  readOnly: false,
+  required: false,
+  step: 1,
+  value: 1,
+}
+
+/**
+ * @param {Random} pick - Choices
+ * @returns {Readonly<{ [field: string]: unknown }>} A spinbutton's parameters: bounded or not, steps whole and in
+ *   quarters, now and then with no number, read-only or disabled
+ */
+function spinbuttonParams(pick) {
+  const min = pick.chance(20) ? null : pick.pick([0, -5, 0.5])
+  return {
+    ...SPINBUTTON,
+    buttons: pick.chance(50),
+    disabled: pick.chance(10),
+    max: pick.chance(20) ? null : (min ?? 0) + pick.pick([10, 3.75]),
+    min,
+    readOnly: pick.chance(10),
+    step: pick.pick([1, 0.25, 3]),
+    value: pick.chance(15) ? null : pick.pick([1, 2.5, -3, 20]),
+  }
+}
+
 /** A text field's parameters, as plain as they come */
 const TEXT_FIELD = {
   autocomplete: null,
-  description: null,
   disabled: false,
   invalid: false,
   label: 'Name',
@@ -1304,8 +1340,47 @@ const LISTED = {
     params: (pick) => textFieldParams(pick),
     reads: () => [
       ...plainReads(['value']),
-      { args: [{ ...TEXT_FIELD, description: 'hint', invalid: true }], reader: 'view' },
+      { args: [{ ...TEXT_FIELD, invalid: true, required: true }], reader: 'view' },
       { args: [{ ...TEXT_FIELD, multiline: true, placeholder: 'Ada', readOnly: true }], reader: 'view' },
+    ],
+  },
+  defaultSpinbutton: {
+    inputs: (pick, state) => {
+      const changes = isRecord(state) ? count(state['changes'], 'last') : 0
+      const id = 1 + pick.int(changes + 1)
+      const commands = ['increase', 'decrease', 'increasePage', 'decreasePage', 'toMinimum', 'toMaximum', 'commit']
+      const value = pick.pick(['', '3', '7.25', ' -2 ', 'x', '1e1', '0x10', '40'])
+      const field = { item: null, part: 'field' }
+      return [
+        { command: pick.pick(commands), item: null, now: 0, text: '', type: 'command' },
+        {
+          composing: false,
+          inputType: 'insertText',
+          part: field,
+          selection: { direction: 'none', end: 0, start: 0 },
+          type: 'edited',
+          value,
+        },
+        { part: field, selection: { direction: 'forward', end: 1, start: 0 }, type: 'textSelected' },
+        { type: 'value', value: pick.pick([null, 2, 4.5, 11]) },
+        { id, type: 'confirmed', value: 'value' },
+        { id, type: 'rejected', value: 'value' },
+        {
+          button: pick.int(2),
+          part: pick.pick(['increase', 'decrease', 'field', null]),
+          phase: pick.pick(['down', 'up']),
+          type: 'pointer',
+        },
+        { part: pick.chance(50) ? null : field, type: 'focused' },
+        { params: spinbuttonParams(pick), type: 'params' },
+        { now: 0, type: 'time' },
+      ]
+    },
+    params: (pick) => spinbuttonParams(pick),
+    reads: () => [
+      ...plainReads(['value', 'text']),
+      { args: [SPINBUTTON], reader: 'view' },
+      { args: [{ ...SPINBUTTON, buttons: true, max: null, min: null, readOnly: true }], reader: 'view' },
     ],
   },
   switchWidget: buttonEntry(),
