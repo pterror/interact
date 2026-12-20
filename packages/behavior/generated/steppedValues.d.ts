@@ -22,5 +22,6 @@ export declare const steppedValues: {
   greatest: typeof source.greatest
   least: typeof source.least
   nearest: typeof source.nearest
+  onScale: typeof source.onScale
   values: typeof source.values
 }

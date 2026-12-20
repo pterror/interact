@@ -202,6 +202,17 @@ function nearest(state, value) {
 }
 
 /**
+ * The number a value would be at `at`, were it moved there: the step nearest it, held between the least and greatest
+ * the number at `at` can be (an index past the numbers is held to the scale and the number before it)
+ * @param state - The state
+ * @param at - A number's index
+ * @param value - A number
+ */
+function onScale(state, at, value) {
+  return held(state, at, value)
+}
+
+/**
  * @param state - The state
  */
 function values(state) {
@@ -216,5 +227,6 @@ export const steppedValues = {
   greatest,
   least,
   nearest,
+  onScale,
   values,
 }

@@ -63,6 +63,17 @@ describe('steppedValues', () => {
     expect(steppedValues.fraction(above, 50)).toBe(0)
   })
 
+  test('onScale reads the number a value would be moved to, changing nothing', () => {
+    const state = start(SCALE, [2, 8])
+    expect([
+      steppedValues.onScale(state, 0, 9.4),
+      steppedValues.onScale(state, 1, 3.6),
+      steppedValues.onScale(state, 1, 40),
+    ]).toEqual([8, 4, 10])
+    expect(steppedValues.onScale(start(SCALE, []), 0, -3)).toBe(0)
+    expect(steppedValues.values(state)).toEqual([2, 8])
+  })
+
   test('steps, pages and edges move one number and change every number', () => {
     const { changes, state } = run(start(SCALE, [2, 8]), [
       { at: 0, by: 1, type: 'by' },

@@ -257,6 +257,18 @@ function nearest(state, value) {
   return nearestFrom(state.values, value, 0, -1)
 }
 
-const steppedValues = { fraction, greatest, init, least, nearest, step, values }
+/**
+ * The number a value would be at `at`, were it moved there: the step nearest it, held between the least and greatest
+ * the number at `at` can be (an index past the numbers is held to the scale and the number before it)
+ * @param {SteppedState} state - The state
+ * @param {i53} at - A number's index
+ * @param {number} value - A number
+ * @returns {number} The number it would be
+ */
+function onScale(state, at, value) {
+  return held(state, at, value)
+}
+
+const steppedValues = { fraction, greatest, init, least, nearest, onScale, step, values }
 
 export { steppedValues }

@@ -239,6 +239,15 @@ local function nearest(state, value)
   return nearest_from(state.values, value, 0, -1)
 end
 
+--- The number a value would be at `at`, were it moved there: the step nearest it, held between the least and greatest
+--- the number at `at` can be (an index past the numbers is held to the scale and the number before it)
+---@param state any The state
+---@param at any A number's index
+---@param value any A number
+local function on_scale(state, at, value)
+  return held2(state, at, value)
+end
+
 ---@param state any The state
 local function values(state)
   return state.values
@@ -252,6 +261,7 @@ M.steppedValues = {
   greatest = greatest,
   least = least,
   nearest = nearest,
+  onScale = on_scale,
   values = values,
 }
 
