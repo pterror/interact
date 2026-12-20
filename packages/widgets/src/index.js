@@ -74,3 +74,7 @@ export { menuButtonBindings, menuButtonSyntax, menuButtonTables } from './menu-b
 export { menubarBindings, menubarSyntax, menubarTables } from './menubar-bindings.js'
 export { menuMessages } from './menu-messages.js'
 export { menuNeighbor } from './menu-neighbor.js'
+export { indexedTree, indexedTreeImplementations } from './indexed-tree.js'
+export { tree } from './tree.js'
+export { treeBindings, treeSyntax, treeTables, treeToggleBindings } from './tree-bindings.js'
+export { treeMessages } from './tree-messages.js'

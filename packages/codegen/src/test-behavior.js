@@ -2238,6 +2238,203 @@ const TOOLBAR_RUNS = {
     { args: [{ direction: 'rtl', label: 'Letters', vertical: false }], reader: 'view' },
   ],
 }
+/** The nodes of the tree modules' runs: identities a dictionary could confuse among them */
+const TREE_NODES = ['a', 'b', 'c', 3, '3', 'toString', '__proto__', 'é']
+
+/**
+ * A node at random
+ * @param {Random} pick - Choices
+ * @returns {Readonly<{ item: string | number, label: string, branch: boolean, disabled: boolean }>} The node
+ */
+function treeNode(pick) {
+  const item = pick.pick(TREE_NODES)
+  return { branch: pick.chance(50), disabled: pick.chance(20), item, label: String(item) }
+}
+
+/**
+ * Random runs of the cursor pages module: moves, and answers to the question out (or one before it) of pages that
+ * line up or don't, now, in parts, failing or ending
+ * @type {Inputs}
+ */
+const CURSOR_PAGES_RUNS = {
+  inputs: (pick, state) => {
+    const id = replyTo(pick, state)
+    const from = pick.pick([null, 1, 2, 'x'])
+    const pages = Array.from({ length: pick.int(3) }, (_, at) => ({
+      cursor: at === 0 ? from : pick.pick([at, 'x', null]),
+      items: Array.from({ length: pick.int(3) }, () => pick.pick(TREE_NODES)),
+      next: pick.chance(30) ? null : pick.pick([at + 1, 'x', 2]),
+    }))
+    return [
+      { type: 'more' },
+      { type: 'more' },
+      { type: 'changed' },
+      { type: 'retry' },
+      { type: 'stop' },
+      { answer: id, more: pick.chance(30), value: pages },
+      { answer: id, more: false, value: pages },
+      ...otherReplies(id),
+    ]
+  },
+  params: (pick) => ({ last: pick.int(3) }),
+  reads: () => plainReads(['items', 'ended', 'reading', 'failed', 'wasRead']),
+}
+
+/**
+ * Random runs of the tree cache: children read under the top level and the nodes held, the same node under two
+ * branches now and then
+ * @type {Inputs}
+ */
+const TREE_CACHE_RUNS = {
+  inputs: (pick) => [
+    {
+      node: pick.pick([null, ...TREE_NODES]),
+      nodes: Array.from({ length: pick.int(4) }, () => treeNode(pick)),
+      type: 'children',
+    },
+  ],
+  params: () => ({}),
+  reads: () => [
+    ...TREE_NODES.flatMap((item) => [
+      { args: [item], reader: 'node' },
+      { args: [item], reader: 'parent' },
+      { args: [item], reader: 'children' },
+    ]),
+    ...TREE_NODES.slice(0, 4).flatMap((branch) =>
+      TREE_NODES.slice(2).map((item) => ({ args: [branch, item], reader: 'contains' })),
+    ),
+  ],
+}
+
+/**
+ * Random runs of the collapse module: opens and closes over the active node, and answers to Contains
+ * @type {Inputs}
+ */
+const COLLAPSE_RUNS = {
+  inputs: (pick, state) => {
+    const id = replyTo(pick, state)
+    const branch = pick.pick(TREE_NODES)
+    return [
+      { branch, type: 'open' },
+      { active: pick.pick([null, branch, ...TREE_NODES]), branch, type: 'close' },
+      { active: pick.pick(TREE_NODES), branch, type: 'close' },
+      { type: 'stop' },
+      { answer: id, more: pick.chance(20), value: pick.chance(50) },
+      ...otherReplies(id),
+    ]
+  },
+  params: (pick) => ({ last: pick.int(3) }),
+  reads: () => plainReads(['closing', 'failed']),
+}
+
+/** Every command of the tree */
+const TREE_COMMANDS = [
+  'next',
+  'previous',
+  'first',
+  'last',
+  'pageNext',
+  'pagePrevious',
+  'open',
+  'close',
+  'activate',
+  'toggle',
+  'toggleOpen',
+  'pick',
+  'extendPick',
+  'extendNext',
+  'extendPrevious',
+  'extendToActive',
+  'extendFirst',
+  'extendLast',
+  'selectAll',
+  'expandSiblings',
+  'type',
+  'cancel',
+  'retry',
+]
+
+/**
+ * Nested items for the tree's runs: the top level and a few branches over the tree's nodes, some disabled
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The items
+ */
+function treeItems(pick) {
+  const nodes = ['a', 'b', 'c', 'd', 3, 'toString']
+  const branches = nodes.filter(() => pick.chance(40))
+  return {
+    children: Object.fromEntries(
+      branches.map((branch) => [String(branch), nodes.filter((one) => one !== branch && pick.chance(30))]),
+    ),
+    disabled: Object.fromEntries(nodes.filter(() => pick.chance(15)).map((one) => [String(one), true])),
+    labels: { a: 'Apple', b: 'Banana', c: 'Cherry' },
+    roots: nodes.filter(() => pick.chance(60)),
+  }
+}
+
+/**
+ * The tree's parameters at random
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The parameters
+ */
+function treeParams(pick) {
+  const nodes = ['a', 'b', 'c', 'd', 3, 'toString']
+  return {
+    active: pick.pick([null, ...nodes]),
+    collection: treeItems(pick),
+    end: 6,
+    expanded: nodes.filter(() => pick.chance(40)),
+    label: 'Food',
+    layout: { height: 2 },
+    multiple: pick.chance(50),
+    overscan: 1,
+    pages: 1,
+    pause: 500,
+    selected: nodes.filter(() => pick.chance(20)),
+    start: 0,
+    width: 10,
+  }
+}
+
+/**
+ * Random runs of the indexed tree: each command, the app's nodes, branches open and selection, settles, scrolls and
+ * time
+ * @type {Inputs}
+ */
+const TREE_RUNS = {
+  inputs: (pick, state) => {
+    const nodes = [null, 'a', 'b', 'c', 'd', 3, 'toString', 'gone']
+    const opened = isRecord(state) ? count(state['opened'], 'last') : 0
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(Math.max(opened, chosen) + 1)
+    const value = pick.pick(['selection', 'expanded'])
+    return [
+      ...TREE_COMMANDS.map((command) => ({
+        command,
+        item: pick.pick(nodes),
+        now: pick.int(2000),
+        text: pick.pick(['a', 'b', 'c', 't', ' ']),
+        type: 'command',
+      })),
+      { collection: treeItems(pick), type: 'collection' },
+      { items: nodes.filter((one) => one !== null && pick.chance(30)), type: 'expanded' },
+      { items: nodes.filter((one) => one !== null && pick.chance(20)), type: 'selected' },
+      { id, type: 'confirmed', value },
+      { id, type: 'rejected', value },
+      { byPerson: true, item: null, part: 'tree', type: 'scrolled', x: 0, y: pick.int(10) },
+      { height: 2 + pick.int(10), item: null, part: 'tree', type: 'measured', width: 10 },
+      { params: treeParams(pick), type: 'params' },
+      { type: 'stop' },
+      { now: pick.int(4000), type: 'time' },
+    ]
+  },
+  params: treeParams,
+  reads: () => [
+    ...plainReads(['active', 'selected', 'expanded', 'shown', 'drawn', 'failed', 'typing']),
+    { args: [{ ...treeParams(random(5)), label: 'Tree' }], reader: 'view' },
+  ],
+}
+
 /** How each module's runs are made, the indexed listboxes' too */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
@@ -2249,6 +2446,10 @@ const INPUTS = {
   indexedTabs: indexedRuns(TABS_RUNS),
   indexedToolbar: indexedRuns(TOOLBAR_RUNS),
   indexedMenu: MENU_RUNS,
+  indexedTree: TREE_RUNS,
+  collapse: COLLAPSE_RUNS,
+  cursorPages: CURSOR_PAGES_RUNS,
+  treeCache: TREE_CACHE_RUNS,
 }
 
 /**

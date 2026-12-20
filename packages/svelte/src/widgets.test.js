@@ -28,6 +28,7 @@ const { default: TextField } = await load(`${out}/${under}text-field.svelte.js`)
 const { default: RichTextField } = await load(`${out}/${under}rich-text-field.svelte.js`)
 const { default: Tabs } = await load(`${out}/${under}tabs.svelte.js`)
 const { default: Toolbar } = await load(`${out}/${under}toolbar.svelte.js`)
+const { default: Tree } = await load(`${out}/${under}tree.svelte.js`)
 const { default: Popup } = await load(`${out}/${under}popup.svelte.js`)
 const { default: MenuButton } = await load(`${out}/${under}menu-button.svelte.js`)
 const { default: Menubar } = await load(`${out}/${under}menubar.svelte.js`)
@@ -49,6 +50,7 @@ const COMPONENTS = {
   richTextField: RichTextField,
   tabs: Tabs,
   toolbar: Toolbar,
+  tree: Tree,
   popup: Popup,
   menuButton: MenuButton,
   menubar: Menubar,

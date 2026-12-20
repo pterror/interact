@@ -26,6 +26,7 @@ import { defineTabs } from '../src/tabs.js'
 import { defineTextField } from '../src/text-field.js'
 import { defineToggleButton } from '../src/toggle-button.js'
 import { defineToolbar } from '../src/toolbar.js'
+import { defineTree } from '../src/tree.js'
 
 /** @import { MountReady, ReadyProps } from '@pterror/interact-widgets/test/test-ready' */
 
@@ -45,6 +46,7 @@ const TAGS = {
   richTextField: 'interact-rich-text-field',
   tabs: 'interact-tabs',
   toolbar: 'interact-toolbar',
+  tree: 'interact-tree',
   popup: 'interact-popup',
   menuButton: 'interact-menu-button',
   menubar: 'interact-menubar',
@@ -67,6 +69,7 @@ defineTextField()
 defineRichTextField()
 defineTabs()
 defineToolbar()
+defineTree()
 definePopup()
 defineMenuButton()
 defineMenubar()

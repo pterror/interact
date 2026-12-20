@@ -499,6 +499,54 @@ const READY_CASES = [
     widget: 'toolbar',
   },
   {
+    name: 'the tree opens a branch by Right and moves into it, closes it by Left, and selects and activates a node',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const food = await start({
+        defaultItems: ['fruit', 'grain'],
+        id: 't',
+        itemChildren: { fruit: ['apple', 'pear'] },
+        itemLabels: { apple: 'Apple', fruit: 'Fruit', grain: 'Grain', pear: 'Pear' },
+        label: 'Food',
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+        onExpandedChange: (/** @type {unknown} */ value) => told.push(value),
+        onSelectedChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const tree = one(food, '[role="tree"]')
+      expect(tree.getAttribute('aria-label')).toBe('Food')
+      const nodes = () => all(food, '[role="treeitem"]')
+      const active = () => {
+        const id = tree.getAttribute('aria-activedescendant')
+        return nodes().find((node) => node.id === id) ?? null
+      }
+      expect(nodes().map((node) => [shownText(node), node.getAttribute('aria-expanded')])).toEqual([
+        ['Fruit', 'false'],
+        ['Grain', null],
+      ])
+      await focus(food, tree)
+      expect(shownText(active() ?? tree)).toBe('Fruit')
+      await press(food, 'ArrowRight')
+      expect(told).toEqual([['fruit']])
+      expect(nodes().map((node) => [shownText(node), node.getAttribute('aria-level')])).toEqual([
+        ['Fruit', '1'],
+        ['Apple', '2'],
+        ['Pear', '2'],
+        ['Grain', '1'],
+      ])
+      await press(food, 'ArrowRight')
+      expect(shownText(active() ?? tree)).toBe('Apple')
+      await press(food, 'Enter')
+      expect(told.slice(1)).toEqual([{ item: 'apple', type: 'action' }, ['apple']])
+      expect(active()?.getAttribute('aria-selected')).toBe('true')
+      await press(food, 'ArrowLeft')
+      await press(food, 'ArrowLeft')
+      expect(told.slice(3)).toEqual([[]])
+      expect(nodes()).toHaveLength(2)
+    },
+    widget: 'tree',
+  },
+  {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

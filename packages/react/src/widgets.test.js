@@ -27,6 +27,7 @@ import { Tabs } from './tabs.js'
 import { TextField } from './text-field.js'
 import { ToggleButton } from './toggle-button.js'
 import { Toolbar } from './toolbar.js'
+import { Tree } from './tree.js'
 
 /** @import { MountReady } from '@pterror/interact-widgets/test/test-ready' */
 
@@ -43,6 +44,7 @@ const COMPONENTS = {
   richTextField: RichTextField,
   tabs: Tabs,
   toolbar: Toolbar,
+  tree: Tree,
   popup: Popup,
   menuButton: MenuButton,
   menubar: Menubar,

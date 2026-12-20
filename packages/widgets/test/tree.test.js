@@ -1,0 +1,594 @@
+import { describe, expect, test } from 'bun:test'
+
+import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'
+
+import { checkPure } from '../../behavior/test/test-purity.js'
+import { below, pick } from '../../behavior/test/test-random.js'
+import { indexedTree, indexedTreeImplementations } from '../src/indexed-tree.js'
+import { runWithBindings } from '../src/run-with-bindings.js'
+import { treeSyntax, treeTables } from '../src/tree-bindings.js'
+import { tree } from '../src/tree.js'
+
+/** @import { Implementation } from '@pterror/interact-behavior/host' */
+/** @import { NestedItems } from '@pterror/interact-behavior/nested-children' */
+/** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
+/** @import { TreeInput, TreeParams } from '../src/tree.js' */
+
+/** @typedef {Readonly<{ height: number }>} Layout */
+
+/**
+ * A tree of food: two branches at the top, one holding a branch, and a node that is no branch; one node disabled
+ * @type {NestedItems}
+ */
+const FOOD = {
+  children: {
+    banana: ['yellow', 'green'],
+    fruit: ['apple', 'banana', 'cherry'],
+    vegetables: ['carrot', 'pea'],
+  },
+  disabled: { pea: true },
+  labels: {
+    apple: 'Apple',
+    banana: 'Banana',
+    carrot: 'Carrot',
+    cherry: 'Cherry',
+    fruit: 'Fruit',
+    grain: 'Grain',
+    green: 'Green',
+    pea: 'Pea',
+    vegetables: 'Vegetables',
+    yellow: 'Yellow',
+  },
+  roots: ['fruit', 'vegetables', 'grain'],
+}
+
+/**
+ * @param {Partial<TreeParams<NestedItems, Layout>>} given - What differs from the defaults
+ * @returns {TreeParams<NestedItems, Layout>} The parameters: the food tree, nothing open or selected, 20 rows in view
+ */
+function paramsOf(given = {}) {
+  return {
+    active: null,
+    collection: FOOD,
+    end: 20 * 32,
+    expanded: [],
+    label: 'Food',
+    layout: { height: 32 },
+    multiple: false,
+    overscan: 1,
+    pages: 1,
+    pause: 500,
+    selected: [],
+    start: 0,
+    width: 200,
+    ...given,
+  }
+}
+
+/**
+ * @param {Part} holder - A part
+ * @returns {readonly Part[]} Every part under it, in order
+ */
+function partsUnder(holder) {
+  return holder.content.flatMap((content) => ('part' in content ? [content.part, ...partsUnder(content.part)] : []))
+}
+
+/**
+ * @param {View} view - A view
+ * @returns {readonly Part[]} The nodes drawn, in order
+ */
+function nodesIn(view) {
+  return partsUnder(view.root).filter((one) => one.role === 'treeitem')
+}
+
+/**
+ * @param {View} view - A view
+ * @param {ItemId} item - A node
+ * @returns {Part} Its part
+ */
+function nodeIn(view, item) {
+  const found = nodesIn(view).find((one) => one.item === item)
+  if (found === undefined) {
+    throw new Error(`${String(item)} is not drawn`)
+  }
+  return found
+}
+
+/**
+ * @param {View} source - A view
+ * @returns {ItemId | null} The node the tree names active
+ */
+function activeIn(source) {
+  const named = source.root.aria['activedescendant']
+  return named !== null && typeof named === 'object' && 'item' in named ? named.item : null
+}
+
+/**
+ * A tree run with its bindings, focus on the tree
+ * @param {TreeParams<NestedItems, Layout>} params - The parameters
+ * @param {typeof indexedTree} widget - The tree, wired
+ * @param {Readonly<{ [question: string]: Implementation<TreeInput<NestedItems, Layout>> }>} implementations - The host's
+ *   implementations
+ * @returns {Readonly<{
+ *   view: () => View,
+ *   effects: unknown[],
+ *   key: (pressed: string, mods?: Readonly<{ shift?: boolean, ctrl?: boolean }>) => void,
+ *   press: (part: string, item: ItemId, mods?: Readonly<{ shift?: boolean, ctrl?: boolean }>) => void,
+ *   send: (input: TreeInput<NestedItems, Layout>) => void,
+ *   active: () => ItemId | null,
+ *   at: (now: number) => void,
+ *   shown: () => readonly ItemId[],
+ *   selected: () => readonly ItemId[],
+ * }>} The run
+ */
+function started(params, widget = indexedTree, implementations = {}) {
+  /** @type {View[]} */
+  const views = []
+  /** @type {unknown[]} */
+  const effects = []
+  const [bound] = bindings.init({ ...defaultTiming, syntax: { ...treeSyntax, mac: false }, tables: treeTables })
+  const run = runWithBindings({
+    bindings,
+    bound,
+    effect: (effect) => {
+      effects.push(effect)
+    },
+    implementations,
+    now: () => 0,
+    params,
+    schedule: () => () => {},
+    view: (view) => {
+      views.push(view)
+    },
+    widget,
+  })
+  /** @type {() => View} */
+  const view = () => {
+    const last = views.at(-1)
+    if (last === undefined) {
+      throw new Error('No view drawn')
+    }
+    return last
+  }
+  let now = 0
+  run.input({ part: { item: null, part: 'tree' }, type: 'focused' })
+  /**
+   * @param {string} pressed - The key
+   * @param {'keyDown' | 'keyUp'} type - Down or up
+   * @param {Readonly<{ shift?: boolean, ctrl?: boolean }>} mods - The modifiers held
+   */
+  const send = (pressed, type, mods) => {
+    const code = pressed === ' ' ? 'Space' : pressed.length === 1 ? `Key${pressed.toUpperCase()}` : pressed
+    const shift = mods.shift ?? false
+    const ctrl = mods.ctrl ?? false
+    run.input({ alt: false, code, ctrl, key: pressed, meta: false, now, repeat: false, shift, type })
+  }
+  return {
+    active: () => activeIn(view()),
+    at: (time) => {
+      now = time
+      run.send({ now, type: 'time' })
+    },
+    effects,
+    key: (pressed, mods = {}) => {
+      send(pressed, 'keyDown', mods)
+      send(pressed, 'keyUp', mods)
+    },
+    press: (part, item, mods = {}) => {
+      const base = {
+        alt: false,
+        button: 0,
+        ctrl: mods.ctrl ?? false,
+        item,
+        kind: 'mouse',
+        meta: false,
+        now: 0,
+        part,
+        shift: mods.shift ?? false,
+      }
+      run.input({ ...base, phase: 'down', pointer: 1, type: 'pointer', x: 0, y: 0 })
+      run.input({ ...base, phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 0 })
+    },
+    selected: () =>
+      nodesIn(view()).flatMap((one) => (one.aria['selected'] === true && one.item !== null ? [one.item] : [])),
+    send: run.send,
+    shown: () => nodesIn(view()).flatMap((one) => (one.item === null ? [] : [one.item])),
+    view,
+  }
+}
+
+describe('the tree', () => {
+  test('is a tree of treeitems, each with its level, its place among its siblings and whether it is open', () => {
+    const params = paramsOf({ expanded: ['fruit'] })
+    const [state] = indexedTree.init(params)
+    const view = indexedTree.view(state, params)
+    expect(view.root.role).toBe('tree')
+    expect(view.root.aria).toEqual({ activedescendant: null, busy: null, label: 'Food', multiselectable: null })
+    expect(view.root.tabindex).toBe(0)
+    expect(
+      nodesIn(view).map((one) => [
+        one.item,
+        one.aria['level'],
+        one.aria['posinset'],
+        one.aria['setsize'],
+        one.aria['expanded'],
+      ]),
+    ).toEqual([
+      ['fruit', 1, 1, 3, true],
+      ['apple', 2, 1, 3, null],
+      ['banana', 2, 2, 3, false],
+      ['cherry', 2, 3, 3, null],
+      ['vegetables', 1, 2, 3, false],
+      ['grain', 1, 3, 3, null],
+    ])
+    expect(nodeIn(view, 'banana').states).toMatchObject({ branch: true, expanded: false, level: 2 })
+    expect(partsUnder(nodeIn(view, 'banana')).map((one) => [one.name, one.aria])).toEqual([
+      ['toggle', { hidden: true }],
+    ])
+    expect(nodeIn(view, 'apple').content).toEqual([{ collection: 'items', item: 'apple' }])
+  })
+
+  test('Down and Up move among the nodes shown, opening and closing none; Home and End go to the ends', () => {
+    const it = started(paramsOf({ expanded: ['fruit'] }))
+    expect(it.active()).toBe('fruit')
+    it.key('ArrowDown')
+    it.key('ArrowDown')
+    expect(it.active()).toBe('banana')
+    it.key('ArrowDown')
+    it.key('ArrowDown')
+    expect(it.active()).toBe('vegetables')
+    it.key('ArrowUp')
+    expect(it.active()).toBe('cherry')
+    it.key('End')
+    expect(it.active()).toBe('grain')
+    it.key('Home')
+    expect(it.active()).toBe('fruit')
+    expect(it.shown()).toEqual(['fruit', 'apple', 'banana', 'cherry', 'vegetables', 'grain'])
+  })
+
+  test('Right opens a closed branch, moves into an open one, and does nothing on a node that is no branch', () => {
+    const it = started(paramsOf())
+    it.key('ArrowRight')
+    expect([it.active(), nodeIn(it.view(), 'fruit').aria['expanded']]).toEqual(['fruit', true])
+    expect(it.effects).toContainEqual({
+      id: 1,
+      op: { items: ['fruit'], type: 'add' },
+      type: 'change',
+      value: 'expanded',
+    })
+    it.key('ArrowRight')
+    expect(it.active()).toBe('apple')
+    it.key('ArrowRight')
+    expect(it.active()).toBe('apple')
+  })
+
+  test('Left closes an open branch, moves from any other node to its parent, and does nothing at the top', () => {
+    const it = started(paramsOf({ active: 'yellow', expanded: ['fruit', 'banana'] }))
+    it.key('ArrowLeft')
+    expect(it.active()).toBe('banana')
+    it.key('ArrowLeft')
+    expect([it.active(), nodeIn(it.view(), 'banana').aria['expanded']]).toEqual(['banana', false])
+    it.key('ArrowLeft')
+    expect(it.active()).toBe('fruit')
+    it.key('ArrowLeft')
+    expect(it.shown()).toEqual(['fruit', 'vegetables', 'grain'])
+    it.key('ArrowLeft')
+    expect(it.active()).toBe('fruit')
+  })
+
+  test('closing a branch that holds the active node makes the branch active', () => {
+    const it = started(paramsOf({ active: 'yellow', expanded: ['fruit', 'banana'] }))
+    it.press('toggle', 'fruit')
+    expect(it.active()).toBe('fruit')
+    expect(it.shown()).toEqual(['fruit', 'vegetables', 'grain'])
+  })
+
+  test('Enter opens or closes a branch, and selects any other node and tells the app', () => {
+    const it = started(paramsOf({ active: 'fruit' }))
+    it.key('Enter')
+    expect(nodeIn(it.view(), 'fruit').aria['expanded']).toBe(true)
+    it.key('ArrowDown')
+    it.key('Enter')
+    expect(it.selected()).toEqual(['apple'])
+    expect(it.effects).toContainEqual({ item: 'apple', type: 'action' })
+    expect(nodeIn(it.view(), 'banana').aria['selected']).toBe(null)
+    it.key('ArrowUp')
+    it.key('Enter')
+    expect(it.shown()).toEqual(['fruit', 'vegetables', 'grain'])
+  })
+
+  test('typed text moves to the next node shown whose label starts with it, and a letter typed again cycles', () => {
+    const it = started(paramsOf({ expanded: ['fruit', 'vegetables'] }))
+    it.key('c')
+    expect(it.active()).toBe('cherry')
+    it.key('c')
+    expect(it.active()).toBe('carrot')
+    it.at(1000)
+    it.key('g')
+    expect(it.active()).toBe('grain')
+  })
+
+  test('* opens every branch beside the active node', () => {
+    const it = started(paramsOf({ active: 'grain' }))
+    it.key('*', { shift: true })
+    expect(it.shown()).toEqual(['fruit', 'apple', 'banana', 'cherry', 'vegetables', 'carrot', 'pea', 'grain'])
+  })
+
+  test('a press makes a node active and selects it; a press on a branch’s toggle opens or closes it', () => {
+    const it = started(paramsOf())
+    it.press('treeitem', 'grain')
+    expect([it.active(), it.selected()]).toEqual(['grain', ['grain']])
+    it.press('toggle', 'vegetables')
+    expect(it.shown()).toEqual(['fruit', 'vegetables', 'carrot', 'pea', 'grain'])
+    expect(it.active()).toBe('grain')
+  })
+
+  test('only the nodes near the view are drawn, and the active one wherever it is', () => {
+    const many = Array.from({ length: 1000 }, (_, at) => `n${String(at)}`)
+    const it = started(paramsOf({ collection: { ...FOOD, roots: many }, end: 10 * 32 }))
+    expect(it.shown().length).toBe(20)
+    it.key('End')
+    expect(it.shown()).toContain('n999')
+    expect(nodeIn(it.view(), 'n999').geometry?.rect).toEqual({ height: 32, width: null, x: 0, y: 999 * 32 })
+  })
+})
+
+describe('focus coming to the tree', () => {
+  test('makes the first node selected that shows active, or else the first node, and leaves an active one', () => {
+    expect(started(paramsOf()).active()).toBe('fruit')
+    expect(started(paramsOf({ expanded: ['fruit'], selected: ['cherry', 'apple'] })).active()).toBe('apple')
+    expect(started(paramsOf({ selected: ['cherry'] })).active()).toBe('fruit')
+    expect(started(paramsOf({ active: 'grain', selected: ['vegetables'] })).active()).toBe('grain')
+  })
+})
+
+describe('selecting one at most', () => {
+  test('selects the node pressed or toggled, the selected one alone carrying aria-selected', () => {
+    const it = started(paramsOf({ expanded: ['fruit'] }))
+    it.key(' ')
+    it.key('ArrowDown')
+    it.key(' ')
+    expect(it.selected()).toEqual(['apple'])
+    expect(nodesIn(it.view()).map((one) => one.aria['selected'])).toEqual([null, true, null, null, null, null])
+  })
+
+  test('the multiple-selection keys do nothing', () => {
+    const it = started(paramsOf({ active: 'fruit' }))
+    it.key('ArrowDown', { shift: true })
+    it.key('a', { ctrl: true })
+    expect(it.selected()).toEqual([])
+  })
+})
+
+describe('selecting any number', () => {
+  test('the tree is multiselectable and every node selectable carries aria-selected', () => {
+    const it = started(paramsOf({ multiple: true }))
+    expect(it.view().root.aria['multiselectable']).toBe(true)
+    expect(nodesIn(it.view()).map((one) => one.aria['selected'])).toEqual([false, false, false])
+  })
+
+  test('Space toggles the active node; Shift with Down and Up moves and toggles the node moved to', () => {
+    const it = started(paramsOf({ expanded: ['fruit'], multiple: true }))
+    it.key(' ')
+    it.key('ArrowDown', { shift: true })
+    it.key('ArrowDown', { shift: true })
+    expect(it.selected()).toEqual(['fruit', 'apple', 'banana'])
+    it.key('ArrowUp', { shift: true })
+    expect([it.active(), it.selected()]).toEqual(['apple', ['fruit', 'banana']])
+    it.key('End')
+    it.key('ArrowDown', { shift: true })
+    expect(it.selected()).toEqual(['fruit', 'banana'])
+  })
+
+  test('Shift with Space selects from the node last toggled to the active one', () => {
+    const it = started(paramsOf({ expanded: ['fruit'], multiple: true }))
+    it.key('ArrowDown')
+    it.key(' ')
+    it.key('ArrowDown')
+    it.key('ArrowDown')
+    it.key(' ', { shift: true })
+    expect(it.selected()).toEqual(['apple', 'banana', 'cherry'])
+  })
+
+  test('Ctrl with Shift and Home or End selects to an end and moves there; Ctrl with A selects every node', () => {
+    const it = started(paramsOf({ active: 'apple', expanded: ['fruit'], multiple: true }))
+    it.key('Home', { ctrl: true, shift: true })
+    expect([it.active(), it.selected()]).toEqual(['fruit', ['fruit', 'apple']])
+    it.key('ArrowDown')
+    it.key('ArrowDown')
+    it.key('ArrowDown')
+    it.key('End', { ctrl: true, shift: true })
+    expect([it.active(), it.selected()]).toEqual(['grain', ['fruit', 'apple', 'cherry', 'vegetables', 'grain']])
+    it.key('a', { ctrl: true })
+    expect(it.selected()).toEqual(['fruit', 'apple', 'banana', 'cherry', 'vegetables', 'grain'])
+    expect(it.effects).toContainEqual({ message: 'selectedAll', type: 'announce', values: { count: 6 } })
+  })
+
+  test('Shift with a press selects from the anchor to the node pressed', () => {
+    const it = started(paramsOf({ expanded: ['fruit'], multiple: true }))
+    it.press('treeitem', 'apple')
+    it.press('treeitem', 'vegetables', { shift: true })
+    expect(it.selected()).toEqual(['apple', 'banana', 'cherry', 'vegetables'])
+  })
+})
+
+describe('disabled nodes', () => {
+  test('are reached and say so, and are neither selected nor activated, alone, in a range or by select all', () => {
+    const it = started(paramsOf({ active: 'carrot', expanded: ['vegetables'], multiple: true }))
+    expect(nodeIn(it.view(), 'pea').aria['disabled']).toBe(true)
+    expect(nodeIn(it.view(), 'pea').states['disabled']).toBe(true)
+    it.key('ArrowDown')
+    expect(it.active()).toBe('pea')
+    it.key(' ')
+    it.key('Enter')
+    it.press('treeitem', 'pea')
+    expect(it.selected()).toEqual([])
+    expect(it.effects).not.toContainEqual({ item: 'pea', type: 'action' })
+    it.key('Home', { ctrl: true, shift: true })
+    expect(it.selected()).not.toContain('pea')
+    it.key('a', { ctrl: true })
+    expect(it.selected()).toEqual(['fruit', 'vegetables', 'carrot', 'grain'])
+  })
+})
+
+describe('the nodes open and selected are the app’s', () => {
+  test('a change is shown until the app settles it; a refused one goes back', () => {
+    const it = started(paramsOf({ active: 'fruit' }))
+    it.key('ArrowRight')
+    expect(it.shown()).toContain('apple')
+    it.send({ id: 1, type: 'rejected', value: 'expanded' })
+    expect(it.shown()).toEqual(['fruit', 'vegetables', 'grain'])
+    it.key('ArrowRight')
+    it.send({ items: ['fruit'], type: 'expanded' })
+    it.send({ id: 2, type: 'confirmed', value: 'expanded' })
+    expect(it.shown()).toContain('apple')
+  })
+
+  test('a branch the app closes over the active node leaves its nearest ancestor shown active', () => {
+    const it = started(paramsOf({ active: 'green', expanded: ['fruit', 'banana'] }))
+    it.send({ items: ['banana'], type: 'expanded' })
+    expect(it.active()).toBe('fruit')
+  })
+})
+
+/**
+ * Pages of a branch's children, two nodes a page, each page's cursor the rank it starts at
+ * @param {unknown} branch - The branch asked of, `null` for the top level
+ * @param {unknown} from - The cursor
+ * @returns {readonly Readonly<{ cursor: string | number | null, items: readonly Readonly<{ item: ItemId, label: string, branch: boolean, disabled: boolean }>[], next: string | number | null }>[]} One page
+ */
+function pageOf(branch, from) {
+  if (!(branch === null || typeof branch === 'string') || !(from === null || typeof from === 'number')) {
+    return []
+  }
+  const all = branch === null ? ['a', 'b', 'c', 'd', 'e'] : ['x', 'y', 'z'].map((one) => `${branch}${one}`)
+  const at = from ?? 0
+  const items = all.slice(at, at + 2).map((item) => ({ branch: item.length === 1, disabled: false, item, label: item }))
+  return [{ cursor: from, items, next: at + 2 < all.length ? at + 2 : null }]
+}
+
+describe('children read by the host, a page at a time', () => {
+  const host = tree({ ...indexedTreeImplementations, children: null })
+
+  test('the top level is read first, and the rest as the last node read comes into view', () => {
+    /** @type {unknown[]} */
+    const asked = []
+    const it = started(paramsOf(), host, {
+      children: (question, reply) => {
+        asked.push([question['branch'], question['from']])
+        reply({ answer: question.id, more: false, value: pageOf(question['branch'], question['from']) })
+        return undefined
+      },
+    })
+    expect(it.shown()).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(asked).toEqual([
+      [null, null],
+      [null, 2],
+      [null, 4],
+    ])
+    it.key('ArrowRight')
+    expect(it.shown()).toEqual(['a', 'ax', 'ay', 'az', 'b', 'c', 'd', 'e'])
+    expect(nodeIn(it.view(), 'ax').aria).toMatchObject({ level: 2, posinset: 1, setsize: 3 })
+  })
+
+  test('a branch being read is busy, its siblings’ count unknown until its last page is read; a late page shows', () => {
+    /** @type {Readonly<{ id: number, branch: unknown }>[]} */
+    const out = []
+    /** @type {((input: TreeInput<NestedItems, Layout>) => void)[]} */
+    const replies = []
+    const it = started(paramsOf({ active: 'a', expanded: ['a'] }), host, {
+      children: (question, reply) => {
+        out.push({ branch: question['branch'], id: question.id })
+        replies.push(reply)
+        return undefined
+      },
+    })
+    expect(it.view().root.aria['busy']).toBe(true)
+    replies[0]?.({ answer: out[0]?.id ?? 0, more: false, value: pageOf(null, null) })
+    expect(it.shown()).toEqual(['a', 'b'])
+    expect(nodeIn(it.view(), 'a').aria).toMatchObject({ busy: true, expanded: true, setsize: -1 })
+    const at = out.findIndex((one) => one.branch === 'a')
+    replies[at]?.({ answer: out[at]?.id ?? 0, more: false, value: pageOf('a', null) })
+    expect(it.shown().slice(0, 4)).toEqual(['a', 'ax', 'ay', 'b'])
+    expect(nodeIn(it.view(), 'a').aria['busy']).toBe(true)
+  })
+
+  test('a failed read shows on the tree, and retrying asks again', () => {
+    /** @type {unknown[]} */
+    const asked = []
+    let fail = true
+    const it = started(paramsOf(), host, {
+      children: (question, reply) => {
+        asked.push(question['from'])
+        reply(
+          fail
+            ? { error: 'offline', failed: question.id }
+            : {
+                answer: question.id,
+                more: false,
+                value: pageOf(null, question['from']),
+              },
+        )
+        return undefined
+      },
+    })
+    expect(it.view().root.states['failed']).toBe(true)
+    expect(it.shown()).toEqual([])
+    fail = false
+    it.send({ command: 'retry', item: null, now: 0, text: '', type: 'command' })
+    expect(it.view().root.states['failed']).toBe(false)
+    expect(it.shown()).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+})
+
+describe('the tree’s steps', () => {
+  test('are pure', () => {
+    const params = paramsOf({ expanded: ['fruit'], multiple: true })
+    const commands = /** @type {const} */ ([
+      'next',
+      'previous',
+      'first',
+      'last',
+      'open',
+      'close',
+      'activate',
+      'toggle',
+      'toggleOpen',
+      'pick',
+      'extendNext',
+      'extendToActive',
+      'extendLast',
+      'selectAll',
+      'expandSiblings',
+      'type',
+      'cancel',
+    ])
+    const items = ['fruit', 'apple', 'banana', 'yellow', 'pea', 'grain', null]
+    checkPure(
+      indexedTree,
+      () => indexedTree.init(params),
+      /** @type {(draw: () => number) => TreeInput<NestedItems, Layout>} */
+      (draw) =>
+        below(draw, 6) === 0
+          ? {
+              items: items.filter((one) => one !== null && below(draw, 2) === 0).map(String),
+              type: /** @type {const} */ ('expanded'),
+            }
+          : {
+              command: pick(draw, commands),
+              item: pick(draw, items),
+              now: below(draw, 2000),
+              text: pick(draw, ['a', 'b', 'c', 'g']),
+              type: /** @type {const} */ ('command'),
+            },
+      (state) => ({
+        active: indexedTree.active(state),
+        expanded: indexedTree.expanded(state),
+        selected: indexedTree.selected(state),
+        shown: indexedTree.shown(state),
+        view: indexedTree.view(state, params),
+      }),
+      { inputs: 40, runs: 30 },
+    )
+  })
+})

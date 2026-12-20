@@ -26,6 +26,7 @@
     "../select.js",
     "../tabs.js",
     "../toolbar.js",
+    "../tree.js",
     "../popup.js",
     "../menu-button.js",
     "../menubar.js",

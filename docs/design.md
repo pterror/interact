@@ -589,6 +589,18 @@ The source answers with the closed set taken into account: a closed region comes
 `nest`, `content`, `windowing`, `measure` and `scrollAnchor` need nothing new; the view stays in place when a region
 above it closes or opens.
 
+**The ready tree (`widgets`' `tree`).** The APG tree view over the full listbox's windowing. Windowing draws a slice of
+rows, and a slice of nested `group`s would have to draw every ancestor's group around it; so the tree draws its nodes as
+one flat run of `treeitem`s, each with `aria-level`, `aria-posinset` and `aria-setsize` (WAI-ARIA 1.2 asks for them
+where not every item is in the DOM: the browser can't count what isn't drawn), and `aria-setsize` is -1 while a branch
+has pages left to read. Each branch's children are read a page at a time after a cursor (`cursorPages`, from `list`'s
+cursor pages): when it is first shown open, and again as its last child read comes into view. `treeCache` holds the
+nodes read with their parents, so whether the active node is under a branch closing (`collapse`, from `list`'s) is
+answered in place. The nodes open and those selected are sets the app settles, as the listbox's selection is. Disabled
+nodes stay focusable and can be opened and closed, but are not selected or activated. A press on a node selects it and a
+press on its branch's `toggle` part opens or closes it, so each has one meaning; Enter opens or closes a branch and
+selects and activates any other node (the `action` effect), as the APG's examples do.
+
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 
 pc-as-a-game's canvases: items anywhere, an item that holds other items, a canvas inside a canvas, an area that rotates,

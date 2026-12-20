@@ -1,0 +1,1570 @@
+/**
+ * The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/), drawn as the full
+ * listbox's windowed rows: the nodes shown (the top level's, and the children of each branch open, in reading order)
+ * are rows of a layout, and only those near the view are drawn, each `treeitem` carrying its level, its place among
+ * its siblings and whether it is open, as ARIA has a tree whose nodes aren't all in the DOM. A branch's children are
+ * read a page at a time after a cursor (behavior's cursor-pages.js), when it is first shown open and again as its last
+ * child read comes into view, and held (tree-cache.js); closing a branch that holds the active node makes the branch
+ * active first (collapse.js). The nodes open and the nodes selected (one at most, or any number) are optimistic values
+ * the app settles.
+ *
+ * This file is the wiring: which part each input goes to, which parts follow which, and the view. Navigation,
+ * typeahead and windowing are the listbox's wirings (listbox-navigation.js, listbox-typeahead.js,
+ * listbox-windowing.js) over the nodes shown, indexed (behavior's indexed-items.js) each time they change. Every
+ * implementation is a parameter (`tree(implementations)`): one given answers its questions in place, and one `null`
+ * lets them out, under an id unique among the questions the widget has out. Commands are the tree's moves
+ * (`TreeCommand`); which input makes which is the bindings' (tree-bindings.js), and nothing here names a key.
+ */
+
+import { collapse } from '@pterror/interact-behavior/collapse'
+import { cursorPages } from '@pterror/interact-behavior/cursor-pages'
+import { indexOptions } from '@pterror/interact-behavior/indexed-items'
+import { navigation } from '@pterror/interact-behavior/navigation'
+import { optimistic } from '@pterror/interact-behavior/optimistic'
+import { selection } from '@pterror/interact-behavior/selection'
+import { treeCache } from '@pterror/interact-behavior/tree-cache'
+import { typeahead } from '@pterror/interact-behavior/typeahead'
+import { part } from '@pterror/interact-behavior/view'
+import { visibleRanks } from '@pterror/interact-behavior/visible-ranks'
+import { windowing } from '@pterror/interact-behavior/windowing'
+
+import { drain } from './listbox-commands.js'
+import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
+import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
+import { toTypeahead, typeaheadReady, typeaheadReply, typing } from './listbox-typeahead.js'
+import { pageOf, ranksEffect, ranksReply, toRanks, toWindowing, windowingReply } from './listbox-windowing.js'
+import { route, taken } from './routes.js'
+
+/** @import { CollapseEffect, CollapseInput, CollapseState } from '@pterror/interact-behavior/collapse' */
+/**
+ * @import { Cursor, CursorPagesEffect, CursorPagesInput, CursorPagesState, Page } from '@pterror/interact-behavior/cursor-pages'
+ */
+/** @import { PointerInput } from '@pterror/interact-behavior/drag' */
+/** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
+/** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
+/** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
+/** @import { SelectionInput, SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
+/** @import { BranchOf, Pages } from '@pterror/interact-behavior/nested-children' */
+/** @import { Contains, TreeCacheState, TreeNode } from '@pterror/interact-behavior/tree-cache' */
+/** @import { TypeaheadState } from '@pterror/interact-behavior/typeahead' */
+/** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { VisibleRanksState } from '@pterror/interact-behavior/visible-ranks' */
+/** @import { ItemsAtValue, LocateValue, Placed, WindowingState } from '@pterror/interact-behavior/windowing' */
+/** @import { CommandInput } from './listbox-commands.js' */
+/** @import { SelectionChangeEffect } from './listbox-selection.js' */
+/** @import { TypeaheadOut } from './listbox-typeahead.js' */
+/** @import { Layout, Ranks, WindowingOut } from './listbox-windowing.js' */
+/** @import { Reply, Result, Route } from './routes.js' */
+
+/** @typedef {number} i32 */
+/** @typedef {number} i53 */
+
+/**
+ * The implementations a tree over the app's data `C`, laid out by data `L`, is wired with; `null` lets that question
+ * leave the widget, for the host to answer. `children` reads a branch's children (`null`: the top level's) a page at a
+ * time, from a cursor (`null`: the first page), at most `count` pages at once. `contains` says whether an item is
+ * under a branch, over the nodes held. `neighbor`, `find`, `itemsAt` and `locate` answer over the nodes shown,
+ * indexed in reading order. `applySelection` and `applyExpansion` are the `apply` of the nodes selected and the nodes
+ * open
+ * @template C, L
+ * @typedef {Readonly<{
+ *   children: Pages<BranchOf<C>, TreeNode> | null,
+ *   contains: Contains<TreeCacheState> | null,
+ *   neighbor: ((shown: IndexedItems, from: ItemId | null, by: i32) => ItemId | null) | null,
+ *   find: ((shown: IndexedItems, prefix: string, from: ItemId | null, next: boolean) => ItemId | null) | null,
+ *   itemsAt: ((shown: IndexedItems, from: i53, to: i53) => readonly ItemId[]) | null,
+ *   locate: ((shown: IndexedItems, item: ItemId) => i53 | null) | null,
+ *   layout: Layout<L>,
+ *   applySelection: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
+ *   applyExpansion: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
+ * }>} TreeImplementations
+ */
+
+/**
+ * What a tree starts from. `collection` is the app's data its children are read from in place; `selected` and
+ * `expanded` the app's nodes selected and open; `active` the node active at first; `multiple` whether any number of
+ * nodes can be selected (one at most otherwise). `layout` is the layout's data; `start`, `end` and `width` the pixels
+ * in view along the tree and its width, until the renderer measures them; `overscan` how many screens to draw beyond
+ * the view each way; `pause` how long typed text is kept (on the clock of the inputs' `now`); `pages` how many pages a
+ * read of a branch asks for at once. `label` is the tree's accessible name, if it has no visible one
+ * @template C, L
+ * @typedef {Readonly<{
+ *   collection: C,
+ *   selected: readonly ItemId[],
+ *   expanded: readonly ItemId[],
+ *   active: ItemId | null,
+ *   multiple: boolean,
+ *   layout: L,
+ *   start: number,
+ *   end: number,
+ *   width: number,
+ *   overscan: i53,
+ *   pause: number,
+ *   pages: i53,
+ *   label: string | null,
+ * }>} TreeParams
+ */
+
+/**
+ * The tree's moves, which bindings give it. `next`, `previous`, `first`, `last`, `pageNext` and `pagePrevious` move
+ * the active node among the nodes shown. `open` opens the active branch, or, open, moves to its first child; `close`
+ * closes it, or moves from any other node to its parent. `activate` opens or closes the active branch, and selects any
+ * other node (in a tree selecting one at most) and tells the app (`action`). `toggle` selects or unselects the active
+ * node; `toggleOpen` opens or closes the command's node, or the active one. `pick` makes the command's node active and
+ * toggles it; `extendPick` makes it active and selects from the anchor (the node last toggled) to it. `extendNext` and
+ * `extendPrevious` move the active node and toggle the node moved to; `extendToActive` selects from the anchor to the
+ * active node; `extendFirst` and `extendLast` select from the active node to an end and move there; `selectAll`
+ * selects every node shown. `expandSiblings` opens every branch beside the active node. `type` types the command's
+ * text for typeahead; `cancel` calls off the moves and typing under way; `retry` asks again what failed.
+ * `toggleMoved` is how `extendNext` and `extendPrevious` go on once their move lands: it toggles the active node
+ * unless it is still the command's.
+ *
+ * Commands take effect in the order they are given, whenever answers come: one that reads the active node waits while
+ * a move, a find or a close is out, and every command after it waits behind it
+ * @typedef {'next'
+ *   | 'previous'
+ *   | 'first'
+ *   | 'last'
+ *   | 'pageNext'
+ *   | 'pagePrevious'
+ *   | 'open'
+ *   | 'close'
+ *   | 'activate'
+ *   | 'toggle'
+ *   | 'toggleOpen'
+ *   | 'pick'
+ *   | 'extendPick'
+ *   | 'extendNext'
+ *   | 'extendPrevious'
+ *   | 'extendToActive'
+ *   | 'extendFirst'
+ *   | 'extendLast'
+ *   | 'selectAll'
+ *   | 'expandSiblings'
+ *   | 'type'
+ *   | 'cancel'
+ *   | 'retry'
+ *   | 'toggleMoved'} TreeCommand
+ */
+
+/**
+ * What an answer to a question the tree let out holds, by the question: a `children` question's pages, a `contains`
+ * question's verdict, a `neighbor`'s or `find`'s item, an `itemsAt`'s items, a `locate`'s rank, a `ranksIn`'s ranks
+ * @typedef {readonly Page<TreeNode>[] | boolean | ItemId | null | ItemsAtValue | LocateValue | Ranks} AnswerValue
+ */
+
+/**
+ * The tree's input: a command; pointer input (which the tree leaves to its bindings); the renderer's facts; the time;
+ * the app's values when they change (its data, the nodes selected, the nodes open); a change settled, by the value it
+ * changed and its id; new parameters; `stop`, which gives up every question out; text input, which the tree has none
+ * of; and replies
+ * @template C, L
+ * @typedef {CommandInput<TreeCommand>
+ *   | PointerInput
+ *   | Readonly<{ type: 'focused', part: Ref | null }>
+ *   | Readonly<{ type: 'scrolled', part: string, item: ItemId | null, x: number, y: number, byPerson: boolean }>
+ *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>
+ *   | Readonly<{ type: 'time', now: number }>
+ *   | Readonly<{ type: 'collection', collection: C }>
+ *   | Readonly<{ type: 'selected', items: readonly ItemId[] }>
+ *   | Readonly<{ type: 'expanded', items: readonly ItemId[] }>
+ *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection' | 'expanded', id: i53 }>
+ *   | Readonly<{ type: 'params', params: TreeParams<C, L> }>
+ *   | Readonly<{ type: 'stop' }>
+ *   | Readonly<{ type: 'edited' | 'composing' | 'textSelected' }>
+ *   | Reply<AnswerValue>} TreeInput
+ */
+
+/**
+ * The children of `branch` (`null`: the top level), a page at a time, from `from` (`null`: the first page), at most
+ * `count` pages
+ * @typedef {Readonly<{ question: 'children', id: i53, branch: ItemId | null, from: Cursor | null, count: i53 }>}
+ *   ChildrenQuestion
+ */
+
+/**
+ * Whether `item` is under `branch`, at any depth
+ * @typedef {Readonly<{ question: 'contains', id: i53, branch: ItemId, item: ItemId }>} ContainsQuestion
+ */
+
+/**
+ * A change to the nodes open, for the app, with its id
+ * @typedef {Readonly<{ type: 'change', value: 'expanded', id: i53, op: SetOp }>} ExpansionChangeEffect
+ */
+
+/**
+ * What leaves the tree: the questions it lets out and their cancels (ids are the tree's), the changes to the nodes
+ * selected and open, typeahead's timer, a node activated, and announcements, by message id (tree-messages.js words
+ * them)
+ * @typedef {NavigationEffect
+ *   | TypeaheadOut
+ *   | WindowingOut
+ *   | ChildrenQuestion
+ *   | ContainsQuestion
+ *   | Readonly<{ cancel: i53 }>
+ *   | SelectionChangeEffect
+ *   | ExpansionChangeEffect
+ *   | Readonly<{ type: 'action', item: ItemId }>
+ *   | Readonly<{ type: 'announce', message: 'selectedAll', values: Readonly<{ count: i53 }> }>} TreeEffect
+ */
+
+/**
+ * A node shown: its item, label and whether it is disabled, whether it is a branch and open, its level (1 at the top),
+ * its place among its siblings read and how many they are (-1 while more are to be read), its parent (`null`: the
+ * top level), whether it is its branch's last child read with more to read (`tail`), and whether it is a branch open
+ * with none of its children read and more to read (`bare`)
+ * @typedef {Readonly<{
+ *   item: ItemId,
+ *   label: string,
+ *   disabled: boolean,
+ *   branch: boolean,
+ *   open: boolean,
+ *   level: i32,
+ *   posinset: i53,
+ *   setsize: i53,
+ *   parent: ItemId | null,
+ *   tail: boolean,
+ *   bare: boolean,
+ * }>} Row
+ */
+
+/**
+ * A branch whose children have been asked for, and the reading of them
+ * @typedef {Readonly<{ branch: ItemId, pages: CursorPagesState<TreeNode> }>} Branch
+ */
+
+/**
+ * A read let out: the id it left under, the branch it reads (`null`: the top level), and its id in that branch's
+ * reading
+ * @typedef {Readonly<{ id: i53, branch: ItemId | null, inner: i53 }>} Reading
+ */
+
+/**
+ * What the parts that follow others were last told: the items windowing tracks, and the ranks in view it draws around
+ * @typedef {Readonly<{ tracked: readonly ItemId[], ranks: Ranks }>} Told
+ */
+
+/**
+ * Each module's state by field: navigation, typeahead, visible ranks and windowing; the selection, its changes not
+ * settled and the app's; the nodes open, the same; collapse; the nodes held, and the reading of the top level and of
+ * each branch, by its text, with the branches read in the order first asked for; the reads let out. Then the app's data, the nodes shown as rows and indexed, how many, the
+ * layout's data and the pixels in view, whether any number of nodes can be selected, the anchor of a range, the
+ * commands waiting, focus, the time last told, the questions let out, and what the following parts were last told
+ * @template C, L
+ * @typedef {Readonly<{
+ *   navigation: NavigationState,
+ *   typeahead: TypeaheadState,
+ *   ranks: VisibleRanksState,
+ *   windowing: WindowingState,
+ *   selection: SelectionState,
+ *   chosen: OptimisticState<SetOp>,
+ *   selected: readonly ItemId[],
+ *   expansion: SelectionState,
+ *   opened: OptimisticState<SetOp>,
+ *   expanded: readonly ItemId[],
+ *   collapse: CollapseState,
+ *   cache: TreeCacheState,
+ *   top: CursorPagesState<TreeNode>,
+ *   branches: Readonly<Record<string, readonly Branch[]>>,
+ *   held: readonly ItemId[],
+ *   reading: readonly Reading[],
+ *   collection: C,
+ *   rows: readonly Row[],
+ *   shown: IndexedItems,
+ *   runs: readonly never[],
+ *   count: i53,
+ *   layout: L,
+ *   start: number,
+ *   end: number,
+ *   width: number,
+ *   multiple: boolean,
+ *   pages: i53,
+ *   anchor: ItemId | null,
+ *   waiting: readonly CommandInput<TreeCommand>[],
+ *   focus: Ref | null,
+ *   now: number,
+ *   routes: readonly Route[],
+ *   last: i53,
+ *   told: Told,
+ * }>} TreeState
+ */
+
+/**
+ * The tree's wiring: where its parts hand on
+ * @template C, L
+ * @typedef {Readonly<{
+ *   navigate(
+ *     w: TreeWiring<C, L>,
+ *     impl: TreeImplementations<C, L>,
+ *     state: TreeState<C, L>,
+ *     input: NavigationInput,
+ *     out: readonly TreeEffect[],
+ *   ): Result<TreeState<C, L>, TreeEffect>,
+ *   ready(state: TreeState<C, L>, input: CommandInput<TreeCommand>): boolean,
+ *   commanded(
+ *     w: TreeWiring<C, L>,
+ *     impl: TreeImplementations<C, L>,
+ *     state: TreeState<C, L>,
+ *     input: CommandInput<TreeCommand>,
+ *   ): Result<TreeState<C, L>, TreeEffect>,
+ * }>} TreeWiring
+ */
+
+/** The id of the root part, which is the tree */
+const ROOT = 'tree'
+/** The id of the nodes, one drawn per item */
+const ITEM = 'treeitem'
+/** The collection the host draws nodes' content from */
+const ITEMS = 'items'
+/** The parts that ask collapse's and the branches' readings' questions, in the routes */
+const COLLAPSE = 'collapse'
+const CHILDREN = 'children'
+
+/** @type {readonly Row[]} */
+const NO_ROWS = []
+
+/**
+ * @param {IndexedItems} shown - The nodes shown, indexed
+ * @param {ItemId} item - An item
+ * @returns {i53} Its rank among them, or -1 if it isn't shown
+ */
+function rankIn(shown, item) {
+  const { items, ranks } = shown
+  /** @type {i53} */
+  const at = Object.hasOwn(ranks, item) ? (ranks[item] ?? -1) : -1
+  return at === -1 || (items[at] ?? null) === item ? at : items.indexOf(item)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} item - An item
+ * @returns {Row | null} Its row, if it is shown
+ */
+function rowOf(state, item) {
+  if (item === null) {
+    return null
+  }
+  const at = rankIn(state.shown, item)
+  return at === -1 ? null : (state.rows[at] ?? null)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - A branch, or `null` for the top level
+ * @returns {CursorPagesState<TreeNode> | null} The reading of its children, if they have been asked for
+ */
+function pagesOf(state, branch) {
+  if (branch === null) {
+    return state.top
+  }
+  const text = String(branch)
+  const { branches } = state
+  const all = Object.hasOwn(branches, text) ? (branches[text] ?? []) : []
+  const found = all.find((one) => one.branch === branch) ?? null
+  return found === null ? null : found.pages
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - A branch, or `null` for the top level
+ * @param {CursorPagesState<TreeNode>} pages - The reading of its children
+ * @returns {TreeState<C, L>} The state with it
+ */
+function withPages(state, branch, pages) {
+  if (branch === null) {
+    return { ...state, top: pages }
+  }
+  const text = String(branch)
+  const { branches } = state
+  const all = Object.hasOwn(branches, text) ? (branches[text] ?? []) : []
+  const others = all.filter((one) => one.branch !== branch)
+  return {
+    ...state,
+    branches: { ...branches, [text]: [...others, { branch, pages }] },
+    held: others.length === all.length ? [...state.held, branch] : state.held,
+  }
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId} item - An item
+ * @returns {boolean} Whether it shows open
+ */
+function isOpen(state, item) {
+  return selection.isSelected(state.expansion, item)
+}
+
+/**
+ * The rows of a branch's children shown, in reading order, each followed by its own children's while it is open. A
+ * node is an item once in the tree; one read again under itself, as a host's data may have it, is left out there, so
+ * the rows end
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - The branch, or `null` for the top level
+ * @param {readonly ItemId[]} path - The branch and those it is under, from the top: none for the top level
+ * @returns {readonly Row[]} The rows
+ */
+function rowsUnder(state, branch, path) {
+  const pages = pagesOf(state, branch)
+  if (pages === null) {
+    return NO_ROWS
+  }
+  const nodes = cursorPages.items(pages).filter((node) => !path.includes(node.item))
+  const more = !cursorPages.ended(pages)
+  const level = (path.length + 1) | 0
+  const lastAt = nodes.length - 1
+  return nodes.flatMap((node, /** @type {i53} */ at) => {
+    const open = node.branch && isOpen(state, node.item)
+    const own = open ? pagesOf(state, node.item) : null
+    /** @type {Row} */
+    const row = {
+      bare: open && (own === null || (!cursorPages.ended(own) && cursorPages.items(own).length === 0)),
+      branch: node.branch,
+      disabled: node.disabled,
+      item: node.item,
+      label: node.label,
+      level,
+      open,
+      parent: branch,
+      posinset: at + 1,
+      setsize: more ? -1 : nodes.length,
+      tail: more && at === lastAt,
+    }
+    return open ? [row, ...rowsUnder(state, node.item, [...path, node.item])] : [row]
+  })
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId} item - An item
+ * @returns {ItemId | null} The nearest of it and its ancestors held that is shown, if any
+ */
+function shownAncestor(state, item) {
+  /** @type {ItemId | null} */
+  let at = item
+  /** @type {i53} */
+  let left = state.rows.length + 1
+  while (at !== null && left > 0) {
+    if (rankIn(state.shown, at) !== -1) {
+      return at
+    }
+    at = treeCache.parent(state.cache, at)
+    left -= 1
+  }
+  return null
+}
+
+/**
+ * The nodes shown may have changed (a branch read, opened or closed): they are laid out as rows again, windowing asks
+ * again, and an active node no longer shown gives way to its nearest ancestor shown
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function rowsChanged(w, impl, state, out) {
+  const rows = rowsUnder(state, null, [])
+  const shown = indexOptions(rows.map((row) => ({ disabled: row.disabled, id: row.item, label: row.label })))
+  const laid = { ...state, count: rows.length, rows, shown }
+  const [counted, made] = toRanks(impl, laid, { count: rows.length, type: 'count' }, out)
+  const [windowed, asked] = toWindowing(impl, counted, { type: 'changed' }, made)
+  const active = navigation.active(windowed.navigation)
+  if (active === null || rankIn(shown, active) !== -1 || navigation.moving(windowed.navigation)) {
+    return [windowed, asked]
+  }
+  const nearest = shownAncestor(windowed, active)
+  return nearest === null ? [windowed, asked] : w.navigate(w, impl, windowed, { item: nearest, type: 'toItem' }, asked)
+}
+
+/**
+ * @param {readonly TreeNode[]} one - Nodes
+ * @param {readonly TreeNode[]} other - Nodes
+ * @returns {boolean} Whether they say the same of the same items, in the same order
+ */
+function sameNodes(one, other) {
+  return (
+    one.length === other.length &&
+    one.every((node, at) => {
+      const was = other[at] ?? null
+      return (
+        was !== null &&
+        was.item === node.item &&
+        was.label === node.label &&
+        was.branch === node.branch &&
+        was.disabled === node.disabled
+      )
+    })
+  )
+}
+
+/**
+ * Hands a branch's reading an input: its questions are answered in place or let out, and what it holds goes to the
+ * nodes held, and so to the rows
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - The branch, or `null` for the top level
+ * @param {CursorPagesInput<TreeNode>} input - The input
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function toPages(w, impl, state, branch, input, out) {
+  /** @type {CursorPagesState<TreeNode>} */
+  const fresh = cursorPages.init({ last: 0 })[0]
+  const before = pagesOf(state, branch) ?? fresh
+  const [pages, effects] = cursorPages.step(before, input)
+  const nodes = cursorPages.items(pages)
+  const kept = withPages(state, branch, pages)
+  const [shown, made] =
+    sameNodes(nodes, cursorPages.items(before)) && cursorPages.ended(pages) === cursorPages.ended(before)
+      ? [kept, out]
+      : rowsChanged(
+          w,
+          impl,
+          { ...kept, cache: treeCache.step(state.cache, { node: branch, nodes, type: 'children' })[0] },
+          out,
+        )
+  /** @type {Result<TreeState<C, L>, TreeEffect>} */
+  const initial = [shown, made]
+  return effects.reduce((handled, effect) => pagesEffect(w, impl, handled[0], branch, effect, handled[1]), initial)
+}
+
+/**
+ * A branch's reading's effect: a question is answered in place or let out, a cancel reaches the host for one let out
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - The branch read
+ * @param {CursorPagesEffect} effect - The effect
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function pagesEffect(w, impl, state, branch, effect, out) {
+  if ('cancel' in effect) {
+    const found = state.reading.find((one) => one.branch === branch && one.inner === effect.cancel) ?? null
+    if (found === null) {
+      return [state, out]
+    }
+    return [
+      {
+        ...state,
+        reading: state.reading.filter((one) => one.id !== found.id),
+        routes: state.routes.filter((one) => one.id !== found.id),
+      },
+      [...out, { cancel: found.id }],
+    ]
+  }
+  const local = impl.children
+  if (local !== null) {
+    const value = local({ branch, collection: state.collection }, effect.from, effect.count)
+    return toPages(w, impl, state, branch, { answer: effect.id, more: false, value }, out)
+  }
+  const [routed, id] = route(state, CHILDREN, effect.id)
+  return [
+    { ...routed, reading: [...routed.reading, { branch, id, inner: effect.id }] },
+    [...out, { branch, count: effect.count, from: effect.from, id, question: 'children' }],
+  ]
+}
+
+/**
+ * Hands collapse an input: Contains is answered in place or let out, and what it makes changes the nodes open and the
+ * active node
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {CollapseInput} input - The input
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function toCollapse(w, impl, state, input, out) {
+  const [next, effects] = collapse.step(state.collapse, input)
+  /** @type {Result<TreeState<C, L>, TreeEffect>} */
+  const initial = [{ ...state, collapse: next }, out]
+  return effects.reduce((handled, effect) => collapseEffect(w, impl, handled[0], effect, handled[1]), initial)
+}
+
+/**
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {CollapseEffect} effect - A collapse effect
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function collapseEffect(w, impl, state, effect, out) {
+  if ('cancel' in effect) {
+    const found = state.routes.find((one) => one.module === COLLAPSE && one.inner === effect.cancel) ?? null
+    return found === null
+      ? [state, out]
+      : [{ ...state, routes: state.routes.filter((one) => one.id !== found.id) }, [...out, { cancel: found.id }]]
+  }
+  if ('question' in effect) {
+    const local = impl.contains
+    if (local !== null) {
+      const value = local(state.cache, effect.branch, effect.item)
+      return toCollapse(w, impl, state, { answer: effect.id, more: false, value }, out)
+    }
+    const [routed, id] = route(state, COLLAPSE, effect.id)
+    return [routed, [...out, { ...effect, id }]]
+  }
+  if (effect.type === 'activate') {
+    return w.navigate(w, impl, state, { item: effect.item, type: 'toItem' }, out)
+  }
+  const open = isOpen(state, effect.branch)
+  if (open === (effect.type === 'opened')) {
+    return [state, out]
+  }
+  return toExpansion(w, impl, state, { item: effect.branch, type: 'toggle' }, out)
+}
+
+/**
+ * Hands the nodes open an input: each change it makes becomes optimistic and goes to the app, and the rows follow
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {SelectionInput} input - The input
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function toExpansion(w, impl, state, input, out) {
+  const [next, effects] = selection.step(state.expansion, input)
+  const [opened, made] = expansionChanges(
+    state.opened,
+    effects.map((effect) => effect.op),
+    [],
+  )
+  return rowsChanged(w, impl, { ...state, expansion: next, opened }, [...out, ...made])
+}
+
+/**
+ * The changes to the nodes open become optimistic, in order
+ * @param {OptimisticState<SetOp>} opened - The changes not yet settled
+ * @param {readonly SetOp[]} ops - The changes made
+ * @param {readonly ExpansionChangeEffect[]} made - The changes for the app so far
+ * @returns {readonly [OptimisticState<SetOp>, readonly ExpansionChangeEffect[]]} The changes not yet settled after,
+ *   and every change for the app
+ */
+function expansionChanges(opened, ops, made) {
+  const [op] = ops
+  if (op === undefined) {
+    return [opened, made]
+  }
+  const [next, changes] = optimistic.step(opened, { op, type: 'change' })
+  /** @type {readonly ExpansionChangeEffect[]} */
+  const changed = changes.map((change) => ({ id: change.id, op: change.op, type: 'change', value: 'expanded' }))
+  return expansionChanges(next, ops.slice(1), [...made, ...changed])
+}
+
+/**
+ * The nodes open as they show changed (the app's, or a change settled): the expansion is told it, and the rows follow
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function expansionShown(w, impl, state, out) {
+  const items = optimistic
+    .unsettled(state.opened)
+    .reduce((value, change) => impl.applyExpansion(value, change.op), state.expanded)
+  const [expansion] = selection.step(state.expansion, { items, type: 'value' })
+  return rowsChanged(w, impl, { ...state, expansion }, out)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId} one - A node shown
+ * @param {ItemId} other - Another
+ * @returns {readonly ItemId[]} The nodes shown from one to the other, either way round, but those disabled
+ */
+function between(state, one, other) {
+  const from = rankIn(state.shown, one)
+  const to = rankIn(state.shown, other)
+  if (from === -1 || to === -1) {
+    return []
+  }
+  return state.rows.slice(Math.min(from, to), Math.max(from, to) + 1).flatMap((row) => (row.disabled ? [] : [row.item]))
+}
+
+/**
+ * Selects nodes as well as those selected
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {readonly ItemId[]} items - The nodes to select
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function selectAlso(state, items, out) {
+  const now = selection.selected(state.selection)
+  const more = items.filter((item) => !selection.isSelected(state.selection, item))
+  return toSelection(state, { items: [...now, ...more], type: 'replace' }, out)
+}
+
+/**
+ * Toggles a node's selection, unless it is disabled; it becomes the anchor
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} item - The node
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function toggled(state, item, out) {
+  const row = rowOf(state, item)
+  if (item === null || row === null || row.disabled) {
+    return [state, out]
+  }
+  return toSelection({ ...state, anchor: item }, { item, type: 'toggle' }, out)
+}
+
+/**
+ * Opens a closed branch, or closes an open one
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {Row} row - The branch's row
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function flipped(w, impl, state, row) {
+  if (!row.branch) {
+    return [state, []]
+  }
+  /** @type {CollapseInput} */
+  const input = row.open
+    ? { active: navigation.active(state.navigation), branch: row.item, type: 'close' }
+    : { branch: row.item, type: 'open' }
+  return toCollapse(w, impl, state, input, [])
+}
+
+/**
+ * @param {TreeCommand} command - A command
+ * @returns {boolean} Whether it moves the active node, which queues in navigation itself
+ */
+function moves(command) {
+  return (
+    command === 'next' ||
+    command === 'previous' ||
+    command === 'first' ||
+    command === 'last' ||
+    command === 'pageNext' ||
+    command === 'pagePrevious'
+  )
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {CommandInput<TreeCommand>} input - A command
+ * @returns {boolean} Whether it can take effect now (`cancel` and `retry` never wait)
+ */
+function ready(state, input) {
+  const { command } = input
+  return (
+    command === 'cancel' ||
+    command === 'retry' ||
+    (typeaheadReady(state) && navigationReady(state, moves(command)) && !collapse.closing(state.collapse))
+  )
+}
+
+/**
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state, told the command's time
+ * @param {CommandInput<TreeCommand>} input - The command
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function timedCommand(w, impl, state, input) {
+  const active = navigation.active(state.navigation)
+  const row = rowOf(state, active)
+  switch (input.command) {
+    case 'next':
+    case 'previous': {
+      return w.navigate(w, impl, state, { by: input.command === 'next' ? 1 : -1, type: 'by' }, [])
+    }
+    case 'first':
+    case 'last': {
+      return w.navigate(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
+    }
+    case 'pageNext':
+    case 'pagePrevious': {
+      return w.navigate(w, impl, state, { by: pageOf(state, input.command === 'pageNext'), type: 'by' }, [])
+    }
+    case 'open': {
+      if (row === null || !row.branch) {
+        return [state, []]
+      }
+      if (!row.open) {
+        return flipped(w, impl, state, row)
+      }
+      const child = state.rows[rankIn(state.shown, row.item) + 1] ?? null
+      return child !== null && child.parent === row.item
+        ? w.navigate(w, impl, state, { item: child.item, type: 'toItem' }, [])
+        : [state, []]
+    }
+    case 'close': {
+      if (row === null) {
+        return [state, []]
+      }
+      if (row.branch && row.open) {
+        return flipped(w, impl, state, row)
+      }
+      return row.parent === null ? [state, []] : w.navigate(w, impl, state, { item: row.parent, type: 'toItem' }, [])
+    }
+    case 'activate': {
+      if (row === null) {
+        return [state, []]
+      }
+      if (row.branch) {
+        return flipped(w, impl, state, row)
+      }
+      if (row.disabled) {
+        return [state, []]
+      }
+      /** @type {readonly TreeEffect[]} */
+      const told = [{ item: row.item, type: 'action' }]
+      return state.multiple
+        ? [state, told]
+        : toSelection({ ...state, anchor: row.item }, { items: [row.item], type: 'replace' }, told)
+    }
+    case 'toggle': {
+      return toggled(state, active, [])
+    }
+    case 'toggleOpen': {
+      const hit = rowOf(state, input.item ?? active)
+      return hit === null ? [state, []] : flipped(w, impl, state, hit)
+    }
+    case 'pick': {
+      if (input.item === null) {
+        return [state, []]
+      }
+      const [moved, made] = w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
+      return toggled(moved, input.item, made)
+    }
+    case 'extendPick': {
+      if (input.item === null) {
+        return [state, []]
+      }
+      const [moved, made] = w.navigate(w, impl, state, { item: input.item, type: 'toItem' }, [])
+      const anchor = state.anchor ?? input.item
+      return state.multiple ? selectAlso(moved, between(moved, anchor, input.item), made) : [moved, made]
+    }
+    case 'extendNext':
+    case 'extendPrevious': {
+      const [moved, made] = w.navigate(w, impl, state, { by: input.command === 'extendNext' ? 1 : -1, type: 'by' }, [])
+      /** @type {CommandInput<TreeCommand>} */
+      const then = { command: 'toggleMoved', item: active, now: input.now, text: '', type: 'command' }
+      return [{ ...moved, waiting: [then, ...moved.waiting] }, made]
+    }
+    case 'toggleMoved': {
+      return active === input.item ? [state, []] : toggled(state, active, [])
+    }
+    case 'extendToActive': {
+      if (active === null) {
+        return [state, []]
+      }
+      return selectAlso(state, between(state, state.anchor ?? active, active), [])
+    }
+    case 'extendFirst':
+    case 'extendLast': {
+      const end = input.command === 'extendFirst' ? state.rows[0] : state.rows.at(-1)
+      if (active === null || end === undefined) {
+        return [state, []]
+      }
+      const [selected, made] = selectAlso(state, between(state, active, end.item), [])
+      return w.navigate(w, impl, selected, { item: end.item, type: 'toItem' }, made)
+    }
+    case 'selectAll': {
+      const items = state.rows.flatMap((one) => (one.disabled ? [] : [one.item]))
+      return toSelection(state, { items, type: 'replace' }, [
+        { message: 'selectedAll', type: 'announce', values: { count: items.length } },
+      ])
+    }
+    case 'expandSiblings': {
+      if (row === null) {
+        return [state, []]
+      }
+      const closed = treeCache
+        .children(state.cache, row.parent)
+        .filter((item) => (treeCache.node(state.cache, item)?.branch ?? false) && !isOpen(state, item))
+      if (closed.length === 0) {
+        return [state, []]
+      }
+      return toExpansion(
+        w,
+        impl,
+        state,
+        { items: [...selection.selected(state.expansion), ...closed], type: 'replace' },
+        [],
+      )
+    }
+    case 'type': {
+      return toTypeahead(w, impl, state, { from: active, now: input.now, text: input.text, type: 'type' }, [])
+    }
+    case 'cancel': {
+      const [navigated, made] = w.navigate(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
+      return toTypeahead(w, impl, navigated, { type: 'stop' }, made)
+    }
+    case 'retry': {
+      return retried(w, impl, state)
+    }
+    default: {
+      return [state, []]
+    }
+  }
+}
+
+/**
+ * Every reading that failed asks again, and windowing asks everything again
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function retried(w, impl, state) {
+  const [ranked, made] = toRanks(impl, state, { type: 'retry' }, [])
+  const [windowed, asked] = toWindowing(impl, ranked, { type: 'retry' }, made)
+  const [top, out] = toPages(w, impl, windowed, null, { type: 'retry' }, asked)
+  /** @type {Result<TreeState<C, L>, TreeEffect>} */
+  const first = [top, out]
+  return heldBranches(top).reduce(
+    (handled, branch) => toPages(w, impl, handled[0], branch, { type: 'retry' }, handled[1]),
+    first,
+  )
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {readonly ItemId[]} Every branch whose children have been asked for
+ */
+function heldBranches(state) {
+  return state.held
+}
+
+/**
+ * Gives a command effect, the tree told its time first
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {CommandInput<TreeCommand>} input - The command
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function commanded(w, impl, state, input) {
+  return timedCommand(w, impl, { ...state, now: Math.max(state.now, input.now) }, input)
+}
+
+/**
+ * Hands navigation an input
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {NavigationInput} input - The input
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function navigate(w, impl, state, input, out) {
+  return toNavigation(w, impl, state, input, out)
+}
+
+/**
+ * Every part gives up its questions out and what it has queued, and no command waits
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function stopAll(w, impl, state) {
+  const [navigated, one] = w.navigate(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
+  const [typed, two] = toTypeahead(w, impl, navigated, { type: 'stop' }, one)
+  const [windowed, three] = toWindowing(impl, typed, { type: 'stop' }, two)
+  const [closed, four] = toCollapse(w, impl, windowed, { type: 'stop' }, three)
+  const [top, five] = toPages(w, impl, closed, null, { type: 'stop' }, four)
+  /** @type {Result<TreeState<C, L>, TreeEffect>} */
+  const first = [top, five]
+  return heldBranches(top).reduce(
+    (handled, branch) => toPages(w, impl, handled[0], branch, { type: 'stop' }, handled[1]),
+    first,
+  )
+}
+
+/**
+ * The app's data changed: the top level and every branch asked for are read again
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state, with the app's data now
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function readAgain(w, impl, state) {
+  const branches = heldBranches(state)
+  const [top, out] = toPages(w, impl, state, null, { type: 'changed' }, [])
+  /** @type {Result<TreeState<C, L>, TreeEffect>} */
+  const first = [top, out]
+  return branches.reduce(
+    (handled, branch) => toPages(w, impl, handled[0], branch, { type: 'changed' }, handled[1]),
+    first,
+  )
+}
+
+/**
+ * Hands a reply to the part whose question it answers, by its route; a reply to a question not out is dropped
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {Reply<AnswerValue>} input - The reply
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function replied(w, impl, state, input) {
+  const routed = taken(state, input)
+  if (routed === null) {
+    return [state, []]
+  }
+  const { found, reply } = routed
+  if (navigationReply(found, reply)) {
+    return w.navigate(w, impl, routed.state, reply, [])
+  }
+  if (typeaheadReply(found, reply)) {
+    return toTypeahead(w, impl, routed.state, reply, [])
+  }
+  if (ranksReply(found, reply)) {
+    return toRanks(impl, routed.state, reply, [])
+  }
+  if (windowingReply(found, reply)) {
+    return toWindowing(impl, routed.state, reply, [])
+  }
+  if (collapseReply(found, reply)) {
+    return toCollapse(w, impl, routed.state, reply, [])
+  }
+  const reading = routed.state.reading.find((one) => one.id === found.id) ?? null
+  if (!pagesReply(found, reply) || reading === null) {
+    return [state, []]
+  }
+  const settles = !('answer' in input) || !input.more
+  const kept = settles ? routed.state.reading.filter((one) => one.id !== found.id) : routed.state.reading
+  return toPages(w, impl, { ...routed.state, reading: kept }, reading.branch, reply, [])
+}
+
+/**
+ * Whether a reply is to a question collapse asked (as navigationReply in listbox-navigation.js)
+ * @template V
+ * @param {Route} found - The route of the question it replies to
+ * @param {Reply<V>} _reply - The reply
+ * @returns {_reply is Reply<V> & CollapseInput} Whether collapse asked it
+ */
+function collapseReply(found, _reply) {
+  return found.module === COLLAPSE
+}
+
+/**
+ * Whether a reply is to a question a branch's reading asked (as navigationReply in listbox-navigation.js)
+ * @template V
+ * @param {Route} found - The route of the question it replies to
+ * @param {Reply<V>} _reply - The reply
+ * @returns {_reply is Reply<V> & CursorPagesInput<TreeNode>} Whether a reading asked it
+ */
+function pagesReply(found, _reply) {
+  return found.module === CHILDREN
+}
+
+/**
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {TreeInput<C, L>} input - An input
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after, before the commands waiting take effect
+ */
+function stepped(w, impl, state, input) {
+  if ('answer' in input || 'failed' in input || 'ended' in input) {
+    return replied(w, impl, state, input)
+  }
+  switch (input.type) {
+    case 'command': {
+      if (!ready(state, input)) {
+        return [{ ...state, waiting: [...state.waiting, input] }, []]
+      }
+      return commanded(w, impl, state, input)
+    }
+    case 'focused': {
+      const focused = { ...state, focus: input.part }
+      const first = (input.part?.part ?? null) === ROOT ? focusedOn(state) : null
+      return first === null ? [focused, []] : w.navigate(w, impl, focused, { item: first, type: 'toItem' }, [])
+    }
+    case 'scrolled': {
+      if (input.part !== ROOT || input.item !== null) {
+        return [state, []]
+      }
+      const view = { ...state, end: input.y + state.end - state.start, start: input.y }
+      return toRanks(impl, view, { end: view.end, start: view.start, type: 'visible' }, [])
+    }
+    case 'measured': {
+      if (input.part !== ROOT || input.item !== null) {
+        return [state, []]
+      }
+      const view = { ...state, end: state.start + input.height, width: input.width }
+      return toRanks(impl, view, { end: view.end, start: view.start, type: 'visible' }, [])
+    }
+    case 'time': {
+      const timed = { ...state, now: Math.max(state.now, input.now) }
+      return timed.waiting.length > 0 ? [timed, []] : toTypeahead(w, impl, timed, { now: input.now, type: 'time' }, [])
+    }
+    case 'collection': {
+      return readAgain(w, impl, { ...state, collection: input.collection })
+    }
+    case 'selected': {
+      return selectionShown(impl, { ...state, selected: input.items }, [])
+    }
+    case 'expanded': {
+      return expansionShown(w, impl, { ...state, expanded: input.items }, [])
+    }
+    case 'confirmed':
+    case 'rejected': {
+      const settle = { id: input.id, type: input.type }
+      if (input.value === 'selection') {
+        return selectionSettled(impl, state, settle, [])
+      }
+      const [opened] = optimistic.step(state.opened, settle)
+      return expansionShown(w, impl, { ...state, opened }, [])
+    }
+    case 'params': {
+      const { params } = input
+      if (params.multiple === state.multiple && params.pages === state.pages) {
+        return [state, []]
+      }
+      const [chosen] = selection.init({ multiple: params.multiple, selected: selection.selected(state.selection) })
+      return [{ ...state, multiple: params.multiple, pages: params.pages, selection: chosen }, []]
+    }
+    case 'stop': {
+      return stopAll(w, impl, state)
+    }
+    case 'pointer':
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
+      return [state, []]
+    }
+    default: {
+      return [state, []]
+    }
+  }
+}
+
+/**
+ * The APG's rule for focus coming to the tree with no node active: the first node selected that shows, or else the
+ * first node
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {ItemId | null} The node to make active, or `null` to leave it as it is
+ */
+function focusedOn(state) {
+  if (navigation.active(state.navigation) !== null) {
+    return null
+  }
+  const chosen = state.rows.find((row) => selection.isSelected(state.selection, row.item)) ?? state.rows.at(0) ?? null
+  return chosen === null ? null : chosen.item
+}
+
+/**
+ * @param {Row | null} row - A row drawn
+ * @returns {readonly Readonly<{ branch: ItemId | null }>[]} The branches it asks more of
+ */
+function wantedBy(row) {
+  if (row === null) {
+    return []
+  }
+  return [...(row.bare ? [{ branch: row.item }] : []), ...(row.tail ? [{ branch: row.parent }] : [])]
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {readonly Readonly<{ branch: ItemId | null }>[]} The branches the rows drawn ask more of (`null` for the top level): a branch open with none of its
+ *   children read, and the branch of a last child read with more to read
+ */
+function wanted(state) {
+  return windowing.drawn(state.windowing).flatMap((placed) => wantedBy(rowOf(state, placed.item)))
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - A branch, or `null` for the top level
+ * @returns {boolean} Whether its reading takes a `more` now: nothing out, its end not read, nothing failed
+ */
+function reads(state, branch) {
+  const pages = pagesOf(state, branch)
+  return (
+    pages === null || (!cursorPages.reading(pages) && !cursorPages.ended(pages) && cursorPages.failed(pages) === null)
+  )
+}
+
+/**
+ * Tells the parts that follow others what changed in what they follow, until nothing more changes: windowing tracks
+ * the active node and draws around the ranks in view, and the branches the rows drawn want more of are read on
+ * @template C, L
+ * @param {TreeWiring<C, L>} w - The wiring
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {readonly TreeEffect[]} out - Effects so far
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after
+ */
+function follow(w, impl, state, out) {
+  const { told } = state
+  const active = navigation.active(state.navigation)
+  /** @type {readonly ItemId[]} */
+  const tracked = active === null ? [] : [active]
+  if (tracked.length !== told.tracked.length || (tracked[0] ?? null) !== (told.tracked[0] ?? null)) {
+    const [next, made] = toWindowing(
+      impl,
+      { ...state, told: { ...told, tracked } },
+      { items: tracked, type: 'track' },
+      out,
+    )
+    return follow(w, impl, next, made)
+  }
+  const ranks = visibleRanks.ranks(state.ranks)
+  if (ranks.from !== told.ranks.from || ranks.to !== told.ranks.to) {
+    const [next, made] = toWindowing(impl, { ...state, told: { ...told, ranks } }, { ...ranks, type: 'inView' }, out)
+    return follow(w, impl, next, made)
+  }
+  const found = wanted(state).find((one) => reads(state, one.branch))
+  if (found === undefined) {
+    return [state, out]
+  }
+  const [next, made] = toPages(w, impl, state, found.branch, { type: 'more' }, out)
+  return follow(w, impl, next, made)
+}
+
+/** The tree's wiring */
+const WIRING = { commanded, navigate, ready }
+
+/**
+ * @template C, L
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {TreeInput<C, L>} input - An input
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The state after, and what leaves the tree
+ */
+function step(impl, state, input) {
+  /** @type {TreeWiring<C, L>} */
+  const w = WIRING
+  const [next, out] = stepped(w, impl, state, input)
+  const [drained, made] = drain(w, impl, next, out)
+  // Once the commands that waited have all taken effect, typeahead is told the time it was held back from.
+  if (next.waiting.length > 0 && drained.waiting.length === 0) {
+    const [timed, told] = toTypeahead(w, impl, drained, { now: drained.now, type: 'time' }, made)
+    return follow(w, impl, timed, told)
+  }
+  return follow(w, impl, drained, made)
+}
+
+/**
+ * @template C, L
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeParams<C, L>} params - What it starts from
+ * @returns {Result<TreeState<C, L>, TreeEffect>} The first state, reading the top level
+ */
+function init(impl, params) {
+  const [ranks, asked] = visibleRanks.init({ count: 0, end: params.end, start: params.start })
+  /** @type {TreeState<C, L>} */
+  const state = {
+    anchor: null,
+    branches: {},
+    cache: treeCache.init({})[0],
+    held: [],
+    chosen: optimistic.init({ last: 0 })[0],
+    collapse: collapse.init({ last: 0 })[0],
+    collection: params.collection,
+    count: 0,
+    end: params.end,
+    expanded: params.expanded,
+    expansion: selection.init({ multiple: true, selected: params.expanded })[0],
+    focus: null,
+    last: 0,
+    layout: params.layout,
+    multiple: params.multiple,
+    navigation: navigation.init({ active: params.active })[0],
+    now: 0,
+    opened: optimistic.init({ last: 0 })[0],
+    pages: params.pages,
+    ranks,
+    reading: [],
+    routes: [],
+    rows: [],
+    runs: [],
+    selected: params.selected,
+    selection: selection.init({ multiple: params.multiple, selected: params.selected })[0],
+    shown: indexOptions([]),
+    start: params.start,
+    told: { ranks: { from: 0, to: 0 }, tracked: [] },
+    top: cursorPages.init({ last: 0 })[0],
+    typeahead: typeahead.init({ pause: params.pause })[0],
+    waiting: [],
+    width: params.width,
+    windowing: windowing.init({ overscan: params.overscan })[0],
+  }
+  /** @type {TreeWiring<C, L>} */
+  const w = WIRING
+  /** @type {Result<TreeState<C, L>, TreeEffect>} */
+  const initial = [state, []]
+  const [ranked, out] = asked.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
+  const [read, made] = toPages(w, impl, ranked, null, { type: 'more' }, out)
+  return follow(w, impl, read, made)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId} branch - A branch whose children were asked for
+ * @returns {readonly string[]} Why its read failed, if it did
+ */
+function failedUnder(state, branch) {
+  const pages = pagesOf(state, branch)
+  const error = pages === null ? null : cursorPages.failed(pages)
+  return error === null ? [] : [error]
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {string | null} Why the latest question of any part failed, until it is asked again; `null` if none did
+ */
+function failed(state) {
+  const branch = state.held.flatMap((one) => failedUnder(state, one)).at(0)
+  return (
+    navigation.failed(state.navigation) ??
+    typeahead.failed(state.typeahead) ??
+    visibleRanks.failed(state.ranks) ??
+    windowing.failed(state.windowing) ??
+    collapse.failed(state.collapse) ??
+    cursorPages.failed(state.top) ??
+    branch ??
+    null
+  )
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @param {ItemId | null} branch - A branch, or `null` for the top level
+ * @returns {boolean} Whether its children are being read
+ */
+function readingOf(state, branch) {
+  const pages = pagesOf(state, branch)
+  return pages !== null && cursorPages.reading(pages)
+}
+
+/**
+ * @template C, L
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {Placed} placed - A drawn node and its rank
+ * @returns {Part} Its part
+ */
+function itemOf(impl, state, placed) {
+  const { item, rank } = placed
+  const row = state.rows[rank] ?? null
+  const branch = row?.branch ?? false
+  const open = row?.open ?? false
+  const disabled = row?.disabled ?? false
+  const chosen = selection.isSelected(state.selection, item)
+  const loading = open && readingOf(state, item)
+  /** @type {readonly Content[]} */
+  const label = [{ collection: ITEMS, item }]
+  return {
+    ...part(ITEM, 'treeitem', item),
+    aria: {
+      busy: loading ? true : null,
+      disabled: disabled ? true : null,
+      expanded: branch ? open : null,
+      level: row === null ? 1 : row.level,
+      posinset: row === null ? rank + 1 : row.posinset,
+      selected: state.multiple || chosen ? chosen : null,
+      setsize: row === null ? state.count : row.setsize,
+    },
+    content: branch
+      ? [
+          {
+            part: {
+              ...part('toggle', 'toggle', item),
+              aria: { hidden: true },
+              states: { expanded: open },
+            },
+          },
+          ...label,
+        ]
+      : label,
+    geometry: { rect: impl.layout.place(state.layout, rank), span: null, translate: null },
+    role: 'treeitem',
+    states: {
+      active: item === navigation.active(state.navigation),
+      branch,
+      disabled,
+      expanded: open,
+      level: row === null ? 1 : row.level,
+      loading,
+      selected: chosen,
+    },
+  }
+}
+
+/**
+ * The view: the tree, which has focus while it is focused and names the active node as its active descendant, holding
+ * a part as tall as every node shown together and the nodes drawn, each where the layout places it
+ * @template C, L
+ * @param {TreeImplementations<C, L>} impl - The implementations
+ * @param {TreeState<C, L>} state - The state
+ * @param {TreeParams<C, L>} params - What it started from: its label
+ * @returns {View} The view
+ */
+function viewOf(impl, state, params) {
+  const current = navigation.active(state.navigation)
+  const placed = windowing.drawn(state.windowing)
+  const shown = current !== null && placed.some((one) => one.item === current)
+  /** @type {Ref | null} */
+  const activeRef = shown ? { item: current, part: ITEM } : null
+  /** @type {Part} */
+  const sizer = {
+    ...part('sizer', 'sizer', null),
+    geometry: {
+      rect: { height: impl.layout.extent(state.layout, state.count).height, width: 0, x: 0, y: 0 },
+      span: null,
+      translate: null,
+    },
+    role: 'none',
+  }
+  /** @type {Part} */
+  const root = {
+    ...part(ROOT, 'tree', null),
+    aria: {
+      activedescendant: activeRef,
+      busy: windowing.asking(state.windowing) || readingOf(state, null) ? true : null,
+      label: params.label,
+      multiselectable: state.multiple ? true : null,
+    },
+    content: [{ part: sizer }, ...placed.map((one) => ({ part: itemOf(impl, state, one) }))],
+    role: 'tree',
+    states: {
+      failed: failed(state) !== null,
+      multiselectable: state.multiple,
+      typing: typing(state),
+    },
+    tabindex: 0,
+  }
+  return { focus: state.focus, reveal: activeRef, root }
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {ItemId | null} The active node
+ */
+function activeNode(state) {
+  return navigation.active(state.navigation)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {readonly ItemId[]} The nodes selected, as they show
+ */
+function selectedShown(state) {
+  return selection.selected(state.selection)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {readonly ItemId[]} The nodes open, as they show
+ */
+function expandedShown(state) {
+  return selection.selected(state.expansion)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {readonly ItemId[]} The nodes shown, in reading order
+ */
+function shownNodes(state) {
+  return state.rows.map((row) => row.item)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {readonly Placed[]} The nodes drawn, each with its rank, in rank order
+ */
+function drawnNodes(state) {
+  return windowing.drawn(state.windowing)
+}
+
+/**
+ * @template C, L
+ * @param {TreeState<C, L>} state - The state
+ * @returns {boolean} Whether text is being typed for typeahead, as of the time last told
+ */
+function typingNow(state) {
+  return typing(state)
+}
+
+/**
+ * A tree wired with implementations
+ * @template C, L
+ * @typedef {Readonly<{
+ *   init: (params: TreeParams<C, L>) => Result<TreeState<C, L>, TreeEffect>,
+ *   step: (state: TreeState<C, L>, input: TreeInput<C, L>) => Result<TreeState<C, L>, TreeEffect>,
+ *   view: (state: TreeState<C, L>, params: TreeParams<C, L>) => View,
+ *   active: (state: TreeState<C, L>) => ItemId | null,
+ *   drawn: (state: TreeState<C, L>) => readonly Placed[],
+ *   expanded: (state: TreeState<C, L>) => readonly ItemId[],
+ *   failed: (state: TreeState<C, L>) => string | null,
+ *   selected: (state: TreeState<C, L>) => readonly ItemId[],
+ *   shown: (state: TreeState<C, L>) => readonly ItemId[],
+ *   typing: (state: TreeState<C, L>) => boolean,
+ * }>} Tree
+ */
+
+/**
+ * The tree, wired with its implementations
+ * @template C, L
+ * @param {TreeImplementations<C, L>} implementations - How each question is answered in place (`null`: it leaves the
+ *   widget), the layout, and the `apply` of the nodes selected and open
+ * @returns {Tree<C, L>} The widget
+ */
+function tree(implementations) {
+  return {
+    active: activeNode,
+    drawn: drawnNodes,
+    expanded: expandedShown,
+    failed,
+    init: (params) => init(implementations, params),
+    selected: selectedShown,
+    shown: shownNodes,
+    step: (state, input) => step(implementations, state, input),
+    typing: typingNow,
+    view: (state, params) => viewOf(implementations, state, params),
+  }
+}
+
+export { tree }

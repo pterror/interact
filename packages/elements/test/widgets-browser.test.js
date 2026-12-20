@@ -1075,3 +1075,105 @@ describe.each(BROWSERS)('the menu elements (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/** A tree in its own shadow root, scrolling in a box, between a button to Tab from and a field to Tab to */
+const TREE = `<style>
+  interact-tree::part(tree) { position: relative; overflow: auto; block-size: 160px; inline-size: 200px; }
+  interact-tree::part(toggle) { display: inline-block; inline-size: 16px; block-size: 16px; }
+</style>
+<button id="before" type="button">Before</button>
+<interact-tree id="food" label="Food" row-height="32"></interact-tree>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the tree element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('is one stop in the tab order, opens and closes branches by keys and their toggles, and passes an audit', async () => {
+    const seen = await withPage({ body: TREE, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const food = document.querySelector('interact-tree')
+        if (food !== null) {
+          Object.assign(food, {
+            defaultItems: ['fruit', 'vegetables', 'grain'],
+            disabledItems: ['pea'],
+            itemChildren: { fruit: ['apple', 'pear'], vegetables: ['carrot', 'pea'] },
+            itemLabels: {
+              apple: 'Apple',
+              carrot: 'Carrot',
+              fruit: 'Fruit',
+              grain: 'Grain',
+              pea: 'Pea',
+              pear: 'Pear',
+              vegetables: 'Vegetables',
+            },
+          })
+          food.addEventListener('action', (event) => {
+            /** @type {unknown} */
+            const detail = event instanceof CustomEvent ? event.detail : null
+            document.body.dataset['actions'] = `${document.body.dataset['actions'] ?? ''}${JSON.stringify(detail)};`
+          })
+        }
+        const { defineTree } = await import('../src/tree.js')
+        defineTree()
+      })
+      const tree = page.locator('interact-tree').locator('[role="tree"]')
+      await tree.waitFor()
+      /** @returns {Promise<string>} The label of the active node, or what has focus outside the tree */
+      const where = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          const inner = outer?.shadowRoot?.activeElement ?? outer
+          const id = inner?.getAttribute('aria-activedescendant') ?? null
+          const node = id === null ? null : (outer?.shadowRoot?.getElementById(id) ?? null)
+          return node?.textContent ?? inner?.getAttribute('aria-label') ?? inner?.textContent ?? ''
+        })
+      /** @returns {Promise<string[]>} The nodes drawn, each its label and level */
+      const nodes = () =>
+        page
+          .locator('interact-tree')
+          .locator('[role="treeitem"]')
+          .evaluateAll((/** @type {readonly Element[]} */ all) =>
+            all.map((one) => `${one.textContent}@${one.getAttribute('aria-level') ?? ''}`),
+          )
+      await page.locator('#before').focus()
+      /** @type {string[]} */
+      const path = []
+      for (const key of ['Tab', 'ArrowRight', 'ArrowRight', 'Enter', 'ArrowLeft', 'ArrowLeft', 'End']) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+        // oxlint-disable-next-line no-await-in-loop -- where the tree is after this key
+        path.push(await where())
+      }
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Shift+Tab')
+      const closed = await nodes()
+      await page.keyboard.press('Tab')
+      const after = await where()
+      await page.keyboard.press('Shift+Tab')
+      const back = await where()
+      await page.keyboard.press('*')
+      const opened = await nodes()
+      const selected = await page.locator('interact-tree').locator('[aria-selected="true"]').allTextContents()
+      await page
+        .locator('interact-tree')
+        .locator('[role="treeitem"][aria-level="1"] [aria-hidden="true"]')
+        .first()
+        .click()
+      const toggled = await nodes()
+      const problems = await audit(page, 'interact-tree')
+      const actions = await page.evaluate(() => document.body.dataset['actions'] ?? '')
+      return { actions, after, back, closed, opened, path, problems, selected, toggled }
+    })
+    expect(seen).toEqual({
+      actions: '{"item":"apple","type":"action"};',
+      after: 'After',
+      back: 'Grain',
+      closed: ['Fruit@1', 'Vegetables@1', 'Grain@1'],
+      opened: ['Fruit@1', 'Apple@2', 'Pear@2', 'Vegetables@1', 'Carrot@2', 'Pea@2', 'Grain@1'],
+      path: ['Fruit', 'Fruit', 'Apple', 'Apple', 'Fruit', 'Fruit', 'Grain'],
+      problems: [],
+      selected: ['Apple'],
+      toggled: ['Fruit@1', 'Vegetables@1', 'Carrot@2', 'Pea@2', 'Grain@1'],
+    })
+  }, 30_000)
+})

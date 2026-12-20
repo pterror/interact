@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import {
+  collapse,
+  cursorPages,
   drag,
   navigation,
   optimistic,
@@ -13,6 +15,7 @@ import {
   syntaxTree,
   overlays,
   textHistory,
+  treeCache,
   typeahead,
   visibleRanks,
   windowing,
@@ -33,6 +36,7 @@ import {
   indexedCombobox,
   indexedTabs,
   indexedToolbar,
+  indexedTree,
   plainRichTextField,
   popup,
   switchWidget,
@@ -171,6 +175,10 @@ const MODULES = [
     textHistory,
     overlays,
     indexedMenu,
+    indexedTree,
+    collapse,
+    cursorPages,
+    treeCache,
   }).map(([name, source]) => ({ name, runs: () => runsOf(name, source, seedOf(name)), source })),
   {
     name: 'schemes',

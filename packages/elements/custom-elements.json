@@ -7184,6 +7184,500 @@
       ],
       "kind": "javascript-module",
       "path": "src/toolbar.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
+              "description": "The widget's `multiple`",
+              "fieldName": "multiple",
+              "name": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "fieldName": "rowHeight",
+              "name": "row-height",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `rows`",
+              "fieldName": "rows",
+              "name": "rows",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `width`",
+              "fieldName": "width",
+              "name": "width",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `overscan`",
+              "fieldName": "overscan",
+              "name": "overscan",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `pages`",
+              "fieldName": "pages",
+              "name": "pages",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The treeitem `treeitem`, one per item",
+              "name": "treeitem"
+            },
+            {
+              "description": "The part `toggle`, one per item",
+              "name": "toggle"
+            },
+            {
+              "description": "The none `sizer`",
+              "name": "sizer"
+            },
+            {
+              "description": "The tree `tree`",
+              "name": "tree"
+            },
+            {
+              "description": "A part in state `active` (`treeitem`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `branch` (`treeitem`), beside its own name",
+              "name": "branch"
+            },
+            {
+              "description": "A part in state `disabled` (`treeitem`), beside its own name",
+              "name": "disabled"
+            },
+            {
+              "description": "A part in state `expanded` (`treeitem`, `toggle`), beside its own name",
+              "name": "expanded"
+            },
+            {
+              "description": "A part in state `level` (`treeitem`), beside its own name",
+              "name": "level"
+            },
+            {
+              "description": "A part in state `loading` (`treeitem`), beside its own name",
+              "name": "loading"
+            },
+            {
+              "description": "A part in state `selected` (`treeitem`), beside its own name",
+              "name": "selected"
+            },
+            {
+              "description": "A part in state `failed` (`tree`), beside its own name",
+              "name": "failed"
+            },
+            {
+              "description": "A part in state `multiselectable` (`tree`), beside its own name",
+              "name": "multiselectable"
+            },
+            {
+              "description": "A part in state `typing` (`tree`), beside its own name",
+              "name": "typing"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`tree` is `failed`",
+              "name": "failed"
+            },
+            {
+              "description": "`tree` is `multiselectable`",
+              "name": "multiselectable"
+            },
+            {
+              "description": "`tree` is `typing`",
+              "name": "typing"
+            }
+          ],
+          "customElement": true,
+          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: TreeProps['items'] }>"
+              }
+            },
+            {
+              "description": "`selected` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "selectedchange",
+              "type": {
+                "text": "CustomEvent<{ value: TreeProps['selected'] }>"
+              }
+            },
+            {
+              "description": "`expanded` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "expandedchange",
+              "type": {
+                "text": "CustomEvent<{ value: TreeProps['expanded'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "TreeProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "TreeProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemChildren`",
+              "kind": "field",
+              "name": "itemChildren",
+              "type": {
+                "text": "TreeProps['itemChildren']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "TreeProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledItems`",
+              "kind": "field",
+              "name": "disabledItems",
+              "type": {
+                "text": "TreeProps['disabledItems']"
+              }
+            },
+            {
+              "description": "The bound value `expanded` now; a change to it is a `expandedchange` event",
+              "kind": "field",
+              "name": "expanded",
+              "type": {
+                "text": "TreeProps['expanded']"
+              }
+            },
+            {
+              "description": "The widget's `defaultExpanded`",
+              "kind": "field",
+              "name": "defaultExpanded",
+              "type": {
+                "text": "TreeProps['defaultExpanded']"
+              }
+            },
+            {
+              "description": "The bound value `selected` now; a change to it is a `selectedchange` event",
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "TreeProps['selected']"
+              }
+            },
+            {
+              "description": "The widget's `defaultSelected`",
+              "kind": "field",
+              "name": "defaultSelected",
+              "type": {
+                "text": "TreeProps['defaultSelected']"
+              }
+            },
+            {
+              "description": "The widget's `multiple`",
+              "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "TreeProps['multiple']"
+              },
+              "attribute": "multiple"
+            },
+            {
+              "description": "The widget's `active`",
+              "kind": "field",
+              "name": "active",
+              "type": {
+                "text": "TreeProps['active']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "TreeProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "kind": "field",
+              "name": "rowHeight",
+              "type": {
+                "text": "TreeProps['rowHeight']"
+              },
+              "attribute": "row-height"
+            },
+            {
+              "description": "The widget's `rows`",
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "TreeProps['rows']"
+              },
+              "attribute": "rows"
+            },
+            {
+              "description": "The widget's `width`",
+              "kind": "field",
+              "name": "width",
+              "type": {
+                "text": "TreeProps['width']"
+              },
+              "attribute": "width"
+            },
+            {
+              "description": "The widget's `overscan`",
+              "kind": "field",
+              "name": "overscan",
+              "type": {
+                "text": "TreeProps['overscan']"
+              },
+              "attribute": "overscan"
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "TreeProps['pause']"
+              },
+              "attribute": "pause"
+            },
+            {
+              "description": "The widget's `pages`",
+              "kind": "field",
+              "name": "pages",
+              "type": {
+                "text": "TreeProps['pages']"
+              },
+              "attribute": "pages"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "TreeProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "TreeElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-tree"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "treeElement",
+          "return": {
+            "type": {
+              "text": "new () => TreeElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-tree`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineTree",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "treeHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "TreeProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/tree.js",
+            "name": "treeElement"
+          },
+          "kind": "js",
+          "name": "treeElement"
+        },
+        {
+          "declaration": {
+            "module": "src/tree.js",
+            "name": "defineTree"
+          },
+          "kind": "js",
+          "name": "defineTree"
+        },
+        {
+          "declaration": {
+            "module": "src/tree.js",
+            "name": "treeHTML"
+          },
+          "kind": "js",
+          "name": "treeHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/tree.js",
+            "name": "TreeElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-tree"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/tree.js"
     }
   ],
   "schemaVersion": "2.1.0"
