@@ -33,8 +33,17 @@ import { placeChildren } from './reconcile.js'
  */
 
 /**
+ * The app's content for a slot, put into the element that holds it in light DOM: called once when that element is made,
+ * or adopted from server HTML (`hydrated`: the content is in it already). What it returns is called when the slot is
+ * no longer drawn there
+ * @typedef {(slot: string, holder: HTMLElement, hydrated: boolean) => (() => void) | void} FillSlot
+ */
+
+/**
  * Where and how to draw. `target` is an element whose children the renderer owns, or a shadow root; `input` hears the
- * platform's input; `item` draws the items the host draws (by default, an item's identity as text); `messages` words
+ * platform's input; `item` draws the items the host draws (by default, an item's identity as text); `slot` fills a
+ * slot in light DOM (by default it holds nothing; in a shadow root a slot is a `<slot>`, which the host's children
+ * fill); `messages` words
  * announcements; `states` is the shadow root host's custom states (from its `ElementInternals`), which carry the
  * states of the parts drawn once; `outside` finds an element outside the widget the naming has no id for, by name,
  * for ARIA's element references; `measure` reports each part's extent and the window's size; `hydrate` adopts the HTML
@@ -45,6 +54,7 @@ import { placeChildren } from './reconcile.js'
  *   naming: Naming,
  *   input: (input: DomInput) => void,
  *   item?: DrawItem,
+ *   slot?: FillSlot,
  *   messages?: Messages,
  *   states?: States,
  *   outside?: (name: string) => Element | null,
@@ -65,14 +75,16 @@ import { placeChildren } from './reconcile.js'
  */
 
 /**
- * A drawn part: its element, the attributes the renderer gave it, its text nodes in order, and the holders of the items
- * the host draws in it (and those server HTML has that aren't claimed yet)
+ * A drawn part: its element, the attributes the renderer gave it, its text nodes in order, the holders of the items
+ * the host draws in it and of the slots the app fills in light DOM (and those server HTML has that aren't claimed yet),
+ * and its `<slot>` elements in a shadow root, by slot
  * @typedef {{
  *   element: HTMLElement,
  *   names: ReadonlySet<string>,
  *   texts: Text[],
  *   items: Map<string, Holder>,
  *   unclaimed: Holder[],
+ *   slots: Map<string, Element>,
  * }} Drawn
  */
 
@@ -84,6 +96,15 @@ import { placeChildren } from './reconcile.js'
  */
 function holderKey(item, collection) {
   return `${collection}\u0000${typeof item}\u0000${String(item)}`
+}
+
+/**
+ * A slot holder's key within the part it is in, apart from every item's
+ * @param {string} slot - The slot
+ * @returns {string} The key
+ */
+function slotKey(slot) {
+  return `\u0000slot\u0000${slot}`
 }
 
 /**
@@ -200,30 +221,34 @@ function render(options) {
     const texts = []
     /** @type {Holder[]} */
     const unclaimed = []
+    /** @type {Map<string, Element>} */
+    const slots = new Map()
     for (const child of adopted?.childNodes ?? []) {
       if (child instanceof Text) {
         texts.push(child)
+      } else if (child instanceof Element && child.localName === 'slot') {
+        slots.set(child.getAttribute('name') ?? 'default', child)
       } else if (child instanceof HTMLElement && child.localName === ITEM_HOLDER.tag) {
         unclaimed.push({ element: child, release: undefined })
       }
     }
-    return { element, items: new Map(), names: new Set(), texts, unclaimed }
+    return { element, items: new Map(), names: new Set(), slots, texts, unclaimed }
   }
 
   /**
-   * The holder of an item the host draws in a part: kept, claimed from server HTML, or made
+   * The holder of an item the host draws or a slot the app fills, in a part: kept, claimed from server HTML, or made
    * @param {string} key - The part's key; the part is drawn
-   * @param {ItemId} item - The item
-   * @param {string} collection - Its collection
+   * @param {string} held - The holder's key in it
+   * @param {((holder: HTMLElement, hydrated: boolean) => (() => void) | void) | undefined} fill - What fills it
+   * @param {string} text - What it holds when nothing fills it
    * @returns {HTMLElement} The holder's element
    * @throws {Error} If the part isn't drawn
    */
-  const holderFor = (key, item, collection) => {
+  const holderFor = (key, held, fill, text) => {
     const record = drawn.get(key)
     if (record === undefined) {
       throw new Error(`holderFor: part ${key} isn't drawn`)
     }
-    const held = holderKey(item, collection)
     const existing = record.items.get(held)
     if (existing !== undefined) {
       return existing.element
@@ -234,13 +259,37 @@ function render(options) {
     if (claimed === undefined) {
       setAttributes(holder.element, new Set(), ITEM_HOLDER.attributes)
     }
-    if (options.item !== undefined) {
-      holder.release = options.item(item, collection, holder.element, claimed !== undefined)
+    if (fill !== undefined) {
+      holder.release = fill(holder.element, claimed !== undefined)
     } else if (claimed === undefined) {
-      holder.element.textContent = String(item)
+      holder.element.textContent = text
     }
     record.items.set(held, holder)
     return holder.element
+  }
+
+  /**
+   * A part's `<slot>` element for a slot, in a shadow root: kept, adopted from server HTML, or made
+   * @param {string} key - The part's key; the part is drawn
+   * @param {string} slot - The slot
+   * @returns {Element} The element
+   * @throws {Error} If the part isn't drawn
+   */
+  const slotFor = (key, slot) => {
+    const record = drawn.get(key)
+    if (record === undefined) {
+      throw new Error(`slotFor: part ${key} isn't drawn`)
+    }
+    const existing = record.slots.get(slot)
+    if (existing !== undefined) {
+      return existing
+    }
+    const made = document.createElement('slot')
+    if (slot !== 'default') {
+      made.setAttribute('name', slot)
+    }
+    record.slots.set(slot, made)
+    return made
   }
 
   /**
@@ -281,8 +330,29 @@ function render(options) {
         }
         return text
       }
-      holding.add(holderKey(child.item, child.collection))
-      return holderFor(key, child.item, child.collection)
+      if ('slot' in child) {
+        if (shadow) {
+          return slotFor(key, child.slot)
+        }
+        const { slot } = child
+        holding.add(slotKey(slot))
+        const fill = options.slot
+        return holderFor(
+          key,
+          slotKey(slot),
+          fill === undefined ? undefined : (holder, hydrated) => fill(slot, holder, hydrated),
+          '',
+        )
+      }
+      const { collection, item } = child
+      holding.add(holderKey(item, collection))
+      const draw = options.item
+      return holderFor(
+        key,
+        holderKey(item, collection),
+        draw === undefined ? undefined : (holder, hydrated) => draw(item, collection, holder, hydrated),
+        String(item),
+      )
     })
     record.texts.length = texts
     record.unclaimed.length = 0

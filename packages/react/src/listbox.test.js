@@ -51,7 +51,7 @@ function AppListbox(props) {
         if ('part' in content) {
           return draw(content.part)
         }
-        return 'text' in content ? content.text : String(content.item)
+        return 'text' in content ? content.text : 'item' in content ? String(content.item) : ''
       }),
     )
   return createElement(Fragment, null, draw(listbox.view.root), createElement('div', listbox.liveRegion))

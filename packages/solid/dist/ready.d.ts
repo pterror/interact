@@ -40,6 +40,11 @@ export type ReadyProps<P, M, I, T> = P & HostProps<I, T> & Readonly<{
 export type ItemProps = Readonly<{
     item?: ((item: ItemId, collection: string) => SolidElement) | undefined;
 }>;
+export type SlotProps<S extends string> = ('default' extends S ? Readonly<{
+    children?: SolidElement | undefined;
+}> : unknown) & Readonly<{
+    [K in Exclude<S, 'default'>]?: SolidElement | undefined;
+}>;
 export type Headless = Readonly<{
     view: Accessor<View>;
     propsOf: (part: Part) => Props;
@@ -53,11 +58,13 @@ export type Flat = Readonly<{
 /**
  * Makes a ready widget's generic component: Solid draws the view as the DOM renderer would, each part once by identity
  * @template P, M, A, W, I, T
+ * @template {string} [S=never]
  * @param {Adapter} solid - The version's adapter
  * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
- * @returns {(props: ReadyProps<P, M, I, T> & ItemProps) => SolidElement} The component
+ * @param {readonly S[]} [_slots] - The slots its view has, which type its slot props
+ * @returns {(props: ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>) => SolidElement} The component
  */
-declare function readyComponent<P, M, A, W, I, T>(solid: Adapter, ready: Ready<P, M, A, W, I, T>): (props: ReadyProps<P, M, I, T> & ItemProps) => SolidElement;
+declare function readyComponent<P, M, A, W, I, T, S extends string = never>(solid: Adapter, ready: Ready<P, M, A, W, I, T>, _slots?: readonly S[]): (props: ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>) => SolidElement;
 /**
  * Makes a ready widget's headless primitive: the app draws each part with its own markup, spreading the props the
  * primitive gives for it (its role always among them, whatever element the app draws it as), and the live region after

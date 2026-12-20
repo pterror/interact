@@ -19,12 +19,14 @@ import {
 /** @import { Naming } from './attributes.js' */
 
 /**
- * How a view is written: its naming, whether it goes in a shadow root, and the HTML the host draws an item as (by
- * default the item's identity as text)
+ * How a view is written: its naming, whether it goes in a shadow root, the HTML the host draws an item as (by default
+ * the item's identity as text), and the HTML of the app's content for a slot in light DOM (by default none; in a
+ * shadow root a slot is a `<slot>`)
  * @typedef {Readonly<{
  *   naming: Naming,
  *   shadow: boolean,
  *   item?: (item: ItemId, collection: string) => string,
+ *   slot?: (slot: string) => string,
  * }>} ServerOptions
  */
 
@@ -60,6 +62,7 @@ function element(tag, attributes, inner) {
 function renderToString(view, options) {
   const anchors = anchorsOf(view)
   const drawItem = options.item ?? ((item) => escapeHtml(String(item)))
+  const fillSlot = options.slot ?? (() => '')
   /**
    * @param {Part} part - A part
    * @returns {string} It and everything in it, as HTML
@@ -79,6 +82,11 @@ function renderToString(view, options) {
         }
         if ('text' in child) {
           return escapeHtml(child.text)
+        }
+        if ('slot' in child) {
+          return options.shadow
+            ? element('slot', child.slot === 'default' ? [] : [['name', child.slot]], '')
+            : element(ITEM_HOLDER.tag, ITEM_HOLDER.attributes, fillSlot(child.slot))
         }
         return element(ITEM_HOLDER.tag, ITEM_HOLDER.attributes, drawItem(child.item, child.collection))
       })

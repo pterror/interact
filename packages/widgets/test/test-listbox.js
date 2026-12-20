@@ -371,7 +371,7 @@ function canonicalPart(part) {
       if ('part' in one) {
         return canonicalPart(one.part)
       }
-      return 'text' in one ? one.text : String(one.item)
+      return 'text' in one ? one.text : 'item' in one ? String(one.item) : `slot ${one.slot}`
     }),
     hidden: part.hidden,
     name: part.name,

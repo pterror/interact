@@ -77,11 +77,13 @@
  */
 
 /**
- * What a part holds, in order: another part, text the widget has, or the host's drawing of an item of a collection
- * (`collection` names it; the widget never holds what an item is)
+ * What a part holds, in order: another part, text the widget has, the host's drawing of an item of a collection
+ * (`collection` names it; the widget never holds what an item is), or the app's own content for a slot, by its name
+ * (`default` the one a framework fills with a component's children)
  * @typedef {Readonly<{ part: Part }>
  *   | Readonly<{ text: string }>
- *   | Readonly<{ item: ItemId, collection: string }>} Content
+ *   | Readonly<{ item: ItemId, collection: string }>
+ *   | Readonly<{ slot: string }>} Content
  */
 
 /**

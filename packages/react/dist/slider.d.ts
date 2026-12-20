@@ -39,7 +39,7 @@ declare const Slider: (props: Readonly<{
     }>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("react").ReactNode) | undefined;
-}>) => import("react").ReactElement;
+}> & Readonly<{}>) => import("react").ReactElement;
 /**
  * The slider of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/slider/): one thumb on a scale from `min`
  * to `max`, on its steps. `value` is the thumb's number: the app's when its prop is given, and the component's own

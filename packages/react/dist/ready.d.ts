@@ -36,6 +36,11 @@ export type ReadyProps<P, M, I, T> = P & HostProps<I, T> & Readonly<{
 export type ItemProps = Readonly<{
     item?: ((item: ItemId, collection: string) => ReactNode) | undefined;
 }>;
+export type SlotProps<S extends string> = ('default' extends S ? Readonly<{
+    children?: ReactNode | undefined;
+}> : unknown) & Readonly<{
+    [K in Exclude<S, 'default'>]?: ReactNode | undefined;
+}>;
 export type PartProps = {
     [prop: string]: unknown;
 };
@@ -47,12 +52,14 @@ export type Headless = Readonly<{
 /**
  * Makes a ready widget's generic component: React draws the view as the DOM renderer would
  * @template P, M, A, W, I, T
+ * @template {string} [S=never]
  * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
  * @param {string} displayName - The component's name, for React's tools
- * @returns {(props: ReadyProps<P, M, I, T> & ItemProps) => ReactElement}
+ * @param {readonly S[]} [_slots] - The slots its view has, which type its slot props
+ * @returns {(props: ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>) => ReactElement}
  *   The component
  */
-declare function readyComponent<P, M, A, W, I, T>(ready: Ready<P, M, A, W, I, T>, displayName: string): (props: ReadyProps<P, M, I, T> & ItemProps) => ReactElement;
+declare function readyComponent<P, M, A, W, I, T, S extends string = never>(ready: Ready<P, M, A, W, I, T>, displayName: string, _slots?: readonly S[]): (props: ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>) => ReactElement;
 /**
  * Makes a ready widget's headless hook: the app draws each part with its own markup, spreading the props the hook gives
  * for it (its role always among them, whatever element the app draws it as), and the live region after the parts

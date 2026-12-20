@@ -263,11 +263,13 @@ function attributesOf(part, context) {
 
 /**
  * What a part's element holds, in order: an element per child part, one text node per run of adjacent texts (none for
- * an empty run, which HTML can't keep apart or hold), and an element per item the host draws, which holds the host's
- * drawing and takes no box of its own
+ * an empty run, which HTML can't keep apart or hold), an element per item the host draws, which holds the host's
+ * drawing and takes no box of its own, and per slot the app fills: in a shadow root a `<slot>`, in light DOM an element
+ * like an item's that holds the app's content
  * @typedef {Readonly<{ part: Part }>
  *   | Readonly<{ text: string }>
- *   | Readonly<{ item: ItemId, collection: string }>} Child
+ *   | Readonly<{ item: ItemId, collection: string }>
+ *   | Readonly<{ slot: string }>} Child
  */
 
 /**

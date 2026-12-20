@@ -65,6 +65,14 @@ import { createElement, Fragment, useEffect, useId, useLayoutEffect, useReducer,
  */
 
 /**
+ * The app's content for a generic component's slots: the default slot's as its children, each other's as the prop the
+ * slot is named
+ * @template {string} S
+ * @typedef {('default' extends S ? Readonly<{ children?: ReactNode | undefined }> : unknown) &
+ *   Readonly<{ [K in Exclude<S, 'default'>]?: ReactNode | undefined }>} SlotProps
+ */
+
+/**
  * A part's props for React: its attributes, by React's names where they differ from HTML's
  * @typedef {{ [prop: string]: unknown }} PartProps
  */
@@ -300,6 +308,14 @@ function useReady(ready, props) {
 }
 
 /**
+ * @param {unknown} value - A prop
+ * @returns {value is ReactNode} Whether React draws it: a slot's props are typed so
+ */
+function isNode(value) {
+  return value !== undefined
+}
+
+/**
  * The live region's props
  * @param {(element: HTMLElement | null) => void} ref - Its ref
  * @returns {PartProps} The props
@@ -311,14 +327,16 @@ function liveRegionProps(ref) {
 /**
  * Makes a ready widget's generic component: React draws the view as the DOM renderer would
  * @template P, M, A, W, I, T
+ * @template {string} [S=never]
  * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
  * @param {string} displayName - The component's name, for React's tools
- * @returns {(props: ReadyProps<P, M, I, T> & ItemProps) => ReactElement}
+ * @param {readonly S[]} [_slots] - The slots its view has, which type its slot props
+ * @returns {(props: ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>) => ReactElement}
  *   The component
  */
-function readyComponent(ready, displayName) {
+function readyComponent(ready, displayName, _slots) {
   /**
-   * @param {ReadyProps<P, M, I, T> & ItemProps} props - Its props
+   * @param {ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>} props - Its props
    * @returns {ReactElement} The widget, drawn
    */
   const Ready = (props) => {
@@ -336,6 +354,15 @@ function readyComponent(ready, displayName) {
         }
         if ('text' in child) {
           return createElement(Fragment, { key: `text ${String(at)}` }, child.text)
+        }
+        if ('slot' in child) {
+          /** @type {unknown} */
+          const filled = Reflect.get(props, child.slot === 'default' ? 'children' : child.slot)
+          return createElement(
+            ITEM_HOLDER.tag,
+            { ...reactProps(ITEM_HOLDER.attributes), key: `slot ${child.slot}` },
+            isNode(filled) ? filled : null,
+          )
         }
         return createElement(
           ITEM_HOLDER.tag,

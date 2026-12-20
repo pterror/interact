@@ -1832,6 +1832,7 @@ declare const ready: Readonly<{
             threshold: number;
             label: string | null;
         }>) => import("@pterror/interact-widgets/full-listbox-component").Input) | undefined;
+        slots?: readonly string[] | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

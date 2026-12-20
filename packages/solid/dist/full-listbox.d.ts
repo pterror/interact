@@ -132,7 +132,7 @@ declare const FullListbox: (props: Readonly<{
     }>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("./adapter.js").SolidElement) | undefined;
-}>) => import("./adapter.js").SolidElement;
+}> & Readonly<{}>) => import("./adapter.js").SolidElement;
 /**
  * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/) with every feature: any number of
  * options selected, with typeahead, range selection, windowing, and reordering by keys and by drag. Its options are drawn by

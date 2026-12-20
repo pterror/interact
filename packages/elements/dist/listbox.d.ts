@@ -445,6 +445,7 @@ declare const ready: Readonly<{
             multiple: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/listbox-component").Input) | undefined;
+        slots?: readonly string[] | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;

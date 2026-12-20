@@ -31,11 +31,12 @@ import { cellWidth, textWidth } from './width.js'
  */
 
 /**
- * The app's style table, its text for items, the terminal's width, and the parts lit as focused (the focused part,
- * and the part it names as its active descendant)
+ * The app's style table, its text for items and for the slots it fills, the terminal's width, and the parts lit as
+ * focused (the focused part, and the part it names as its active descendant)
  * @typedef {Readonly<{
  *   styles: StyleTable,
  *   item: (item: ItemId, collection: string) => string,
+ *   slot: (slot: string) => string,
  *   columns: number,
  *   lit: readonly string[],
  * }>} LayoutOptions
@@ -346,6 +347,9 @@ function layouter(entries, options) {
       if ('item' in content) {
         return [own(options.item(content.item, content.collection))]
       }
+      if ('slot' in content) {
+        return [own(options.slot(content.slot))]
+      }
       const child = content.part
       return !child.hidden && isInline(child) ? inline(child, styleOf(child, style)) : []
     })
@@ -370,6 +374,8 @@ function layouter(entries, options) {
         lines.add(own(content.text))
       } else if ('item' in content) {
         lines.add(own(options.item(content.item, content.collection)))
+      } else if ('slot' in content) {
+        lines.add(own(options.slot(content.slot)))
       } else if (!content.part.hidden && !skip.includes(partKey(content.part))) {
         const child = content.part
         if (mixed && isInline(child)) {

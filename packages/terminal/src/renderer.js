@@ -55,16 +55,17 @@ import { cellWidth } from './width.js'
  */
 
 /**
- * Where the renderer writes, the terminal's size, and optionally: the app's style table, its text for an item, the
- * words for announcements (a message nothing words is shown as its id), whether announcements are shown on the
- * terminal's last row (by default they are; without it they are ignored), whether each part's extent and the
- * terminal's size are reported (`measure`), and where input and facts the terminal makes go
+ * Where the renderer writes, the terminal's size, and optionally: the app's style table, its text for an item and for
+ * a slot it fills (by default none), the words for announcements (a message nothing words is shown as its id), whether
+ * announcements are shown on the terminal's last row (by default they are; without it they are ignored), whether each
+ * part's extent and the terminal's size are reported (`measure`), and where input and facts the terminal makes go
  * @typedef {Readonly<{
  *   write: (text: string) => void,
  *   columns: number,
  *   rows: number,
  *   styles?: StyleTable,
  *   item?: (item: ItemId, collection: string) => string,
+ *   slot?: (slot: string) => string,
  *   messages?: Messages,
  *   status?: boolean,
  *   measure?: boolean,
@@ -209,6 +210,7 @@ function statusRow(text, columns) {
 function terminalRenderer(options) {
   const styles = options.styles ?? {}
   const item = options.item ?? String
+  const slot = options.slot ?? (() => '')
   const messages = options.messages ?? {}
   const status = options.status ?? true
   const report = options.report ?? (() => {})
@@ -517,7 +519,7 @@ function terminalRenderer(options) {
     if (focusKey !== null && focused !== undefined) {
       lit.push(focusKey, ...refsOf(focused.part.aria['activedescendant']).map((ref) => keyOf(ref)))
     }
-    const laying = layouter(entries, { columns, item, lit, styles })
+    const laying = layouter(entries, { columns, item, lit, slot, styles })
     const before = scroll
     lay(drawing, laying)
     if (revealFocus !== null && reveal(revealFocus)) {

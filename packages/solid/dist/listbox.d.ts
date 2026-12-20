@@ -51,7 +51,7 @@ declare const Listbox: (props: Readonly<{
     }>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("./adapter.js").SolidElement) | undefined;
-}>) => import("./adapter.js").SolidElement;
+}> & Readonly<{}>) => import("./adapter.js").SolidElement;
 /**
  * The listbox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): one option selected at most, or
  * any number with `multiple`. Its options are drawn by the host, by default as their identities, every one where the

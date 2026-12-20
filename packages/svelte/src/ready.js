@@ -205,6 +205,9 @@ function childKey(child, at) {
   if ('text' in child) {
     return `text ${String(at)}`
   }
+  if ('slot' in child) {
+    return `slot ${child.slot}`
+  }
   return `item ${child.collection} ${typeof child.item} ${String(child.item)}`
 }
 

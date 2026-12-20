@@ -52,31 +52,8 @@ export type Headless = Readonly<{
     liveRegion: PartProps;
 }>;
 /**
- * The platform's clock and scheduler: by default `performance.now()` and `setTimeout`
- * @typedef {Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }>} Clock
- */
-/**
- * What every ready component takes beside its widget's props: its id, which every part's id starts with (by default
- * one from `useId`, which only Vue 3.5 on has); the ids of the elements outside it its view refers to, by the names it
- * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; its
- * binding tables and its messages, in place of the ready ones; and the platform's clock
- * @template I, T
- * @typedef {Readonly<{
- *   id?: string | undefined,
- *   outside?: Readonly<{ [name: string]: string }> | undefined,
- *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
- *   bindings?: readonly T[] | undefined,
- *   messages?: Messages | undefined,
- *   clock?: Clock | undefined,
- * }>} HostProps
- */
-/**
- * A ready component's props: its widget's, the host's, and the implementations it swaps in for the ready ones
- * @template P, M, I, T
- * @typedef {P & HostProps<I, T> & Readonly<{ implementations?: Partial<M> | undefined }>} ReadyProps
- */
-/**
- * A generic component's slots: the default slot draws an item, given the item and its collection
+ * A generic component's slots: the default slot draws an item, given the item and its collection, in a widget with a
+ * collection; in one whose view has slots, each slot of the view is the component's slot by its name, given no scope
  * @typedef {SlotsType<{ default?: (scope: Readonly<{ item: ItemId, collection: string }>) => VNode[] }>} ItemSlots
  */
 /**

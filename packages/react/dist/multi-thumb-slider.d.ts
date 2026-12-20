@@ -41,7 +41,7 @@ declare const MultiThumbSlider: (props: Readonly<{
     }>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("react").ReactNode) | undefined;
-}>) => import("react").ReactElement;
+}> & Readonly<{}>) => import("react").ReactElement;
 /**
  * The multi-thumb slider of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/): a thumb
  * per number on a scale from `min` to `max`, on its steps, none passing another (two thumbs make a range). `value` is

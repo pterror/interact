@@ -299,7 +299,9 @@ The view is the core's `View` and `Part` (role, ARIA, states, tabindex, hidden, 
 - **Inputs aren't listed by parts.** The core's `listens` goes. What a part takes is decided by the bindings wired to it
   (see [Input](#input)), and the renderer listens for whatever the bindings and gestures need.
 - **Content is open.** A part's content can be the host's drawing of an item (as the core's `item` content is), so an
-  app or a framework draws options with its own components, and every renderer gets the same view.
+  app or a framework draws options with its own components, and every renderer gets the same view. It can also be the
+  app's own content for a slot (`{ slot: name }`, `default` the one a framework fills with children): a button's label,
+  a disclosure's panel. In a shadow root it is a `<slot>`; elsewhere a holder each renderer fills its own way.
 - **Announcements** stay message ids with values, worded by the host's messages.
 
 ### Input

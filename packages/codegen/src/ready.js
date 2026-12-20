@@ -32,7 +32,7 @@ import { hasNull, isBoolean, isNumber, isString, nonNullable } from './types.js'
 
 /**
  * A ready widget, read for its components: its name (`listbox`), the module that describes it and the name it exports,
- * what that module says it is, its props, the props that are bound values, and its view's parts
+ * what that module says it is, its props, the props that are bound values, its view's parts, and its view's slots
  * @typedef {Readonly<{
  *   name: string,
  *   module: string,
@@ -41,6 +41,7 @@ import { hasNull, isBoolean, isNumber, isString, nonNullable } from './types.js'
  *   props: readonly Prop[],
  *   values: readonly string[],
  *   parts: readonly PartInfo[],
+ *   slots: readonly string[],
  * }>} ReadyWidget
  */
 
@@ -237,6 +238,14 @@ function describeReady(source, files, specifier) {
       diagnostics.push(`${path}: \`${exported}\` needs \`params\`, \`values\` and \`widget\``)
       continue
     }
+    const slots = propertyOf(value, 'slots')
+    if (
+      slots !== null &&
+      !(ts.isArrayLiteralExpression(slots) && slots.elements.every((element) => ts.isStringLiteral(element)))
+    ) {
+      diagnostics.push(`${path}: \`${exported}.slots\` is not a list of names`)
+      continue
+    }
     widgets.push({
       doc: moduleDoc(file),
       exported,
@@ -251,6 +260,10 @@ function describeReady(source, files, specifier) {
           optional: (property.flags & ts.SymbolFlags.Optional) !== 0 || hasNull(type),
         }
       }),
+      slots:
+        slots === null || !ts.isArrayLiteralExpression(slots)
+          ? []
+          : slots.elements.flatMap((element) => (ts.isStringLiteral(element) ? [element.text] : [])),
       values: values.properties.flatMap((property) => (property.name === undefined ? [] : [property.name.getText()])),
     })
   }

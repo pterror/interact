@@ -49,7 +49,7 @@ function readyRecord(widget) {
   return {
     imports: [
       "import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'",
-      "import { boundValue, initialView, readyWidget } from '@pterror/interact-dom/component'",
+      `import { ${widget.values.length === 0 ? '' : 'boundValue, '}initialView, readyWidget } from '@pterror/interact-dom/component'`,
       `import { ${bindings}, ${syntax} } from '@pterror/interact-widgets'`,
       `import { ${description} } from '${widget.module}'`,
       "import { runWithBindings } from '@pterror/interact-widgets/run-with-bindings'",
@@ -66,11 +66,37 @@ function readyRecord(widget) {
     })
     return runWithBindings({ ...host, bindings, bound, params, widget })
   },
-  values: [
+  values: ${
+    widget.values.length === 0
+      ? '[]'
+      : `[
 ${widget.values.map((value) => `    boundValue('${value}', ${description}.values.${value}),`).join('\n')}
-  ],
+  ]`
+  },
 })`,
   }
 }
 
-export { capital, docComment, kebab, readyRecord }
+/**
+ * The slots argument a generic component is made with, which types its slot props: none when its view has no slots
+ * @param {ReadyWidget} widget - The widget
+ * @returns {string} The argument, after a comma
+ */
+function slotsArgument(widget) {
+  return widget.slots.length === 0 ? '' : `, [${widget.slots.map((slot) => `'${slot}'`).join(', ')}]`
+}
+
+/**
+ * What a generic component's documentation says of its slots, in a framework
+ * @param {ReadyWidget} widget - The widget
+ * @param {string} fills - How the framework fills a default slot and a named one
+ * @returns {string} The sentence, with the newline before it; none when its view has no slots
+ */
+function slotsDoc(widget, fills) {
+  if (widget.slots.length === 0) {
+    return ''
+  }
+  return `\nThe app fills the view's slots (${widget.slots.map((slot) => `\`${slot}\``).join(', ')}): ${fills}.`
+}
+
+export { capital, docComment, kebab, readyRecord, slotsArgument, slotsDoc }

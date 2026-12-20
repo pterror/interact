@@ -3,7 +3,7 @@
  * headless hook (the app draws the parts with its own markup), both running on interact-react's ready.js.
  */
 
-import { capital, docComment, kebab, readyRecord } from './print-ready.js'
+import { capital, docComment, kebab, readyRecord, slotsArgument, slotsDoc } from './print-ready.js'
 
 /** @import { ReadyWidget } from './ready.js' */
 
@@ -27,8 +27,8 @@ import { readyComponent, readyHook } from './ready.js'
 
 ${record.statement}
 
-${docComment(`${widget.doc}\n\nReact draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.`)}
-const ${component} = /* @__PURE__ */ readyComponent(ready, '${component}')
+${docComment(`${widget.doc}\n\nReact draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.${slotsDoc(widget, 'the default slot with its children, any other by the prop of its name')}`)}
+const ${component} = /* @__PURE__ */ readyComponent(ready, '${component}'${slotsArgument(widget)})
 
 ${docComment(`${widget.doc}\n\nHeadless: the app draws each part of \`view\` with its own markup, spreading \`propsOf(part)\` on it, and the live region\nafter the parts, spreading \`liveRegion\`.`)}
 const use${component} = /* @__PURE__ */ readyHook(ready)

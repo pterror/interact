@@ -4,7 +4,7 @@
  * parts with its own markup), both running on interact-solid's ready.js over that version's adapter.
  */
 
-import { capital, docComment, kebab, readyRecord } from './print-ready.js'
+import { capital, docComment, kebab, readyRecord, slotsArgument, slotsDoc } from './print-ready.js'
 
 /** @import { ReadyWidget } from './ready.js' */
 
@@ -27,8 +27,8 @@ import { adapter } from '${at.up}${at.adapter}'
 
 ${record.statement}
 
-${docComment(`${widget.doc}\n\nSolid draws it (${at.version}): each part as the element the DOM renderer would draw, so a server renders what the\nclient hydrates.`)}
-const ${component} = /* @__PURE__ */ readyComponent(adapter, ready)
+${docComment(`${widget.doc}\n\nSolid draws it (${at.version}): each part as the element the DOM renderer would draw, so a server renders what the\nclient hydrates.${slotsDoc(widget, 'the default slot with its children, any other by the prop of its name')}`)}
+const ${component} = /* @__PURE__ */ readyComponent(adapter, ready${slotsArgument(widget)})
 
 ${docComment(`${widget.doc}\n\nHeadless (${at.version}): the app draws each part of \`view()\` with its own markup, spreading \`propsOf(part)\` on it\n(which follows that part as the view changes), and the live region after the parts, spreading \`liveRegion\`.`)}
 const create${component} = /* @__PURE__ */ readyPrimitive(adapter, ready)

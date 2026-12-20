@@ -5,8 +5,13 @@
  * Where it draws: an instance draws in a shadow root of its own (styled by `::part(<part> <state>…)`, and `:state()` on
  * the element for the states of the parts drawn once), unless it has the `light` attribute when it starts, when it
  * draws into itself as its children (styled by `data-part` and `data-<state>`). One that already has a shadow root
- * when it starts (a declarative one, from server HTML) draws in it. Either way, what is already where it draws when it
- * starts is taken for server HTML and hydrated: adopted as it is, and listened to.
+ * when it starts (a declarative one, from server HTML) draws in it. A drawing already where it draws when it starts is
+ * taken for server HTML and hydrated: adopted as it is, and listened to. In light DOM that is children that end with
+ * the live region; any other children are the app's content for the view's slots.
+ *
+ * The app fills a slot of the view with the element's own children: in a shadow root each is a `<slot>` (the default
+ * slot unnamed), which the children with that `slot` attribute fill; in light DOM the children are moved into the
+ * slot's place when it starts, each by its `slot` attribute (those without one into the default slot).
  *
  * Its parts' ids start with its own `id`; in a shadow root, where ids are the root's own, an element without one uses
  * its tag, and in light DOM one is made for it (so light DOM is hydrated only with an `id` the server used too).
@@ -51,6 +56,7 @@ export type ServerOptions = Readonly<{
         [name: string]: string;
     }> | undefined;
     item?: ((item: ItemId, collection: string) => string) | undefined;
+    slot?: ((slot: string) => string) | undefined;
 }>;
 export type ReadyElementBase<P, I, T> = HTMLElement & {
     outside: Readonly<{
@@ -75,7 +81,7 @@ export type Held = Readonly<{
     collection: string;
 }>;
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
-/** @import { ItemId, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /**
@@ -103,14 +109,16 @@ export type Held = Readonly<{
  */
 /**
  * How a server renders an element: its `id` (needed in light DOM), whether it draws in light DOM, its tag (by default
- * the element's), the ids of the elements outside it its view refers to, and the HTML an item is drawn as (by default
- * its identity's text)
+ * the element's), the ids of the elements outside it its view refers to, the HTML an item is drawn as (by default
+ * its identity's text), and the HTML of the app's content for each slot (by default none): in light DOM in the slot's
+ * place, in a shadow root as the element's children after it (a named slot's in a `<span slot>` of its name)
  * @typedef {Readonly<{
  *   id?: string | undefined,
  *   light?: boolean | undefined,
  *   tag?: string | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   item?: ((item: ItemId, collection: string) => string) | undefined,
+ *   slot?: ((slot: string) => string) | undefined,
  * }>} ServerOptions
  */
 /**

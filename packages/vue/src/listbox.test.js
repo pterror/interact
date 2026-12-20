@@ -58,7 +58,7 @@ const AppListbox = defineComponent(
           if ('part' in content) {
             return draw(content.part)
           }
-          return 'text' in content ? content.text : String(content.item)
+          return 'text' in content ? content.text : 'item' in content ? String(content.item) : ''
         }),
       )
     return () => [draw(view.value.root), h('div', liveRegion)]

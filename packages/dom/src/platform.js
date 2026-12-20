@@ -182,6 +182,22 @@ function partsOf(view) {
 }
 
 /**
+ * A node's parent in the composed tree: the slot it is assigned to, a shadow root's host, or its parent
+ * @param {Node} node - The node
+ * @returns {Node | null} Its parent
+ */
+function composedParent(node) {
+  if (node instanceof Element || node instanceof Text) {
+    /** @type {unknown} happy-dom leaves it undefined, not null, on a node in no slot */
+    const slot = node.assignedSlot
+    if (slot instanceof Element) {
+      return slot
+    }
+  }
+  return isShadowRoot(node) ? node.host : node.parentNode
+}
+
+/**
  * The platform's side of drawing views: drawing a view is `begin`, `place` for each part's element, `finish` with the
  * view, and `end`; a view another drew is `adopt`ed
  * @param {PlatformOptions} options - What it works on
@@ -235,12 +251,12 @@ function domPlatform(options) {
   }
 
   /**
-   * The part a node is in
+   * The part a node is in, up the composed tree: a node the app put in a slot is in the part that holds the slot
    * @param {Node | null} node - The node
    * @returns {Ref | null} The part, or `null` outside the widget
    */
   const partOf = (node) => {
-    for (let at = node; at !== null; at = isShadowRoot(at) ? at.host : at.parentNode) {
+    for (let at = node; at !== null; at = composedParent(at)) {
       const ref = at instanceof Element ? refs.get(at) : undefined
       if (ref !== undefined) {
         return ref

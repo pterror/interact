@@ -5,8 +5,13 @@
  * Where it draws: an instance draws in a shadow root of its own (styled by `::part(<part> <state>…)`, and `:state()` on
  * the element for the states of the parts drawn once), unless it has the `light` attribute when it starts, when it
  * draws into itself as its children (styled by `data-part` and `data-<state>`). One that already has a shadow root
- * when it starts (a declarative one, from server HTML) draws in it. Either way, what is already where it draws when it
- * starts is taken for server HTML and hydrated: adopted as it is, and listened to.
+ * when it starts (a declarative one, from server HTML) draws in it. A drawing already where it draws when it starts is
+ * taken for server HTML and hydrated: adopted as it is, and listened to. In light DOM that is children that end with
+ * the live region; any other children are the app's content for the view's slots.
+ *
+ * The app fills a slot of the view with the element's own children: in a shadow root each is a `<slot>` (the default
+ * slot unnamed), which the children with that `slot` attribute fill; in light DOM the children are moved into the
+ * slot's place when it starts, each by its `slot` attribute (those without one into the default slot).
  *
  * Its parts' ids start with its own `id`; in a shadow root, where ids are the root's own, an element without one uses
  * its tag, and in light DOM one is made for it (so light DOM is hydrated only with an `id` the server used too).
@@ -32,7 +37,7 @@ import { render } from '@pterror/interact-dom/render'
 import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/interact-dom/ssr'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
-/** @import { ItemId, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 
@@ -65,14 +70,16 @@ import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/inte
 
 /**
  * How a server renders an element: its `id` (needed in light DOM), whether it draws in light DOM, its tag (by default
- * the element's), the ids of the elements outside it its view refers to, and the HTML an item is drawn as (by default
- * its identity's text)
+ * the element's), the ids of the elements outside it its view refers to, the HTML an item is drawn as (by default
+ * its identity's text), and the HTML of the app's content for each slot (by default none): in light DOM in the slot's
+ * place, in a shadow root as the element's children after it (a named slot's in a `<span slot>` of its name)
  * @typedef {Readonly<{
  *   id?: string | undefined,
  *   light?: boolean | undefined,
  *   tag?: string | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   item?: ((item: ItemId, collection: string) => string) | undefined,
+ *   slot?: ((slot: string) => string) | undefined,
  * }>} ServerOptions
  */
 
@@ -204,6 +211,70 @@ function serverAttributes(kinds, props, options) {
 }
 
 /**
+ * The slots a part and the parts in it have, each once, in order
+ * @param {Part} part - The part
+ * @returns {readonly string[]} The slots
+ */
+function slotsOf(part) {
+  /** @type {Set<string>} */
+  const found = new Set()
+  /** @type {Part[]} */
+  const pending = [part]
+  for (let next = pending.shift(); next !== undefined; next = pending.shift()) {
+    for (const content of next.content) {
+      if ('slot' in content) {
+        found.add(content.slot)
+      } else if ('part' in content) {
+        pending.push(content.part)
+      }
+    }
+  }
+  return [...found]
+}
+
+/**
+ * The app's content for a slot as a shadow root's host holds it: the default slot's as it is, a named slot's in a
+ * `<span>` that has its name
+ * @param {string} slot - The slot
+ * @param {string} html - The content, as HTML
+ * @returns {string} The host's children, as HTML
+ */
+function slotChildren(slot, html) {
+  if (html === '') {
+    return ''
+  }
+  return slot === 'default' ? html : `<span slot="${escapeHtml(slot)}">${html}</span>`
+}
+
+/**
+ * Whether an element's children are a drawing, which ends with the live region, rather than the app's content
+ * @param {Element} element - The element
+ * @returns {boolean} Whether they are
+ */
+function holdsDrawing(element) {
+  return element.lastElementChild?.getAttribute('role') === 'status'
+}
+
+/**
+ * Takes an element's children out of it, as the app's content for the slots of a view drawn into it in light DOM: each
+ * by its `slot` attribute, those without one (and text) for the default slot
+ * @param {Element} element - The element
+ * @returns {ReadonlyMap<string, readonly Node[]>} The content, by slot
+ */
+function takeSlotted(element) {
+  /** @type {Map<string, Node[]>} */
+  const slotted = new Map()
+  for (let node = element.firstChild; node !== null; node = element.firstChild) {
+    const slot = node instanceof Element ? (node.getAttribute('slot') ?? 'default') : 'default'
+    const content = slotted.get(slot) ?? []
+    content.push(node)
+    slotted.set(slot, content)
+    node.remove()
+  }
+  return slotted
+}
+
+/**
  * Makes a ready widget's element: the class a generated element extends (in a call, so that importing a module defines
  * no class over `HTMLElement`, which a server doesn't have), and its server HTML
  * @template M, A, W, I, T
@@ -230,13 +301,20 @@ function readyElement(ready, spec) {
         ready.description.params(props),
       )
       const item = options.item ?? ((one) => escapeHtml(String(one)))
+      const fill = options.slot ?? (() => '')
       const drawn = renderToString(view, {
         item,
         naming: { outside: options.outside ?? {}, prefix: options.id ?? tag },
         shadow: !light,
+        slot: fill,
       })
       const attributes = serverAttributes(spec.attributes, props, options)
-      return `<${tag}${attributes}>${light ? drawn : declarativeShadowRoot(drawn)}</${tag}>`
+      const children = light
+        ? ''
+        : slotsOf(view.root)
+            .map((slot) => slotChildren(slot, fill(slot)))
+            .join('')
+      return `<${tag}${attributes}>${light ? drawn : `${declarativeShadowRoot(drawn)}${children}`}</${tag}>`
     },
   }
 }
@@ -523,6 +601,9 @@ function elementClass(ready, spec) {
       const existing = internals?.shadowRoot ?? this.shadowRoot
       const shadow = existing !== null || !this.hasAttribute('light')
       const target = existing ?? (shadow ? this.attachShadow({ mode: 'open' }) : this)
+      const hydrate = shadow ? target.hasChildNodes() : holdsDrawing(this)
+      /** @type {ReadonlyMap<string, readonly Node[]>} */
+      const slotted = shadow || hydrate ? new Map() : takeSlotted(this)
       const prefix = this.#prefix(shadow)
       for (const value of ready.values) {
         if (Reflect.get(this.#props, value.prop) === undefined) {
@@ -535,7 +616,7 @@ function elementClass(ready, spec) {
       /** @type {ReturnType<typeof startComponent<P, M, A, W, I>> | null} */
       let component = null
       const drawn = render({
-        hydrate: target.hasChildNodes(),
+        hydrate,
         input: (input) => {
           if (component?.input(input) === true) {
             drawn.effect({ type: 'preventDefault' })
@@ -553,6 +634,11 @@ function elementClass(ready, spec) {
         },
         measure: true,
         messages: { ...ready.description.messages, ...this.#messages },
+        slot: (slot, holder, hydrated) => {
+          if (!hydrated) {
+            holder.replaceChildren(...(slotted.get(slot) ?? []))
+          }
+        },
         naming: { outside: this.#outside ?? {}, prefix },
         now: clock.now,
         target,

@@ -169,8 +169,9 @@ function boundValue(prop, spec) {
 
 /**
  * A ready widget, as a component runs it: the widget made from its implementations, the ready implementations, the
- * widget's parameters from the component's props, and, for a widget whose steps read its parameters (a slider's
- * scale), the input telling it they changed
+ * widget's parameters from the component's props, for a widget whose steps read its parameters (a slider's scale) the
+ * input telling it they changed, and the slots its view has (`default` the one a framework fills with children), which
+ * the generated components are typed by
  * @template P, M, A, W
  * @template [I=unknown]
  * @typedef {Readonly<{
@@ -178,6 +179,7 @@ function boundValue(prop, spec) {
  *   implementations: M,
  *   params: (props: P) => A,
  *   paramsChanged?: ((params: A) => I) | undefined,
+ *   slots?: readonly string[] | undefined,
  * }>} ComponentDescription
  */
 

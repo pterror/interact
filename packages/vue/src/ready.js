@@ -67,7 +67,25 @@ const { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, wa
  */
 
 /**
- * A generic component's slots: the default slot draws an item, given the item and its collection
+ * @param {unknown} value - What a component's slots have by a name
+ * @returns {value is (scope: object) => VNode[]} Whether it is a slot function, as Vue gives each slot the app fills
+ */
+function isSlot(value) {
+  return typeof value === 'function'
+}
+
+/**
+ * What a slot the app fills draws, given no scope
+ * @param {unknown} slot - The component's slot function by the slot's name, if the app gave one
+ * @returns {VNode[] | undefined} What it draws
+ */
+function slotContent(slot) {
+  return isSlot(slot) ? slot({}) : undefined
+}
+
+/**
+ * A generic component's slots: the default slot draws an item, given the item and its collection, in a widget with a
+ * collection; in one whose view has slots, each slot of the view is the component's slot by its name, given no scope
  * @typedef {SlotsType<{ default?: (scope: Readonly<{ item: ItemId, collection: string }>) => VNode[] }>} ItemSlots
  */
 
@@ -337,6 +355,13 @@ function readyComponent(ready, name, props) {
             }
             if ('text' in child) {
               return child.text
+            }
+            if ('slot' in child) {
+              return h(
+                ITEM_HOLDER.tag,
+                { ...vueProps(ITEM_HOLDER.attributes), key: `slot ${child.slot}` },
+                slotContent(Reflect.get(context.slots, child.slot)),
+              )
             }
             return h(
               ITEM_HOLDER.tag,

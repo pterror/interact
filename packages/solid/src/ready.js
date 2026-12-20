@@ -70,6 +70,14 @@ import { createUniqueId, untrack } from 'solid-js'
  */
 
 /**
+ * The app's content for a generic component's slots: the default slot's as its children, each other's as the prop the
+ * slot is named
+ * @template {string} S
+ * @typedef {('default' extends S ? Readonly<{ children?: SolidElement | undefined }> : unknown) &
+ *   Readonly<{ [K in Exclude<S, 'default'>]?: SolidElement | undefined }>} SlotProps
+ */
+
+/**
  * What the headless primitive gives the app: the view; each part's props (spread on the element the app draws it as),
  * which follow the part with its identity as the view changes; and the live region's (spread on an element the app
  * draws after the parts)
@@ -138,7 +146,7 @@ function call(props, name, value) {
 
 /**
  * The key of one of a part's children, unique among them: a part's by its identity, an item's by its collection and
- * identity, a text's by its place
+ * identity, a text's by its place, a slot's by its name
  * @param {ReturnType<typeof childrenOf>[number]} child - The child
  * @param {number} at - Its place
  * @returns {string} The key
@@ -150,7 +158,18 @@ function entryOf(child, at) {
   if ('text' in child) {
     return `text ${String(at)}`
   }
+  if ('slot' in child) {
+    return `slot ${child.slot}`
+  }
   return `item ${child.collection} ${keyOf({ item: child.item, part: '' })}`
+}
+
+/**
+ * @param {unknown} value - A prop
+ * @returns {value is SolidElement} Whether Solid draws it: a slot's props are typed so
+ */
+function isElement(value) {
+  return value !== undefined
 }
 
 /**
@@ -331,11 +350,13 @@ function liveRegionProps(solid, ref) {
 /**
  * Makes a ready widget's generic component: Solid draws the view as the DOM renderer would, each part once by identity
  * @template P, M, A, W, I, T
+ * @template {string} [S=never]
  * @param {Adapter} solid - The version's adapter
  * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
- * @returns {(props: ReadyProps<P, M, I, T> & ItemProps) => SolidElement} The component
+ * @param {readonly S[]} [_slots] - The slots its view has, which type its slot props
+ * @returns {(props: ReadyProps<P, M, I, T> & ItemProps & SlotProps<S>) => SolidElement} The component
  */
-function readyComponent(solid, ready) {
+function readyComponent(solid, ready, _slots) {
   return (props) => {
     const { live, naming, view } = runReady(solid, ready, props)
     const parts = solid.memo(
@@ -395,6 +416,16 @@ function readyComponent(solid, ready) {
       }
       if ('part' in child) {
         return draw(keyOf(refOf(child.part)))
+      }
+      if ('slot' in child) {
+        const prop = child.slot === 'default' ? 'children' : child.slot
+        return solid.element(ITEM_HOLDER.tag, solid.attributes(ITEM_HOLDER.attributes), {
+          get children() {
+            /** @type {unknown} */
+            const filled = Reflect.get(props, prop)
+            return isElement(filled) ? filled : undefined
+          },
+        })
       }
       return solid.element(ITEM_HOLDER.tag, solid.attributes(ITEM_HOLDER.attributes), {
         get children() {

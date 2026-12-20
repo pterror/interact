@@ -99,7 +99,13 @@ function AppListbox(props) {
       }
       return () => {
         const content = now().content[Number(entry)]
-        return content === undefined || 'part' in content ? '' : 'text' in content ? content.text : String(content.item)
+        return content === undefined || 'part' in content
+          ? ''
+          : 'text' in content
+            ? content.text
+            : 'item' in content
+              ? String(content.item)
+              : ''
       }
     })
     return adapter.element(part.role === 'listbox' ? 'ul' : 'li', listbox.propsOf(part), {
