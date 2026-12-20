@@ -496,6 +496,30 @@
               }
             },
             {
+              "description": "The widget's `alert`",
+              "fieldName": "alert",
+              "name": "alert",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `titled`",
+              "fieldName": "titled",
+              "name": "titled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `described`",
+              "fieldName": "described",
+              "name": "described",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",
@@ -514,7 +538,7 @@
           "cssParts": [],
           "cssStates": [],
           "customElement": true,
-          "description": "The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's\nchildren over the page while it is open, everything else inert. `open` is its state: the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens\nit; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible\nname, where its content has no heading the app names it by.",
+          "description": "The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's\nchildren over the page while it is open, everything else inert. `open` is its state: the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens\nit; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's\n`title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name\nwhere it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.",
           "events": [
             {
               "description": "`open` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -543,6 +567,33 @@
                 "text": "DialogProps['defaultOpen']"
               },
               "attribute": "default-open"
+            },
+            {
+              "description": "The widget's `alert`",
+              "kind": "field",
+              "name": "alert",
+              "type": {
+                "text": "DialogProps['alert']"
+              },
+              "attribute": "alert"
+            },
+            {
+              "description": "The widget's `titled`",
+              "kind": "field",
+              "name": "titled",
+              "type": {
+                "text": "DialogProps['titled']"
+              },
+              "attribute": "titled"
+            },
+            {
+              "description": "The widget's `described`",
+              "kind": "field",
+              "name": "described",
+              "type": {
+                "text": "DialogProps['described']"
+              },
+              "attribute": "described"
             },
             {
               "description": "The widget's `label`",
@@ -615,6 +666,14 @@
             {
               "description": "The default slot: the element's children without a `slot` attribute",
               "name": ""
+            },
+            {
+              "description": "The `title` slot: the element's children with `slot=\"title\"`",
+              "name": "title"
+            },
+            {
+              "description": "The `description` slot: the element's children with `slot=\"description\"`",
+              "name": "description"
             }
           ],
           "superclass": {

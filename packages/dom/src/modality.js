@@ -1,5 +1,7 @@
 /**
- * Modality in the DOM: while a modal popup is shown, everything outside it is inert and the document doesn't scroll.
+ * Modality in the DOM: while a modal popup is shown, everything outside it is inert, the document doesn't scroll, and
+ * Tab and Shift+Tab go round the elements in it (as the WAI-ARIA APG's modal dialog asks), which it gives focus to
+ * when it opens, as HTML's dialog focusing steps do.
  */
 
 /**
@@ -97,4 +99,110 @@ function inertOutside(element, spared) {
   }
 }
 
-export { inertOutside, isShadowRoot, lockScroll }
+/** What takes focus by Tab, unless disabled, hidden, or taken out of the order */
+const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable]'
+
+/**
+ * The elements in an element, in the composed tree's order: through shadow roots, and through slots to what is
+ * assigned to them (what a slot holds, where nothing is)
+ * @param {Element} element - The element
+ * @returns {readonly Element[]} The elements in it, not the element itself
+ */
+function composedElements(element) {
+  /** @type {Element[]} */
+  const found = []
+  /** @param {Element} at - An element whose children are walked */
+  const walk = (at) => {
+    /** @type {readonly Element[]} */
+    let children = [...(at.shadowRoot ?? at).children]
+    if (at instanceof HTMLSlotElement) {
+      const assigned = at.assignedElements({ flatten: true })
+      children = assigned.length > 0 ? assigned : children
+    }
+    for (const child of children) {
+      found.push(child)
+      walk(child)
+    }
+  }
+  walk(element)
+  return found
+}
+
+/**
+ * @param {Element} element - An element
+ * @returns {element is HTMLElement} Whether Tab can reach it: focusable, in the order, enabled, drawn, not inert
+ */
+function isTabbable(element) {
+  if (!(element instanceof HTMLElement) || !element.matches(FOCUSABLE) || element.tabIndex < 0) {
+    return false
+  }
+  if (element.matches(':disabled') || element.closest('[inert]') !== null) {
+    return false
+  }
+  return typeof element.checkVisibility !== 'function' || element.checkVisibility()
+}
+
+/**
+ * @param {Element} element - A modal element
+ * @returns {readonly HTMLElement[]} The elements in it Tab reaches, in order (a positive `tabindex` first, as the
+ *   browser goes)
+ */
+function tabbablesIn(element) {
+  const all = composedElements(element).filter((found) => isTabbable(found))
+  const ordered = all.filter((found) => found.tabIndex > 0).toSorted((a, b) => a.tabIndex - b.tabIndex)
+  return [...ordered, ...all.filter((found) => found.tabIndex === 0)]
+}
+
+/**
+ * Where focus goes as a modal element opens, as HTML's dialog focusing steps choose: the element in it marked
+ * `autofocus`, else the first Tab reaches, else the element itself
+ * @param {HTMLElement} element - The modal element
+ * @returns {HTMLElement} The element to focus
+ */
+function focusDelegate(element) {
+  const marked = composedElements(element).find(
+    (found) => found instanceof HTMLElement && found.hasAttribute('autofocus') && !found.matches(':disabled'),
+  )
+  if (marked instanceof HTMLElement) {
+    return marked
+  }
+  return tabbablesIn(element)[0] ?? element
+}
+
+/**
+ * Keeps Tab and Shift+Tab in a modal element: from its last element Tab goes to its first, and from its first (or
+ * the element itself) Shift+Tab to its last
+ * @param {HTMLElement} element - The modal element
+ * @returns {() => void} Letting Tab go (once)
+ */
+function trapTab(element) {
+  /** @param {KeyboardEvent} event - A key going down in it */
+  const onKey = (event) => {
+    if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) {
+      return
+    }
+    const tabbables = tabbablesIn(element)
+    const [first] = tabbables
+    const last = tabbables.at(-1)
+    /** @type {unknown} */
+    const from = event.composedPath()[0]
+    if (first === undefined || last === undefined) {
+      event.preventDefault()
+      return
+    }
+    const at = from instanceof HTMLElement ? tabbables.indexOf(from) : -1
+    if (event.shiftKey && at <= 0) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (at === -1 || at === tabbables.length - 1)) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+  element.addEventListener('keydown', onKey)
+  return () => {
+    element.removeEventListener('keydown', onKey)
+  }
+}
+
+export { focusDelegate, inertOutside, isShadowRoot, lockScroll, tabbablesIn, trapTab }

@@ -1,7 +1,10 @@
 /**
- * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/): one part holding
- * the app's content (the default slot), shown over the page while it is open, everything else inert. Opening it
- * gives it focus, unless focus is in it already (the app's content may take it first), and closing it gives focus
+ * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), or its alert
+ * dialog (https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/): one part holding the app's content (the default
+ * slot), shown over the page while it is open, everything else inert, and Tab going round the elements in it (the
+ * renderer's). Where the app gives them, a title part (the `title` slot) names it and a description part (the
+ * `description` slot) describes it; otherwise `label` names it. Opening it gives it focus, which the renderer gives
+ * on to the first element in it (as HTML's dialog does), unless focus is in it already, and closing it gives focus
  * back to where it was before (the renderer's). It closes on `close` and on a press outside it, each a change to the
  * bound value `open`, held optimistically until the app settles it. Which input makes which command is the
  * bindings' (dialog-bindings.js); nothing here names a key.
@@ -18,9 +21,11 @@ import { part } from '@pterror/interact-behavior/view'
 /** @typedef {number} i53 */
 
 /**
- * What a dialog starts from: whether it is open (the app's), and its accessible name, if its content has no heading
- * that names it
- * @typedef {Readonly<{ open: boolean, label: string | null }>} DialogParams
+ * What a dialog starts from: whether it is open (the app's); whether it is an alert dialog, which asks the person to
+ * respond to its message; whether the app gives it a title and a description; and its accessible name, where it has
+ * no title
+ * @typedef {Readonly<{ open: boolean, alert: boolean, titled: boolean, described: boolean, label: string | null }>}
+ *   DialogParams
  */
 
 /**
@@ -55,8 +60,12 @@ import { part } from '@pterror/interact-behavior/view'
  * }>} DialogState
  */
 
-/** The id of the one part */
+/** The id of the dialog's part */
 const DIALOG = 'dialog'
+/** The id of the part holding its title */
+const TITLE = 'title'
+/** The id of the part holding its description */
+const DESCRIPTION = 'description'
 
 /**
  * What shows: the last change the app hasn't settled, else the app's state
@@ -127,7 +136,8 @@ function init(params) {
 }
 
 /**
- * The view: the dialog, a modal popup in the middle of the view holding the app's content, focus in it while open
+ * The view: the dialog, a modal popup in the middle of the view holding the app's title, description and content,
+ * named by its title (else by `label`) and described by its description, focus in it while open
  * @param {DialogState} state - The state
  * @param {DialogParams} params - What it started from: the name
  * @returns {View} The view
@@ -136,17 +146,30 @@ function viewOf(state, params) {
   /** @type {Ref} */
   const self = { item: null, part: DIALOG }
   /** @type {Part} */
+  const title = { ...part(TITLE, 'title', null), content: [{ slot: 'title' }] }
+  /** @type {Part} */
+  const description = { ...part(DESCRIPTION, 'description', null), content: [{ slot: 'description' }] }
+  /** @type {Ref | null} */
+  const labelledby = params.titled ? { item: null, part: TITLE } : null
+  /** @type {Ref | null} */
+  const describedby = params.described ? { item: null, part: DESCRIPTION } : null
+  /** @type {Part} */
   const root = {
     ...part(DIALOG, 'dialog', null),
-    aria: { label: params.label, modal: true },
-    content: [{ slot: 'default' }],
+    aria: { describedby, label: params.titled ? null : params.label, labelledby, modal: true },
+    content: [
+      ...(params.titled ? [{ part: title }] : []),
+      ...(params.described ? [{ part: description }] : []),
+      { slot: 'default' },
+    ],
     hidden: !state.open,
     popup: { anchor: null, fallbacks: [], modal: true, side: 'block-end' },
-    role: 'dialog',
-    states: { open: state.open },
+    role: params.alert ? 'alertdialog' : 'dialog',
+    states: { alert: params.alert, open: state.open },
     tabindex: -1,
   }
-  const inside = (state.focus?.part ?? '') === DIALOG
+  const within = state.focus?.part ?? ''
+  const inside = within === DIALOG || within === TITLE || within === DESCRIPTION
   /** @type {Ref | null} */
   let focus = null
   if (state.open) {

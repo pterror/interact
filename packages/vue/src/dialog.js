@@ -26,8 +26,9 @@ const ready = /* @__PURE__ */ readyWidget({
  * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's
  * children over the page while it is open, everything else inert. `open` is its state: the app's when its prop is
  * given, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens
- * it; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible
- * name, where its content has no heading the app names it by.
+ * it; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's
+ * `title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name
+ * where it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each slot of the view by the slot of its name, given no scope. A bound value is
@@ -37,6 +38,9 @@ const Dialog = /* @__PURE__ */ readyComponent(ready, 'Dialog', {
   ...hostProps,
   open: { default: undefined, type: Boolean },
   defaultOpen: { default: undefined, type: Boolean },
+  alert: { default: undefined, type: Boolean },
+  titled: { default: undefined, type: Boolean },
+  described: { default: undefined, type: Boolean },
   label: null,
   implementations: null,
 })
@@ -45,8 +49,9 @@ const Dialog = /* @__PURE__ */ readyComponent(ready, 'Dialog', {
  * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's
  * children over the page while it is open, everything else inert. `open` is its state: the app's when its prop is
  * given, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens
- * it; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible
- * name, where its content has no heading the app names it by.
+ * it; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's
+ * `title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name
+ * where it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

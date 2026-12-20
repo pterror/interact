@@ -14,7 +14,7 @@ import { attributesOf, idOf, keyOf, refOf, sameRef } from './attributes.js'
 import { hostStates } from './hooks.js'
 import { originOf } from './input.js'
 import { wording } from './messages.js'
-import { inertOutside, isShadowRoot, lockScroll } from './modality.js'
+import { focusDelegate, inertOutside, isShadowRoot, lockScroll, trapTab } from './modality.js'
 import { inputSource, isSourceEffect } from './source.js'
 
 /** @import { Part, Ref, StateValue, View } from '@pterror/interact-behavior/view' */
@@ -247,6 +247,8 @@ function domPlatform(options) {
   let restoreTo = null
   /** @type {Element | null} The modal popup that closed last, until focus is brought into line */
   let closedModal = null
+  /** @type {Element | null} The modal popup that opened last, until focus is brought into line */
+  let openedModal = null
   /** @type {ReadonlySet<string>} */
   let statesShown = new Set()
   let drawing = false
@@ -423,11 +425,14 @@ function domPlatform(options) {
       if (modal && record.modal === null) {
         const giveBack = inertOutside(element, new Set(live === null ? [] : [live]))
         const unlock = lockScroll(document)
+        const untrap = trapTab(element)
+        openedModal = element
         record.modal = {
           restore: focused,
           undo: () => {
             giveBack()
             unlock()
+            untrap()
           },
         }
       } else if (!modal && record.modal !== null) {
@@ -444,15 +449,18 @@ function domPlatform(options) {
    * Brings focus into line with the view. A view that gives no part focus leaves focus where it is, except that when a
    * modal popup closed with focus in it (or focus was lost with it), focus goes back to where it was before the popup
    * opened (which may be outside the widget, where no view can name it). Focus in a popup just hidden is still there
-   * until the browser moves it off, later
+   * until the browser moves it off, later. A view giving focus to a modal popup just opened gives it to what the popup
+   * delegates it to (modality.js)
    * @param {View} view - The view
    * @returns {void}
    */
   const applyFocus = (view) => {
     const restore = restoreTo
     const closed = closedModal
+    const opened = openedModal
     restoreTo = null
     closedModal = null
+    openedModal = null
     const focused = focusedElement(document)
     if (view.focus === null) {
       const lost =
@@ -466,7 +474,13 @@ function domPlatform(options) {
       return
     }
     const element = elementOf(view.focus)
-    if (element !== null && !sameRef(partOf(focused), view.focus)) {
+    if (element === null) {
+      return
+    }
+    // Showing a popup focuses it where it is marked autofocus, before its focus is delegated
+    if (element === opened && (focused === element || !sameRef(partOf(focused), view.focus))) {
+      focusDelegate(element).focus()
+    } else if (!sameRef(partOf(focused), view.focus)) {
       element.focus()
     }
   }

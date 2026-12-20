@@ -2,8 +2,9 @@
  * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's
  * children over the page while it is open, everything else inert. `open` is its state: the app's when its prop is
  * given, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens
- * it; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible
- * name, where its content has no heading the app names it by.
+ * it; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's
+ * `title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name
+ * where it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.
  */
 
 import { READY_IMPLEMENTATIONS, isChangeTo } from './button-parts.js'
@@ -21,6 +22,9 @@ import { dialog } from './dialog.js'
  * @typedef {Readonly<{
  *   open?: boolean | undefined,
  *   defaultOpen?: boolean | undefined,
+ *   alert?: boolean | undefined,
+ *   titled?: boolean | undefined,
+ *   described?: boolean | undefined,
  *   label?: string | null | undefined,
  *   implementations?: Partial<ButtonImplementations> | undefined,
  * }>} DialogProps
@@ -39,7 +43,13 @@ function openOf(props) {
  * @returns {DialogParams} The dialog's parameters
  */
 function paramsOf(props) {
-  return { label: props.label ?? null, open: openOf(props) }
+  return {
+    alert: props.alert ?? false,
+    described: props.described ?? false,
+    label: props.label ?? null,
+    open: openOf(props),
+    titled: props.titled ?? false,
+  }
 }
 
 /**
@@ -98,7 +108,7 @@ const dialogComponent = {
   implementations: READY_IMPLEMENTATIONS,
   messages: dialogMessages,
   params: paramsOf,
-  slots: ['default'],
+  slots: ['default', 'title', 'description'],
   values: {
     open: {
       apply: applyOpen,

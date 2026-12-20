@@ -12,14 +12,23 @@ declare const ready: Readonly<{
         params: (props: Readonly<{
             open?: boolean | undefined;
             defaultOpen?: boolean | undefined;
+            alert?: boolean | undefined;
+            titled?: boolean | undefined;
+            described?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
         }>) => Readonly<{
             open: boolean;
+            alert: boolean;
+            titled: boolean;
+            described: boolean;
             label: string | null;
         }>;
         paramsChanged?: ((params: Readonly<{
             open: boolean;
+            alert: boolean;
+            titled: boolean;
+            described: boolean;
             label: string | null;
         }>) => import("@pterror/interact-widgets/dialog").DialogInput) | undefined;
         slots?: readonly string[] | undefined;
@@ -32,12 +41,18 @@ declare const ready: Readonly<{
         initial: (props: Readonly<{
             open?: boolean | undefined;
             defaultOpen?: boolean | undefined;
+            alert?: boolean | undefined;
+            titled?: boolean | undefined;
+            described?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
         }>) => unknown;
         start: (props: Readonly<{
             open?: boolean | undefined;
             defaultOpen?: boolean | undefined;
+            alert?: boolean | undefined;
+            titled?: boolean | undefined;
+            described?: boolean | undefined;
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
         }>, implementations: Readonly<Record<string, never>>, out: Readonly<{
@@ -49,6 +64,9 @@ declare const ready: Readonly<{
             settle: (props: Readonly<{
                 open?: boolean | undefined;
                 defaultOpen?: boolean | undefined;
+                alert?: boolean | undefined;
+                titled?: boolean | undefined;
+                described?: boolean | undefined;
                 label?: string | null | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
             }>) => void;
@@ -65,6 +83,9 @@ declare const ready: Readonly<{
         isOpen: (state: import("@pterror/interact-widgets/dialog").DialogState) => boolean;
     }>, params: Readonly<{
         open: boolean;
+        alert: boolean;
+        titled: boolean;
+        described: boolean;
         label: string | null;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
@@ -78,6 +99,9 @@ declare const ready: Readonly<{
         isOpen: (state: import("@pterror/interact-widgets/dialog").DialogState) => boolean;
     }>, params: Readonly<{
         open: boolean;
+        alert: boolean;
+        titled: boolean;
+        described: boolean;
         label: string | null;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
@@ -97,6 +121,9 @@ declare const ready: Readonly<{
         send: (input: import("@pterror/interact-widgets/dialog").DialogInput) => void;
         params: (params: Readonly<{
             open: boolean;
+            alert: boolean;
+            titled: boolean;
+            described: boolean;
             label: string | null;
         }>) => void;
         stop: () => void;
@@ -108,8 +135,9 @@ export type DialogElement = ElementOf<typeof ready>;
  * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's
  * children over the page while it is open, everything else inert. `open` is its state: the app's when its prop is
  * given, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens
- * it; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible
- * name, where its content has no heading the app names it by.
+ * it; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's
+ * `title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name
+ * where it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.
  *
  * As a custom element (`<interact-dialog>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `open` hold the value now, and a change to one is a cancelable `openchange` event (`detail.value` the

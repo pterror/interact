@@ -182,14 +182,15 @@ describe.each(BROWSERS)('the select element (%s)', (engine) => {
   }, 30_000)
 })
 
-/** A dialog in its own shadow root holding a field, and the button that opens it */
+/** A dialog in its own shadow root holding a title and two fields, and the button that opens it */
 const DIALOG = `<button id="opener" type="button">Settings</button>
-<interact-dialog id="settings" label="Settings"><input id="name" aria-label="Name"></interact-dialog>`
+<interact-dialog id="settings" titled><h2 slot="title">Settings</h2><input id="name" aria-label="Name"><input
+id="mail" aria-label="Mail"></interact-dialog>`
 
 describe.each(BROWSERS)('the dialog element (%s)', (engine) => {
   const moduleUrl = import.meta.url
 
-  test('opens modal with focus in it, and Escape closes it, giving focus back', async () => {
+  test('opens modal with focus on its first field, Tab going round in it, and Escape closes it, giving focus back', async () => {
     const seen = await withPage({ body: DIALOG, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {
         const { defineDialog } = await import('../src/dialog.js')
@@ -205,24 +206,45 @@ describe.each(BROWSERS)('the dialog element (%s)', (engine) => {
       await shown.waitFor({ state: 'attached' })
       await page.locator('#opener').click()
       await shown.waitFor()
+      /** @returns {Promise<string | null>} The id of the element with focus */
+      const focusedId = () => page.evaluate(() => document.activeElement?.id ?? null)
       const opened = {
-        focused: await shown.evaluate((element) => Reflect.get(element.getRootNode(), 'activeElement') === element),
+        focused: await focusedId(),
+        named: await shown.evaluate((element) => {
+          /** @type {unknown} */
+          const labels = Reflect.get(element, 'ariaLabelledByElements')
+          /** @type {unknown} */
+          const title = Array.isArray(labels) ? labels[0] : null
+          const slot = title instanceof Element ? title.querySelector('slot') : null
+          return (
+            slot
+              ?.assignedElements()
+              .map((assigned) => assigned.textContent)
+              .join('') ?? null
+          )
+        }),
         outsideInert: await page
           .locator('#opener')
           .evaluate((element) => element.closest('[inert]') !== null || Reflect.get(element, 'inert') === true),
         problems: await audit(page, 'interact-dialog'),
       }
-      await page.locator('#name').focus()
-      const fieldKept = await page.evaluate(() => document.activeElement?.id ?? null)
+      /** @type {(string | null)[]} */
+      const round = []
+      for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+        // oxlint-disable-next-line no-await-in-loop -- where focus is after this key
+        round.push(await focusedId())
+      }
       await page.keyboard.press('Escape')
       await shown.waitFor({ state: 'hidden' })
-      const back = await page.evaluate(() => document.activeElement?.id ?? null)
-      return { back, fieldKept, opened }
+      const back = await focusedId()
+      return { back, opened, round }
     })
     expect(seen).toEqual({
       back: 'opener',
-      fieldKept: 'name',
-      opened: { focused: true, outsideInert: true, problems: [] },
+      opened: { focused: 'name', named: 'Settings', outsideInert: true, problems: [] },
+      round: ['mail', 'name', 'mail', 'name'],
     })
   }, 30_000)
 })

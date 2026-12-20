@@ -31,10 +31,13 @@ const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
     open: 'boolean',
     defaultOpen: 'boolean',
+    alert: 'boolean',
+    titled: 'boolean',
+    described: 'boolean',
     label: 'string',
   },
   empty: {},
-  props: ['open', 'defaultOpen', 'label', 'implementations'],
+  props: ['open', 'defaultOpen', 'alert', 'titled', 'described', 'label', 'implementations'],
   tag: 'interact-dialog',
 })
 
@@ -42,8 +45,9 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's
  * children over the page while it is open, everything else inert. `open` is its state: the app's when its prop is
  * given, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens
- * it; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible
- * name, where its content has no heading the app names it by.
+ * it; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's
+ * `title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name
+ * where it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.
  *
  * As a custom element (`<interact-dialog>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `open` hold the value now, and a change to one is a cancelable `openchange` event (`detail.value` the
@@ -71,6 +75,36 @@ function dialogElement() {
     /** @param {DialogProps['defaultOpen']} value - Its `defaultOpen` */
     set defaultOpen(value) {
       this[WRITE]('defaultOpen', value)
+    }
+
+    /** @returns {DialogProps['alert']} Its `alert` */
+    get alert() {
+      return this[READ]('alert')
+    }
+
+    /** @param {DialogProps['alert']} value - Its `alert` */
+    set alert(value) {
+      this[WRITE]('alert', value)
+    }
+
+    /** @returns {DialogProps['titled']} Its `titled` */
+    get titled() {
+      return this[READ]('titled')
+    }
+
+    /** @param {DialogProps['titled']} value - Its `titled` */
+    set titled(value) {
+      this[WRITE]('titled', value)
+    }
+
+    /** @returns {DialogProps['described']} Its `described` */
+    get described() {
+      return this[READ]('described')
+    }
+
+    /** @param {DialogProps['described']} value - Its `described` */
+    set described(value) {
+      this[WRITE]('described', value)
     }
 
     /** @returns {DialogProps['label']} Its `label` */

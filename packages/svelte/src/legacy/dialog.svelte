@@ -4,13 +4,14 @@
    * The modal dialog of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), holding the app's
    * children over the page while it is open, everything else inert. `open` is its state: the app's when its prop is
    * given, and the component's own otherwise, starting from `defaultOpen` (closed when neither is given). The app opens
-   * it; Escape and a press outside close it, a change told to the app, which settles it. `label` is its accessible
-   * name, where its content has no heading the app names it by.
+   * it; Escape and a press outside close it, a change told to the app, which settles it. With `titled`, the app's
+   * `title` slot names it, and with `described` its `description` slot describes it; `label` is its accessible name
+   * where it has no title. `alert` makes it an alert dialog (role `alertdialog`), whose description is its message.
    *
    * Svelte draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
    * Each bound value is a bindable prop (`bind:open`), and `on<Value>Change` is told each change.
    * The `item` slot draws an item the host draws (given `item` and `collection`), by default as its identity.
-   * The app fills the view's slots (`default`): the default slot with its children, any other by the slot of its name.
+   * The app fills the view's slots (`default`, `title`, `description`): the default slot with its children, any other by the slot of its name.
    *
    * For Svelte 3 and 4.
    */
@@ -28,4 +29,4 @@
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, open }} {write}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection}>{String(item)}</slot></svelte:fragment><svelte:fragment slot="app" let:fill>{#if fill === 'default'}<slot />{/if}</svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, open }} {write}><svelte:fragment slot="item" let:item let:collection><slot name="item" {item} {collection}>{String(item)}</slot></svelte:fragment><svelte:fragment slot="app" let:fill>{#if fill === 'default'}<slot />{/if}{#if fill === 'title'}<slot name="title" />{/if}{#if fill === 'description'}<slot name="description" />{/if}</svelte:fragment></Ready>

@@ -9,10 +9,11 @@ import { dialog } from '../src/dialog.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
 
 /** @import { View } from '@pterror/interact-behavior/view' */
-/** @import { DialogInput } from '../src/dialog.js' */
+/** @import { DialogInput, DialogParams } from '../src/dialog.js' */
 /** @import { RendererInput } from '../src/run-with-bindings.js' */
 
-const OPEN = { label: 'Settings', open: true }
+/** @type {DialogParams} */
+const OPEN = { alert: false, described: false, label: 'Settings', open: true, titled: false }
 
 /**
  * A mouse press outside the dialog
@@ -42,6 +43,7 @@ const PRESS = {
  *   effects: unknown[],
  *   input: (input: RendererInput) => void,
  *   send: (input: DialogInput) => void,
+ *   params: (params: DialogParams) => void,
  * }>} The run
  */
 function started() {
@@ -70,6 +72,9 @@ function started() {
     input: (input) => {
       run.input(input)
     },
+    params: (params) => {
+      run.params(params)
+    },
     send: (input) => {
       run.send(input)
     },
@@ -88,13 +93,54 @@ describe('the dialog', () => {
     const [state] = dialog.init(OPEN)
     const view = dialog.view(state, OPEN)
     expect(view.root.role).toBe('dialog')
-    expect(view.root.aria).toEqual({ label: 'Settings', modal: true })
+    expect(view.root.aria).toEqual({ describedby: null, label: 'Settings', labelledby: null, modal: true })
     expect(view.root.popup?.modal).toBe(true)
     expect(view.root.content).toEqual([{ slot: 'default' }])
     expect(view.focus).toEqual({ item: null, part: 'dialog' })
     const [shut] = dialog.init({ ...OPEN, open: false })
     expect(dialog.view(shut, OPEN).root.hidden).toBe(true)
     expect(dialog.view(shut, OPEN).focus).toBe(null)
+  })
+
+  test('titled and described, it is named by its title part and described by its description part', () => {
+    const params = { ...OPEN, described: true, titled: true }
+    const [state] = dialog.init(params)
+    const { root } = dialog.view(state, params)
+    expect(root.aria).toEqual({
+      describedby: { item: null, part: 'description' },
+      label: null,
+      labelledby: { item: null, part: 'title' },
+      modal: true,
+    })
+    const held = root.content.map((content) =>
+      'part' in content ? { content: content.part.content, id: content.part.id } : content,
+    )
+    expect(held).toEqual([
+      { content: [{ slot: 'title' }], id: 'title' },
+      { content: [{ slot: 'description' }], id: 'description' },
+      { slot: 'default' },
+    ])
+  })
+
+  test('an alert dialog has the role alertdialog, modal too', () => {
+    const params = { ...OPEN, alert: true, described: true }
+    const [state] = dialog.init(params)
+    const { root } = dialog.view(state, params)
+    expect(root.role).toBe('alertdialog')
+    expect(root.aria['modal']).toBe(true)
+    expect(root.aria['describedby']).toEqual({ item: null, part: 'description' })
+  })
+
+  test('focus on its title stays there, in it', () => {
+    const run = started()
+    run.input({ part: { item: null, part: 'title' }, type: 'focused' })
+    expect(run.view().focus).toEqual({ item: null, part: 'title' })
+  })
+
+  test('new parameters rename it', () => {
+    const run = started()
+    run.params({ ...OPEN, label: 'Preferences' })
+    expect(run.view().root.aria['label']).toBe('Preferences')
   })
 
   test('Escape closes it, a change to `open` the app settles; a press inside does nothing, one outside closes', () => {
