@@ -23,6 +23,7 @@ import {
   disclosure,
   indexedFullListbox,
   indexedListbox,
+  indexedSelect,
   switchWidget,
   toggleButton,
 } from '@pterror/interact-widgets'
@@ -126,6 +127,7 @@ const MODULES = [
     indexed,
     indexedFullListbox,
     indexedListbox,
+    indexedSelect,
     keys,
     nest,
     rangeSelection,

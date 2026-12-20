@@ -139,6 +139,36 @@ async function focus(mounted, element) {
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
+    name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const fruit = await start({
+        defaultItems: ['apple', 'banana', 'cherry'],
+        defaultValue: 'apple',
+        id: 's',
+        label: 'Fruit',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const trigger = one(fruit, '[role="combobox"]')
+      const list = one(fruit, '[role="listbox"]')
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      expect(trigger.getAttribute('aria-controls')).toBe(list.id)
+      expect(shownText(trigger)).toBe('apple')
+      await focus(fruit, trigger)
+      await press(fruit, 'ArrowDown')
+      expect(one(fruit, '[role="combobox"]').getAttribute('aria-expanded')).toBe('true')
+      const active = one(fruit, '[role="combobox"]').getAttribute('aria-activedescendant')
+      expect(active === null ? null : one(fruit, `[id="${active}"]`).getAttribute('aria-selected')).toBe('true')
+      await press(fruit, 'ArrowDown')
+      await press(fruit, 'Enter')
+      expect(one(fruit, '[role="combobox"]').getAttribute('aria-expanded')).toBe('false')
+      expect(told).toEqual(['banana'])
+      expect(shownText(one(fruit, '[role="combobox"]'))).toBe('banana')
+    },
+    widget: 'select',
+  },
+  {
     name: 'the disclosure shows its panel when its button is pressed, and hides it again',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

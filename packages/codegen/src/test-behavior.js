@@ -1463,12 +1463,68 @@ function indexedRuns(inputs) {
   }
 }
 
+/** Every command of the select */
+const SELECT_COMMANDS = [
+  'open',
+  'openFirst',
+  'openLast',
+  'next',
+  'previous',
+  'first',
+  'last',
+  'choose',
+  'press',
+  'close',
+]
+
+/**
+ * Random runs of a select over a list of letters, as the array listbox's are made: each command, focus and presses
+ * on and off the trigger, the app's values, settles and replies
+ * @type {Inputs}
+ */
+const SELECT_RUNS = {
+  inputs: (pick, state) => {
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(chosen + 1)
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return [
+      ...SELECT_COMMANDS.map((command) => ({
+        command,
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        now: 0,
+        text: '',
+        type: 'command',
+      })),
+      { part: pick.chance(30) ? null : { item: null, part: 'trigger' }, type: 'focused' },
+      { part: pick.pick([null, 'trigger', 'option', 'listbox']), phase: pick.pick(['down', 'up']), type: 'pointer' },
+      { collection, count: collection.length, type: 'collection' },
+      { items: LETTERS.filter(() => pick.chance(20)).slice(0, 1), type: 'selected' },
+      { id, type: 'confirmed', value: 'selection' },
+      { id, type: 'rejected', value: 'selection' },
+      { type: 'stop' },
+      { now: 0, type: 'time' },
+      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
+    ]
+  },
+  params: (pick) => {
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return {
+      collection,
+      count: collection.length,
+      label: 'Letters',
+      value: pick.chance(50) ? null : pick.pick(LETTERS),
+    }
+  },
+  reads: () => [...plainReads(['active', 'isOpen', 'value']), { args: [{ label: 'Letters' }], reader: 'view' }],
+}
+
 /** How each module's runs are made, the indexed listboxes' too */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
   ...LISTED,
   indexedFullListbox: indexedRuns(LISTED['arrayFullListbox']),
   indexedListbox: indexedRuns(LISTED['arrayListbox']),
+  indexedSelect: indexedRuns(SELECT_RUNS),
 }
 
 /**

@@ -23,6 +23,7 @@
     "../checkbox.js",
     "../switch.js",
     "../disclosure.js",
+    "../select.js",
     "../solid-1/**"
   ]
 }

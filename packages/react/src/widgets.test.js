@@ -13,6 +13,7 @@ import { Button } from './button.js'
 import { Checkbox } from './checkbox.js'
 import { Disclosure } from './disclosure.js'
 import { MultiThumbSlider } from './multi-thumb-slider.js'
+import { Select } from './select.js'
 import { Slider } from './slider.js'
 import { Switch } from './switch.js'
 import { ToggleButton } from './toggle-button.js'
@@ -24,6 +25,7 @@ const COMPONENTS = {
   button: Button,
   checkbox: Checkbox,
   disclosure: Disclosure,
+  select: Select,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

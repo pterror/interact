@@ -33,3 +33,7 @@ export { buttonMessages, checkboxMessages, switchMessages, toggleButtonMessages 
 export { disclosure } from './disclosure.js'
 export { disclosureBindings, disclosureSyntax } from './disclosure-bindings.js'
 export { disclosureMessages } from './disclosure-messages.js'
+export { indexedSelect } from './indexed-select.js'
+export { select } from './select.js'
+export { selectBindings, selectSyntax } from './select-bindings.js'
+export { selectMessages } from './select-messages.js'

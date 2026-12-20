@@ -1,0 +1,475 @@
+/**
+ * The select-only combobox of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/):
+ * a trigger (role `combobox`) showing the option chosen, and a listbox of the options shown in a popup against it.
+ * Focus stays on the trigger, which names the active option as its active descendant while the listbox is open.
+ * Navigation moves the active option and selection keeps the one chosen, held optimistically until the app settles
+ * the change, as in the listbox (listbox.js), whose module wiring this shares.
+ *
+ * Opening makes the option chosen active (the first, if none is). Choosing selects the active option and closes the
+ * listbox; closing otherwise (`close`, focus leaving the trigger, a press outside) changes nothing. Which input makes
+ * which command is the bindings' (select-bindings.js); nothing here names a key.
+ */
+
+import { navigation } from '@pterror/interact-behavior/navigation'
+import { optimistic } from '@pterror/interact-behavior/optimistic'
+import { selection } from '@pterror/interact-behavior/selection'
+import { part } from '@pterror/interact-behavior/view'
+
+import { drain } from './listbox-commands.js'
+import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
+import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
+import { taken } from './routes.js'
+
+/** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
+/** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
+/** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
+/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { CommandInput } from './listbox-commands.js' */
+/** @import { SelectionChangeEffect } from './listbox-selection.js' */
+/** @import { ListboxImplementations } from './listbox.js' */
+/** @import { Reply, Result, Route } from './routes.js' */
+
+/** @typedef {number} i32 */
+/** @typedef {number} i53 */
+
+/**
+ * What a select starts from: the app's collection and how many options it has, the option chosen (`null`: none), and
+ * its accessible name, if it has no visible one
+ * @template C
+ * @typedef {Readonly<{ collection: C, count: i53, value: ItemId | null, label: string | null }>} SelectParams
+ */
+
+/**
+ * The select's moves, which bindings give it. `open` opens the listbox; `openFirst` and `openLast` open it on the
+ * first or last option; `next`, `previous`, `first` and `last` move the active option; `choose` chooses the active
+ * option and closes; `press` chooses the command's option and closes, or with none (a press on the trigger) opens
+ * the listbox or closes it; `close` closes without choosing
+ * @typedef {'open' | 'openFirst' | 'openLast' | 'next' | 'previous' | 'first' | 'last' | 'choose' | 'press'
+ *   | 'close'} SelectCommand
+ */
+
+/**
+ * The select's input: a command; focus moved by the platform; a raw pointer press (one outside the select closes it);
+ * the app's values when they change (the collection, the option chosen, as a selection); a change settled, by its id;
+ * `stop`, which gives up every question out; replies; and the runner's other input, which the select takes no notice of
+ * @template C
+ * @typedef {CommandInput<SelectCommand>
+ *   | Readonly<{ type: 'focused', part: Ref | null }>
+ *   | Readonly<{ type: 'pointer', phase: string, part: string | null }>
+ *   | Readonly<{ type: 'collection', collection: C, count: i53 }>
+ *   | Readonly<{ type: 'selected', items: readonly ItemId[] }>
+ *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
+ *   | Readonly<{ type: 'stop' }>
+ *   | Reply<ItemId | null>
+ *   | Readonly<{ type: 'time' | 'scrolled' | 'measured' }>} SelectInput
+ */
+
+/**
+ * What leaves the select: the questions it lets out and their cancels, the changes to the option chosen (as a
+ * selection of one), and keeping a press on the listbox from moving focus off the trigger
+ * @typedef {NavigationEffect | SelectionChangeEffect | Readonly<{ type: 'preventDefault' }>} SelectEffect
+ */
+
+/**
+ * The listbox's state by field (listbox.js), and whether the listbox is open
+ * @template C
+ * @typedef {Readonly<{
+ *   navigation: NavigationState,
+ *   selection: SelectionState,
+ *   chosen: OptimisticState<SetOp>,
+ *   shown: C,
+ *   count: i53,
+ *   selected: readonly ItemId[],
+ *   waiting: readonly CommandInput<SelectCommand>[],
+ *   focus: Ref | null,
+ *   routes: readonly Route[],
+ *   last: i53,
+ *   open: boolean,
+ * }>} SelectState
+ */
+
+/**
+ * The select's wiring: where its parts hand on
+ * @template C
+ * @typedef {Readonly<{
+ *   navigate(
+ *     w: SelectWiring<C>,
+ *     impl: ListboxImplementations<C>,
+ *     state: SelectState<C>,
+ *     input: NavigationInput,
+ *     out: readonly SelectEffect[],
+ *   ): Result<SelectState<C>, SelectEffect>,
+ *   ready(state: SelectState<C>, input: CommandInput<SelectCommand>): boolean,
+ *   commanded(
+ *     w: SelectWiring<C>,
+ *     impl: ListboxImplementations<C>,
+ *     state: SelectState<C>,
+ *     input: CommandInput<SelectCommand>,
+ *   ): Result<SelectState<C>, SelectEffect>,
+ * }>} SelectWiring
+ */
+
+/** The id of the root part, which holds the trigger and the listbox */
+const ROOT = 'select'
+/** The id of the trigger, which has focus */
+const TRIGGER = 'trigger'
+/** The id of the listbox, shown in a popup */
+const LISTBOX = 'listbox'
+/** The id of the options, one drawn per item */
+const OPTION = 'option'
+/** The collection the host draws options' content from */
+const OPTIONS = 'options'
+
+/**
+ * @param {SelectCommand} command - A command
+ * @returns {boolean} Whether it moves the active option, which queues in navigation itself
+ */
+function moves(command) {
+  return (
+    command === 'next' ||
+    command === 'previous' ||
+    command === 'first' ||
+    command === 'last' ||
+    command === 'open' ||
+    command === 'openFirst' ||
+    command === 'openLast' ||
+    command === 'press'
+  )
+}
+
+/**
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @param {CommandInput<SelectCommand>} input - A command
+ * @returns {boolean} Whether it can take effect now (`close` never waits)
+ */
+function ready(state, input) {
+  return input.command === 'close' || navigationReady(state, moves(input.command))
+}
+
+/**
+ * Chooses an option, unless it is the one chosen, and closes
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @param {ItemId | null} item - The option
+ * @returns {Result<SelectState<C>, SelectEffect>} The state after
+ */
+function chosenOne(state, item) {
+  const closed = { ...state, open: false }
+  if (item === null || selection.isSelected(state.selection, item)) {
+    return [closed, []]
+  }
+  return toSelection(closed, { items: [item], type: 'replace' }, [])
+}
+
+/**
+ * Opens the listbox, the active option the one chosen (or the first, if none is), or at an edge
+ * @template C
+ * @param {SelectWiring<C>} w - The wiring
+ * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectState<C>} state - The state
+ * @param {i32} edge - `1` the first option, `-1` the last, `0` the one chosen
+ * @returns {Result<SelectState<C>, SelectEffect>} The state after
+ */
+function opened(w, impl, state, edge) {
+  const open = { ...state, open: true }
+  const value = selection.selected(state.selection)[0] ?? null
+  if (edge === 0 && value !== null) {
+    return toNavigation(w, impl, open, { item: value, type: 'toItem' }, [])
+  }
+  return toNavigation(w, impl, open, { edge: edge === 0 ? 1 : edge, type: 'edge' }, [])
+}
+
+/**
+ * @template C
+ * @param {SelectWiring<C>} w - The wiring
+ * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectState<C>} state - The state
+ * @param {CommandInput<SelectCommand>} input - The command
+ * @returns {Result<SelectState<C>, SelectEffect>} The state after
+ */
+function commanded(w, impl, state, input) {
+  switch (input.command) {
+    case 'open': {
+      return state.open ? [state, []] : opened(w, impl, state, 0)
+    }
+    case 'openFirst':
+    case 'openLast': {
+      return opened(w, impl, state, input.command === 'openFirst' ? 1 : -1)
+    }
+    case 'next':
+    case 'previous': {
+      if (!state.open) {
+        return [state, []]
+      }
+      return toNavigation(w, impl, state, { by: input.command === 'next' ? 1 : -1, type: 'by' }, [])
+    }
+    case 'first':
+    case 'last': {
+      if (!state.open) {
+        return [state, []]
+      }
+      return toNavigation(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
+    }
+    case 'choose': {
+      return state.open ? chosenOne(state, navigation.active(state.navigation)) : [state, []]
+    }
+    case 'press': {
+      if (input.item !== null) {
+        return state.open ? chosenOne(state, input.item) : [state, []]
+      }
+      return state.open ? [{ ...state, open: false }, []] : opened(w, impl, state, 0)
+    }
+    case 'close': {
+      return [{ ...state, open: false }, []]
+    }
+    default: {
+      return [state, []]
+    }
+  }
+}
+
+/**
+ * A raw pointer press: one outside the select closes it, and one on the listbox keeps focus on the trigger
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @param {Readonly<{ phase: string, part: string | null }>} input - The press
+ * @returns {Result<SelectState<C>, SelectEffect>} The state after
+ */
+function pressed(state, input) {
+  if (!state.open || input.phase !== 'down') {
+    return [state, []]
+  }
+  if (input.part === null) {
+    return [{ ...state, open: false }, []]
+  }
+  return input.part === TRIGGER ? [state, []] : [state, [{ type: 'preventDefault' }]]
+}
+
+/**
+ * @template C
+ * @param {SelectWiring<C>} w - The wiring
+ * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectState<C>} state - The state
+ * @param {SelectInput<C>} input - An input
+ * @returns {Result<SelectState<C>, SelectEffect>} The state after, before the commands waiting take effect
+ */
+function stepped(w, impl, state, input) {
+  if ('answer' in input || 'failed' in input || 'ended' in input) {
+    const reply = taken(state, input)
+    if (reply === null) {
+      return [state, []]
+    }
+    return navigationReply(reply.found, reply.reply) ? toNavigation(w, impl, reply.state, reply.reply, []) : [state, []]
+  }
+  switch (input.type) {
+    case 'command': {
+      if (!ready(state, input)) {
+        return [{ ...state, waiting: [...state.waiting, input] }, []]
+      }
+      return commanded(w, impl, state, input)
+    }
+    case 'focused': {
+      const onTrigger = (input.part?.part ?? '') === TRIGGER
+      return [{ ...state, focus: input.part, open: state.open && onTrigger }, []]
+    }
+    case 'pointer': {
+      return pressed(state, input)
+    }
+    case 'collection': {
+      return [{ ...state, count: input.count, shown: input.collection }, []]
+    }
+    case 'selected': {
+      return selectionShown(impl, { ...state, selected: input.items }, [])
+    }
+    case 'confirmed':
+    case 'rejected': {
+      return selectionSettled(impl, state, { id: input.id, type: input.type }, [])
+    }
+    case 'stop': {
+      return toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
+    }
+    case 'time':
+    case 'scrolled':
+    case 'measured': {
+      return [state, []]
+    }
+    default: {
+      return [state, []]
+    }
+  }
+}
+
+/** The select's wiring */
+const WIRING = { commanded, navigate: toNavigation, ready }
+
+/**
+ * @template C
+ * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectState<C>} state - The state
+ * @param {SelectInput<C>} input - An input
+ * @returns {Result<SelectState<C>, SelectEffect>} The state after, and what leaves the select
+ */
+function step(impl, state, input) {
+  /** @type {SelectWiring<C>} */
+  const w = WIRING
+  const [next, out] = stepped(w, impl, state, input)
+  return drain(w, impl, next, out)
+}
+
+/**
+ * @template C
+ * @param {SelectParams<C>} params - What it starts from
+ * @returns {Result<SelectState<C>, SelectEffect>} The first state
+ */
+function init(params) {
+  /** @type {readonly ItemId[]} */
+  const selected = params.value === null ? [] : [params.value]
+  return [
+    {
+      chosen: optimistic.init({ last: 0 })[0],
+      count: params.count,
+      focus: null,
+      last: 0,
+      navigation: navigation.init({ active: null })[0],
+      open: false,
+      routes: [],
+      selected,
+      selection: selection.init({ multiple: false, selected })[0],
+      shown: params.collection,
+      waiting: [],
+    },
+    [],
+  ]
+}
+
+/**
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @returns {ItemId | null} The option chosen, as it shows
+ */
+function valueOf(state) {
+  const value = selection.selected(state.selection)[0] ?? null
+  return value
+}
+
+/**
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @returns {boolean} Whether the listbox is open
+ */
+function isOpen(state) {
+  return state.open
+}
+
+/**
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @returns {ItemId | null} The active option
+ */
+function activeOption(state) {
+  return navigation.active(state.navigation)
+}
+
+/**
+ * @template C
+ * @param {SelectState<C>} state - The state
+ * @param {ItemId} item - An option
+ * @param {i53} rank - Its rank
+ * @returns {Part} Its part
+ */
+function optionOf(state, item, rank) {
+  const selected = selection.isSelected(state.selection, item)
+  return {
+    ...part(OPTION, 'option', item),
+    aria: { posinset: rank + 1, selected, setsize: state.count },
+    content: [{ collection: OPTIONS, item }],
+    role: 'option',
+    states: { active: item === navigation.active(state.navigation), selected },
+  }
+}
+
+/**
+ * The view: the trigger, which has focus, shows the option chosen (or the app's default slot, while none is) and
+ * names the active option while the listbox is open; and the listbox in a popup below it (above, where it doesn't
+ * fit), holding every option
+ * @template C
+ * @param {ListboxImplementations<C>} impl - The implementations
+ * @param {SelectState<C>} state - The state
+ * @param {SelectParams<C>} params - What it started from: its label
+ * @returns {View} The view
+ */
+function viewOf(impl, state, params) {
+  const current = navigation.active(state.navigation)
+  const items = impl.itemsAt(state.shown, 0, state.count)
+  /** @type {Ref | null} */
+  const activeRef = state.open && current !== null && items.includes(current) ? { item: current, part: OPTION } : null
+  const value = valueOf(state)
+  /** @type {Ref} */
+  const triggerRef = { item: null, part: TRIGGER }
+  /** @type {Part} */
+  const trigger = {
+    ...part(TRIGGER, 'trigger', null),
+    aria: {
+      activedescendant: activeRef,
+      controls: { item: null, part: LISTBOX },
+      expanded: state.open,
+      haspopup: 'listbox',
+      label: params.label,
+    },
+    content: value === null ? [{ slot: 'default' }] : [{ collection: OPTIONS, item: value }],
+    role: 'combobox',
+    states: { open: state.open },
+    tabindex: 0,
+  }
+  /** @type {Part} */
+  const list = {
+    ...part(LISTBOX, 'listbox', null),
+    aria: { label: params.label },
+    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(state, item, rank) })),
+    hidden: !state.open,
+    popup: { anchor: triggerRef, fallbacks: ['block-start'], modal: false, side: 'block-end' },
+    role: 'listbox',
+    states: { failed: navigation.failed(state.navigation) !== null },
+  }
+  /** @type {Part} */
+  const root = {
+    ...part(ROOT, 'select', null),
+    content: [{ part: trigger }, { part: list }],
+    states: { open: state.open },
+  }
+  return { focus: state.focus, reveal: activeRef, root }
+}
+
+/**
+ * A select wired with implementations
+ * @template C
+ * @typedef {Readonly<{
+ *   init: (params: SelectParams<C>) => Result<SelectState<C>, SelectEffect>,
+ *   step: (state: SelectState<C>, input: SelectInput<C>) => Result<SelectState<C>, SelectEffect>,
+ *   view: (state: SelectState<C>, params: SelectParams<C>) => View,
+ *   active: (state: SelectState<C>) => ItemId | null,
+ *   isOpen: (state: SelectState<C>) => boolean,
+ *   value: (state: SelectState<C>) => ItemId | null,
+ * }>} Select
+ */
+
+/**
+ * The select, wired with its implementations
+ * @template C
+ * @param {ListboxImplementations<C>} implementations - The listbox's: how Neighbor questions are answered in place
+ *   (`null`: they leave the widget), the options of the collection, and the `apply` of the selection
+ * @returns {Select<C>} The widget
+ */
+function select(implementations) {
+  return {
+    active: activeOption,
+    init: (params) => init(params),
+    isOpen,
+    step: (state, input) => step(implementations, state, input),
+    value: valueOf,
+    view: (state, params) => viewOf(implementations, state, params),
+  }
+}
+
+export { select }

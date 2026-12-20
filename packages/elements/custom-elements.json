@@ -1788,6 +1788,295 @@
         {
           "attributes": [
             {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The option `option`, one per item",
+              "name": "option"
+            },
+            {
+              "description": "The combobox `trigger`",
+              "name": "trigger"
+            },
+            {
+              "description": "The listbox `listbox`",
+              "name": "listbox"
+            },
+            {
+              "description": "The part `select`",
+              "name": "select"
+            },
+            {
+              "description": "A part in state `active` (`option`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `selected` (`option`), beside its own name",
+              "name": "selected"
+            },
+            {
+              "description": "A part in state `open` (`trigger`, `select`), beside its own name",
+              "name": "open"
+            },
+            {
+              "description": "A part in state `failed` (`listbox`), beside its own name",
+              "name": "failed"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`trigger`, `select` is `open`",
+              "name": "open"
+            },
+            {
+              "description": "`listbox` is `failed`",
+              "name": "failed"
+            }
+          ],
+          "customElement": true,
+          "description": "The select-only combobox of the WAI-ARIA APG\n(https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/): a trigger showing the option\nchosen (the app's children while none is), and a listbox of the options in a popup against it. Options are drawn by\nthe host, by default as their identities. `items` is the options' identities in order, and `value` the option chosen\n(`null`: none); each is the app's when its prop is given, and the component's own otherwise, starting from\n`defaultItems` or `defaultValue`. A choice is told to the app, which settles it; the select never changes the\noptions.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: SelectProps['items'] }>"
+              }
+            },
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: SelectProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "SelectProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "SelectProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "SelectProps['value']"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "SelectProps['defaultValue']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "SelectProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "SelectProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "SelectElement",
+          "slots": [
+            {
+              "description": "The default slot: the element's children without a `slot` attribute",
+              "name": ""
+            }
+          ],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-select"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "selectElement",
+          "return": {
+            "type": {
+              "text": "new () => SelectElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-select`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineSelect",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "selectHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "SelectProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/select.js",
+            "name": "selectElement"
+          },
+          "kind": "js",
+          "name": "selectElement"
+        },
+        {
+          "declaration": {
+            "module": "src/select.js",
+            "name": "defineSelect"
+          },
+          "kind": "js",
+          "name": "defineSelect"
+        },
+        {
+          "declaration": {
+            "module": "src/select.js",
+            "name": "selectHTML"
+          },
+          "kind": "js",
+          "name": "selectHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/select.js",
+            "name": "SelectElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-select"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/select.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `min`",
               "fieldName": "min",
               "name": "min",

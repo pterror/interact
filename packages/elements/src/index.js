@@ -12,4 +12,5 @@ export { defineToggleButton, toggleButtonElement, toggleButtonHTML } from './tog
 export { defineCheckbox, checkboxElement, checkboxHTML } from './checkbox.js'
 export { defineSwitch, switchElement, switchHTML } from './switch.js'
 export { defineDisclosure, disclosureElement, disclosureHTML } from './disclosure.js'
+export { defineSelect, selectElement, selectHTML } from './select.js'
 export { readyElement } from './ready.js'

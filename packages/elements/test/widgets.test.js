@@ -12,6 +12,7 @@ import { defineButton } from '../src/button.js'
 import { defineCheckbox } from '../src/checkbox.js'
 import { defineDisclosure } from '../src/disclosure.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
+import { defineSelect } from '../src/select.js'
 import { defineSlider } from '../src/slider.js'
 import { defineSwitch } from '../src/switch.js'
 import { defineToggleButton } from '../src/toggle-button.js'
@@ -26,6 +27,7 @@ const TAGS = {
   button: 'interact-button',
   checkbox: 'interact-checkbox',
   disclosure: 'interact-disclosure',
+  select: 'interact-select',
   multiThumbSlider: 'interact-multi-thumb-slider',
   slider: 'interact-slider',
   switch: 'interact-switch',
@@ -37,6 +39,7 @@ defineSlider()
 defineButton()
 defineCheckbox()
 defineDisclosure()
+defineSelect()
 defineSwitch()
 defineToggleButton()
 

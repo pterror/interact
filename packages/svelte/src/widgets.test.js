@@ -20,6 +20,7 @@ const { reactive } = MAJOR >= 5 ? await load(`${out}/test-props.svelte.js`) : {}
 const { default: Button } = await load(`${out}/${under}button.svelte.js`)
 const { default: Checkbox } = await load(`${out}/${under}checkbox.svelte.js`)
 const { default: Disclosure } = await load(`${out}/${under}disclosure.svelte.js`)
+const { default: Select } = await load(`${out}/${under}select.svelte.js`)
 const { default: MultiThumbSlider } = await load(`${out}/${under}multi-thumb-slider.svelte.js`)
 const { default: Slider } = await load(`${out}/${under}slider.svelte.js`)
 const { default: Switch } = await load(`${out}/${under}switch.svelte.js`)
@@ -30,6 +31,7 @@ const COMPONENTS = {
   button: Button,
   checkbox: Checkbox,
   disclosure: Disclosure,
+  select: Select,
   multiThumbSlider: MultiThumbSlider,
   slider: Slider,
   switch: Switch,

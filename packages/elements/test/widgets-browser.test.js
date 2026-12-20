@@ -2,7 +2,8 @@
  * The ready widgets beside the listbox as custom elements in real browsers, where the page lays them out: a slider's
  * thumb follows a real pointer pressed and dragged along its measured track, and its keys move it; a checkbox and a
  * button holding the app's content are pressed by a real pointer let go on them (not by one let go elsewhere) and by
- * their keys; axe-core finds no problem with any of them.
+ * their keys; a select opens its listbox in the top layer and chooses from it by a real pointer, keeping focus, and by
+ * its keys; axe-core finds no problem with any of them.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -122,6 +123,60 @@ describe.each(BROWSERS)('the checkbox and button elements (%s)', (engine) => {
       presses: '3',
       problems: [],
       spaced: 'false',
+    })
+  }, 30_000)
+})
+
+/** A select in its own shadow root, showing the app's content while nothing is chosen, and something to press outside */
+const SELECT = `<interact-select id="fruit" label="Fruit">Pick a fruit</interact-select>
+<p>Elsewhere</p>`
+
+describe.each(BROWSERS)('the select element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('opens its listbox in the top layer, chooses by a pointer and by keys, and closes on a press outside', async () => {
+    const seen = await withPage({ body: SELECT, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineSelect } = await import('../src/select.js')
+        const fruit = document.querySelector('interact-select')
+        if (fruit !== null) {
+          Reflect.set(fruit, 'defaultItems', ['apple', 'banana', 'cherry'])
+        }
+        defineSelect()
+      })
+      const trigger = page.locator('interact-select').locator('[role="combobox"]')
+      const list = page.locator('interact-select').locator('[role="listbox"]')
+      await trigger.waitFor()
+      const placeholder = await trigger.textContent()
+      await trigger.click()
+      const openedByPress = await list.evaluate((element) => element.matches(':popover-open'))
+      const problems = await audit(page, 'interact-select')
+      await list.locator('[role="option"]', { hasText: 'banana' }).click()
+      const afterPick = {
+        closed: await list.evaluate((element) => !element.matches(':popover-open')),
+        focused: await trigger.evaluate(
+          (element) =>
+            element.getRootNode() instanceof ShadowRoot &&
+            element === Reflect.get(element.getRootNode(), 'activeElement'),
+        ),
+        shown: await trigger.textContent(),
+      }
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      const byKeys = await trigger.textContent()
+      await page.keyboard.press('ArrowDown')
+      await page.locator('p').click()
+      const outside = await list.evaluate((element) => !element.matches(':popover-open'))
+      return { afterPick, byKeys, openedByPress, outside, placeholder, problems }
+    })
+    expect(seen).toEqual({
+      afterPick: { closed: true, focused: true, shown: 'banana' },
+      byKeys: 'cherry',
+      openedByPress: true,
+      outside: true,
+      placeholder: '',
+      problems: [],
     })
   }, 30_000)
 })
