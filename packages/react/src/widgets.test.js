@@ -14,6 +14,7 @@ import { Checkbox } from './checkbox.js'
 import { Combobox } from './combobox.js'
 import { Dialog } from './dialog.js'
 import { Disclosure } from './disclosure.js'
+import { Feed } from './feed.js'
 import { Grid } from './grid.js'
 import { MenuButton } from './menu-button.js'
 import { Menubar } from './menubar.js'
@@ -47,6 +48,7 @@ const COMPONENTS = {
   toolbar: Toolbar,
   tree: Tree,
   grid: Grid,
+  feed: Feed,
   popup: Popup,
   menuButton: MenuButton,
   menubar: Menubar,

@@ -1526,6 +1526,368 @@
         {
           "attributes": [
             {
+              "description": "The widget's `pageSize`",
+              "fieldName": "pageSize",
+              "name": "page-size",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "fieldName": "rowHeight",
+              "name": "row-height",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `rows`",
+              "fieldName": "rows",
+              "name": "rows",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `width`",
+              "fieldName": "width",
+              "name": "width",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "The widget's `overscan`",
+              "fieldName": "overscan",
+              "name": "overscan",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The article `article`, one per item",
+              "name": "article"
+            },
+            {
+              "description": "The none `sizer`",
+              "name": "sizer"
+            },
+            {
+              "description": "The feed `feed`",
+              "name": "feed"
+            },
+            {
+              "description": "A part in state `active` (`article`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `failed` (`feed`), beside its own name",
+              "name": "failed"
+            },
+            {
+              "description": "A part in state `loading` (`feed`), beside its own name",
+              "name": "loading"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`feed` is `failed`",
+              "name": "failed"
+            },
+            {
+              "description": "`feed` is `loading`",
+              "name": "loading"
+            }
+          ],
+          "customElement": true,
+          "description": "The feed of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the app's items as articles in a\nscrolling feed, each drawn by the host (by default as its label) with any controls it holds, read `pageSize` at a time\nas the last read comes near the view and only those near the view drawn, each as tall as it is measured. `items` is\nthe articles' identities in order and `itemLabels` each one's accessible name; articles read from the host instead\n(`implementations: { pages: null }` and a `pages` host implementation) come a page at a time. Page Down and Page Up\nmove focus to the next article and the one before, Ctrl with End and Home out of the feed. The feed never changes\nthe items.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: FeedProps['items'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "FeedProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "FeedProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The widget's `itemLabels`",
+              "kind": "field",
+              "name": "itemLabels",
+              "type": {
+                "text": "FeedProps['itemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `pageSize`",
+              "kind": "field",
+              "name": "pageSize",
+              "type": {
+                "text": "FeedProps['pageSize']"
+              },
+              "attribute": "page-size"
+            },
+            {
+              "description": "The widget's `active`",
+              "kind": "field",
+              "name": "active",
+              "type": {
+                "text": "FeedProps['active']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "FeedProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "kind": "field",
+              "name": "rowHeight",
+              "type": {
+                "text": "FeedProps['rowHeight']"
+              },
+              "attribute": "row-height"
+            },
+            {
+              "description": "The widget's `rows`",
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "FeedProps['rows']"
+              },
+              "attribute": "rows"
+            },
+            {
+              "description": "The widget's `width`",
+              "kind": "field",
+              "name": "width",
+              "type": {
+                "text": "FeedProps['width']"
+              },
+              "attribute": "width"
+            },
+            {
+              "description": "The widget's `overscan`",
+              "kind": "field",
+              "name": "overscan",
+              "type": {
+                "text": "FeedProps['overscan']"
+              },
+              "attribute": "overscan"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "FeedProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids it gives its parts drawn once, by part id, in place of those its `id` starts (`{ trigger: 'fruit' }`); read when it starts",
+              "kind": "field",
+              "name": "partIds",
+              "type": {
+                "text": "Readonly<{ [part: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "FeedElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-feed"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "feedElement",
+          "return": {
+            "type": {
+              "text": "new () => FeedElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-feed`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineFeed",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "feedHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "FeedProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/feed.js",
+            "name": "feedElement"
+          },
+          "kind": "js",
+          "name": "feedElement"
+        },
+        {
+          "declaration": {
+            "module": "src/feed.js",
+            "name": "defineFeed"
+          },
+          "kind": "js",
+          "name": "defineFeed"
+        },
+        {
+          "declaration": {
+            "module": "src/feed.js",
+            "name": "feedHTML"
+          },
+          "kind": "js",
+          "name": "feedHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/feed.js",
+            "name": "FeedElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-feed"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/feed.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",

@@ -424,6 +424,20 @@ bottom is decided when the scroller scrolls, heard in the document's capture pha
 `test/page-chat.js` builds a windowed chat from `windowing`, `place`, `viewFrom`, `topIn`, `scrollAnchor` and
 `stickToBottom`.
 
+**The ready feed (`widgets`' `feed`).** The APG's feed over the same windowing, its rows as tall as each article is
+measured (`measuredRows`, told each article's height as the renderer measures it): the app's items as `article`s, each
+holding the host's drawing of the item with whatever controls it has, read a page at a time after a cursor
+(`cursorPages`) as the last article read is drawn or the view reaches past it. Each article carries `aria-posinset` and
+`aria-setsize` (-1 while pages are left), and the feed `aria-busy` while a page is read. Focus is the platform's, not an
+active descendant, because the host's controls inside an article take focus themselves: the articles have a roving
+tabindex, focus coming into an article or a control in it makes that article active, Page Down and Page Up move focus to
+the next article and the one before (Page Down from the last read waits for the next page **(P)**), and Ctrl with End
+and Home move it out of the feed, to what takes focus after it or before it (`focusBeside`, a renderer operation). An
+article's accessible name is its label where the app gives one **(P)**; the APG's `aria-labelledby` to a title inside it
+would need the app's content to name its title. Articles windowed out of the DOM can't be reached by Tab, only by Page
+Down and Page Up **(P)**. The DOM renderer reports measurements in the frame after it hears of them: redrawing for a
+measurement can resize or add parts no deeper than those measured, which ResizeObserver reports as an error.
+
 ## Case 9: a grid of cards
 
 Adds `cards`: a layout of fixed-size cards in as many columns as the width holds; gives RanksIn, Place, Extent, and the

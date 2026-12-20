@@ -1360,6 +1360,83 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
   }, 30_000)
 })
 
+/** A feed in its own shadow root, scrolling in a box, each article holding a button, between a button and a field */
+const FEED = `<style>
+  interact-feed::part(feed) { position: relative; overflow: auto; block-size: 200px; inline-size: 300px; }
+</style>
+<button id="before" type="button">Before</button>
+<interact-feed id="news" label="News" row-height="60" page-size="4"></interact-feed>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the feed element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('moves focus among its articles from a control in one, out of the feed both ways, and passes an audit', async () => {
+    const seen = await withPage({ body: FEED, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const news = document.querySelector('interact-feed')
+        if (news !== null) {
+          const items = Array.from({ length: 12 }, (_, at) => `p${String(at)}`)
+          Object.assign(news, {
+            defaultItems: items,
+            item: (/** @type {unknown} */ item) => {
+              const body = document.createElement('div')
+              const reply = document.createElement('button')
+              reply.type = 'button'
+              reply.textContent = `Reply to ${String(item)}`
+              body.append(`Post ${String(item)} `, reply)
+              return body
+            },
+            itemLabels: Object.fromEntries(items.map((item) => [item, `Post ${item}`])),
+          })
+        }
+        const { defineFeed } = await import('../src/feed.js')
+        defineFeed()
+      })
+      await page.locator('interact-feed').locator('[role="feed"]').waitFor()
+      /** @returns {Promise<string>} What has focus: an article's name, a button's text, or a field's label */
+      const where = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          const inner = outer?.shadowRoot?.activeElement ?? outer
+          return inner?.getAttribute('aria-label') ?? inner?.textContent ?? ''
+        })
+      await page.locator('#before').focus()
+      /** @type {string[]} */
+      const path = []
+      for (const key of ['Tab', 'Tab', 'PageDown', 'PageDown', 'PageUp', 'Control+End']) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+        // oxlint-disable-next-line no-await-in-loop -- where focus is after this key
+        path.push(await where())
+      }
+      // Back into the feed, at its last control drawn, and out before it
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Control+Home')
+      path.push(await where())
+      for (let at = 0; at < 12; at += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- each move lands before the next
+        await page.keyboard.press(at === 0 ? 'Tab' : 'PageDown')
+      }
+      const last = await where()
+      const sizes = await page
+        .locator('interact-feed')
+        .locator('[role="article"]')
+        .evaluateAll((/** @type {readonly Element[]} */ all) => [
+          ...new Set(all.map((one) => one.getAttribute('aria-setsize'))),
+        ])
+      const problems = await audit(page, 'interact-feed')
+      return { last, path, problems, sizes }
+    })
+    expect(seen).toEqual({
+      last: 'Post p11',
+      path: ['Post p0', 'Reply to p0', 'Post p1', 'Post p2', 'Post p1', 'After', 'Before'],
+      problems: [],
+      sizes: ['12'],
+    })
+  }, 30_000)
+})
+
 /** A grid in its own shadow root, scrolling in a box, between a button to Tab from and a field to Tab to */
 const GRID = `<style>
   interact-grid::part(grid) { position: relative; overflow: auto; block-size: 96px; inline-size: 300px; }

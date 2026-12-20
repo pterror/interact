@@ -28,6 +28,7 @@
     "../toolbar.js",
     "../tree.js",
     "../grid.js",
+    "../feed.js",
     "../popup.js",
     "../menu-button.js",
     "../menubar.js",

@@ -13,6 +13,7 @@ import { defineCheckbox } from '../src/checkbox.js'
 import { defineCombobox } from '../src/combobox.js'
 import { defineDialog } from '../src/dialog.js'
 import { defineDisclosure } from '../src/disclosure.js'
+import { defineFeed } from '../src/feed.js'
 import { defineGrid } from '../src/grid.js'
 import { defineMenuButton } from '../src/menu-button.js'
 import { defineMenubar } from '../src/menubar.js'
@@ -49,6 +50,7 @@ const TAGS = {
   toolbar: 'interact-toolbar',
   tree: 'interact-tree',
   grid: 'interact-grid',
+  feed: 'interact-feed',
   popup: 'interact-popup',
   menuButton: 'interact-menu-button',
   menubar: 'interact-menubar',
@@ -73,6 +75,7 @@ defineTabs()
 defineToolbar()
 defineTree()
 defineGrid()
+defineFeed()
 definePopup()
 defineMenuButton()
 defineMenubar()

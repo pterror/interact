@@ -36,9 +36,11 @@ import { isRichField, richEdit, richSelection, richText } from './rich.js'
 /**
  * A renderer operation a widget asks for: capturing a pointer to the element it pressed (Pointer Events' pointer
  * capture) and letting it go; swallowing the click a pointer's release makes, or made, so that release activates
- * nothing (a drag that ends with it); and keeping the platform's default for the event being handled
+ * nothing (a drag that ends with it); keeping the platform's default for the event being handled; and moving focus out
+ * of the widget, to the first element after it in the page's tab order (`forward`) or the last before it
  * @typedef {Readonly<{ type: 'setPointerCapture' | 'releasePointerCapture' | 'suppressActivation', pointer: number }>
- *   | Readonly<{ type: 'preventDefault' }>} SourceEffect
+ *   | Readonly<{ type: 'preventDefault' }>
+ *   | Readonly<{ type: 'focusBeside', forward: boolean }>} SourceEffect
  */
 
 /**
@@ -58,10 +60,77 @@ function isSourceEffect(effect) {
     case 'preventDefault': {
       return true
     }
+    case 'focusBeside': {
+      return 'forward' in effect && typeof effect.forward === 'boolean'
+    }
     default: {
       return false
     }
   }
+}
+
+/** What can take focus by Tab, short of tabindex -1, being disabled or hidden */
+const TABBABLE =
+  'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, summary, [contenteditable=""], [contenteditable="true"], [tabindex]'
+
+/**
+ * @param {Element} element - An element
+ * @returns {boolean} Whether Tab can reach it
+ */
+function tabbable(element) {
+  return (
+    element instanceof HTMLElement &&
+    element.tabIndex >= 0 &&
+    !element.matches(':disabled') &&
+    element.closest('[inert]') === null &&
+    element.getClientRects().length > 0
+  )
+}
+
+/**
+ * The element Tab would reach first after a widget, or last before it: of those in its document, and in the shadow
+ * roots that are open within it, the nearest in tree order outside it (by the outermost host it is drawn in, when it
+ * is in a shadow root). Positive tabindexes, which reorder Tab, are taken in tree order
+ * @param {Element | ShadowRoot} target - Where the widget is drawn
+ * @param {boolean} forward - After it, else before it
+ * @returns {HTMLElement | null} The element, if any
+ */
+function besideOf(target, forward) {
+  /** @type {Node} */
+  let outer = target instanceof ShadowRoot ? target.host : target
+  for (let root = outer.getRootNode(); root instanceof ShadowRoot; root = outer.getRootNode()) {
+    outer = root.host
+  }
+  /**
+   * @param {Document | ShadowRoot} root - Where to look
+   * @returns {readonly Element[]} The elements Tab reaches in it, in tree order, those in open shadow roots in place
+   */
+  const within = (root) =>
+    [...root.querySelectorAll('*')].flatMap((one) => [
+      ...(one.matches(TABBABLE) && tabbable(one) ? [one] : []),
+      ...(one.shadowRoot === null ? [] : within(one.shadowRoot)),
+    ])
+  const all = within(outer.ownerDocument ?? document).filter((one) => !outer.contains(hostOf(one)))
+  /**
+   * @param {Element} one - An element
+   * @returns {boolean} Whether it comes after the widget
+   */
+  const after = (one) => (outer.compareDocumentPosition(hostOf(one)) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  const found = forward ? all.find((one) => after(one)) : all.findLast((one) => !after(one))
+  return found instanceof HTMLElement ? found : null
+}
+
+/**
+ * @param {Element} element - An element
+ * @returns {Element} The outermost host it is drawn in, or itself in the light DOM
+ */
+function hostOf(element) {
+  /** @type {Element} */
+  let at = element
+  for (let root = at.getRootNode(); root instanceof ShadowRoot; root = at.getRootNode()) {
+    at = root.host
+  }
+  return at
 }
 
 /**
@@ -117,15 +186,40 @@ function inputSource(options) {
   let outsideListening = false
   let stopped = false
 
+  /**
+   * The latest size measured of each element whose measuring is not yet reported. A report draws the widget again,
+   * which can resize or add parts no deeper than those just measured, and ResizeObserver holds such changes over as an
+   * error ("loop completed with undelivered notifications"); so reports wait for the next frame
+   * @type {Map<Element, ResizeObserverSize>}
+   */
+  const measuredSizes = new Map()
+  let reportAsked = false
+  const report = () => {
+    reportAsked = false
+    const sizes = [...measuredSizes]
+    measuredSizes.clear()
+    if (stopped) {
+      return
+    }
+    for (const [element, size] of sizes) {
+      const ref = partOf(element)
+      if (ref !== null && element.isConnected) {
+        send({ height: size.blockSize, item: ref.item, part: ref.part, type: 'measured', width: size.inlineSize })
+      }
+    }
+  }
   const observer =
     options.measure && typeof ResizeObserver === 'function'
       ? new ResizeObserver((/** @type {readonly ResizeObserverEntry[]} */ entries) => {
           for (const { borderBoxSize, target: element } of entries) {
-            const ref = partOf(element)
             const [size] = borderBoxSize
-            if (ref !== null && size !== undefined) {
-              send({ height: size.blockSize, item: ref.item, part: ref.part, type: 'measured', width: size.inlineSize })
+            if (size !== undefined) {
+              measuredSizes.set(element, size)
             }
+          }
+          if (!reportAsked && measuredSizes.size > 0) {
+            reportAsked = true
+            ;(window ?? globalThis).requestAnimationFrame(report)
           }
         })
       : null
@@ -541,6 +635,10 @@ function inputSource(options) {
         }
         case 'preventDefault': {
           handling?.preventDefault()
+          return
+        }
+        case 'focusBeside': {
+          besideOf(target, effect.forward)?.focus()
         }
       }
     },

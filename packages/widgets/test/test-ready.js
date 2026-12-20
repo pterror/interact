@@ -750,6 +750,49 @@ const READY_CASES = [
     widget: 'grid',
   },
   {
+    name: 'the feed draws its articles with their places, and Page Down and Page Up move focus among them',
+    run: async ({ press, start }) => {
+      const news = await start({
+        defaultItems: ['a', 'b', 'c'],
+        id: 'f',
+        itemLabels: { a: 'First', b: 'Second', c: 'Third' },
+        label: 'News',
+        rowHeight: 40,
+        rows: 10,
+      })
+      const root = one(news, '[role="feed"]')
+      expect(root.getAttribute('aria-label')).toBe('News')
+      const articles = () => all(news, '[role="article"]')
+      expect(
+        articles().map((article) => [
+          shownText(article),
+          article.getAttribute('aria-label'),
+          article.getAttribute('aria-posinset'),
+          article.getAttribute('aria-setsize'),
+          article.getAttribute('tabindex'),
+        ]),
+      ).toEqual([
+        ['First', 'First', '1', '3', '0'],
+        ['Second', 'Second', '2', '3', '-1'],
+        ['Third', 'Third', '3', '3', '-1'],
+      ])
+      const [first] = articles()
+      if (!(first instanceof HTMLElement)) {
+        throw new TypeError('no article')
+      }
+      await focus(news, first)
+      const page = news.drawn.getRootNode()
+      const focused = () => ('activeElement' in page ? page.activeElement : null)
+      await press(news, 'PageDown')
+      await press(news, 'PageDown')
+      expect(focused()).toBe(articles()[2])
+      await press(news, 'PageUp')
+      expect(focused()).toBe(articles()[1])
+      expect(articles().map((article) => article.getAttribute('tabindex'))).toEqual(['-1', '0', '-1'])
+    },
+    widget: 'feed',
+  },
+  {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

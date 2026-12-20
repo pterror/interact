@@ -2532,6 +2532,70 @@ const GRID_RUNS = {
   ],
 }
 
+/**
+ * Articles for the feed's runs: identities a dictionary could confuse, some named, in pages of one to three
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The articles, in pages
+ */
+function feedArticles(pick) {
+  const items = ['a', 'b', 3, '3', 'toString', 'c', 'd'].filter(() => pick.chance(70))
+  return {
+    items: items.map((item) => ({ item, label: pick.chance(50) ? `Post ${String(item)}` : '' })),
+    size: 1 + pick.int(3),
+  }
+}
+
+/**
+ * The feed's parameters at random
+ * @param {Random} pick - Choices
+ * @returns {Readonly<Record<string, unknown>>} The parameters
+ */
+function feedParams(pick) {
+  return {
+    active: pick.pick([null, 'a', 3, 'gone']),
+    collection: feedArticles(pick),
+    end: 6,
+    label: 'News',
+    layout: { estimate: 2, measured: [] },
+    overscan: pick.int(2),
+    start: 0,
+    width: 10,
+  }
+}
+
+/**
+ * Random runs of the array feed: each command, articles measured, focus coming to them, the app's articles, scrolls
+ * and parameters
+ * @type {Inputs}
+ */
+const FEED_RUNS = {
+  inputs: (pick) => {
+    const items = [null, 'a', 'b', 3, '3', 'toString', 'gone']
+    return [
+      ...['next', 'previous', 'after', 'before', 'retry'].map((command) => ({
+        command,
+        item: null,
+        now: 0,
+        text: '',
+        type: 'command',
+      })),
+      { height: 1 + pick.int(6), item: pick.pick(items), part: 'article', type: 'measured', width: 10 },
+      { height: 2 + pick.int(10), item: null, part: 'feed', type: 'measured', width: 10 },
+      { part: { item: pick.pick(items), part: pick.pick(['article', 'feed']) }, type: 'focused' },
+      { part: null, type: 'focused' },
+      { byPerson: true, item: null, part: 'feed', type: 'scrolled', x: 0, y: pick.int(20) },
+      { collection: feedArticles(pick), type: 'collection' },
+      { params: feedParams(pick), type: 'params' },
+      { type: 'stop' },
+    ]
+  },
+  params: feedParams,
+  reads: () => [
+    ...plainReads(['active', 'articles', 'drawn', 'ended', 'failed']),
+    { args: [feedParams(random(3))], reader: 'view' },
+  ],
+}
+
 /** How each module's runs are made, the indexed listboxes' too */
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
@@ -2545,6 +2609,7 @@ const INPUTS = {
   indexedMenu: MENU_RUNS,
   indexedTree: TREE_RUNS,
   indexedGrid: indexedRuns(GRID_RUNS),
+  arrayFeed: FEED_RUNS,
   collapse: COLLAPSE_RUNS,
   cursorPages: CURSOR_PAGES_RUNS,
   treeCache: TREE_CACHE_RUNS,
