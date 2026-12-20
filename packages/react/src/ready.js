@@ -166,7 +166,7 @@ function styleObject(style) {
 }
 
 /**
- * Attributes as React props
+ * Attributes as React props: by React's names where they aren't HTML's, a boolean attribute as `true`
  * @param {readonly (readonly [string, string])[]} attributes - The attributes
  * @returns {PartProps} The props
  */
@@ -185,6 +185,26 @@ function reactProps(attributes) {
       }
       case 'autofocus': {
         props['autoFocus'] = true
+        break
+      }
+      case 'readonly': {
+        props['readOnly'] = true
+        break
+      }
+      case 'disabled': {
+        props['disabled'] = true
+        break
+      }
+      case 'inputmode': {
+        props['inputMode'] = value
+        break
+      }
+      case 'autocomplete': {
+        props['autoComplete'] = value
+        break
+      }
+      case 'spellcheck': {
+        props['spellCheck'] = value
         break
       }
       case 'style': {
