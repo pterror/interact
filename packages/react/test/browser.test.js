@@ -26,6 +26,8 @@ const PAGES = `${ROOT}node_modules/.cache/interact-react-pages`
 const PAGE = `/${PAGES.slice(ROOT.length)}/page-listbox.js`
 /** The bundled select page's module, as the page imports it */
 const SELECT_PAGE = `/${PAGES.slice(ROOT.length)}/page-select.js`
+/** The bundled page of widgets focused before they listen, as the page imports it */
+const FOCUSED_PAGE = `/${PAGES.slice(ROOT.length)}/page-focused.js`
 /** How long two pages may take to run the script, each step a round trip to the browser */
 const PAGES_MS = 30_000
 
@@ -35,6 +37,7 @@ beforeAll(async () => {
     entrypoints: [
       new URL('page-listbox.js', import.meta.url).pathname,
       new URL('page-select.js', import.meta.url).pathname,
+      new URL('page-focused.js', import.meta.url).pathname,
     ],
     format: 'esm',
     outdir: PAGES,
@@ -149,5 +152,64 @@ describe.each(BROWSERS)('React’s select in a browser (%s)', (engine) => {
       return inSelectPage(page, 'expanded')
     })
     expect(expanded).toBe(true)
+  })
+})
+
+describe.each(BROWSERS)('React’s widgets focused before they listen, in a browser (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+  for (const [which, key] of /** @type {const} */ ([
+    ['button', 'Enter'],
+    ['combobox', 'ArrowDown'],
+  ])) {
+    test(`the ${which} takes keys at once`, async () => {
+      const seen = await withPage({ body: '', engine, moduleUrl }, async (page) => {
+        await page.evaluate(
+          async ([module, what]) => {
+            /** @type {typeof import('./page-focused.js')} */
+            // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-focused.js, bundled
+            const focused = await import(module)
+            await focused.start(what)
+          },
+          /** @type {const} */ ([FOCUSED_PAGE, which]),
+        )
+        await page.keyboard.press(key)
+        return page.evaluate(async (module) => {
+          /** @type {typeof import('./page-focused.js')} */
+          // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-focused.js, bundled
+          const focused = await import(module)
+          return focused.shown()
+        }, FOCUSED_PAGE)
+      })
+      expect(seen).toEqual(
+        which === 'button'
+          ? { expanded: 'none', focused: 'button', presses: 1 }
+          : { expanded: 'true', focused: 'input', presses: 0 },
+      )
+    })
+  }
+})
+
+describe.each(BROWSERS)('React’s text field in a browser (%s)', (engine) => {
+  test('takes a replacement of its whole text, as fill() makes, in place of the text it had', async () => {
+    const moduleUrl = import.meta.url
+    const value = await withPage({ body: '', engine, moduleUrl }, async (page) => {
+      await page.evaluate(async (module) => {
+        /** @type {typeof import('./page-focused.js')} */
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-focused.js, bundled
+        const focused = await import(module)
+        await focused.startField()
+      }, FOCUSED_PAGE)
+      const field = page.locator('input')
+      await field.fill('Grace')
+      await field.fill('Grace Hopper')
+      await page.evaluate(async (module) => {
+        /** @type {typeof import('./page-focused.js')} */
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- the module is this directory's page-focused.js, bundled
+        const focused = await import(module)
+        await focused.settled()
+      }, FOCUSED_PAGE)
+      return field.inputValue()
+    })
+    expect(value).toBe('Grace Hopper')
   })
 })

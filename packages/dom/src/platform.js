@@ -289,7 +289,6 @@ function domPlatform(options) {
   /** @type {ReadonlySet<string>} */
   let statesShown = new Set()
   let drawing = false
-  let focusMoved = false
   let stopped = false
 
   /**
@@ -354,10 +353,9 @@ function domPlatform(options) {
 
   const source = inputSource({
     elementOf,
+    // While drawing, the draw's end reports it
     focusChanged: () => {
-      if (drawing) {
-        focusMoved = true
-      } else {
+      if (!drawing) {
         reportFocus()
       }
     },
@@ -651,16 +649,18 @@ function domPlatform(options) {
     }
   }
 
-  /** @returns {void} */
+  /**
+   * Ends a draw, reporting where focus is if the view drawn says otherwise: focus moved while drawing, or was in the
+   * widget's elements before it listened (a modal dialog around it focuses into it as it opens, before the framework
+   * starts the widget's platform), which no focus event will say
+   * @returns {void}
+   */
   const end = () => {
     drawing = false
     for (const input of queued.splice(0)) {
       send(input)
     }
-    if (focusMoved) {
-      focusMoved = false
-      reportFocus()
-    }
+    reportFocus()
   }
 
   return {

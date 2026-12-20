@@ -214,6 +214,18 @@ describe('hydration', () => {
     })
   }
 
+  test('reports focus that was in its elements before it listened, as it first draws', () => {
+    const target = container()
+    target.innerHTML = renderToString(fruitView(FRUIT), { naming: NAMING, shadow: false })
+    const listbox = target.querySelector('[role="listbox"]')
+    if (!(listbox instanceof HTMLElement)) {
+      throw new TypeError('no listbox drawn')
+    }
+    listbox.focus()
+    const it = mountFruit({ hydrate: true, params: FRUIT, target })
+    expect(it.inputs).toContainEqual({ part: { item: null, part: 'listbox' }, type: 'focused' })
+  })
+
   test('hands the host the item holders the server drew in, as hydrated', () => {
     const target = container()
     const root = { ...part('root', 'root', null), content: [{ collection: 'c', item: 1 }] }

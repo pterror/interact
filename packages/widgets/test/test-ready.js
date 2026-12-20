@@ -241,6 +241,79 @@ const DISABLED_CONTROLS = [
   },
 ]
 
+/**
+ * Starts a widget with focus put in its control just before its platform listens for focus, as a modal dialog around
+ * it does that focuses into itself as it opens (before the framework starts the widget inside): the first `focusin`
+ * listener added on the control or something holding it focuses it first. A widget that listens before its control
+ * is drawn (a custom element in its own shadow root) can't have focus before it listens: its control is focused once
+ * it has started
+ * @param {CaseTools['start']} start - Starting a widget
+ * @param {ReadyProps} props - Its props
+ * @param {string} control - A selector for its control
+ * @returns {Promise<MountedReady>} The widget, started
+ */
+async function startFocused(start, props, control) {
+  // A record: TypeScript takes a let set only in a function for never set
+  const focusing = { done: false }
+  /**
+   * Node's `addEventListener` while the widget starts: EventTarget's, after focusing the control the first time a
+   * `focusin` listener is added on it or on what holds it
+   * @this {Node}
+   * @param {string} type - The event's type
+   * @param {EventListenerOrEventListenerObject | null} listener - The listener
+   * @param {boolean | AddEventListenerOptions} [options] - How it listens
+   * @returns {void}
+   */
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- addEventListener's own parameters
+  function addEventListener(type, listener, options) {
+    const holder = type === 'focusin' && (this instanceof Element || this instanceof ShadowRoot) ? this : null
+    const found = holder instanceof Element && holder.matches(control) ? holder : holder?.querySelector(control)
+    if (!focusing.done && found instanceof HTMLElement && found.isConnected) {
+      focusing.done = true
+      found.focus()
+    }
+    Reflect.deleteProperty(Node.prototype, 'addEventListener')
+    try {
+      this.addEventListener(type, listener, options)
+    } finally {
+      Node.prototype.addEventListener = addEventListener
+    }
+  }
+  Node.prototype.addEventListener = addEventListener
+  try {
+    const started = await start(props)
+    if (!focusing.done) {
+      await focus(started, one(started, control))
+    }
+    return started
+  } finally {
+    Reflect.deleteProperty(Node.prototype, 'addEventListener')
+  }
+}
+
+/** @type {readonly ReadyCase[]} */
+const FOCUSED_FIRST_CASES = DISABLED_CONTROLS.map((control) => ({
+  name: `the ${control.widget} takes keys when focus was in it before it listened`,
+  run: async ({ press, start }) => {
+    /** @type {unknown[]} */
+    const told = []
+    const callbacks = Object.fromEntries(control.told.map((name) => [name, () => told.push(name)]))
+    const mounted = await startFocused(start, { ...control.props, ...callbacks, id: 'x' }, control.control)
+    const element = one(mounted, control.control)
+    const root = mounted.drawn.getRootNode()
+    expect('activeElement' in root ? root.activeElement : null).toBe(element)
+    // A text field commits only text edited
+    if (control.widget === 'textField' && element instanceof HTMLInputElement) {
+      await typeInto(mounted, element, 'x')
+    } else if (control.widget === 'richTextField') {
+      await typeRich(mounted, element, 'x')
+    }
+    await press(mounted, control.key)
+    expect(told.length > 0 || element.getAttribute('aria-expanded') === 'true').toBe(true)
+  },
+  widget: control.widget,
+}))
+
 /** @type {readonly ReadyCase[]} */
 const DISABLED_CASES = DISABLED_CONTROLS.map((disabled) => ({
   name: `the ${disabled.widget}, disabled, is out of the tab sequence, says so, and takes no key`,
@@ -1218,6 +1291,7 @@ const READY_CASES = [
     widget: 'multiThumbSlider',
   },
   ...DISABLED_CASES,
+  ...FOCUSED_FIRST_CASES,
 ]
 
 /**
