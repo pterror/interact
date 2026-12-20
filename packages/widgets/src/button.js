@@ -2,7 +2,9 @@
  * The button of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/button/) and the controls a press flips:
  * the toggle button (a button with `aria-pressed`), the checkbox (https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/,
  * two states or three, `mixed` the third) and the switch (https://www.w3.org/WAI/ARIA/apg/patterns/switch/). Each is
- * one part holding the app's content (its default slot), which names it unless `label` does.
+ * one part holding the app's content (its default slot), which names it unless `label` does. A switch has two states
+ * alone (WAI-ARIA 1.2 `switch`: `mixed` is not supported and reads as `false`), so a mixed one shows off and its
+ * presses never go through `mixed`.
  *
  * `press` is a press from the keyboard, and `pointerPress` the pointer's release: the latter counts only when the
  * pointer came up on the control, as the platform's activation does (one pressed there and let go elsewhere does
@@ -15,7 +17,7 @@ import { optimistic } from '@pterror/interact-behavior/optimistic'
 import { part } from '@pterror/interact-behavior/view'
 
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
-/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Outside, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { Result } from './routes.js' */
 
@@ -110,6 +112,13 @@ import { part } from '@pterror/interact-behavior/view'
 const CONTROL = 'control'
 
 /**
+ * A control's description outside it (what it does), by the name a host gives its id: the APG's `aria-describedby`
+ * for each of these patterns
+ * @type {Outside}
+ */
+const DESCRIPTION = { outside: 'description' }
+
+/**
  * @param {Checked} checked - A state
  * @param {boolean} triState - Whether the cycle goes through `mixed`
  * @returns {Checked} The state a press flips it to: mixed goes on, on goes off, and off goes mixed in a cycle
@@ -146,7 +155,7 @@ function pressed(kind, state) {
     return [state, [{ type: 'press' }]]
   }
   const [changes, made] = optimistic.step(state.changes, {
-    op: { set: flipped(state.checked, state.triState) },
+    op: { set: flipped(state.checked, state.triState && kind.role !== 'switch') },
     type: 'change',
   })
   /** @type {readonly ButtonEffect[]} */
@@ -229,12 +238,13 @@ function init(params) {
  * @returns {View} The view
  */
 function viewOf(kind, state, params) {
-  const on = kind.aria === null ? null : state.checked
+  const on = kind.aria === null ? null : kind.role === 'switch' ? state.checked === true : state.checked
   /** @type {Part} */
   const root = {
     ...part(CONTROL, kind.name, null),
     aria: {
       checked: kind.aria === 'checked' ? on : null,
+      describedby: DESCRIPTION,
       disabled: state.disabled,
       label: params.label,
       pressed: kind.aria === 'pressed' ? on : null,
@@ -311,4 +321,4 @@ const switchWidget = {
   view: (state, params) => viewOf(SWITCH, state, params),
 }
 
-export { CONTROL, button, checkbox, init as controlInit, step as controlStep, switchWidget, toggleButton }
+export { DESCRIPTION, CONTROL, button, checkbox, init as controlInit, step as controlStep, switchWidget, toggleButton }

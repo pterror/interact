@@ -17,7 +17,7 @@ import { part } from '@pterror/interact-behavior/view'
 
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
 /** @import { Scale, SteppedInput, SteppedState } from '@pterror/interact-behavior/stepped-values' */
-/** @import { ItemId, Part, Ref, Span, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Outside, Part, Ref, Span, View } from '@pterror/interact-behavior/view' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { Result } from './routes.js' */
 
@@ -127,6 +127,14 @@ const ROOT = 'slider'
 const THUMB = 'thumb'
 /** The id of the range between the least number shown (the minimum, with one thumb) and the greatest */
 const RANGE = 'range'
+
+/**
+ * The slider's visible label outside it, by the name a host gives its id (APG: a visible label is referenced by
+ * `aria-labelledby`): it names the thumb of a slider with one, and the group of a multi-thumb slider. Where the host
+ * names none, `label` alone names it
+ * @type {Outside}
+ */
+const VISIBLE_LABEL = { outside: 'label' }
 
 /**
  * @param {SliderParams} params - The parameters
@@ -410,6 +418,7 @@ function thumbOf(impl, state, params, value, at) {
     aria: {
       disabled: state.disabled,
       label: own !== '' ? own : single ? params.label : null,
+      labelledby: own === '' && single ? VISIBLE_LABEL : null,
       orientation: state.orientation,
       valuemax: steppedValues.greatest(state.numbers, at),
       valuemin: steppedValues.least(state.numbers, at),
@@ -443,7 +452,7 @@ function viewOf(impl, state, params) {
   /** @type {Part} */
   const root = {
     ...part(ROOT, 'slider', null),
-    aria: { label: single ? null : params.label },
+    aria: { label: single ? null : params.label, labelledby: single ? null : VISIBLE_LABEL },
     content: [
       { part: range },
       ...numbers.map((value, /** @type {i53} */ at) => ({ part: thumbOf(impl, state, params, value, at) })),

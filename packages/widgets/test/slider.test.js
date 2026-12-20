@@ -138,7 +138,14 @@ describe('slider', () => {
     const run = drive(defaultSlider, paramsOf({}))
     const [thumb] = thumbs(run.view())
     expect(thumb?.role).toBe('slider')
-    expect(thumb?.aria).toMatchObject({ label: 'Volume', valuemax: 10, valuemin: 0, valuenow: 2, valuetext: null })
+    expect(thumb?.aria).toMatchObject({
+      label: 'Volume',
+      labelledby: { outside: 'label' },
+      valuemax: 10,
+      valuemin: 0,
+      valuenow: 2,
+      valuetext: null,
+    })
     expect(thumb?.geometry?.span).toEqual({ axis: 'inline', end: null, start: 0.2 })
     expect(thumb?.tabindex).toBe(0)
     const range = run.view().root.content[0]
@@ -210,10 +217,13 @@ describe('slider', () => {
 
   test('a multi-thumb slider is a group, each thumb named and bounded by its neighbors', () => {
     const run = drive(defaultSlider, paramsOf({ thumbLabels: ['Least', 'Most'], values: [3, 6] }))
-    expect(run.view().root).toMatchObject({ aria: { label: 'Volume' }, role: 'group' })
+    expect(run.view().root).toMatchObject({
+      aria: { label: 'Volume', labelledby: { outside: 'label' } },
+      role: 'group',
+    })
     expect(thumbs(run.view()).map((one) => one.aria)).toMatchObject([
-      { label: 'Least', valuemax: 6, valuemin: 0 },
-      { label: 'Most', valuemax: 10, valuemin: 3 },
+      { label: 'Least', labelledby: null, valuemax: 6, valuemin: 0 },
+      { label: 'Most', labelledby: null, valuemax: 10, valuemin: 3 },
     ])
     run.send({ part: { item: 1, part: 'thumb' }, type: 'focused' })
     run.command('toMinimum')

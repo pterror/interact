@@ -143,13 +143,19 @@ function setsOf(effects) {
 }
 
 describe('the button', () => {
-  test('is one button holding the app’s content, named by it unless `label` names it', () => {
+  test('is one button holding the app’s content, named by it unless `label` names it, described from outside', () => {
     const run = drive(button, buttonBindings, paramsOf({ label: 'Close' }))
     const { root } = run.view()
     expect(root.role).toBe('button')
     expect(root.name).toBe('button')
     expect(root.content).toEqual([{ slot: 'default' }])
-    expect(root.aria).toEqual({ checked: null, disabled: false, label: 'Close', pressed: null })
+    expect(root.aria).toEqual({
+      checked: null,
+      describedby: { outside: 'description' },
+      disabled: false,
+      label: 'Close',
+      pressed: null,
+    })
     expect(root.tabindex).toBeNull()
   })
 
@@ -228,6 +234,16 @@ describe('the controls a press flips', () => {
     run.key(' ')
     run.key(' ', 'keyUp')
     expect(setsOf(run.effects)).toEqual([false, true])
+  })
+
+  test('the switch has two states: a mixed one shows off, and presses never go through mixed', () => {
+    const run = drive(switchWidget, switchBindings, paramsOf({ checked: 'mixed', triState: true }))
+    expect(run.view().root.aria['checked']).toBe(false)
+    expect(run.view().root.states['checked']).toBe(false)
+    run.click('control')
+    run.click('control')
+    run.click('control')
+    expect(setsOf(run.effects)).toEqual([true, false, true])
   })
 
   test('new parameters disable a control', () => {

@@ -35,6 +35,7 @@ describe('the disclosure', () => {
     expect(trigger?.content).toEqual([{ slot: 'summary' }])
     expect(trigger?.aria['expanded']).toBe(false)
     expect(trigger?.aria['controls']).toEqual({ item: null, part: 'panel' })
+    expect(trigger?.aria['describedby']).toEqual({ outside: 'description' })
     expect(panel?.content).toEqual([{ slot: 'default' }])
     expect(panel?.hidden).toBe(true)
   })

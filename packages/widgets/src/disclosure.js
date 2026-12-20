@@ -7,7 +7,7 @@
 
 import { part } from '@pterror/interact-behavior/view'
 
-import { CONTROL, controlInit, controlStep } from './button.js'
+import { CONTROL, DESCRIPTION, controlInit, controlStep } from './button.js'
 
 /** @import { Part, View } from '@pterror/interact-behavior/view' */
 /** @import { ButtonEffect, ButtonInput, ButtonKind, ButtonParams, ButtonState, Checked } from './button.js' */
@@ -40,7 +40,13 @@ function viewOf(state, params) {
   /** @type {Part} */
   const trigger = {
     ...part(CONTROL, 'trigger', null),
-    aria: { controls: { item: null, part: PANEL }, disabled: state.disabled, expanded: open, label: params.label },
+    aria: {
+      controls: { item: null, part: PANEL },
+      describedby: DESCRIPTION,
+      disabled: state.disabled,
+      expanded: open,
+      label: params.label,
+    },
     content: [{ slot: 'summary' }],
     role: 'button',
     states: { disabled: state.disabled, open },
