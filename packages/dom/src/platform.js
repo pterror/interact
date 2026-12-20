@@ -539,7 +539,7 @@ function domPlatform(options) {
     }
     for (const { element, part } of placed.values()) {
       const { field } = part
-      if (field !== null && field.rich && isRichField(element) && !composing.has(element)) {
+      if (field?.kind === 'rich' && isRichField(element) && !composing.has(element)) {
         applyRich(element, field.selection, focused === element, drawn)
         continue
       }

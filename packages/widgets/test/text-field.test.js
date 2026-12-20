@@ -187,7 +187,7 @@ describe('the text field', () => {
     run.type('a')
     run.key('Enter')
     expect(run.effects).toEqual([{ id: 1, op: { set: 'a' }, type: 'change', value: 'value' }])
-    expect(run.view().root.field?.multiline).toBe(true)
+    expect(run.view().root.field?.kind).toBe('textarea')
   })
 
   test('a read-only or disabled field tells the app no edit', () => {

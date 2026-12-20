@@ -11,6 +11,7 @@ import {
   steppedValues,
   suggestions,
   syntaxTree,
+  overlays,
   textHistory,
   typeahead,
   visibleRanks,
@@ -163,6 +164,7 @@ const MODULES = [
     suggestions,
     syntaxTree,
     textHistory,
+    overlays,
   }).map(([name, source], at) => ({ name, runs: () => runsOf(name, source, 13 + at), source })),
   {
     name: 'schemes',

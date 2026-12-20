@@ -78,7 +78,17 @@ function sameRef(one, other) {
  */
 
 /**
- * The element a part is drawn as: a field is an `input` (a `textarea` where it is multiline), so editing it is the
+ * Whether a part is one a rich field holds beside its text (behavior's view.js, `Field`): an inline part ARIA hides,
+ * drawn where the platform doesn't edit it
+ * @param {Part} part - The part
+ * @returns {boolean} Whether it is
+ */
+function hiddenInline(part) {
+  return part.inline && part.aria['hidden'] === true
+}
+
+/**
+ * The element a part is drawn as: a field is an `input` or a `textarea`, by its kind, so editing it is the
  * platform's, and a rich field a `div` the platform edits (`contenteditable`); a button a `button` (so activating it
  * is HTML's); an inline part a `span`; anything else a `div`
  * @param {Readonly<{ role: string | null, field: Field | null, inline: boolean }>} part - The part
@@ -86,8 +96,8 @@ function sameRef(one, other) {
  *   attribute
  */
 function elementFor(part) {
-  if (part.field !== null && !part.field.rich) {
-    return { implicitRole: 'textbox', tag: part.field.multiline ? 'textarea' : 'input' }
+  if (part.field !== null && part.field.kind !== 'rich') {
+    return { implicitRole: 'textbox', tag: part.field.kind }
   }
   if (part.field !== null) {
     return { implicitRole: null, tag: 'div' }
@@ -100,7 +110,7 @@ function elementFor(part) {
 
 /**
  * A rich field's attributes: editable unless read-only or disabled, a text box to ARIA (which a `div` isn't
- * otherwise), multiline, placeholder, read-only and disabled as ARIA says them (HTML's own don't apply to it), and
+ * otherwise), placeholder, read-only and disabled as ARIA says them (HTML's own don't apply to it), and
  * HTML's `inputmode` and `spellcheck`
  * @param {Field} field - The field, rich
  * @param {string | null} role - Its part's role
@@ -111,9 +121,6 @@ function richAttributes(field, role) {
   const attributes = [['contenteditable', field.readOnly || field.disabled ? 'false' : 'true']]
   if (role === null) {
     attributes.push(['role', 'textbox'])
-  }
-  if (field.multiline) {
-    attributes.push(['aria-multiline', 'true'])
   }
   if (field.placeholder !== null) {
     attributes.push(['aria-placeholder', field.placeholder])
@@ -142,7 +149,7 @@ function richAttributes(field, role) {
  * @returns {readonly (readonly [string, string])[]} Each attribute and its value
  */
 function fieldAttributes(field, tag, role) {
-  if (field.rich) {
+  if (field.kind === 'rich') {
     return richAttributes(field, role)
   }
   /** @type {(readonly [string, string])[]} */
@@ -290,7 +297,11 @@ function styleOf(part, context) {
   if (translate !== null) {
     declarations.push(`translate: ${String(translate.x)}px ${String(translate.y)}px`)
   }
-  if (part.field?.rich === true) {
+  if (hiddenInline(part)) {
+    // What a rich field shows beside its text (its placeholder) takes no press and no selection, as a placeholder doesn't
+    declarations.push('pointer-events: none', 'user-select: none')
+  }
+  if (part.field?.kind === 'rich') {
     // Its runs are its text as written: their offsets are the text's, so nothing collapses or is drawn apart
     declarations.push('white-space: pre-wrap', 'overflow-wrap: break-word')
   }
@@ -336,6 +347,9 @@ function attributesOf(part, context) {
   }
   if (part.popup !== null) {
     attributes.push(['popover', 'manual'])
+  }
+  if (hiddenInline(part)) {
+    attributes.push(['contenteditable', 'false'])
   }
   if (context.focused) {
     attributes.push(['autofocus', ''])
@@ -389,7 +403,7 @@ function childrenOf(part) {
   if (text !== '') {
     children.push({ text })
   }
-  if (part.field?.rich === true) {
+  if (part.field?.kind === 'rich') {
     children.push({ lineEnd: true })
   }
   return children

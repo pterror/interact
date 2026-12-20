@@ -4,9 +4,11 @@
  * given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a
  * change told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and
  * `rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`
- * are the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's
+ * are the words it suggests, for the word being written. `overlays` mark ranges of it with classes of their own, drawn
+ * as the runs' states after the rules': a search's matches (`{ search: { query, classes } }`) or ranges found elsewhere
+ * in the text as it is (`{ ranges }`). `implementations` swaps the ready Parse and Suggest (lezer's
  * parser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to
- * answer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
+ * answer), and how an overlay is asked for its ranges. `placeholder` is HTML's, shown while it is empty; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
  * accessible name, where no visible label names it (a host names the elements outside that label and describe it
  * `label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the
  * `commit` event, its `value` the text.
@@ -17,6 +19,7 @@ import { richTextFieldMessages } from './rich-text-field-messages.js'
 import { richTextField } from './rich-text-field.js'
 
 /** @import { Rules } from '@pterror/interact-behavior/rule-runs' */
+/** @import { PlainOverlay } from './plain-rich-text-field.js' */
 /**
  * @import {
  *   RichTextField,
@@ -31,11 +34,11 @@ import { richTextField } from './rich-text-field.js'
 /** How many steps it keeps to undo */
 const DEPTH = 100
 
-/** @typedef {RichTextFieldImplementations<readonly string[]>} Implementations */
+/** @typedef {RichTextFieldImplementations<readonly string[], PlainOverlay>} Implementations */
 
 /**
  * The rich text field's props as a component: its text (`defaultValue` where the component keeps it), and the rest
- * of its parameters, each defaulted (a single line, no rules, no words, editable, named by nothing); and the
+ * of its parameters, each defaulted (a single line, no rules, no overlays, no words, editable, named by nothing); and the
  * implementations to swap for the ready ones
  * @typedef {Readonly<{
  *   value?: string | undefined,
@@ -43,6 +46,7 @@ const DEPTH = 100
  *   multiline?: boolean | undefined,
  *   rules?: Rules | undefined,
  *   words?: readonly string[] | undefined,
+ *   overlays?: readonly PlainOverlay[] | undefined,
  *   placeholder?: string | null | undefined,
  *   readOnly?: boolean | undefined,
  *   disabled?: boolean | undefined,
@@ -55,6 +59,10 @@ const DEPTH = 100
 
 /** No rules: the text is drawn in one run */
 const NO_RULES = {}
+
+/** No overlays */
+/** @type {readonly PlainOverlay[]} */
+const NO_OVERLAYS = []
 
 /** No words to suggest */
 /** @type {readonly string[]} */
@@ -70,7 +78,7 @@ function valueOf(props) {
 
 /**
  * @param {RichTextFieldProps} props - The props
- * @returns {RichTextFieldParams<readonly string[]>} The field's parameters
+ * @returns {RichTextFieldParams<readonly string[], PlainOverlay>} The field's parameters
  */
 function paramsOf(props) {
   return {
@@ -80,6 +88,7 @@ function paramsOf(props) {
     invalid: props.invalid ?? false,
     label: props.label ?? null,
     multiline: props.multiline ?? false,
+    overlays: props.overlays ?? NO_OVERLAYS,
     placeholder: props.placeholder ?? null,
     readOnly: props.readOnly ?? false,
     required: props.required ?? false,
@@ -89,8 +98,8 @@ function paramsOf(props) {
 }
 
 /**
- * @param {RichTextFieldParams<readonly string[]>} params - New parameters
- * @returns {RichTextFieldInput<readonly string[]>} The field told them
+ * @param {RichTextFieldParams<readonly string[], PlainOverlay>} params - New parameters
+ * @returns {RichTextFieldInput<readonly string[], PlainOverlay>} The field told them
  */
 function paramsInput(params) {
   return { params, type: 'params' }
@@ -124,7 +133,7 @@ function isValueChange(effect) {
 
 /**
  * @param {string} value - The app's text
- * @returns {RichTextFieldInput<readonly string[]>} The field told it
+ * @returns {RichTextFieldInput<readonly string[], PlainOverlay>} The field told it
  */
 function valueInput(value) {
   return { type: 'value', value }
@@ -133,7 +142,7 @@ function valueInput(value) {
 /**
  * @param {i53} id - A change
  * @param {boolean} confirmed - Whether the app took it
- * @returns {RichTextFieldInput<readonly string[]>} The field told so
+ * @returns {RichTextFieldInput<readonly string[], PlainOverlay>} The field told so
  */
 function valueSettled(id, confirmed) {
   return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'value' }
@@ -151,7 +160,7 @@ function applyValue(_implementations, _value, op) {
 
 /**
  * @param {Implementations} implementations - The implementations
- * @returns {RichTextField<readonly string[]>} The field wired with them
+ * @returns {RichTextField<readonly string[], PlainOverlay>} The field wired with them
  */
 function wired(implementations) {
   return richTextField(implementations)

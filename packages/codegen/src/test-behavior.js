@@ -936,7 +936,9 @@ const RICH_TEXT_FIELD = {
   invalid: false,
   label: 'Note',
   multiline: true,
-  placeholder: null,
+  // A fixed range would cut the emoji the edits put in the text, which the field's offsets never do
+  overlays: [{ search: { classes: ['match'], query: 'al' } }, { search: { classes: ['lore'], query: 'b' } }],
+  placeholder: 'Write',
   readOnly: false,
   required: false,
   rules: { Line: ['line'], 'Document/Line': ['top'] },
@@ -953,6 +955,8 @@ function richTextFieldParams(pick) {
     depth: pick.pick([1, 3]),
     disabled: pick.chance(10),
     multiline: pick.chance(70),
+    overlays: RICH_TEXT_FIELD.overlays.slice(0, pick.int(3)),
+    placeholder: pick.pick([null, 'Write']),
     readOnly: pick.chance(10),
     rules: pick.chance(30) ? {} : RICH_TEXT_FIELD.rules,
     value: pick.pick(['', 'al', 'a\nb', 'é😀 al']),
@@ -1441,6 +1445,7 @@ const LISTED = {
         { type: 'value', value: pick.pick(['', 'al', 'b\nal']) },
         { id, type: 'confirmed', value: 'value' },
         { id, type: 'rejected', value: 'value' },
+        { overlay: pick.int(3), type: 'overlayChanged' },
         { part: pick.chance(30) ? null : field, type: 'focused' },
         { params: richTextFieldParams(pick), type: 'params' },
         { type: 'stop' },
@@ -1592,6 +1597,34 @@ const LISTED = {
     params: () => ({}),
     reads: () => plainReads(['active', 'failed', 'shown']),
   },
+  overlays: {
+    inputs: (pick, state) => {
+      const last = count(state, 'last')
+      const id = 1 + pick.int(last + 1)
+      const edit = textEdit(pick, pick.pick(['', 'ab', 'é😀']))
+      const op = [{ from: edit.from, insert: edit.insert, to: edit.to }]
+      const ranges = [
+        { classes: ['mark'], from: 0, to: 1 },
+        { classes: ['other', 'mark'], from: 1, to: 3 },
+      ].slice(0, pick.int(3))
+      return [
+        {
+          edits: pick.chance(30) ? [op] : [],
+          nodes: [{ from: 0, name: 'Document', parent: -1, to: edit.value.length }],
+          text: edit.value,
+          type: 'parsed',
+        },
+        { op, type: 'edited' },
+        { overlay: pick.int(4) - 1, type: 'changed' },
+        { count: pick.int(4), type: 'count' },
+        { type: 'stop' },
+        { answer: id, more: pick.chance(20), value: ranges },
+        ...otherReplies(id),
+      ]
+    },
+    params: (pick) => ({ count: pick.int(3) }),
+    reads: () => plainReads(['answers', 'asking']),
+  },
   syntaxTree: {
     inputs: (pick, state) => {
       const id = replyTo(pick, state)
@@ -1609,7 +1642,7 @@ const LISTED = {
       ]
     },
     params: (pick) => ({ text: pick.pick(['', 'a\nb']) }),
-    reads: () => plainReads(['failed', 'nodes', 'parsing']),
+    reads: () => plainReads(['answered', 'failed', 'nodes', 'parsing', 'text']),
   },
   textHistory: {
     inputs: (pick) => {

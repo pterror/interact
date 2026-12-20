@@ -2626,6 +2626,10 @@
               "name": "run"
             },
             {
+              "description": "The part `placeholder`",
+              "name": "placeholder"
+            },
+            {
               "description": "The textbox `field`",
               "name": "field"
             },
@@ -2689,7 +2693,7 @@
             }
           ],
           "customElement": true,
-          "description": "The rich text field (rich-text-field.js) as a component: a field the platform edits whose text is drawn in runs\nstyled by its syntax tree, with suggestions in a listbox popup. `value` is its text: the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a\nchange told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and\n`rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`\nare the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's\nparser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to\nanswer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its\naccessible name, where no visible label names it (a host names the elements outside that label and describe it\n`label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the\n`commit` event, its `value` the text.",
+          "description": "The rich text field (rich-text-field.js) as a component: a field the platform edits whose text is drawn in runs\nstyled by its syntax tree, with suggestions in a listbox popup. `value` is its text: the app's when its prop is\ngiven, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a\nchange told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and\n`rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`\nare the words it suggests, for the word being written. `overlays` mark ranges of it with classes of their own, drawn\nas the runs' states after the rules': a search's matches (`{ search: { query, classes } }`) or ranges found elsewhere\nin the text as it is (`{ ranges }`). `implementations` swaps the ready Parse and Suggest (lezer's\nparser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to\nanswer), and how an overlay is asked for its ranges. `placeholder` is HTML's, shown while it is empty; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its\naccessible name, where no visible label names it (a host names the elements outside that label and describe it\n`label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the\n`commit` event, its `value` the text.",
           "events": [
             {
               "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -2742,6 +2746,14 @@
               "name": "words",
               "type": {
                 "text": "RichTextFieldProps['words']"
+              }
+            },
+            {
+              "description": "The widget's `overlays`",
+              "kind": "field",
+              "name": "overlays",
+              "type": {
+                "text": "RichTextFieldProps['overlays']"
               }
             },
             {

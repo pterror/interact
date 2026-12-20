@@ -331,7 +331,7 @@ function render(options) {
     platform.place(part, record.element)
     // A field's element holds its text, which the platform keeps (a textarea's is its child, as the server wrote it);
     // a rich field's holds its runs, which are the platform's while a composition is under way in it
-    if (part.field !== null && (!part.field.rich || platform.composing(record.element))) {
+    if (part.field !== null && (part.field.kind !== 'rich' || platform.composing(record.element))) {
       return record.element
     }
     let texts = 0

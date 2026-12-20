@@ -22,6 +22,14 @@
  * as do focus leaving and the caret moving off the text they replace. The listbox is placed against the run of the text
  * being completed.
  *
+ * Overlays (overlays.js) mark ranges of the text with classes of their own, drawn after the rules' as the runs' states:
+ * each is asked an Overlay question with the text and its tree whenever the tree is answered anew, answered in place or
+ * let out, and again when it changes (`overlayChanged`, its `watch`) or the overlays given do; its last answer is moved
+ * through the edits made since.
+ *
+ * While empty, the field shows its placeholder, as an input does: a part of the field that ARIA hides, which is not its
+ * text (the field's own `aria-placeholder` says it), and which the platform doesn't edit.
+ *
  * While an IME composes text, the runs stay as they were drawn when it started, so no renderer redraws the text the IME
  * is changing; when it ends, every run takes a new identity, so every renderer draws them afresh and drops what the
  * IME left in the platform's tree.
@@ -30,6 +38,7 @@
  */
 
 import { optimistic } from '@pterror/interact-behavior/optimistic'
+import { overlays } from '@pterror/interact-behavior/overlays'
 import { ruleRuns } from '@pterror/interact-behavior/rule-runs'
 import { suggestions } from '@pterror/interact-behavior/suggestions'
 import { syntaxTree } from '@pterror/interact-behavior/syntax-tree'
@@ -41,6 +50,15 @@ import { canceled, route, taken } from './routes.js'
 
 /** @import { TextOp } from '@pterror/interact-behavior/apply-text' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
+/**
+ * @import {
+ *   OverlayQuestion,
+ *   OverlayRange,
+ *   OverlaysEffect,
+ *   OverlaysInput,
+ *   OverlaysState,
+ * } from '@pterror/interact-behavior/overlays'
+ */
 /** @import { Rules, TextRun } from '@pterror/interact-behavior/rule-runs' */
 /**
  * @import {
@@ -69,26 +87,33 @@ import { canceled, route, taken } from './routes.js'
 /** @typedef {number} i53 */
 
 /**
- * The implementations a rich text field over a collection `C` (what its suggestions are made from) is wired with:
- * Parse, the text's syntax tree, and Suggest, what could go at the caret, each answered in place or (`null`) let out;
- * and the `apply` of a text change, by which an edit makes the text after it
- * @template C
+ * The implementations a rich text field over a collection `C` (what its suggestions are made from) and overlays `O`
+ * (what the app gives to mark the text) is wired with:
+ * Parse, the text's syntax tree; Suggest, what could go at the caret; and how an overlay given is asked for the ranges
+ * it marks, each answered in place or (`null`) let out; and the `apply` of a text change, by which an edit makes the
+ * text after it
+ * @template C, O
  * @typedef {Readonly<{
  *   parse: ((text: string, edits: readonly TextOp[]) => readonly SyntaxNode[]) | null,
  *   suggest: ((collection: C, text: string, at: i32, explicit: boolean) => Suggestion | null) | null,
+ *   overlay:
+ *     | ((overlay: O, text: string, nodes: readonly SyntaxNode[], from: i32, to: i32) => readonly OverlayRange[])
+ *     | null,
  *   applyText: (value: string, op: TextOp) => string,
  * }>} RichTextFieldImplementations
  */
 
 /**
  * What a rich text field starts from: its text (the app's); whether it takes several lines; the rules that style its
- * runs; what its suggestions are made from; how many steps it keeps to undo; HTML's placeholder; whether it is
- * read-only, disabled, required and invalid; and its accessible name, where no visible label names it
- * @template C
+ * runs, and the overlays that mark it; what its suggestions are made from; how many steps it keeps to undo; HTML's
+ * placeholder; whether it is read-only, disabled, required and invalid; and its accessible name, where no visible
+ * label names it
+ * @template C, O
  * @typedef {Readonly<{
  *   value: string,
  *   multiline: boolean,
  *   rules: Rules,
+ *   overlays: readonly O[],
  *   collection: C,
  *   depth: i32,
  *   placeholder: string | null,
@@ -110,15 +135,15 @@ import { canceled, route, taken } from './routes.js'
 
 /**
  * What an answer to a question the field let out holds, by the question
- * @typedef {readonly SyntaxNode[] | Suggestion | null} RichTextFieldAnswer
+ * @typedef {readonly SyntaxNode[] | Suggestion | readonly OverlayRange[] | null} RichTextFieldAnswer
  */
 
 /**
  * The rich text field's input: a command; its text edited, a composition starting or ending, its selection moved, a
  * raw pointer press, and focus moved, as the platform reports them; the app's text when it changes; a change settled,
- * by its id; new parameters; `stop`, which gives up every question out; replies; and the runner's other input, which it
+ * by its id; an overlay changed, by its place among those given; new parameters; `stop`, which gives up every question out; replies; and the runner's other input, which it
  * takes no notice of
- * @template C
+ * @template C, O
  * @typedef {CommandInput<RichTextFieldCommand>
  *   | Readonly<{
  *       type: 'edited',
@@ -134,7 +159,8 @@ import { canceled, route, taken } from './routes.js'
  *   | Readonly<{ type: 'focused', part: Ref | null }>
  *   | Readonly<{ type: 'value', value: string }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: string, id: i53 }>
- *   | Readonly<{ type: 'params', params: RichTextFieldParams<C> }>
+ *   | Readonly<{ type: 'overlayChanged', overlay: i32 }>
+ *   | Readonly<{ type: 'params', params: RichTextFieldParams<C, O> }>
  *   | Readonly<{ type: 'stop' }>
  *   | Reply<RichTextFieldAnswer>
  *   | Readonly<{ type: 'measured' | 'time' | 'scrolled' }>} RichTextFieldInput
@@ -146,6 +172,7 @@ import { canceled, route, taken } from './routes.js'
  * suggestions are shown, announced
  * @typedef {ParseQuestion
  *   | SuggestQuestion
+ *   | OverlayQuestion
  *   | Readonly<{ cancel: i53 }>
  *   | Readonly<{ type: 'change', value: 'value', id: i53, op: Readonly<{ set: string }> }>
  *   | Readonly<{ type: 'commit', value: string }>
@@ -161,9 +188,10 @@ import { canceled, route, taken } from './routes.js'
 /**
  * A rich text field's state: the app's text, the changes it hasn't settled, and the text shown; its selection as the
  * platform last reported it (`null`: none yet); whether it has focus, changed since it last committed, and is being
- * composed (with the runs drawn when that started), and how many compositions have ended; each module's state; the
+ * composed (with the runs drawn when that started), and how many compositions have ended; each module's state (the
+ * history, the tree, the suggestions and the overlays); the
  * questions let out; and its parameters
- * @template C
+ * @template C, O
  * @typedef {Readonly<{
  *   app: string,
  *   changes: OptimisticState<Readonly<{ set: string }>>,
@@ -176,9 +204,10 @@ import { canceled, route, taken } from './routes.js'
  *   history: TextHistoryState,
  *   tree: SyntaxTreeState,
  *   suggestions: SuggestionsState,
+ *   overlays: OverlaysState,
  *   routes: readonly Route[],
  *   last: i53,
- *   params: RichTextFieldParams<C>,
+ *   params: RichTextFieldParams<C, O>,
  * }>} RichTextFieldState
  */
 
@@ -196,6 +225,10 @@ const OPTION = 'option'
 const TREE = 'tree'
 /** The module that asks Suggest questions, in the routes */
 const SUGGEST = 'suggest'
+/** The module that asks Overlay questions, in the routes */
+const OVERLAY = 'overlay'
+/** The id of the placeholder, shown while the field is empty */
+const PLACEHOLDER = 'placeholder'
 
 /**
  * The elements outside a field that name and describe it, by the names a host gives their ids, as text-field.js has
@@ -223,28 +256,52 @@ function sameSelection(one, other) {
 
 /**
  * Hands the syntax tree an input; its Parse question is answered in place or let out
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {SyntaxTreeInput} input - The input
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function toTree(impl, state, input, out) {
   const [tree, effects] = syntaxTree.step(state.tree, input)
-  /** @type {Result<RichTextFieldState<C>, RichTextFieldEffect>} */
-  const initial = [{ ...state, tree }, out]
+  const [withTree, told] = treeTaken(impl, state, tree, out)
+  /** @type {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} */
+  const initial = [withTree, told]
   return effects.reduce((handled, effect) => treeEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
+ * The syntax tree after a step: where it was answered anew, the overlays are asked with it
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state, with the tree before
+ * @param {SyntaxTreeState} tree - The tree after
+ * @param {readonly RichTextFieldEffect[]} out - Effects so far
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
+ */
+function treeTaken(impl, state, tree, out) {
+  if (syntaxTree.answered(tree) === syntaxTree.answered(state.tree)) {
+    return [{ ...state, tree }, out]
+  }
+  /** @type {OverlaysInput} */
+  const parsed = {
+    edits: syntaxTree.since(tree),
+    nodes: syntaxTree.nodes(tree),
+    text: syntaxTree.text(tree),
+    type: 'parsed',
+  }
+  return toOverlays(impl, { ...state, tree }, parsed, out)
+}
+
+/**
  * A syntax tree effect: its Parse question answered in place or let out, or the one it gives up canceled
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {SyntaxTreeEffect} effect - The effect
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function treeEffect(impl, state, effect, out) {
   if ('cancel' in effect) {
@@ -259,14 +316,67 @@ function treeEffect(impl, state, effect, out) {
 }
 
 /**
+ * Hands the overlays an input; their Overlay questions are answered in place or let out
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
+ * @param {OverlaysInput} input - The input
+ * @param {readonly RichTextFieldEffect[]} out - Effects so far
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
+ */
+function toOverlays(impl, state, input, out) {
+  const [next, effects] = overlays.step(state.overlays, input)
+  /** @type {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} */
+  const initial = [{ ...state, overlays: next }, out]
+  return effects.reduce((handled, effect) => overlayEffect(impl, handled[0], effect, handled[1]), initial)
+}
+
+/**
+ * An overlays effect: an Overlay question answered in place or let out, or one given up canceled
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
+ * @param {OverlaysEffect} effect - The effect
+ * @param {readonly RichTextFieldEffect[]} out - Effects so far
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
+ */
+function overlayEffect(impl, state, effect, out) {
+  if ('cancel' in effect) {
+    return canceled(state, OVERLAY, effect.cancel, out)
+  }
+  const local = impl.overlay
+  const given = state.params.overlays[effect.overlay] ?? null
+  if (local !== null && given !== null) {
+    const value = local(given, effect.text, effect.nodes, effect.from, effect.to)
+    return toOverlays(impl, state, { answer: effect.id, more: false, value }, out)
+  }
+  const [routed, id] = route(state, OVERLAY, effect.id)
+  return [routed, [...out, { ...effect, id }]]
+}
+
+/**
+ * The text changed: the overlays keep the edit, and the syntax tree is asked again
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state, with the text after
+ * @param {TextOp} op - The change
+ * @param {readonly RichTextFieldEffect[]} out - Effects so far
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
+ */
+function textChanged(impl, state, op, out) {
+  const [kept, told] = toOverlays(impl, state, { op, type: 'edited' }, out)
+  return toTree(impl, kept, { op, text: kept.value, type: 'edited' }, told)
+}
+
+/**
  * Hands the suggestions an input; their Suggest question is answered in place or let out, and suggestions newly
  * shown are announced
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {SuggestionsInput} input - The input
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function toSuggestions(impl, state, input, out) {
   const before = suggestions.shown(state.suggestions)
@@ -277,19 +387,19 @@ function toSuggestions(impl, state, input, out) {
     after !== null && (before === null || before.options.length !== after.options.length)
       ? [{ message: 'suggestions', type: 'announce', values: { count: after.options.length } }]
       : []
-  /** @type {Result<RichTextFieldState<C>, RichTextFieldEffect>} */
+  /** @type {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} */
   const initial = [{ ...state, suggestions: next }, [...out, ...told]]
   return effects.reduce((handled, effect) => suggestEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
  * A suggestions effect: their Suggest question answered in place or let out, or the one they give up canceled
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {SuggestionsEffect} effect - The effect
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function suggestEffect(impl, state, effect, out) {
   if ('cancel' in effect) {
@@ -306,12 +416,13 @@ function suggestEffect(impl, state, effect, out) {
 
 /**
  * Brings the text shown into line with the app's text and the changes not yet settled over it, telling the syntax tree
- * how it changed
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * how it changed. Text set from outside clears the steps to undo, as setting an input's value does, and hides the
+ * suggestions: both were made for a text that is gone
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function shown(impl, state, out) {
   const last = optimistic.unsettled(state.changes).at(-1)
@@ -319,18 +430,20 @@ function shown(impl, state, out) {
   if (value === state.value) {
     return [state, out]
   }
-  return toTree(impl, { ...state, value }, { op: diffText(state.value, value, -1), text: value, type: 'edited' }, out)
+  const [history] = textHistory.init({ depth: state.params.depth })
+  const [changedState, told] = textChanged(impl, { ...state, history, value }, diffText(state.value, value, -1), out)
+  return toSuggestions(impl, changedState, { type: 'close' }, told)
 }
 
 /**
  * Makes a change to the text, told to the app as the text after it
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {TextOp} op - The change
  * @param {TextSelection} selection - The selection after it
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function changed(impl, state, op, selection, out) {
   const value = impl.applyText(state.value, op)
@@ -338,33 +451,33 @@ function changed(impl, state, op, selection, out) {
   /** @type {readonly RichTextFieldEffect[]} */
   const told = made.map((change) => ({ id: change.id, op: change.op, type: 'change', value: 'value' }))
   const next = { ...state, changes, dirty: true, selection, value }
-  return toTree(impl, next, { op, text: value, type: 'edited' }, [...out, ...told])
+  return textChanged(impl, next, op, [...out, ...told])
 }
 
 /**
  * A step undone or redone: its changes made again, in order, and its selection put back
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {TextHistoryEffect} effect - The step's changes and selection
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function restoredStep(impl, state, effect, out) {
-  /** @type {Result<RichTextFieldState<C>, RichTextFieldEffect>} */
+  /** @type {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} */
   const initial = [state, out]
   return effect.ops.reduce((handled, op) => changed(impl, handled[0], op, effect.selection, handled[1]), initial)
 }
 
 /**
  * An edit made in the field: a change to the text, kept for undo
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {TextOp} op - The edit, to the text shown
  * @param {TextSelection} after - The selection after it
  * @param {EditKind} kind - What kind of edit it is
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function madeEdit(impl, state, op, after, kind) {
   const [first] = op
@@ -398,16 +511,16 @@ function kindOf(inputType, composing) {
 
 /**
  * Undoes or redoes a step: its changes made again, its selection put back, and the suggestions hidden
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {'undo' | 'redo'} which - Which
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function restored(impl, state, which) {
   const [history, effects] = textHistory.step(state.history, { type: which })
   const [closed, out] = toSuggestions(impl, { ...state, history }, { type: 'close' }, [])
-  /** @type {Result<RichTextFieldState<C>, RichTextFieldEffect>} */
+  /** @type {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} */
   const initial = [closed, out]
   return effects.reduce((handled, effect) => restoredStep(impl, handled[0], effect, handled[1]), initial)
 }
@@ -415,12 +528,12 @@ function restored(impl, state, which) {
 /**
  * The text edited, as the platform reports it: a change to the text (a single-line field's line breaks dropped),
  * and the suggestions asked for again
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {Readonly<{ value: string, selection: TextSelection, inputType: string, composing: boolean }>} input - The
  *   edit
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function edited(impl, state, input) {
   const { params } = state
@@ -454,11 +567,11 @@ function edited(impl, state, input) {
 
 /**
  * Takes a suggestion: its text in place of the text it replaces, the caret after it, and the suggestions hidden
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {i32} at - The option's place among those shown
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function accepted(impl, state, at) {
   const shownNow = suggestions.shown(state.suggestions)
@@ -477,18 +590,18 @@ function accepted(impl, state, at) {
 
 /**
  * Commits the text, where it changed since it last did
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {readonly RichTextFieldEffect[]} out - Effects so far
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function committed(state, out) {
   return state.dirty ? [{ ...state, dirty: false }, [...out, { type: 'commit', value: state.value }]] : [state, out]
 }
 
 /**
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {i32} Where the caret is (the end of the text, before the platform says)
  */
 function caretOf(state) {
@@ -497,11 +610,11 @@ function caretOf(state) {
 }
 
 /**
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {CommandInput<RichTextFieldCommand>} input - The command
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function commanded(impl, state, input) {
   const editable = !state.params.readOnly && !state.params.disabled
@@ -541,11 +654,11 @@ function commanded(impl, state, input) {
 
 /**
  * Hands a reply to the module whose question it answers, by its route; a reply to a question not out is dropped
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {Reply<RichTextFieldAnswer>} input - The reply
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function replied(impl, state, input) {
   const routed = taken(state, input)
@@ -555,6 +668,9 @@ function replied(impl, state, input) {
   const { found, reply } = routed
   if (treeReply(found, reply)) {
     return toTree(impl, routed.state, reply, [])
+  }
+  if (overlayReply(found, reply)) {
+    return toOverlays(impl, routed.state, reply, [])
   }
   return suggestReply(found, reply) ? toSuggestions(impl, routed.state, reply, []) : [routed.state, []]
 }
@@ -571,6 +687,15 @@ function treeReply(found, _reply) {
 /**
  * @param {Route} found - The route of the question a reply is to
  * @param {Reply<RichTextFieldAnswer>} _reply - The reply
+ * @returns {_reply is Reply<readonly OverlayRange[]>} Whether it is to an Overlay question
+ */
+function overlayReply(found, _reply) {
+  return found.module === OVERLAY
+}
+
+/**
+ * @param {Route} found - The route of the question a reply is to
+ * @param {Reply<RichTextFieldAnswer>} _reply - The reply
  * @returns {_reply is Reply<Suggestion | null>} Whether it is to a Suggest question
  */
 function suggestReply(found, _reply) {
@@ -579,11 +704,11 @@ function suggestReply(found, _reply) {
 
 /**
  * A raw pointer press: one on the listbox keeps focus in the field, one outside the field hides the suggestions
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {Readonly<{ phase: string, part: string | null }>} input - The press
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function pressed(impl, state, input) {
   if (suggestions.shown(state.suggestions) === null || input.phase !== 'down') {
@@ -598,11 +723,11 @@ function pressed(impl, state, input) {
 /**
  * The selection moved: off the text the suggestions replace, it hides them; anywhere but where the last edit left
  * it, the next edit starts a new step to undo
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {TextSelection} selection - The selection
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function selected(impl, state, selection) {
   if (sameSelection(selection, state.selection)) {
@@ -619,11 +744,11 @@ function selected(impl, state, selection) {
 
 /**
  * Focus moved: leaving the field commits its text after an edit and hides the suggestions
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {Ref | null} to - Where focus is
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function refocused(impl, state, to) {
   const focused = (to?.part ?? '') === FIELD
@@ -638,11 +763,11 @@ function refocused(impl, state, to) {
 /**
  * A composition started or ended: while it is under way the runs stay as drawn, and when it ends they take new
  * identities and the next edit starts a new step to undo
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @param {boolean} composing - Whether it is under way
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function composed(impl, state, composing) {
   if (composing) {
@@ -659,22 +784,23 @@ function composed(impl, state, composing) {
 
 /**
  * Gives up every question out
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after
  */
 function stopAll(impl, state) {
   const [quiet, out] = toTree(impl, state, { type: 'stop' }, [])
-  return toSuggestions(impl, quiet, { type: 'close' }, out)
+  const [still, more] = toOverlays(impl, quiet, { type: 'stop' }, out)
+  return toSuggestions(impl, still, { type: 'close' }, more)
 }
 
 /**
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
- * @param {RichTextFieldInput<C>} input - An input
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The state after, and what leaves the field
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
+ * @param {RichTextFieldInput<C, O>} input - An input
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The state after, and what leaves the field
  */
 function step(impl, state, input) {
   if ('answer' in input || 'failed' in input || 'ended' in input) {
@@ -708,7 +834,13 @@ function step(impl, state, input) {
       return shown(impl, { ...state, changes }, [])
     }
     case 'params': {
-      return [{ ...state, params: input.params }, []]
+      // The overlays may have changed, as the app's data, which has no identity to compare: each is asked again
+      // Exact: no more overlays than an array holds below 2^31
+      const count = input.params.overlays.length | 0
+      return toOverlays(impl, { ...state, params: input.params }, { count, type: 'count' }, [])
+    }
+    case 'overlayChanged': {
+      return toOverlays(impl, state, { overlay: input.overlay, type: 'changed' }, [])
     }
     case 'stop': {
       return stopAll(impl, state)
@@ -725,14 +857,14 @@ function step(impl, state, input) {
 }
 
 /**
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldParams<C>} params - What it starts from
- * @returns {Result<RichTextFieldState<C>, RichTextFieldEffect>} The first state, asking for its text's tree
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldParams<C, O>} params - What it starts from
+ * @returns {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} The first state, asking for its text's tree
  */
 function init(impl, params) {
   const [tree, asked] = syntaxTree.init({ text: params.value })
-  /** @type {RichTextFieldState<C>} */
+  /** @type {RichTextFieldState<C, O>} */
   const state = {
     app: params.value,
     changes: optimistic.init({ last: 0 })[0],
@@ -742,6 +874,8 @@ function init(impl, params) {
     generation: 0,
     history: textHistory.init({ depth: params.depth })[0],
     last: 0,
+    // Exact: no more overlays than an array holds below 2^31
+    overlays: overlays.init({ count: params.overlays.length | 0 })[0],
     params,
     routes: [],
     selection: null,
@@ -749,17 +883,17 @@ function init(impl, params) {
     tree,
     value: params.value,
   }
-  /** @type {Result<RichTextFieldState<C>, RichTextFieldEffect>} */
+  /** @type {Result<RichTextFieldState<C, O>, RichTextFieldEffect>} */
   const initial = [state, []]
   return asked.reduce((handled, effect) => treeEffect(impl, handled[0], effect, handled[1]), initial)
 }
 
 /**
- * The runs the text is drawn in now: cut where the rules' classes change, and where the text the suggestions shown
- * replace starts and ends
- * @template C
- * @param {RichTextFieldImplementations<C>} _impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
+ * The runs the text is drawn in now: cut where the rules' and the overlays' classes change, and where the text the
+ * suggestions shown replace starts and ends
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} _impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {readonly TextRun[]} The runs
  */
 function runsOf(_impl, state) {
@@ -767,7 +901,24 @@ function runsOf(_impl, state) {
   /** @type {readonly i32[]} */
   const cuts = shownNow === null ? [] : [shownNow.from, shownNow.to]
   // Exact: a string's length is below 2^31 on every target
-  return ruleRuns(state.value.length | 0, nodesOf(state), state.params.rules, cuts)
+  return ruleRuns(state.value.length | 0, nodesOf(state), state.params.rules, marksOf(state), cuts)
+}
+
+/**
+ * The ranges the overlays mark now: each overlay's last answer, each range moved through the edits since (its start
+ * keeping after text put at it, its end before)
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
+ * @returns {readonly TextRun[]} The ranges, with their classes
+ */
+function marksOf(state) {
+  return overlays.answers(state.overlays).flatMap((answer) =>
+    answer.ranges.map((range) => {
+      const from = answer.since.reduce((/** @type {i32} */ at, op) => mapPlace(at, op, 1), range.from)
+      const to = answer.since.reduce((/** @type {i32} */ at, op) => mapPlace(at, op, -1), range.to)
+      return { classes: range.classes, from, to: Math.max(from, to) }
+    }),
+  )
 }
 
 /**
@@ -793,10 +944,10 @@ function runPart(text, run, key, suggesting) {
  * The view: the field, holding the runs, named and described by the elements outside that do it, and by `label`; and
  * while suggestions are shown, the listbox of them in a popup below the run they replace (above, where it doesn't
  * fit), its active option the field's active descendant
- * @template C
- * @param {RichTextFieldImplementations<C>} impl - The implementations
- * @param {RichTextFieldState<C>} state - The state
- * @param {RichTextFieldParams<C>} params - Its parameters
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} impl - The implementations
+ * @param {RichTextFieldState<C, O>} state - The state
+ * @param {RichTextFieldParams<C, O>} params - Its parameters
  * @returns {View} The view
  */
 function viewOf(impl, state, params) {
@@ -810,6 +961,21 @@ function viewOf(impl, state, params) {
   )
   /** @type {readonly Content[]} */
   const drawn = runs.map((run, at) => ({ part: runPart(text, run, `${prefix}${String(at)}`, at === replaced) }))
+  const placeholder = params.placeholder ?? ''
+  /** @type {readonly Content[]} */
+  const shownPlaceholder =
+    text === '' && state.frozen === null && placeholder !== ''
+      ? [
+          {
+            part: {
+              ...part(PLACEHOLDER, 'placeholder', null),
+              aria: { hidden: true },
+              content: [{ text: placeholder }],
+              inline: true,
+            },
+          },
+        ]
+      : []
   const active = suggestions.active(state.suggestions)
   /** @type {Ref} */
   const fieldRef = { item: null, part: FIELD }
@@ -826,16 +992,16 @@ function viewOf(impl, state, params) {
       haspopup: 'listbox',
       invalid: params.invalid,
       label: params.label,
+      multiline: params.multiline,
       required: params.required,
     },
-    content: drawn,
+    content: [...shownPlaceholder, ...drawn],
     field: {
       ...field(state.value, state.selection),
       disabled: params.disabled,
-      multiline: params.multiline,
+      kind: 'rich',
       placeholder: params.placeholder,
       readOnly: params.readOnly,
-      rich: true,
     },
     role: 'textbox',
     states: { empty: state.value === '', invalid: params.invalid, multiline: params.multiline },
@@ -882,25 +1048,25 @@ function viewOf(impl, state, params) {
 
 /**
  * A rich text field wired with implementations
- * @template C
+ * @template C, O
  * @typedef {Readonly<{
- *   init: (params: RichTextFieldParams<C>) => Result<RichTextFieldState<C>, RichTextFieldEffect>,
+ *   init: (params: RichTextFieldParams<C, O>) => Result<RichTextFieldState<C, O>, RichTextFieldEffect>,
  *   step: (
- *     state: RichTextFieldState<C>,
- *     input: RichTextFieldInput<C>,
- *   ) => Result<RichTextFieldState<C>, RichTextFieldEffect>,
- *   view: (state: RichTextFieldState<C>, params: RichTextFieldParams<C>) => View,
- *   value: (state: RichTextFieldState<C>) => string,
- *   nodes: (state: RichTextFieldState<C>) => readonly SyntaxNode[],
- *   suggestion: (state: RichTextFieldState<C>) => Suggestion | null,
- *   canUndo: (state: RichTextFieldState<C>) => boolean,
- *   canRedo: (state: RichTextFieldState<C>) => boolean,
+ *     state: RichTextFieldState<C, O>,
+ *     input: RichTextFieldInput<C, O>,
+ *   ) => Result<RichTextFieldState<C, O>, RichTextFieldEffect>,
+ *   view: (state: RichTextFieldState<C, O>, params: RichTextFieldParams<C, O>) => View,
+ *   value: (state: RichTextFieldState<C, O>) => string,
+ *   nodes: (state: RichTextFieldState<C, O>) => readonly SyntaxNode[],
+ *   suggestion: (state: RichTextFieldState<C, O>) => Suggestion | null,
+ *   canUndo: (state: RichTextFieldState<C, O>) => boolean,
+ *   canRedo: (state: RichTextFieldState<C, O>) => boolean,
  * }>} RichTextField
  */
 
 /**
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {string} The text it shows
  */
 function valueOf(state) {
@@ -910,8 +1076,8 @@ function valueOf(state) {
 /**
  * The text's syntax tree as it stands: the tree last answered, each node moved through the edits since (its start
  * keeping after text put at it, its end before)
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {readonly SyntaxNode[]} The nodes
  */
 function nodesOf(state) {
@@ -928,8 +1094,8 @@ function nodesOf(state) {
 }
 
 /**
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {Suggestion | null} The suggestions shown, or `null`
  */
 function suggestionOf(state) {
@@ -937,8 +1103,8 @@ function suggestionOf(state) {
 }
 
 /**
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {boolean} Whether there is a step to undo
  */
 function undoable(state) {
@@ -946,8 +1112,8 @@ function undoable(state) {
 }
 
 /**
- * @template C
- * @param {RichTextFieldState<C>} state - The state
+ * @template C, O
+ * @param {RichTextFieldState<C, O>} state - The state
  * @returns {boolean} Whether there is a step to redo
  */
 function redoable(state) {
@@ -956,10 +1122,10 @@ function redoable(state) {
 
 /**
  * The rich text field, wired with its implementations
- * @template C
- * @param {RichTextFieldImplementations<C>} implementations - How each question is answered in place (`null`: it leaves
+ * @template C, O
+ * @param {RichTextFieldImplementations<C, O>} implementations - How each question is answered in place (`null`: it leaves
  *   the widget), and the `apply` of a text change
- * @returns {RichTextField<C>} The widget
+ * @returns {RichTextField<C, O>} The widget
  */
 function richTextField(implementations) {
   return {

@@ -46,6 +46,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'multiline',
     'rules',
     'words',
+    'overlays',
     'placeholder',
     'readOnly',
     'disabled',
@@ -63,9 +64,11 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a
  * change told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and
  * `rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`
- * are the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's
+ * are the words it suggests, for the word being written. `overlays` mark ranges of it with classes of their own, drawn
+ * as the runs' states after the rules': a search's matches (`{ search: { query, classes } }`) or ranges found elsewhere
+ * in the text as it is (`{ ranges }`). `implementations` swaps the ready Parse and Suggest (lezer's
  * parser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to
- * answer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
+ * answer), and how an overlay is asked for its ranges. `placeholder` is HTML's, shown while it is empty; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
  * accessible name, where no visible label names it (a host names the elements outside that label and describe it
  * `label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the
  * `commit` event, its `value` the text.
@@ -126,6 +129,16 @@ function richTextFieldElement() {
     /** @param {RichTextFieldProps['words']} value - Its `words` */
     set words(value) {
       this[WRITE]('words', value)
+    }
+
+    /** @returns {RichTextFieldProps['overlays']} Its `overlays` */
+    get overlays() {
+      return this[READ]('overlays')
+    }
+
+    /** @param {RichTextFieldProps['overlays']} value - Its `overlays` */
+    set overlays(value) {
+      this[WRITE]('overlays', value)
     }
 
     /** @returns {RichTextFieldProps['placeholder']} Its `placeholder` */

@@ -214,7 +214,7 @@ function viewOf(state, params) {
         ...field(state.value, state.selection),
         autocomplete: params.autocomplete,
         disabled: params.disabled,
-        multiline: params.multiline,
+        kind: params.multiline ? 'textarea' : 'input',
         placeholder: params.placeholder,
         readOnly: params.readOnly,
         type: params.type,

@@ -650,7 +650,7 @@ describe('terminalRenderer: fields', () => {
     const { r, reports } = setUp()
     r.draw(named('a'))
     expect(r.defaultAction(keyed('Enter'))).toBe(false)
-    r.draw(named('a', { multiline: true }))
+    r.draw(named('a', { kind: 'textarea' }))
     expect(r.defaultAction(keyed('Enter'))).toBe(true)
     expect(reports.at(-1)).toMatchObject({ inputType: 'insertLineBreak', value: 'a\n' })
     r.draw(named('ab', { readOnly: true }))

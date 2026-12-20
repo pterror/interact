@@ -5,6 +5,16 @@ declare const ready: Readonly<{
         widget: (implementations: Readonly<{
             parse: ((text: string, edits: readonly import("@pterror/interact-behavior/apply-text").TextOp[]) => readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[]) | null;
             suggest: ((collection: readonly string[], text: string, at: import("@pterror/interact-widgets/rich-text-field").i32, explicit: boolean) => import("@pterror/interact-behavior/suggestions").Suggestion | null) | null;
+            overlay: ((overlay: import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay, text: string, nodes: readonly Readonly<{
+                name: string;
+                from: import("@pterror/interact-behavior/syntax-tree").i32;
+                to: import("@pterror/interact-behavior/syntax-tree").i32;
+                parent: import("@pterror/interact-behavior/syntax-tree").i32;
+            }>[], from: import("@pterror/interact-widgets/rich-text-field").i32, to: import("@pterror/interact-widgets/rich-text-field").i32) => readonly Readonly<{
+                from: import("@pterror/interact-behavior/overlays").i32;
+                to: import("@pterror/interact-behavior/overlays").i32;
+                classes: readonly string[];
+            }>[]) | null;
             applyText: (value: string, op: import("@pterror/interact-behavior/apply-text").TextOp) => string;
         }>) => Readonly<{
             init: (params: Readonly<{
@@ -13,6 +23,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -46,9 +57,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -59,6 +72,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -72,6 +93,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -107,9 +129,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -120,6 +144,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -133,6 +165,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -142,7 +175,7 @@ declare const ready: Readonly<{
                     invalid: boolean;
                     label: string | null;
                 }>;
-            }>, input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
+            }>, input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 app: string;
                 changes: Readonly<{
                     changes: readonly Readonly<{
@@ -167,9 +200,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -180,6 +215,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -193,6 +236,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -228,9 +272,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -241,6 +287,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -254,6 +308,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -269,6 +324,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -307,9 +363,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -320,6 +378,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -333,6 +399,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -368,9 +435,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -381,6 +450,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -394,6 +471,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -434,9 +512,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -447,6 +527,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -460,6 +548,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -495,9 +584,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -508,6 +599,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -521,6 +620,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -556,9 +656,11 @@ declare const ready: Readonly<{
                 }>;
                 tree: Readonly<{
                     nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                    text: string;
                     edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                     asked: import("@pterror/interact-behavior/syntax-tree").i53;
                     askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                    askedText: string;
                     since: import("@pterror/interact-behavior/syntax-tree").i53;
                     last: import("@pterror/interact-behavior/syntax-tree").i53;
                     failed: string | null;
@@ -569,6 +671,14 @@ declare const ready: Readonly<{
                     asked: import("@pterror/interact-behavior/suggestions").i53;
                     last: import("@pterror/interact-behavior/suggestions").i53;
                     failed: string | null;
+                }>;
+                overlays: Readonly<{
+                    overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                    parsed: boolean;
+                    text: string;
+                    nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                    edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                    last: import("@pterror/interact-behavior/overlays").i53;
                 }>;
                 routes: readonly Readonly<{
                     id: import("@pterror/interact-widgets/routes").i53;
@@ -582,6 +692,7 @@ declare const ready: Readonly<{
                     rules: Readonly<{
                         [selector: string]: readonly string[];
                     }>;
+                    overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                     collection: readonly string[];
                     depth: import("@pterror/interact-widgets/rich-text-field").i32;
                     placeholder: string | null;
@@ -596,6 +707,16 @@ declare const ready: Readonly<{
         implementations: Readonly<{
             parse: ((text: string, edits: readonly import("@pterror/interact-behavior/apply-text").TextOp[]) => readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[]) | null;
             suggest: ((collection: readonly string[], text: string, at: import("@pterror/interact-widgets/rich-text-field").i32, explicit: boolean) => import("@pterror/interact-behavior/suggestions").Suggestion | null) | null;
+            overlay: ((overlay: import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay, text: string, nodes: readonly Readonly<{
+                name: string;
+                from: import("@pterror/interact-behavior/syntax-tree").i32;
+                to: import("@pterror/interact-behavior/syntax-tree").i32;
+                parent: import("@pterror/interact-behavior/syntax-tree").i32;
+            }>[], from: import("@pterror/interact-widgets/rich-text-field").i32, to: import("@pterror/interact-widgets/rich-text-field").i32) => readonly Readonly<{
+                from: import("@pterror/interact-behavior/overlays").i32;
+                to: import("@pterror/interact-behavior/overlays").i32;
+                classes: readonly string[];
+            }>[]) | null;
             applyText: (value: string, op: import("@pterror/interact-behavior/apply-text").TextOp) => string;
         }>;
         params: (props: Readonly<{
@@ -604,6 +725,7 @@ declare const ready: Readonly<{
             multiline?: boolean | undefined;
             rules?: import("@pterror/interact-behavior/rule-runs").Rules | undefined;
             words?: readonly string[] | undefined;
+            overlays?: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[] | undefined;
             placeholder?: string | null | undefined;
             readOnly?: boolean | undefined;
             disabled?: boolean | undefined;
@@ -617,6 +739,7 @@ declare const ready: Readonly<{
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -632,6 +755,7 @@ declare const ready: Readonly<{
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -640,7 +764,7 @@ declare const ready: Readonly<{
             required: boolean;
             invalid: boolean;
             label: string | null;
-        }>) => import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>) | undefined;
+        }>) => import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) | undefined;
         slots?: readonly string[] | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
@@ -654,6 +778,7 @@ declare const ready: Readonly<{
             multiline?: boolean | undefined;
             rules?: import("@pterror/interact-behavior/rule-runs").Rules | undefined;
             words?: readonly string[] | undefined;
+            overlays?: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[] | undefined;
             placeholder?: string | null | undefined;
             readOnly?: boolean | undefined;
             disabled?: boolean | undefined;
@@ -668,6 +793,7 @@ declare const ready: Readonly<{
             multiline?: boolean | undefined;
             rules?: import("@pterror/interact-behavior/rule-runs").Rules | undefined;
             words?: readonly string[] | undefined;
+            overlays?: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[] | undefined;
             placeholder?: string | null | undefined;
             readOnly?: boolean | undefined;
             disabled?: boolean | undefined;
@@ -678,9 +804,19 @@ declare const ready: Readonly<{
         }>, implementations: Readonly<{
             parse: ((text: string, edits: readonly import("@pterror/interact-behavior/apply-text").TextOp[]) => readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[]) | null;
             suggest: ((collection: readonly string[], text: string, at: import("@pterror/interact-widgets/rich-text-field").i32, explicit: boolean) => import("@pterror/interact-behavior/suggestions").Suggestion | null) | null;
+            overlay: ((overlay: import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay, text: string, nodes: readonly Readonly<{
+                name: string;
+                from: import("@pterror/interact-behavior/syntax-tree").i32;
+                to: import("@pterror/interact-behavior/syntax-tree").i32;
+                parent: import("@pterror/interact-behavior/syntax-tree").i32;
+            }>[], from: import("@pterror/interact-widgets/rich-text-field").i32, to: import("@pterror/interact-widgets/rich-text-field").i32) => readonly Readonly<{
+                from: import("@pterror/interact-behavior/overlays").i32;
+                to: import("@pterror/interact-behavior/overlays").i32;
+                classes: readonly string[];
+            }>[]) | null;
             applyText: (value: string, op: import("@pterror/interact-behavior/apply-text").TextOp) => string;
         }>, out: Readonly<{
-            send: (input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>) => void;
+            send: (input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) => void;
             changed: (prop: string, value: unknown) => void;
             later: () => void;
         }>) => Readonly<{
@@ -691,6 +827,7 @@ declare const ready: Readonly<{
                 multiline?: boolean | undefined;
                 rules?: import("@pterror/interact-behavior/rule-runs").Rules | undefined;
                 words?: readonly string[] | undefined;
+                overlays?: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[] | undefined;
                 placeholder?: string | null | undefined;
                 readOnly?: boolean | undefined;
                 disabled?: boolean | undefined;
@@ -712,6 +849,7 @@ declare const ready: Readonly<{
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -745,9 +883,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -758,6 +898,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -771,6 +919,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -806,9 +955,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -819,6 +970,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -832,6 +991,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -841,7 +1001,7 @@ declare const ready: Readonly<{
                 invalid: boolean;
                 label: string | null;
             }>;
-        }>, input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
+        }>, input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             app: string;
             changes: Readonly<{
                 changes: readonly Readonly<{
@@ -866,9 +1026,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -879,6 +1041,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -892,6 +1062,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -927,9 +1098,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -940,6 +1113,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -953,6 +1134,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -968,6 +1150,7 @@ declare const ready: Readonly<{
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -1006,9 +1189,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1019,6 +1204,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1032,6 +1225,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1067,9 +1261,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1080,6 +1276,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1093,6 +1297,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1133,9 +1338,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1146,6 +1353,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1159,6 +1374,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1194,9 +1410,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1207,6 +1425,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1220,6 +1446,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1255,9 +1482,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1268,6 +1497,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1281,6 +1518,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1297,6 +1535,7 @@ declare const ready: Readonly<{
         rules: Readonly<{
             [selector: string]: readonly string[];
         }>;
+        overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
         collection: readonly string[];
         depth: import("@pterror/interact-widgets/rich-text-field").i32;
         placeholder: string | null;
@@ -1317,6 +1556,7 @@ declare const ready: Readonly<{
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -1350,9 +1590,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1363,6 +1605,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1376,6 +1626,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1411,9 +1662,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1424,6 +1677,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1437,6 +1698,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1446,7 +1708,7 @@ declare const ready: Readonly<{
                 invalid: boolean;
                 label: string | null;
             }>;
-        }>, input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
+        }>, input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             app: string;
             changes: Readonly<{
                 changes: readonly Readonly<{
@@ -1471,9 +1733,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1484,6 +1748,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1497,6 +1769,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1532,9 +1805,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1545,6 +1820,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1558,6 +1841,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1573,6 +1857,7 @@ declare const ready: Readonly<{
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -1611,9 +1896,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1624,6 +1911,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1637,6 +1932,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1672,9 +1968,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1685,6 +1983,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1698,6 +2004,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1738,9 +2045,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1751,6 +2060,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1764,6 +2081,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1799,9 +2117,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1812,6 +2132,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1825,6 +2153,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1860,9 +2189,11 @@ declare const ready: Readonly<{
             }>;
             tree: Readonly<{
                 nodes: readonly import("@pterror/interact-behavior/syntax-tree").SyntaxNode[];
+                text: string;
                 edits: readonly import("@pterror/interact-behavior/syntax-tree").TextOp[];
                 asked: import("@pterror/interact-behavior/syntax-tree").i53;
                 askedWith: import("@pterror/interact-behavior/syntax-tree").i32;
+                askedText: string;
                 since: import("@pterror/interact-behavior/syntax-tree").i53;
                 last: import("@pterror/interact-behavior/syntax-tree").i53;
                 failed: string | null;
@@ -1873,6 +2204,14 @@ declare const ready: Readonly<{
                 asked: import("@pterror/interact-behavior/suggestions").i53;
                 last: import("@pterror/interact-behavior/suggestions").i53;
                 failed: string | null;
+            }>;
+            overlays: Readonly<{
+                overlays: readonly import("@pterror/interact-behavior/overlays").OverlayAnswer[];
+                parsed: boolean;
+                text: string;
+                nodes: readonly import("@pterror/interact-behavior/overlays").SyntaxNode[];
+                edits: readonly import("@pterror/interact-behavior/overlays").TextOp[];
+                last: import("@pterror/interact-behavior/overlays").i53;
             }>;
             routes: readonly Readonly<{
                 id: import("@pterror/interact-widgets/routes").i53;
@@ -1886,6 +2225,7 @@ declare const ready: Readonly<{
                 rules: Readonly<{
                     [selector: string]: readonly string[];
                 }>;
+                overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
                 collection: readonly string[];
                 depth: import("@pterror/interact-widgets/rich-text-field").i32;
                 placeholder: string | null;
@@ -1902,6 +2242,7 @@ declare const ready: Readonly<{
         rules: Readonly<{
             [selector: string]: readonly string[];
         }>;
+        overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
         collection: readonly string[];
         depth: import("@pterror/interact-widgets/rich-text-field").i32;
         placeholder: string | null;
@@ -1914,7 +2255,7 @@ declare const ready: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
         implementations: Readonly<{
-            [question: string]: import("@pterror/interact-behavior/host").Implementation<import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>>;
+            [question: string]: import("@pterror/interact-behavior/host").Implementation<import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>>;
         }>;
         tables: readonly Readonly<{
             scope: string;
@@ -1925,13 +2266,14 @@ declare const ready: Readonly<{
         mac: boolean;
     }>) => Readonly<{
         input: (input: import("@pterror/interact-dom/input").DomInput) => boolean;
-        send: (input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[]>) => void;
+        send: (input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) => void;
         params: (params: Readonly<{
             value: string;
             multiline: boolean;
             rules: Readonly<{
                 [selector: string]: readonly string[];
             }>;
+            overlays: readonly import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay[];
             collection: readonly string[];
             depth: import("@pterror/interact-widgets/rich-text-field").i32;
             placeholder: string | null;
@@ -1952,9 +2294,11 @@ export type RichTextFieldElement = ElementOf<typeof ready>;
  * given, and the component's own otherwise, starting from `defaultValue` (empty when neither is given); each edit is a
  * change told to the app, which settles it. `multiline` lets it take several lines. Its tree is parsed as lines, and
  * `rules` names the classes, drawn as the runs' states, each kind of node's text takes (`{ Line: ['line'] }`); `words`
- * are the words it suggests, for the word being written. `implementations` swaps the ready Parse and Suggest (lezer's
+ * are the words it suggests, for the word being written. `overlays` mark ranges of it with classes of their own, drawn
+ * as the runs' states after the rules': a search's matches (`{ search: { query, classes } }`) or ranges found elsewhere
+ * in the text as it is (`{ ranges }`). `implementations` swaps the ready Parse and Suggest (lezer's
  * parser, through `@pterror/interact-lezer`; `null` lets the question leave the widget, for `hostImplementations` to
- * answer). `placeholder` is HTML's; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
+ * answer), and how an overlay is asked for its ranges. `placeholder` is HTML's, shown while it is empty; `readOnly`, `disabled`, `required` and `invalid` its states; `label` its
  * accessible name, where no visible label names it (a host names the elements outside that label and describe it
  * `label` and `description`). Its text committed (Enter in a single-line field, focus leaving after an edit) is the
  * `commit` event, its `value` the text.

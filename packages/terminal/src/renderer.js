@@ -542,8 +542,9 @@ function terminalRenderer(options) {
   }
 
   /**
-   * The field that has focus, with its selection
-   * @returns {Readonly<{ ref: Ref, key: string, field: Field, selection: TextSelection }> | null} It, or `null`
+   * The field that has focus, with its selection, and whether it takes several lines
+   * @returns {Readonly<{ ref: Ref, key: string, field: Field, selection: TextSelection, multiline: boolean }> | null} It,
+   *   or `null`
    */
   const focusedField = () => {
     const entry = focusKey === null ? undefined : entries.get(focusKey)
@@ -552,7 +553,9 @@ function terminalRenderer(options) {
     if (focusKey === null || entry === undefined || field === null || selection === undefined) {
       return null
     }
-    return { field, key: focusKey, ref: { item: entry.part.item, part: entry.part.id }, selection }
+    // A rich field takes several lines as its part's ARIA says
+    const multiline = field.kind === 'textarea' || (field.kind === 'rich' && entry.part.aria['multiline'] === true)
+    return { field, key: focusKey, multiline, ref: { item: entry.part.item, part: entry.part.id }, selection }
   }
 
   /**
@@ -632,7 +635,7 @@ function terminalRenderer(options) {
         return replace(at, start, collapsed ? after(end) : end, '', 'deleteContentForward')
       }
       case 'Enter': {
-        return field.multiline && replace(at, start, end, '\n', 'insertLineBreak')
+        return at.multiline && replace(at, start, end, '\n', 'insertLineBreak')
       }
       case 'ArrowLeft': {
         return moveCaret(at, input.shift || collapsed ? before(caret) : start, input.shift)

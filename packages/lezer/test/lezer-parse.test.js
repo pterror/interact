@@ -43,7 +43,7 @@ describe('lezerParse', () => {
   })
 
   test("draws a rich text field's runs from a Markdown tree by its rules", () => {
-    const field = richTextField({ applyText, parse: lezerParse(parser), suggest: null })
+    const field = richTextField({ applyText, overlay: null, parse: lezerParse(parser), suggest: null })
     const params = {
       collection: null,
       depth: 10,
@@ -51,6 +51,7 @@ describe('lezerParse', () => {
       invalid: false,
       label: 'Note',
       multiline: true,
+      overlays: [],
       placeholder: null,
       readOnly: false,
       required: false,

@@ -598,6 +598,46 @@ describe.each(BROWSERS)('the rich text field element (%s)', (engine) => {
     })
   }, 30_000)
 
+  test('shows its placeholder while empty, not as its text, and marks what its overlays find', async () => {
+    const seen = await withPage({ body: RICH_FIELDS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineRichTextField } = await import('../src/rich-text-field.js')
+        const story = document.querySelector('#story')
+        Reflect.set(story ?? {}, 'placeholder', 'Once upon a time')
+        Reflect.set(story ?? {}, 'overlays', [{ search: { classes: ['match'], query: 'ab' } }])
+        defineRichTextField()
+      })
+      const story = page.locator('interact-rich-text-field#story [role="textbox"]')
+      const placeholder = story.locator('[data-part="placeholder"]')
+      await placeholder.waitFor()
+      const before = {
+        hidden: await placeholder.getAttribute('aria-hidden'),
+        text: await placeholder.textContent(),
+        visible: await placeholder.isVisible(),
+      }
+      await story.click()
+      await page.keyboard.type('xab')
+      const runs = await story.evaluate((element) =>
+        [...element.querySelectorAll('[data-part="run"]')].map((run) => [
+          run.textContent,
+          run instanceof HTMLElement && Object.hasOwn(run.dataset, 'match'),
+        ]),
+      )
+      const problems = await audit(page, 'interact-rich-text-field')
+      return { before, placeholders: await placeholder.count(), problems, runs, text: await story.textContent() }
+    })
+    expect(seen).toEqual({
+      before: { hidden: 'true', text: 'Once upon a time', visible: true },
+      placeholders: 0,
+      problems: [],
+      runs: [
+        ['x', false],
+        ['ab', true],
+      ],
+      text: 'xab',
+    })
+  }, 30_000)
+
   test('an IME’s composition is left to it, then drawn afresh as the widget’s runs', async () => {
     const seen = await withPage({ body: RICH_FIELDS, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {

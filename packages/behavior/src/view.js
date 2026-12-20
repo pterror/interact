@@ -83,17 +83,18 @@
  */
 
 /**
- * A field of text the platform edits (in the DOM, an `input`, or a `textarea` where it is `multiline`; where it is
- * `rich`, an editable element holding the runs its part holds): its text and where its selection is (`null`: wherever
- * the platform has it), its kind of text (HTML's `type`), and HTML's `placeholder`, `readonly`, `disabled`,
- * `inputmode`, `autocomplete` and `spellcheck` (`null`: the platform's default). The platform reports each edit as
- * input, and the widget gives the text back in its next view. A rich field's runs are its text in order, drawn as
- * written (line breaks and spaces kept); while a composition is under way the widget leaves them as they were before
- * it, the platform's own drawing of what is composed standing in for them, and once it ends gives them new items, so
- * a renderer draws them afresh
+ * A field of text the platform edits, of one of three kinds: `input`, one line of plain text; `textarea`, several;
+ * and `rich`, an editable element holding the runs its part holds, one line or several as its part's `aria` says
+ * (`multiline`). It has its text and where its selection is (`null`: wherever the platform has it), its kind of text
+ * (HTML's `type`), and HTML's `placeholder`, `readonly`, `disabled`, `inputmode`, `autocomplete` and
+ * `spellcheck` (`null`: the platform's default). The platform reports each edit as input, and the widget gives the
+ * text back in its next view. A rich field's runs are its text in order, drawn as written (line breaks and spaces
+ * kept); while a composition is under way the widget leaves them as they were before it, the platform's own drawing of
+ * what is composed standing in for them, and once it ends gives them new items, so a renderer draws them afresh. A
+ * part in a rich field that ARIA hides (`aria: { hidden: true }`, as its visible placeholder) is not its text: a
+ * renderer draws it where the platform doesn't edit it, and reads no text from it
  * @typedef {Readonly<{
- *   multiline: boolean,
- *   rich: boolean,
+ *   kind: 'input' | 'textarea' | 'rich',
  *   value: string,
  *   selection: TextSelection | null,
  *   type: 'text' | 'search' | 'password' | 'email' | 'url' | 'tel',
@@ -117,10 +118,9 @@ function field(value, selection) {
     autocomplete: null,
     disabled: false,
     inputMode: null,
-    multiline: false,
+    kind: 'input',
     placeholder: null,
     readOnly: false,
-    rich: false,
     selection,
     spellcheck: null,
     type: 'text',

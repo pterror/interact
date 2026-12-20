@@ -29,8 +29,10 @@ export declare const syntaxTree: {
     input: Parameters<typeof source.step>[1],
     host: SyntaxTreeHost,
   ): ReturnType<typeof source.step>[0]
+  answered: typeof source.answered
   failed: typeof source.failed
   nodes: typeof source.nodes
   parsing: typeof source.parsing
   since: typeof source.since
+  text: typeof source.text
 }

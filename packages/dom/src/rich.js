@@ -21,12 +21,17 @@ function isRichField(node) {
 }
 
 /**
- * The text nodes in a node, in order
+ * The text nodes of a field's text in a node, in order: those in elements ARIA hides (its placeholder) are none of it
  * @param {Node} node - The node
  * @returns {readonly Text[]} They
  */
 function textNodes(node) {
-  return [...node.childNodes].flatMap((child) => (child instanceof Text ? [child] : textNodes(child)))
+  return [...node.childNodes].flatMap((child) => {
+    if (child instanceof Text) {
+      return [child]
+    }
+    return child instanceof Element && child.getAttribute('aria-hidden') === 'true' ? [] : textNodes(child)
+  })
 }
 
 /**
@@ -50,7 +55,12 @@ function offsetAt(element, node, offset) {
   const range = element.ownerDocument.createRange()
   range.setStart(element, 0)
   range.setEnd(node, offset)
-  return range.toString().length
+  return textNodes(element).reduce((sum, text) => {
+    if (range.comparePoint(text, text.data.length) === 0) {
+      return sum + text.data.length
+    }
+    return text === node ? sum + offset : sum
+  }, 0)
 }
 
 /**

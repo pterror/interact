@@ -1,8 +1,9 @@
 /**
  * Rules turn a syntax tree into how its text is drawn, as `text`'s Rules table does: each rule names the classes the
  * text of a kind of node is drawn with. A selector is a node's name, or `Parent/Name` for a node directly inside a
- * parent of that name, which wins over the plain name. The text is cut into runs where the classes change, each with
- * the classes of every node it is in, the outer node's first; text no rule styles is a run with none.
+ * parent of that name, which wins over the plain name. Marks (overlays' ranges, overlays.js) add their classes to the
+ * text they cover, after the rules'. The text is cut into runs where the classes change, each with the classes of
+ * every node it is in, the outer node's first, then its marks' in order; text nothing styles is a run with none.
  */
 
 /** @typedef {number} i32 */
@@ -54,16 +55,18 @@ function sameClasses(one, other) {
  * @param {i32} length - The text's length, in UTF-16 units
  * @param {readonly SyntaxNode[]} nodes - Its syntax tree, each node before the nodes inside it
  * @param {Rules} rules - The rules
+ * @param {readonly TextRun[]} marks - Ranges marked with classes of their own
  * @param {readonly i32[]} cuts - Further places to cut runs at, whatever their classes (where a suggestion starts and
  *   ends)
  * @returns {readonly TextRun[]} The runs, in order, together the whole text
  */
-function ruleRuns(length, nodes, rules, cuts) {
+function ruleRuns(length, nodes, rules, marks, cuts) {
   /** @type {readonly TextRun[]} */
-  const styled = nodes.flatMap((node) => {
+  const ruled = nodes.flatMap((node) => {
     const classes = classesOf(rules, nodes, node)
     return classes.length > 0 && node.from < node.to ? [{ classes, from: node.from, to: node.to }] : []
   })
+  const styled = [...ruled, ...marks.filter((mark) => mark.classes.length > 0 && mark.from < mark.to)]
   const places = [...cuts, ...styled.flatMap((node) => [node.from, node.to])]
   /** @type {readonly TextRun[]} */
   let runs = []

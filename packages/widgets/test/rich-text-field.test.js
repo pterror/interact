@@ -6,16 +6,17 @@ import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'
 
 import { checkPure } from '../../behavior/test/test-purity.js'
 import { below, pick } from '../../behavior/test/test-random.js'
-import { plainRichTextField } from '../src/plain-rich-text-field.js'
+import { plainRichTextField, plainRichTextFieldImplementations } from '../src/plain-rich-text-field.js'
 import { richTextFieldBindings, richTextFieldSyntax } from '../src/rich-text-field-bindings.js'
 import { richTextField } from '../src/rich-text-field.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
 
 /** @import { Part, TextSelection, View } from '@pterror/interact-behavior/view' */
+/** @import { PlainOverlay } from '../src/plain-rich-text-field.js' */
 /** @import { RendererInput } from '../src/run-with-bindings.js' */
 /** @import { RichTextField, RichTextFieldInput, RichTextFieldParams } from '../src/rich-text-field.js' */
 
-/** @typedef {RichTextFieldParams<readonly string[]>} Params */
+/** @typedef {RichTextFieldParams<readonly string[], PlainOverlay>} Params */
 
 /** The field's part */
 const FIELD = { item: null, part: 'field' }
@@ -32,6 +33,7 @@ function paramsOf(given) {
     invalid: false,
     label: 'Note',
     multiline: false,
+    overlays: [],
     placeholder: null,
     readOnly: false,
     required: false,
@@ -103,14 +105,14 @@ function ofType(effects, type) {
 /**
  * A rich text field run with its bindings, focused
  * @param {Params} params - Its parameters
- * @param {RichTextField<readonly string[]>} widget - The field, wired
+ * @param {RichTextField<readonly string[], PlainOverlay>} widget - The field, wired
  * @param {boolean} mac - Whether it runs on a Mac
  * @returns {Readonly<{
  *   effects: unknown[],
  *   input: (input: RendererInput) => boolean,
  *   key: (key: string, modifiers?: Readonly<{ ctrl?: boolean, shift?: boolean, meta?: boolean }>) => boolean,
  *   press: (part: string, item: number | null) => void,
- *   send: (input: RichTextFieldInput<readonly string[]>) => void,
+ *   send: (input: RichTextFieldInput<readonly string[], PlainOverlay>) => void,
  *   edit: (value: string, at?: number, inputType?: string, composing?: boolean) => void,
  *   view: () => View,
  * }>} The run
@@ -199,14 +201,14 @@ describe('the rich text field', () => {
       invalid: true,
       label: 'Note',
       labelledby: { outside: 'label' },
+      multiline: true,
       required: true,
     })
     expect(field.field).toMatchObject({
       disabled: false,
-      multiline: true,
+      kind: 'rich',
       placeholder: 'Write',
       readOnly: false,
-      rich: true,
       value: 'a\nb',
     })
     expect(partsIn(field).map((run) => [run.inline, textOf(run)])).toEqual([[true, 'a\nb']])
@@ -246,6 +248,18 @@ describe('the rich text field', () => {
     expect(fieldOf(run.view()).field?.value).toBe('Ad')
     run.send({ id: 2, type: 'rejected', value: 'value' })
     expect(fieldOf(run.view()).field?.value).toBe('A')
+  })
+
+  test('text set from outside clears the steps to undo and hides the suggestions, as an input’s value does', () => {
+    const run = started(paramsOf({}))
+    run.edit('al')
+    expect(listboxOf(run.view()).hidden).toBe(false)
+    run.send({ id: 2, type: 'rejected', value: 'value' })
+    run.send({ id: 1, type: 'rejected', value: 'value' })
+    expect(fieldOf(run.view()).field?.value).toBe('')
+    expect(listboxOf(run.view()).hidden).toBe(true)
+    expect(run.key('z', { ctrl: true })).toBe(true)
+    expect(fieldOf(run.view()).field?.value).toBe('')
   })
 
   test('the app’s text shows when it changes, its tree parsed again', () => {
@@ -418,7 +432,7 @@ describe('the rich text field', () => {
   })
 
   test('a Suggest let out leaves as a question, and what it answers is shown', () => {
-    const widget = richTextField({ applyText, parse: null, suggest: null })
+    const widget = richTextField({ applyText, overlay: null, parse: null, suggest: null })
     const run = started(paramsOf({}), widget)
     run.edit('a')
     /** @type {readonly unknown[]} */
@@ -437,6 +451,7 @@ describe('the rich text field', () => {
   test('a trigger suggests the names after it', () => {
     const widget = richTextField({
       applyText,
+      overlay: null,
       parse: null,
       suggest: (/** @type {readonly string[]} */ names, text, at, explicit) =>
         triggerSuggest({ names, trigger: '@' }, text, at, explicit),
@@ -474,6 +489,84 @@ describe('the rich text field', () => {
     }
   })
 
+  test('while empty it shows its placeholder: a part ARIA hides, not its text, gone once there is text', () => {
+    const run = started(paramsOf({ collection: [], placeholder: 'Write' }))
+    const [shown] = partsIn(fieldOf(run.view()))
+    expect(shown).toMatchObject({
+      aria: { hidden: true },
+      content: [{ text: 'Write' }],
+      inline: true,
+      name: 'placeholder',
+    })
+    expect(fieldOf(run.view()).field).toMatchObject({ placeholder: 'Write', value: '' })
+    run.edit('a')
+    expect(partsIn(fieldOf(run.view())).map((one) => one.name)).toEqual(['run'])
+    run.edit('')
+    expect(partsIn(fieldOf(run.view())).map((one) => one.name)).toEqual(['placeholder'])
+    run.send({ composing: true, part: FIELD, type: 'composing' })
+    expect(partsIn(fieldOf(run.view()))).toEqual([])
+  })
+
+  test('overlays mark their ranges with classes after the rules’, asked with the text and its tree', () => {
+    /** @type {readonly PlainOverlay[]} */
+    const overlays = [
+      { search: { classes: ['match'], query: 'ab' } },
+      { ranges: [{ classes: ['lore'], from: 3, to: 5 }] },
+    ]
+    const run = started(paramsOf({ collection: [], overlays, rules: { Line: ['line'] }, value: 'ab ab' }))
+    expect(partsIn(fieldOf(run.view())).map((one) => [textOf(one), one.states])).toEqual([
+      ['ab', { line: true, match: true, suggesting: false }],
+      [' ', { line: true, suggesting: false }],
+      ['ab', { line: true, lore: true, match: true, suggesting: false }],
+    ])
+  })
+
+  test('an overlay let out leaves as a question; its answer, moved through the edits since, is drawn', () => {
+    const widget = richTextField({ applyText, overlay: null, parse: null, suggest: null })
+    const run = started(paramsOf({ collection: [], overlays: [{ ranges: [] }], value: 'abc' }), widget)
+    run.send({ answer: 1, more: false, value: [{ from: 0, name: 'Document', parent: -1, to: 3 }] })
+    const asked = run.effects.find(
+      (effect) =>
+        typeof effect === 'object' && effect !== null && 'question' in effect && effect.question === 'overlay',
+    )
+    expect(asked).toEqual({
+      from: 0,
+      id: 2,
+      nodes: [{ from: 0, name: 'Document', parent: -1, to: 3 }],
+      overlay: 0,
+      question: 'overlay',
+      text: 'abc',
+      to: 3,
+    })
+    run.input({ part: FIELD, selection: caret(0), type: 'textSelected' })
+    run.edit('xabc', 1)
+    run.send({ answer: 2, more: false, value: [{ classes: ['mark'], from: 1, to: 2 }] })
+    expect(partsIn(fieldOf(run.view())).map((one) => [textOf(one), one.states['mark'] ?? false])).toEqual([
+      ['xa', false],
+      ['b', true],
+      ['c', false],
+    ])
+  })
+
+  test('an overlay that changes is asked again, only its latest answer taken; new overlays are each asked', () => {
+    const widget = richTextField({ ...plainRichTextFieldImplementations, overlay: null })
+    const params = paramsOf({ collection: [], overlays: [{ ranges: [] }], value: 'a' })
+    const run = started(params, widget)
+    run.send({ overlay: 0, type: 'overlayChanged' })
+    run.send({ params: { ...params, overlays: [{ ranges: [] }, { ranges: [] }] }, type: 'params' })
+    const asked = run.effects.flatMap((effect) =>
+      typeof effect === 'object' && effect !== null && 'question' in effect && 'overlay' in effect
+        ? [effect.overlay]
+        : [],
+    )
+    expect(asked).toEqual([0, 0, 0, 1])
+    const marked = () => partsIn(fieldOf(run.view())).some((one) => one.states['mark'] === true)
+    run.send({ answer: 1, more: false, value: [{ classes: ['mark'], from: 0, to: 1 }] })
+    expect(marked()).toBe(false)
+    run.send({ answer: 3, more: false, value: [{ classes: ['mark'], from: 0, to: 1 }] })
+    expect(marked()).toBe(true)
+  })
+
   test('C2: step, view and readers are pure', () => {
     const params = paramsOf({ multiline: true, rules: { Line: ['line'] } })
     checkPure(
@@ -481,7 +574,7 @@ describe('the rich text field', () => {
       () => plainRichTextField.init(params),
       (draw) => {
         const value = pick(draw, ['', 'a', 'al', 'al\nb'])
-        const inputs = /** @type {readonly RichTextFieldInput<readonly string[]>[]} */ ([
+        const inputs = /** @type {readonly RichTextFieldInput<readonly string[], PlainOverlay>[]} */ ([
           {
             command: pick(draw, /** @type {const} */ (['commit', 'undo', 'redo', 'suggest', 'next', 'accept'])),
             item: null,

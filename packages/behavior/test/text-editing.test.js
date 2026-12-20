@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test'
 
 import { applyText } from '../src/apply-text.js'
 import { lineParse } from '../src/line-parse.js'
+import { overlays } from '../src/overlays.js'
+import { rangeOverlay } from '../src/range-overlay.js'
 import { ruleRuns } from '../src/rule-runs.js'
+import { searchOverlay } from '../src/search-overlay.js'
 import { suggestions } from '../src/suggestions.js'
 import { syntaxTree } from '../src/syntax-tree.js'
 import { textHistory } from '../src/text-history.js'
@@ -144,16 +147,32 @@ describe('lines and rules', () => {
       { from: 2, name: 'Mark', parent: 1, to: 4 },
     ]
     const rules = { Mark: ['plain'], Strong: ['strong'], 'Strong/Mark': ['mark'] }
-    expect(ruleRuns(8, nodes, rules, [])).toEqual([
+    expect(ruleRuns(8, nodes, rules, [], [])).toEqual([
       { classes: ['strong'], from: 0, to: 2 },
       { classes: ['strong', 'mark'], from: 2, to: 4 },
       { classes: ['strong'], from: 4, to: 6 },
       { classes: [], from: 6, to: 8 },
     ])
-    expect(ruleRuns(4, [], {}, [1, 3])).toEqual([
+    expect(ruleRuns(4, [], {}, [], [1, 3])).toEqual([
       { classes: [], from: 0, to: 1 },
       { classes: [], from: 1, to: 3 },
       { classes: [], from: 3, to: 4 },
+    ])
+  })
+
+  test('marks add their classes after the rules’, cutting runs where they start and end', () => {
+    const nodes = [{ from: 0, name: 'Line', parent: -1, to: 4 }]
+    const marks = [
+      { classes: ['match'], from: 1, to: 3 },
+      { classes: ['lore'], from: 2, to: 4 },
+      { classes: [], from: 0, to: 4 },
+    ]
+    expect(ruleRuns(5, nodes, { Line: ['line'] }, marks, [])).toEqual([
+      { classes: ['line'], from: 0, to: 1 },
+      { classes: ['line', 'match'], from: 1, to: 2 },
+      { classes: ['line', 'match', 'lore'], from: 2, to: 3 },
+      { classes: ['line', 'lore'], from: 3, to: 4 },
+      { classes: [], from: 4, to: 5 },
     ])
   })
 })
@@ -213,5 +232,70 @@ describe('suggestions', () => {
       { ...deleting, active: 0, asked: 0, shown: null },
       [{ cancel: 2 }],
     ])
+  })
+})
+
+describe('overlays', () => {
+  const nodes = [{ from: 0, name: 'Document', parent: -1, to: 3 }]
+
+  test('each is asked once there is a tree, with the text and the tree, and again when it changes', () => {
+    const [state, none] = overlays.init({ count: 2 })
+    expect(none).toEqual([])
+    const [asked, questions] = overlays.step(state, { edits: [], nodes, text: 'abc', type: 'parsed' })
+    expect(questions).toEqual([
+      { from: 0, id: 1, nodes, overlay: 0, question: 'overlay', text: 'abc', to: 3 },
+      { from: 0, id: 2, nodes, overlay: 1, question: 'overlay', text: 'abc', to: 3 },
+    ])
+    const [, again] = overlays.step(asked, { overlay: 1, type: 'changed' })
+    expect(again).toEqual([
+      { cancel: 2 },
+      { from: 0, id: 3, nodes, overlay: 1, question: 'overlay', text: 'abc', to: 3 },
+    ])
+    expect(overlays.asking(asked)).toBe(true)
+  })
+
+  test('an answer is kept with the edits made since its question, until the next answer; a stale one is dropped', () => {
+    const [state] = overlays.init({ count: 1 })
+    const [asked] = overlays.step(state, { edits: [], nodes, text: 'abc', type: 'parsed' })
+    const op = [{ from: 0, insert: 'x', to: 0 }]
+    const [edited] = overlays.step(asked, { op, type: 'edited' })
+    const range = { classes: ['mark'], from: 1, to: 2 }
+    const [answered] = overlays.step(edited, { answer: 1, more: false, value: [range] })
+    expect(overlays.answers(answered)).toEqual([{ asked: 0, pending: [op], ranges: [range], since: [op] }])
+    const [stale] = overlays.step(answered, { answer: 1, more: false, value: [] })
+    expect(overlays.answers(stale)[0]?.ranges).toEqual([range])
+    const [reparsed] = overlays.step(answered, { edits: [], nodes, text: 'xabc', type: 'parsed' })
+    expect(overlays.answers(reparsed)[0]).toMatchObject({ asked: 2, ranges: [range], since: [op] })
+  })
+
+  test('given anew, those kept keep their answers and every one is asked; a stop gives up every question', () => {
+    const [state] = overlays.init({ count: 2 })
+    const [asked] = overlays.step(state, { edits: [], nodes, text: 'abc', type: 'parsed' })
+    const [answered] = overlays.step(asked, { answer: 1, more: false, value: [{ classes: ['a'], from: 0, to: 1 }] })
+    const [fewer, effects] = overlays.step(answered, { count: 1, type: 'count' })
+    expect(effects).toEqual([
+      { cancel: 2 },
+      { from: 0, id: 3, nodes, overlay: 0, question: 'overlay', text: 'abc', to: 3 },
+    ])
+    expect(overlays.answers(fewer).map((one) => one.ranges.length)).toEqual([1])
+    const [, stopped] = overlays.step(fewer, { type: 'stop' })
+    expect(stopped).toEqual([{ cancel: 3 }])
+  })
+
+  test('a search marks its matches, as written; ranges found elsewhere mark themselves, within the text', () => {
+    const search = searchOverlay({ classes: ['match'], query: 'ab' })
+    expect(search('ab xab😀ab', [], 0, 10)).toEqual([
+      { classes: ['match'], from: 0, to: 2 },
+      { classes: ['match'], from: 4, to: 6 },
+      { classes: ['match'], from: 8, to: 10 },
+    ])
+    expect(search('ab Ab', [], 1, 5)).toEqual([])
+    expect(searchOverlay({ classes: ['match'], query: '' })('ab', [], 0, 2)).toEqual([])
+    const lore = rangeOverlay([
+      { classes: ['lore'], from: 0, to: 2 },
+      { classes: ['lore'], from: 3, to: 9 },
+      { classes: ['lore'], from: 1, to: 1 },
+    ])
+    expect(lore('abcd', [], 0, 4)).toEqual([{ classes: ['lore'], from: 0, to: 2 }])
   })
 })

@@ -77,9 +77,9 @@ function renderToString(view, options) {
       shadow: options.shadow,
     })
     const { field } = part
-    if (field !== null && !field.rich) {
+    if (field !== null && field.kind !== 'rich') {
       // A field holds only its text: an input's is its `value` attribute (a void element), a textarea's its content (a newline first, which HTML drops, kept)
-      return field.multiline
+      return field.kind === 'textarea'
         ? element('textarea', attributes, escapeHtml(field.value.startsWith('\n') ? `\n${field.value}` : field.value))
         : `<input${attributes.map(([name, value]) => ` ${name}="${escapeHtml(value)}"`).join('')} value="${escapeHtml(field.value)}">`
     }

@@ -32,23 +32,24 @@ end
 
 --- Asks for the tree of a text, giving up the question out
 ---@param state any The state
----@param text any The text
-local function ask(state, text, host)
+---@param written any The text
+local function ask(state, written, host)
   local id = state.last + 1
   local state_asked = state.asked
   state.asked = id
+  state.askedText = written
   state.askedWith = bit.tobit((#state.edits))
   state.last = id
   if not (state_asked == 0) then
     host.cancel(state_asked)
   end
-  host.parse(state.edits, id, state.since, text, id)
+  host.parse(state.edits, id, state.since, written, id)
   return state
 end
 
 ---@param params any The text it starts with
 local function init(params, host)
-  return ask({ asked = 0, askedWith = 0, edits = {}, last = 0, nodes = {}, since = 0 }, params.text, host)
+  return ask({ asked = 0, askedText = "", askedWith = 0, edits = {}, last = 0, nodes = {}, since = 0, text = "" }, params.text, host)
 end
 
 ---@param state any The state
@@ -66,6 +67,7 @@ local function step(state, input, host)
     state.failed = nil
     state.nodes = input.value
     state.since = since2
+    state.text = state.askedText
     return state
   end
   if input.failed ~= nil then
@@ -110,6 +112,11 @@ local function step(state, input, host)
 end
 
 ---@param state any The state
+local function answered(state)
+  return state.since
+end
+
+---@param state any The state
 local function failed(state)
   return state.failed
 end
@@ -129,14 +136,21 @@ local function since(state)
   return state.edits
 end
 
+---@param state any The state
+local function text(state)
+  return state.text
+end
+
 M.syntaxTree = {
   effects = EFFECTS,
   init = init,
   step = step,
+  answered = answered,
   failed = failed,
   nodes = nodes,
   parsing = parsing,
   since = since,
+  text = text,
 }
 
 return M

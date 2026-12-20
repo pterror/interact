@@ -1,5 +1,5 @@
 /**
- * Fields, as the DOM draws them: an `input` (a `textarea` where it is multiline) with HTML’s own attributes, or where
+ * Fields, as the DOM draws them: an `input` or a `textarea`, by the field's kind, with HTML’s own attributes, or where
  * it is rich an editable element of its runs, whose text and selection the platform keeps in line with the view, never
  * while an IME composition is under way; its edits, compositions and selection reported as input for its part. The
  * server writes the text, and hydration keeps it.
@@ -97,8 +97,8 @@ describe('a field', () => {
     run.stop()
   })
 
-  test('is a textarea where it is multiline', () => {
-    const run = drawn(fieldView({ multiline: true, value: 'one\ntwo' }))
+  test('is a textarea where it is one', () => {
+    const run = drawn(fieldView({ kind: 'textarea', value: 'one\ntwo' }))
     expect(run.element().localName).toBe('textarea')
     expect(run.element().value).toBe('one\ntwo')
     run.stop()
@@ -157,7 +157,7 @@ describe('a field', () => {
   })
 
   test('is written by the server with its text, which hydration keeps', () => {
-    for (const view of [fieldView({ value: 'Ada "A" <L>' }), fieldView({ multiline: true, value: 'first\nsecond' })]) {
+    for (const view of [fieldView({ value: 'Ada "A" <L>' }), fieldView({ kind: 'textarea', value: 'first\nsecond' })]) {
       const target = document.createElement('div')
       document.body.append(target)
       target.innerHTML = renderToString(view, { naming: NAMING, shadow: false })
@@ -172,7 +172,10 @@ describe('a field', () => {
       document.body.replaceChildren()
     }
     // HTML's parser drops a textarea's first newline, so one the text starts with is written twice
-    const written = renderToString(fieldView({ multiline: true, value: '\nsecond' }), { naming: NAMING, shadow: false })
+    const written = renderToString(fieldView({ kind: 'textarea', value: '\nsecond' }), {
+      naming: NAMING,
+      shadow: false,
+    })
     expect(written).toContain('>\n\nsecond</textarea>')
   })
 })
@@ -190,11 +193,11 @@ function richView(given, runs, key = '') {
     reveal: null,
     root: {
       ...part('note', 'note', null),
-      aria: { label: 'Note' },
+      aria: { label: 'Note', multiline: true },
       content: runs.map((text, at) => ({
         part: { ...part('run', 'run', `${key}${String(at)}`), content: [{ text }], inline: true },
       })),
-      field: { ...field(runs.join(''), null), multiline: true, rich: true, ...given },
+      field: { ...field(runs.join(''), null), kind: 'rich', ...given },
       role: 'textbox',
     },
   }
@@ -307,6 +310,48 @@ describe('a rich field', () => {
     expect([...element.children].map((child) => child.textContent)).toEqual(['aか', ''])
     const composing = run.inputs.filter((input) => input.type === 'composing').map((input) => input.composing)
     expect(composing).toEqual([true, false])
+    run.stop()
+  })
+
+  test('draws a placeholder it holds hidden from ARIA, not editable, and none of its text', () => {
+    const empty = richView({ placeholder: 'Write' }, [])
+    const view = {
+      ...empty,
+      root: {
+        ...empty.root,
+        content: [
+          {
+            part: {
+              ...part('placeholder', 'placeholder', null),
+              aria: { hidden: true },
+              content: [{ text: 'Write' }],
+              inline: true,
+            },
+          },
+        ],
+      },
+    }
+    const run = drawnRich(view)
+    const element = run.element()
+    const shown = element.querySelector('[data-part="placeholder"]')
+    expect(shown?.getAttribute('aria-hidden')).toBe('true')
+    expect(shown?.getAttribute('contenteditable')).toBe('false')
+    expect(shown?.getAttribute('style')).toContain('pointer-events: none')
+    expect(shown?.textContent).toBe('Write')
+    element.focus()
+    document.getSelection()?.collapse(element, 1)
+    const event = new InputEvent('beforeinput', { bubbles: true, cancelable: true, data: 'a', inputType: 'insertText' })
+    element.dispatchEvent(event)
+    expect(run.inputs.filter((input) => input.type === 'edited')).toEqual([
+      {
+        composing: false,
+        inputType: 'insertText',
+        part: { item: null, part: 'note' },
+        selection: { direction: 'none', end: 1, start: 1 },
+        type: 'edited',
+        value: 'a',
+      },
+    ])
     run.stop()
   })
 

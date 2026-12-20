@@ -57,13 +57,16 @@
 /** @typedef {ParseQuestion | Readonly<{ cancel: i53 }>} SyntaxTreeEffect */
 
 /**
- * The tree last answered, the edits made since to the text it was parsed from, the question out (0: none) and how many
- * of the edits it was asked with, the question the tree answered, the last id, and why the latest question failed
+ * The tree last answered and the text it was parsed from, the edits made since to that text, the question out (0:
+ * none), how many of the edits it was asked with and its text, the question the tree answered, the last id, and why
+ * the latest question failed
  * @typedef {Readonly<{
  *   nodes: readonly SyntaxNode[],
+ *   text: string,
  *   edits: readonly TextOp[],
  *   asked: i53,
  *   askedWith: i32,
+ *   askedText: string,
  *   since: i53,
  *   last: i53,
  *   failed: string | null,
@@ -75,16 +78,16 @@
 /**
  * Asks for the tree of a text, giving up the question out
  * @param {SyntaxTreeState} state - The state
- * @param {string} text - The text
+ * @param {string} written - The text
  * @returns {SyntaxTreeResult} The state after, and the question
  */
-function ask(state, text) {
+function ask(state, written) {
   const id = state.last + 1
   /** @type {readonly SyntaxTreeEffect[]} */
   const cancel = state.asked === 0 ? [] : [{ cancel: state.asked }]
   return [
-    { ...state, asked: id, askedWith: state.edits.length | 0, last: id },
-    [...cancel, { edits: state.edits, id, question: 'parse', since: state.since, text, version: id }],
+    { ...state, asked: id, askedText: written, askedWith: state.edits.length | 0, last: id },
+    [...cancel, { edits: state.edits, id, question: 'parse', since: state.since, text: written, version: id }],
   ]
 }
 
@@ -93,7 +96,10 @@ function ask(state, text) {
  * @returns {SyntaxTreeResult} No tree yet, and the question for the first
  */
 function init(params) {
-  return ask({ asked: 0, askedWith: 0, edits: [], failed: null, last: 0, nodes: [], since: 0 }, params.text)
+  return ask(
+    { asked: 0, askedText: '', askedWith: 0, edits: [], failed: null, last: 0, nodes: [], since: 0, text: '' },
+    params.text,
+  )
 }
 
 /**
@@ -115,6 +121,7 @@ function step(state, input) {
         failed: null,
         nodes: input.value,
         since: state.asked,
+        text: state.askedText,
       },
       [],
     ]
@@ -148,6 +155,22 @@ function nodes(state) {
 
 /**
  * @param {SyntaxTreeState} state - The state
+ * @returns {i53} The question the tree last answered was the answer to (0: none yet), which changes with each answer
+ */
+function answered(state) {
+  return state.since
+}
+
+/**
+ * @param {SyntaxTreeState} state - The state
+ * @returns {string} The text the tree last answered was parsed from
+ */
+function text(state) {
+  return state.text
+}
+
+/**
+ * @param {SyntaxTreeState} state - The state
  * @returns {readonly TextOp[]} The edits made since the tree last answered, in order, which lead from its text to the
  *   text now
  */
@@ -171,6 +194,6 @@ function failed(state) {
   return state.failed
 }
 
-const syntaxTree = { failed, init, nodes, parsing, since, step }
+const syntaxTree = { answered, failed, init, nodes, parsing, since, step, text }
 
 export { syntaxTree }

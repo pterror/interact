@@ -8,18 +8,19 @@ const EFFECTS = {
 /**
  * Asks for the tree of a text, giving up the question out
  * @param state - The state
- * @param text - The text
+ * @param written - The text
  */
-function ask(state, text, host) {
+function ask(state, written, host) {
   const id = state.last + 1
   const stateAsked = state.asked
   state.asked = id
+  state.askedText = written
   state.askedWith = state.edits.length | 0
   state.last = id
   if (!(stateAsked === 0)) {
     host.cancel(stateAsked)
   }
-  host.parse(state.edits, id, state.since, text, id)
+  host.parse(state.edits, id, state.since, written, id)
   return state
 }
 
@@ -27,7 +28,11 @@ function ask(state, text, host) {
  * @param params - The text it starts with
  */
 function init(params, host) {
-  return ask({ asked: 0, askedWith: 0, edits: [], failed: null, last: 0, nodes: [], since: 0 }, params.text, host)
+  return ask(
+    { asked: 0, askedText: '', askedWith: 0, edits: [], failed: null, last: 0, nodes: [], since: 0, text: '' },
+    params.text,
+    host,
+  )
 }
 
 /**
@@ -47,6 +52,7 @@ function step(state, input, host) {
     state.failed = null
     state.nodes = input.value
     state.since = since
+    state.text = state.askedText
     return state
   }
   if ('failed' in input) {
@@ -90,6 +96,13 @@ function step(state, input, host) {
 /**
  * @param state - The state
  */
+function answered(state) {
+  return state.since
+}
+
+/**
+ * @param state - The state
+ */
 function failed(state) {
   return state.failed
 }
@@ -115,12 +128,21 @@ function since(state) {
   return state.edits
 }
 
+/**
+ * @param state - The state
+ */
+function text(state) {
+  return state.text
+}
+
 export const syntaxTree = {
   effects: EFFECTS,
   init: init,
   step: step,
+  answered,
   failed,
   nodes,
   parsing,
   since,
+  text,
 }
