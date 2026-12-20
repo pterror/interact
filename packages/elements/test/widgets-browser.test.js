@@ -1231,9 +1231,11 @@ describe.each(BROWSERS)('the tree element (%s)', (engine) => {
         .first()
         .click()
       const toggled = await nodes()
+      await page.keyboard.press('Tab')
+      const tabbedAfterPress = await where()
       const problems = await audit(page, 'interact-tree')
       const actions = await page.evaluate(() => document.body.dataset['actions'] ?? '')
-      return { actions, after, back, closed, opened, path, problems, selected, toggled }
+      return { actions, after, back, closed, opened, path, problems, selected, tabbedAfterPress, toggled }
     })
     expect(seen).toEqual({
       actions: '{"item":"apple","type":"action"};',
@@ -1244,6 +1246,9 @@ describe.each(BROWSERS)('the tree element (%s)', (engine) => {
       path: ['Fruit', 'Fruit', 'Apple', 'Apple', 'Fruit', 'Fruit', 'Grain'],
       problems: [],
       selected: ['Apple'],
+      // WebKit starts Tab from a node pressed in a shadow root at the focused element itself, so Tab stays there; a
+      // plain shadow root with no widget in it does the same
+      tabbedAfterPress: engine === 'webkit' ? 'Grain' : 'After',
       toggled: ['Fruit@1', 'Vegetables@1', 'Carrot@2', 'Pea@2', 'Grain@1'],
     })
   }, 30_000)
