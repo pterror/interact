@@ -114,6 +114,16 @@ function toldOf(prop, event) {
 }
 
 /**
+ * @param {Event} event - An event the element dispatches
+ * @returns {unknown} The change it tells of, for a bound value's change
+ */
+function changeOf(event) {
+  /** @type {unknown} */
+  const detail = event instanceof CustomEvent ? event.detail : undefined
+  return typeof detail === 'object' && detail !== null && 'change' in detail ? detail.change : undefined
+}
+
+/**
  * Mounting an element, in its own shadow root or in light DOM
  * @param {boolean} light - Whether it draws in light DOM
  * @returns {MountReady} The mounting
@@ -132,7 +142,7 @@ function mounting(light) {
     /** @param {Event} event - An event the element dispatches */
     const heard = (event) => {
       const name = Object.keys(latest).find((one) => /^on[A-Z]/u.test(one) && eventOf(one) === event.type)
-      if (name !== undefined && tell(latest, name, toldOf(name, event)) === false) {
+      if (name !== undefined && tell(latest, name, toldOf(name, event), changeOf(event)) === false) {
         event.preventDefault()
       }
     }

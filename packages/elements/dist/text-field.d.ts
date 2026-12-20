@@ -82,7 +82,7 @@ declare const ready: Readonly<{
             implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
         }>, implementations: Readonly<Record<string, never>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/text-field").TextFieldInput) => void;
-            changed: (prop: string, value: unknown) => void;
+            changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

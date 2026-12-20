@@ -2068,7 +2068,7 @@ declare const ready: Readonly<{
             applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/full-listbox-component").Input) => void;
-            changed: (prop: string, value: unknown) => void;
+            changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

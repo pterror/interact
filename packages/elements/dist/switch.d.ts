@@ -31,7 +31,7 @@ declare const ready: Readonly<{
         initial: (props: import("@pterror/interact-widgets/switch-component").SwitchProps) => unknown;
         start: (props: import("@pterror/interact-widgets/switch-component").SwitchProps, implementations: Readonly<Record<string, never>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/button").ButtonInput) => void;
-            changed: (prop: string, value: unknown) => void;
+            changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

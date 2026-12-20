@@ -8,7 +8,9 @@
  *
  * A bound value follows `v-model`: `v-model:selected` is the prop `selected` and the event `update:selected` (the
  * app's), or `defaultSelected` (the component's own). A change told to the app is settled once Vue has updated the
- * component after it: by the props it then has, or, if the app passed none, at the next tick, which refuses it.
+ * component after it: by the props it then has, or, if the app passed none, at the next tick, which refuses it;
+ * unless the app holds it: the event's listener is given the change beside the value, and `change.wait(promise)`
+ * keeps it pending, shown, until the promise settles.
  *
  * Every part's id starts with the component's `id`, by default one from Vue's `useId`, which Vue has from 3.5: before
  * it, the app gives the `id`.
@@ -184,7 +186,8 @@ function useOwnId() {
  * @template P, M, A, W, I, T
  * @param {Ready<P, M, A, W, I, T>} ready - The ready widget
  * @param {() => ReadyProps<P, M, I, T>} read - The props now, read so Vue tracks them
- * @param {(event: string, value: unknown) => void} tell - The app told an event (`update:selected`, or the widget's)
+ * @param {(event: string, ...told: readonly unknown[]) => void} tell - The app told an event (`update:selected`, with
+ *   the value and the change that makes it, or the widget's)
  * @returns {Readonly<{
  *   view: ShallowRef<View>,
  *   naming: () => Naming,
@@ -257,8 +260,8 @@ function useReady(ready, read, tell) {
     platform = drawn
     running = startComponent({
       carry: drawn.effect,
-      changed: (prop, value) => {
-        tell(`update:${prop}`, value)
+      changed: (prop, value, change) => {
+        tell(`update:${prop}`, value, change)
       },
       description: ready.description,
       event: (effect) => {
@@ -351,8 +354,8 @@ function readyComponent(ready, name, props) {
       const { live, naming, view } = useReady(
         ready,
         () => ({ ...own }),
-        (event, value) => {
-          context.emit(event, value)
+        (event, ...told) => {
+          context.emit(event, ...told)
         },
       )
       return () => {
@@ -414,11 +417,11 @@ function readyComponent(ready, name, props) {
  */
 function readyComposable(ready) {
   return (read) => {
-    const { live, naming, view } = useReady(ready, read, (event, value) => {
+    const { live, naming, view } = useReady(ready, read, (event, ...told) => {
       /** @type {unknown} */
       const heard = Reflect.get(read(), `on${capital(event)}`)
       if (isCallback(heard)) {
-        heard(value)
+        heard(...told)
       }
     })
     return {

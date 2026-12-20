@@ -7,7 +7,8 @@
  * announcements), and listens for input on the root part's element.
  *
  * A bound value follows React's convention: `selected` and `onSelectedChange` (the app's), or `defaultSelected` (the
- * component's own). A change told to the app is settled by the props of the next commit.
+ * component's own). A change told to the app is settled by the props of the next commit, unless the app holds it:
+ * `onSelectedChange(value, change)` with `change.wait(promise)` keeps it pending, shown, until the promise settles.
  */
 import type { Implementation } from '@pterror/interact-behavior/host';
 import type { ItemId, Part, View } from '@pterror/interact-behavior/view';

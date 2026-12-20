@@ -8,7 +8,9 @@
  *
  * A bound value follows `v-model`: `v-model:selected` is the prop `selected` and the event `update:selected` (the
  * app's), or `defaultSelected` (the component's own). A change told to the app is settled once Vue has updated the
- * component after it: by the props it then has, or, if the app passed none, at the next tick, which refuses it.
+ * component after it: by the props it then has, or, if the app passed none, at the next tick, which refuses it;
+ * unless the app holds it: the event's listener is given the change beside the value, and `change.wait(promise)`
+ * keeps it pending, shown, until the promise settles.
  *
  * Every part's id starts with the component's `id`, by default one from Vue's `useId`, which Vue has from 3.5: before
  * it, the app gives the `id`.

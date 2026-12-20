@@ -7,7 +7,9 @@
  * which carries no change id, so the component turns it into ids here, at its edge: each change it tells the app of is
  * a change id, and the next value the app passes (read when the framework next updates the component, `settle`)
  * confirms the changes it reflects and refuses the rest, as controlled inputs behave in those frameworks. A value whose
- * prop the app doesn't give is the component's own: each change is applied to it and confirmed at once.
+ * prop the app doesn't give is the component's own: each change is applied to it and confirmed at once. Either way the
+ * app can hold a change it is told of (`Change`, given its callback beside the value) until it knows whether to take
+ * it, as when a server answers: the widget shows it meanwhile, and goes back from it if it is refused.
  */
 
 /** @import { View } from '@pterror/interact-behavior/view' */
@@ -35,12 +37,19 @@
  */
 
 /**
- * Where a bound value's work goes: inputs to the widget, the app told a new value (by the prop's name), and asking for
- * `settle` once the framework next updates the component
+ * A change told to the app, as the app's change callback is given it beside the value: `wait(until)` keeps it pending
+ * until `until` settles, the widget showing it meanwhile, and then confirms it if `until` fulfills and refuses it if
+ * `until` rejects, whatever value the app passes. It holds the change only when called while the callback runs
+ * @typedef {Readonly<{ wait: (until: PromiseLike<unknown>) => void }>} Change
+ */
+
+/**
+ * Where a bound value's work goes: inputs to the widget, the app told a new value (by the prop's name) and the change
+ * that makes it, and asking for `settle` once the framework next updates the component
  * @template I
  * @typedef {Readonly<{
  *   send: (input: I) => void,
- *   changed: (prop: string, value: unknown) => void,
+ *   changed: (prop: string, value: unknown, change: Change) => void,
  *   later: () => void,
  * }>} ValueOut
  */
@@ -105,53 +114,138 @@ function boundValue(prop, spec) {
       const passed = spec.read(props)
       let controlled = passed !== undefined
       let app = passed ?? spec.initial(props)
-      /** @type {Readonly<{ id: i53, value: V }>[]} */
+      /**
+       * The changes told to the app and not settled, in order: each change's id and op, the value it makes (over the
+       * ones before it), whether the app holds it (`wait`), and once what it waited on settles, whether it is taken
+       * @type {readonly Readonly<{ id: i53, op: O, value: V, held: boolean, taken: boolean | null }>[]}
+       */
       let told = []
+      /**
+       * @param {i53} id - A change
+       * @param {Readonly<{ held?: boolean, taken?: boolean }>} now - What is now so of it
+       * @returns {void}
+       */
+      const mark = (id, now) => {
+        told = told.map((one) => (one.id === id ? { ...one, ...now } : one))
+      }
+      /**
+       * A change the app held, once what it waited on settles
+       * @param {i53} id - The change
+       * @param {boolean} taken - Whether what it waited on fulfilled
+       * @returns {void}
+       */
+      const release = (id, taken) => {
+        if (controlled) {
+          mark(id, { taken })
+          out.later()
+          return
+        }
+        const one = told.find((other) => other.id === id)
+        told = told.filter((other) => other.id !== id)
+        if (one !== undefined && taken) {
+          app = spec.apply(implementations, app, one.op)
+          out.send(spec.input(app))
+        }
+        out.send(spec.settled(id, taken))
+      }
+      /**
+       * @param {i53} id - A change the app holds
+       * @param {PromiseLike<unknown>} until - What it waits on
+       * @returns {Promise<void>} When the change is released
+       */
+      const hold = async (id, until) => {
+        let taken = true
+        try {
+          await until
+        } catch {
+          taken = false
+        }
+        release(id, taken)
+      }
       return {
         effect: (effect) => {
           if (!spec.isChange(effect)) {
             return false
           }
+          const { id, op } = effect
+          const value = spec.apply(implementations, told.at(-1)?.value ?? app, op)
+          let open = true
+          let held = false
+          told = [...told, { held, id, op, taken: null, value }]
+          out.changed(prop, value, {
+            wait: (until) => {
+              if (!open || held) {
+                return
+              }
+              held = true
+              mark(id, { held })
+              void hold(id, until)
+            },
+          })
+          open = false
           if (controlled) {
-            const value = spec.apply(implementations, told.at(-1)?.value ?? app, effect.op)
-            told.push({ id: effect.id, value })
-            out.changed(prop, value)
             out.later()
-          } else {
-            app = spec.apply(implementations, app, effect.op)
+          } else if (!told.some((one) => one.id === id && one.held)) {
+            told = told.filter((other) => other.id !== id)
+            app = spec.apply(implementations, app, op)
             out.send(spec.input(app))
-            out.send(spec.settled(effect.id, true))
-            out.changed(prop, app)
+            out.send(spec.settled(id, true))
           }
           return true
         },
         settle: (next) => {
           const now = spec.read(next)
-          const settling = told
-          told = []
+          const judged = told.filter((one) => !one.held || one.taken !== null)
+          told = told.filter((one) => one.held && one.taken === null)
           if (now === undefined) {
-            if (controlled && settling.length > 0) {
-              app = settling.at(-1)?.value ?? app
+            if (controlled && judged.length > 0) {
+              app = judged.findLast((one) => !one.held || one.taken === true)?.value ?? app
               out.send(spec.input(app))
-              for (const one of settling) {
-                out.send(spec.settled(one.id, true))
+              for (const one of judged) {
+                out.send(spec.settled(one.id, !one.held || one.taken === true))
               }
             }
             controlled = false
             return
           }
           controlled = true
-          const reflected = settling.findLastIndex((one) => sameData(one.value, now))
+          const plain = judged.filter((one) => !one.held)
+          const reflected = plain.findLastIndex((one) => sameData(one.value, now))
           if (!sameData(now, app)) {
             app = now
             out.send(spec.input(now))
           }
-          for (const [at, one] of settling.entries()) {
-            out.send(spec.settled(one.id, at <= reflected))
+          for (const one of judged) {
+            out.send(spec.settled(one.id, one.held ? one.taken === true : plain.indexOf(one) <= reflected))
           }
         },
       }
     },
+  }
+}
+
+/**
+ * A change as a component that writes its bound prop itself (a Svelte bindable, an element's property) hands it to the
+ * app: when the app holds it, the prop is written only once what it waits on fulfills, before the change is taken
+ * @param {Change} change - The change
+ * @param {() => void} write - Writing the prop with the value the change makes
+ * @returns {Readonly<{ change: Change, held: () => boolean }>} The change to hand the app, and whether the app held it
+ */
+function writeWhenTaken(change, write) {
+  let held = false
+  return {
+    change: {
+      wait: (until) => {
+        held = true
+        change.wait(
+          Promise.resolve(until).then((made) => {
+            write()
+            return made
+          }),
+        )
+      },
+    },
+    held: () => held,
   }
 }
 
@@ -187,7 +281,7 @@ function boundValue(prop, spec) {
  * What a component gives the widget it runs: the description and bound values; the props now, and the implementations
  * the app swaps in; how the framework runs the widget (with bindings, by the platform's clock), given the widget, its
  * parameters, and where its views and effects go; where each view goes; the renderer's effects (whether it carried
- * one out); the app told a bound value's new value; asking for `settle` once the framework next updates the
+ * one out); the app told a bound value's new value and the change that makes it; asking for `settle` once the framework next updates the
  * component; and the effects that are none of these, the app's events
  * @template P, M, A, W, I
  * @typedef {Readonly<{
@@ -202,7 +296,7 @@ function boundValue(prop, spec) {
  *   ) => ComponentRunner<I, A>,
  *   view: (view: View) => void,
  *   carry: (effect: unknown) => boolean,
- *   changed: (prop: string, value: unknown) => void,
+ *   changed: (prop: string, value: unknown, change: Change) => void,
  *   later: () => void,
  *   event: (effect: unknown) => void,
  * }>} ComponentOptions
@@ -329,4 +423,4 @@ function readyWidget(ready) {
   return ready
 }
 
-export { boundValue, initialView, readyWidget, sameData, startComponent }
+export { boundValue, initialView, readyWidget, sameData, startComponent, writeWhenTaken }

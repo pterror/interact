@@ -50,7 +50,7 @@ import { expect } from 'bun:test'
 
 /**
  * @param {unknown} value - A prop
- * @returns {value is (told: unknown) => unknown} Whether it is a callback
+ * @returns {value is (...told: readonly unknown[]) => unknown} Whether it is a callback
  */
 function isCallback(value) {
   return typeof value === 'function'
@@ -60,12 +60,20 @@ function isCallback(value) {
  * Tells an app's callback prop what happened
  * @param {ReadyProps} props - The app's props
  * @param {string} name - The callback's prop
- * @param {unknown} told - What it is told
+ * @param {readonly unknown[]} told - What it is told
  * @returns {unknown} What it returned (`undefined` when there is no such callback)
  */
-function tell(props, name, told) {
+function tell(props, name, ...told) {
   const callback = props[name]
-  return isCallback(callback) ? callback(told) : undefined
+  return isCallback(callback) ? callback(...told) : undefined
+}
+
+/**
+ * @param {unknown} value - What a change callback is given beside the value
+ * @returns {value is Readonly<{ wait: (until: PromiseLike<unknown>) => void }>} Whether it is the change
+ */
+function isChange(value) {
+  return typeof value === 'object' && value !== null && 'wait' in value && typeof value.wait === 'function'
 }
 
 /**
@@ -394,6 +402,59 @@ const READY_CASES = [
       expect(one(fruit, '[role="combobox"]').getAttribute('aria-expanded')).toBe('false')
       expect(told).toEqual(['banana'])
       expect(shownText(one(fruit, '[role="combobox"]'))).toBe('banana')
+    },
+    widget: 'select',
+  },
+  {
+    name: 'the select shows a change the app holds, goes back from it when refused, and keeps it when taken',
+    run: async ({ press, start }) => {
+      /** @type {((taken: boolean) => void)[]} */
+      const answers = []
+      /** @type {ReadyProps} */
+      let props = {}
+      const fruit = await start(
+        (props = {
+          id: 'h',
+          items: ['apple', 'banana', 'cherry'],
+          onValueChange: (/** @type {unknown} */ value, /** @type {unknown} */ change) => {
+            if (!isChange(change)) {
+              throw new TypeError('no change beside the value')
+            }
+            const { promise, reject, resolve } = Promise.withResolvers()
+            answers.push((taken) => {
+              if (taken) {
+                props = { ...props, value }
+                fruit.update(props)
+                resolve(value)
+              } else {
+                reject(new Error('refused'))
+              }
+            })
+            change.wait(promise)
+          },
+          value: 'apple',
+        }),
+      )
+      const shown = () => shownText(one(fruit, '[role="combobox"]'))
+      await focus(fruit, one(fruit, '[role="combobox"]'))
+      await press(fruit, 'ArrowDown')
+      await press(fruit, 'ArrowDown')
+      await press(fruit, 'Enter')
+      expect(shown()).toBe('banana')
+      fruit.update({ ...props })
+      await fruit.settled()
+      expect(shown()).toBe('banana')
+      answers[0]?.(false)
+      await fruit.settled()
+      expect(shown()).toBe('apple')
+      await press(fruit, 'ArrowDown')
+      await press(fruit, 'End')
+      await press(fruit, 'Enter')
+      expect(shown()).toBe('cherry')
+      answers[1]?.(true)
+      await fruit.settled()
+      expect(shown()).toBe('cherry')
+      expect(answers).toHaveLength(2)
     },
     widget: 'select',
   },

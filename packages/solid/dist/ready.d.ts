@@ -9,7 +9,9 @@
  *
  * A bound value follows Solid's convention: `selected` and `onSelectedChange` (the app's), or `defaultSelected` (the
  * component's own). A change told to the app is settled against the props once Solid has applied what the app did
- * about it: when the props next change, or, if the app changes nothing, a microtask after Solid's next update.
+ * about it: when the props next change, or, if the app changes nothing, a microtask after Solid's next update;
+ * unless the app holds it: `onSelectedChange(value, change)` with `change.wait(promise)` keeps it pending, shown,
+ * until the promise settles.
  */
 import { childrenOf } from '@pterror/interact-dom/attributes';
 import type { Implementation } from '@pterror/interact-behavior/host';

@@ -50,7 +50,7 @@ declare const ready: Readonly<{
             valueText: ((value: number, thumb: import("@pterror/interact-widgets/slider").i53) => string) | null;
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/slider").SliderInput) => void;
-            changed: (prop: string, value: unknown) => void;
+            changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

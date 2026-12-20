@@ -20,7 +20,8 @@
  * Each of its widget's props is a property, and those whose kind an attribute can give (text, a number, a flag) an
  * attribute too, in kebab case. A bound value is a property holding the value now: a change to it is a cancelable
  * `<prop>change` event (`selectedchange`) whose `detail.value` is the value after it; unless it is canceled, the
- * property takes that value. Once the event is handled, the property's value settles the change, as in a framework's
+ * property takes that value. A handler can hold the change instead (`detail.change.wait(until)`): the widget shows it,
+ * and the property takes the value once `until` fulfills, or the widget goes back from it if `until` rejects. Once the event is handled, the property's value settles the change, as in a framework's
  * controlled convention: the value confirms the changes it reflects and refuses the rest (a canceled event refuses
  * its change, and a value the app sets in the handler stands). The widget's other effects for the app are events of
  * their type, the effect as `detail`. An item the host draws is drawn by the `item` property, by default as its

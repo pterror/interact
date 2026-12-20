@@ -11,10 +11,12 @@
  * A bound value follows Svelte's convention: the bindable prop (`bind:selected`), which each change is written to,
  * and `onSelectedChange`, told each change; a value the app neither passes nor binds is the component's own, starting
  * from `defaultSelected`. A change written to the app's value is settled by the props once Svelte next updates.
+ * `onSelectedChange(value, change)` can hold a change instead (`change.wait(promise)`): it is written, and settled,
+ * once the promise fulfills, and refused if it rejects.
  */
 
 import { ITEM_HOLDER, LIVE_REGION, anchorsOf, elementFor, idOf, keyOf, refOf } from '@pterror/interact-dom/attributes'
-import { startComponent } from '@pterror/interact-dom/component'
+import { startComponent, writeWhenTaken } from '@pterror/interact-dom/component'
 import { onMac } from '@pterror/interact-dom/input'
 import { domPlatform, elementById, partAttributes } from '@pterror/interact-dom/platform'
 import { onDestroy, tick } from 'svelte'
@@ -163,14 +165,14 @@ function isCallback(value) {
  * Calls a callback prop, if it is given
  * @param {unknown} props - The props
  * @param {string} name - The callback's prop
- * @param {unknown} value - What it is given
+ * @param {readonly unknown[]} told - What it is given
  * @returns {void}
  */
-function call(props, name, value) {
+function call(props, name, ...told) {
   /** @type {unknown} */
   const heard = typeof props === 'object' && props !== null ? Reflect.get(props, name) : undefined
   if (isCallback(heard)) {
-    heard(value)
+    heard(...told)
   }
 }
 
@@ -352,9 +354,14 @@ function readyRun(ready, options) {
     const drawing = shown
     running = startComponent({
       carry: at.effect,
-      changed: (prop, value) => {
-        call(options.props(), `on${capital(prop)}Change`, value)
-        options.write(prop, value)
+      changed: (prop, value, change) => {
+        const handed = writeWhenTaken(change, () => {
+          options.write(prop, value)
+        })
+        call(options.props(), `on${capital(prop)}Change`, value, handed.change)
+        if (!handed.held()) {
+          options.write(prop, value)
+        }
       },
       description: ready.description,
       event: (effect) => {

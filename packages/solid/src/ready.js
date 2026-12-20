@@ -9,7 +9,9 @@
  *
  * A bound value follows Solid's convention: `selected` and `onSelectedChange` (the app's), or `defaultSelected` (the
  * component's own). A change told to the app is settled against the props once Solid has applied what the app did
- * about it: when the props next change, or, if the app changes nothing, a microtask after Solid's next update.
+ * about it: when the props next change, or, if the app changes nothing, a microtask after Solid's next update;
+ * unless the app holds it: `onSelectedChange(value, change)` with `change.wait(promise)` keeps it pending, shown,
+ * until the promise settles.
  */
 
 import {
@@ -137,14 +139,14 @@ function isCallback(value) {
  * Calls a callback prop, if it is given
  * @param {object} props - The props
  * @param {string} name - The callback's prop
- * @param {unknown} value - What it is given
+ * @param {readonly unknown[]} told - What it is given
  * @returns {void}
  */
-function call(props, name, value) {
+function call(props, name, ...told) {
   /** @type {unknown} */
   const heard = Reflect.get(props, name)
   if (isCallback(heard)) {
-    heard(value)
+    heard(...told)
   }
 }
 
@@ -300,8 +302,8 @@ function runReady(solid, ready, props) {
     drawn.adopt(untrack(view))
     running = startComponent({
       carry: drawn.effect,
-      changed: (prop, value) => {
-        call(props, `on${capital(prop)}Change`, value)
+      changed: (prop, value, change) => {
+        call(props, `on${capital(prop)}Change`, value, change)
       },
       description,
       event: (effect) => {

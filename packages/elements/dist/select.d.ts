@@ -572,7 +572,7 @@ declare const ready: Readonly<{
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/select-component").Input) => void;
-            changed: (prop: string, value: unknown) => void;
+            changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

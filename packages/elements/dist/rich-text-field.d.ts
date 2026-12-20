@@ -817,7 +817,7 @@ declare const ready: Readonly<{
             applyText: (value: string, op: import("@pterror/interact-behavior/apply-text").TextOp) => string;
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/rich-text-field").RichTextFieldInput<readonly string[], import("@pterror/interact-widgets/plain-rich-text-field").PlainOverlay>) => void;
-            changed: (prop: string, value: unknown) => void;
+            changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

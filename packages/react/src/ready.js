@@ -7,7 +7,8 @@
  * announcements), and listens for input on the root part's element.
  *
  * A bound value follows React's convention: `selected` and `onSelectedChange` (the app's), or `defaultSelected` (the
- * component's own). A change told to the app is settled by the props of the next commit.
+ * component's own). A change told to the app is settled by the props of the next commit, unless the app holds it:
+ * `onSelectedChange(value, change)` with `change.wait(promise)` keeps it pending, shown, until the promise settles.
  */
 
 import {
@@ -131,14 +132,14 @@ function isCallback(value) {
  * Calls a callback prop, if it is given
  * @param {unknown} props - The props
  * @param {string} name - The callback's prop
- * @param {unknown} value - What it is given
+ * @param {readonly unknown[]} told - What it is given
  * @returns {void}
  */
-function call(props, name, value) {
+function call(props, name, ...told) {
   /** @type {unknown} */
   const heard = typeof props === 'object' && props !== null ? Reflect.get(props, name) : undefined
   if (isCallback(heard)) {
-    heard(value)
+    heard(...told)
   }
 }
 
@@ -293,8 +294,8 @@ function useReady(ready, props) {
     platform.current = drawn
     running.current = startComponent({
       carry: drawn.effect,
-      changed: (prop, value) => {
-        call(latest.current, `on${capital(prop)}Change`, value)
+      changed: (prop, value, change) => {
+        call(latest.current, `on${capital(prop)}Change`, value, change)
       },
       description: ready.description,
       event: (effect) => {

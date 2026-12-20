@@ -245,6 +245,11 @@ widget's own changes not yet settled), but for any value:
   generated component turns it into ids at its edge. Each `onChange` it fires is a change id. The next `value` the app
   passes confirms the changes it reflects and refuses the rest, which is how controlled inputs behave in those
   frameworks. This is an adapter in the framework layer, not a second rule in the widgets.
+- An app that settles a change later than its next update (a server's answer) holds it: its change callback is given the
+  change beside the value, and `change.wait(promise)` keeps that change pending, shown, until the promise settles, then
+  confirms it if the promise fulfills and refuses it if it rejects, whatever value the app passes meanwhile **(P)**. A
+  component that writes its bound prop itself (a Svelte bindable, an element's property) writes it once the promise
+  fulfills. It is one mechanism, in the DOM package's bound values, for every widget that owns a value.
 - Several changes can be pending at once, and they can settle in any order. reorder's private pending moves and `text`'s
   rebasing become instances of this one mechanism.
 
