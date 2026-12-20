@@ -12,7 +12,7 @@
 
 import { attributesOf, idOf, keyOf, refOf, sameRef } from './attributes.js'
 import { hostStates } from './hooks.js'
-import { originOf } from './input.js'
+import { isTextControl, originOf } from './input.js'
 import { wording } from './messages.js'
 import { focusDelegate, inertOutside, isShadowRoot, lockScroll, trapTab } from './modality.js'
 import { inputSource, isSourceEffect } from './source.js'
@@ -249,6 +249,8 @@ function domPlatform(options) {
   let closedModal = null
   /** @type {Element | null} The modal popup that opened last, until focus is brought into line */
   let openedModal = null
+  /** @type {WeakSet<Element>} The fields an IME composition is under way in, whose text is the IME's until it ends */
+  const composing = new WeakSet()
   /** @type {ReadonlySet<string>} */
   let statesShown = new Set()
   let drawing = false
@@ -263,6 +265,14 @@ function domPlatform(options) {
   const send = (input) => {
     if (stopped) {
       return
+    }
+    if (input.type === 'composing') {
+      const element = elementOf(input.part)
+      if (element !== null && input.composing) {
+        composing.add(element)
+      } else if (element !== null) {
+        composing.delete(element)
+      }
     }
     if (drawing) {
       queued.push(input)
@@ -486,6 +496,35 @@ function domPlatform(options) {
   }
 
   /**
+   * Brings each field's text and selection into line with the view: the text where it differs (not while a composition
+   * is under way, whose text is the IME's), and the selection where the view gives one and the field has focus (a
+   * field without focus keeps none the person sees)
+   * @returns {void}
+   */
+  const applyFields = () => {
+    const focused = focusedElement(document)
+    for (const { element, part } of placed.values()) {
+      const { field } = part
+      if (field === null || !isTextControl(element) || composing.has(element)) {
+        continue
+      }
+      if (element.value !== field.value) {
+        element.value = field.value
+      }
+      const want = field.selection
+      if (want !== null && focused === element) {
+        const differs =
+          element.selectionStart !== want.start ||
+          element.selectionEnd !== want.end ||
+          (want.direction !== 'none' && element.selectionDirection !== want.direction)
+        if (differs) {
+          element.setSelectionRange(want.start, want.end, want.direction)
+        }
+      }
+    }
+  }
+
+  /**
    * Brings the part the view reveals into view when that part changed or has just appeared, noting where that scrolled
    * what holds it to, so the scrolling isn't taken for a person's
    * @param {View} view - The view
@@ -559,6 +598,7 @@ function domPlatform(options) {
     showPopups()
     applyHostStates(view)
     applyFocus(view)
+    applyFields()
     applyReveal(view)
     for (const record of placed.values()) {
       record.appeared = false

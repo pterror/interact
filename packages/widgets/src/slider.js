@@ -89,7 +89,7 @@ import { part } from '@pterror/interact-behavior/view'
  *   | Readonly<{ type: 'value', values: readonly number[] }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'value', id: i53 }>
  *   | Readonly<{ type: 'params', params: SliderParams }>
- *   | Readonly<{ type: 'time' | 'scrolled' | 'stop' }>} SliderInput
+ *   | Readonly<{ type: 'time' | 'scrolled' | 'stop' | 'edited' | 'composing' | 'textSelected' }>} SliderInput
  */
 
 /**
@@ -324,6 +324,9 @@ function step(state, input) {
       const [numbers] = steppedValues.step(moved.numbers, { scale: scaleOf(params), type: 'scale' })
       return [{ ...moved, numbers }, []]
     }
+    case 'edited':
+    case 'composing':
+    case 'textSelected':
     case 'time':
     case 'scrolled':
     case 'stop': {

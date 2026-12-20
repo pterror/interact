@@ -182,6 +182,7 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'selected', intervals: readonly Interval[] }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'order' | 'selection', id: i53 }>
  *   | Readonly<{ type: 'stop' }>
+ *   | Readonly<{ type: 'edited' | 'composing' | 'textSelected' }>
  *   | Reply<AnswerValue>} FullListboxInput
  */
 
@@ -606,6 +607,11 @@ function stepped(w, impl, state, input) {
     }
     case 'stop': {
       return stopAll(w, impl, state)
+    }
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
+      return [state, []]
     }
     default: {
       return [state, []]

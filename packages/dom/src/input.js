@@ -4,7 +4,7 @@
  * device says when it happened (`now`), on the host's clock: the one the app runs its widgets and timers on.
  */
 
-/** @import { ItemId, Ref } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Ref, TextSelection } from '@pterror/interact-behavior/view' */
 
 /**
  * The modifiers held
@@ -111,6 +111,48 @@
  */
 
 /**
+ * A field's text edited (an `input` event), with the selection after it, the kind of edit (`inputType`) and whether
+ * an IME composition is under way; a composition starting or ending; or its selection moved
+ * @typedef {Readonly<{
+ *   type: 'edited',
+ *   part: Ref,
+ *   value: string,
+ *   selection: TextSelection,
+ *   inputType: string,
+ *   composing: boolean,
+ * }>
+ *   | Readonly<{ type: 'composing', part: Ref, composing: boolean }>
+ *   | Readonly<{ type: 'textSelected', part: Ref, selection: TextSelection }>} FieldInput
+ */
+
+/**
+ * @param {unknown} node - A node
+ * @returns {node is HTMLInputElement | HTMLTextAreaElement} Whether it is a field's element (by name: not every DOM
+ *   has the classes as globals)
+ */
+function isTextControl(node) {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    'localName' in node &&
+    (node.localName === 'input' || node.localName === 'textarea') &&
+    'setSelectionRange' in node
+  )
+}
+
+/**
+ * @param {HTMLInputElement | HTMLTextAreaElement} element - A field's element
+ * @returns {TextSelection} Its selection now
+ */
+function selectionOf(element) {
+  const start = element.selectionStart ?? element.value.length
+  const end = element.selectionEnd ?? start
+  const { selectionDirection } = element
+  const direction = selectionDirection === 'forward' || selectionDirection === 'backward' ? selectionDirection : 'none'
+  return { direction, end, start }
+}
+
+/**
  * @typedef {KeyInput
  *   | PointerInput
  *   | WheelInput
@@ -120,7 +162,8 @@
  *   | FocusedInput
  *   | ScrolledInput
  *   | MeasuredInput
- *   | ResizedInput} DomInput
+ *   | ResizedInput
+ *   | FieldInput} DomInput
  */
 
 /** CSS pixels a wheel line is taken as, for wheels that step by lines */
@@ -229,4 +272,4 @@ function onMac() {
   return typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/u.test(navigator.platform)
 }
 
-export { keyInput, onMac, originOf, pointerInput, typedText, wheelInput }
+export { isTextControl, keyInput, onMac, originOf, pointerInput, selectionOf, typedText, wheelInput }

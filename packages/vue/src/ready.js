@@ -375,7 +375,7 @@ function readyComponent(ready, name, props) {
             )
           })
           const attributes = vueProps(partAttributes(part, shown, anchors, { naming: named, shadow: false }))
-          return h(elementFor(part.role).tag, { ...attributes, key: keyOf(refOf(part)) }, children)
+          return h(elementFor(part).tag, { ...attributes, key: keyOf(refOf(part)) }, children)
         }
         return [draw(shown.root), h(LIVE_REGION.tag, liveRegionProps(live))]
       }

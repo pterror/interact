@@ -217,7 +217,7 @@ function childKey(child, at) {
  * @returns {string} Its tag
  */
 function tagOf(part) {
-  return elementFor(part.role).tag
+  return elementFor(part).tag
 }
 
 /**

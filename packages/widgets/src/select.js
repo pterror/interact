@@ -80,7 +80,7 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'stop' }>
  *   | Reply<ItemId | null>
  *   | Readonly<{ type: 'time', now: number }>
- *   | Readonly<{ type: 'scrolled' | 'measured' }>} SelectInput
+ *   | Readonly<{ type: 'scrolled' | 'measured' | 'edited' | 'composing' | 'textSelected' }>} SelectInput
  */
 
 /**
@@ -340,6 +340,9 @@ function stepped(w, impl, state, input) {
     case 'rejected': {
       return selectionSettled(impl, state, { id: input.id, type: input.type }, [])
     }
+    case 'edited':
+    case 'composing':
+    case 'textSelected':
     case 'stop': {
       const [navigated, out] = toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
       return toTypeahead(w, impl, navigated, { type: 'stop' }, out)

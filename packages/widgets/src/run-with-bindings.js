@@ -15,7 +15,7 @@
 import { host } from '@pterror/interact-behavior/host'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
-/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, Ref, TextSelection, View } from '@pterror/interact-behavior/view' */
 
 /**
  * Input from a device, as every input source makes it and the bindings take it: a key, the pointer and the wheel with
@@ -79,7 +79,24 @@ import { host } from '@pterror/interact-behavior/host'
  * A renderer's fact, which goes to the widget as it is
  * @typedef {Readonly<{ type: 'focused', part: Ref | null }>
  *   | Readonly<{ type: 'scrolled', part: string, item: ItemId | null, x: number, y: number, byPerson: boolean }>
- *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>} Fact
+ *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>
+ *   | FieldFact} Fact
+ */
+
+/**
+ * A field's facts (behavior's view.js, `Field`): its text edited, with the selection after it, the kind of edit (the
+ * DOM's `inputType`, `insertText` where it has none) and whether it is part of a composition the IME hasn't ended;
+ * a composition starting or ending; and its selection moved
+ * @typedef {Readonly<{
+ *   type: 'edited',
+ *   part: Ref,
+ *   value: string,
+ *   selection: TextSelection,
+ *   inputType: string,
+ *   composing: boolean,
+ * }>
+ *   | Readonly<{ type: 'composing', part: Ref, composing: boolean }>
+ *   | Readonly<{ type: 'textSelected', part: Ref, selection: TextSelection }>} FieldFact
  */
 
 /**
@@ -225,7 +242,7 @@ function whereOf(view, ref) {
       modal: one.popup?.modal === true && !one.hidden,
       scope: one.name,
     })),
-    text: parts[0]?.role === 'textbox' || parts[0]?.role === 'searchbox',
+    text: (parts[0]?.field ?? null) !== null || parts[0]?.role === 'textbox' || parts[0]?.role === 'searchbox',
   }
 }
 
@@ -244,7 +261,10 @@ function isRunnerInput(input) {
     case 'pointer':
     case 'focused':
     case 'scrolled':
-    case 'measured': {
+    case 'measured':
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
       return true
     }
     default: {
@@ -379,7 +399,10 @@ function runWithBindings(options) {
         }
         case 'focused':
         case 'scrolled':
-        case 'measured': {
+        case 'measured':
+        case 'edited':
+        case 'composing':
+        case 'textSelected': {
           run.send(input)
           break
         }

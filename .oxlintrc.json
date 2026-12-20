@@ -130,6 +130,7 @@
               "HTMLElement",
               "HTMLDivElement",
               "HTMLInputElement",
+              "HTMLTextAreaElement",
               "HTMLLIElement",
               "HTMLUListElement",
               "KeyboardEvent",

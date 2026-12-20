@@ -11,6 +11,7 @@ const window = new GlobalWindow()
 Object.assign(globalThis, {
   CSSStyleSheet: window.CSSStyleSheet,
   Comment: window.Comment,
+  CompositionEvent: window.CompositionEvent,
   CustomEvent: window.CustomEvent,
   Document: window.Document,
   DocumentFragment: window.DocumentFragment,
@@ -23,7 +24,10 @@ Object.assign(globalThis, {
   HTMLElement: window.HTMLElement,
   HTMLInputElement: window.HTMLInputElement,
   HTMLLIElement: window.HTMLLIElement,
+  HTMLSlotElement: window.HTMLSlotElement,
   HTMLTemplateElement: window.HTMLTemplateElement,
+  HTMLTextAreaElement: window.HTMLTextAreaElement,
+  InputEvent: window.InputEvent,
   KeyboardEvent: window.KeyboardEvent,
   MouseEvent: window.MouseEvent,
   MutationObserver: window.MutationObserver,

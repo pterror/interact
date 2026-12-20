@@ -60,7 +60,8 @@ import { part } from '@pterror/interact-behavior/view'
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: string, id: i53 }>
  *   | Readonly<{ type: 'params', params: ButtonParams }>
  *   | Readonly<{ type: 'focused', part: Ref | null }>
- *   | Readonly<{ type: 'measured' | 'time' | 'scrolled' | 'stop' }>} ButtonInput
+ *   | Readonly<{ type: 'measured' | 'time' | 'scrolled' | 'stop' | 'edited' | 'composing' | 'textSelected' }>}
+ *   ButtonInput
  */
 
 /**
@@ -188,6 +189,11 @@ function step(kind, state, input) {
     case 'time':
     case 'scrolled':
     case 'stop': {
+      return [state, []]
+    }
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
       return [state, []]
     }
     default: {

@@ -303,7 +303,7 @@ function render(options) {
     const ref = refOf(part)
     const key = keyOf(ref)
     seen.add(key)
-    const { tag } = elementFor(part.role)
+    const { tag } = elementFor(part)
     const kept = drawn.get(key)
     const record = kept?.element.localName === tag ? kept : make(ref, tag)
     if (record !== kept) {
@@ -314,6 +314,10 @@ function render(options) {
     }
     record.names = setAttributes(record.element, record.names, partAttributes(part, view, anchors, { naming, shadow }))
     platform.place(part, record.element)
+    // A field's element holds its text, which the platform keeps (a textarea's is its child, as the server wrote it)
+    if (part.field !== null) {
+      return record.element
+    }
     let texts = 0
     /** @type {Set<string>} */
     const holding = new Set()

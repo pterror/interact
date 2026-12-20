@@ -103,6 +103,14 @@ function inertOutside(element, spared) {
 const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe, summary, [tabindex], [contenteditable]'
 
 /**
+ * @param {Element} element - An element
+ * @returns {element is HTMLSlotElement} Whether it is a slot (by name: not every DOM has the class as a global)
+ */
+function isSlot(element) {
+  return element.localName === 'slot' && 'assignedElements' in element
+}
+
+/**
  * The elements in an element, in the composed tree's order: through shadow roots, and through slots to what is
  * assigned to them (what a slot holds, where nothing is)
  * @param {Element} element - The element
@@ -115,7 +123,7 @@ function composedElements(element) {
   const walk = (at) => {
     /** @type {readonly Element[]} */
     let children = [...(at.shadowRoot ?? at).children]
-    if (at instanceof HTMLSlotElement) {
+    if (isSlot(at)) {
       const assigned = at.assignedElements({ flatten: true })
       children = assigned.length > 0 ? assigned : children
     }

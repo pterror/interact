@@ -1425,6 +1425,11 @@ function step(s, input, host) {
       letGo(s, host)
       break
     }
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
+      break
+    }
     default:
   }
   follow(s, host)
@@ -1442,6 +1447,7 @@ function part(id, name, item) {
   return {
     aria: {},
     content: [],
+    field: null,
     geometry: null,
     hidden: false,
     id,

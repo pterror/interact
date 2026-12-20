@@ -5,7 +5,7 @@
 
 import { hooksOf } from './hooks.js'
 
-/** @import { AriaValue, ItemId, Part, Popup, Ref, Side, View } from '@pterror/interact-behavior/view' */
+/** @import { AriaValue, Field, ItemId, Part, Popup, Ref, Side, View } from '@pterror/interact-behavior/view' */
 
 /**
  * How parts are named in a document: `prefix` starts every id, and must be unique among the widgets in the document or
@@ -73,13 +73,48 @@ function sameRef(one, other) {
 }
 
 /**
- * The element a part is drawn as: a `button` for a button (so activating it is HTML's), else a `div`
- * @param {string | null} role - The part's role
- * @returns {Readonly<{ tag: 'button' | 'div', implicitRole: string | null }>} The tag, and the role it has without a
- *   `role` attribute
+ * The element a part is drawn as: a field is an `input` (a `textarea` where it is multiline), so editing it is the
+ * platform's; a button a `button` (so activating it is HTML's); anything else a `div`
+ * @param {Readonly<{ role: string | null, field: Field | null }>} part - The part
+ * @returns {Readonly<{ tag: 'input' | 'textarea' | 'button' | 'div', implicitRole: string | null }>} The tag, and the
+ *   role it has without a `role` attribute
  */
-function elementFor(role) {
-  return role === 'button' ? { implicitRole: 'button', tag: 'button' } : { implicitRole: null, tag: 'div' }
+function elementFor(part) {
+  if (part.field !== null) {
+    return { implicitRole: 'textbox', tag: part.field.multiline ? 'textarea' : 'input' }
+  }
+  return part.role === 'button' ? { implicitRole: 'button', tag: 'button' } : { implicitRole: null, tag: 'div' }
+}
+
+/**
+ * A field's attributes: HTML's own, which the element starts from. Its text and selection aren't among them: the
+ * platform keeps those (platform.js), and a server prints the text (ssr.js)
+ * @param {Field} field - The field
+ * @param {'input' | 'textarea' | 'button' | 'div'} tag - Its element
+ * @returns {readonly (readonly [string, string])[]} Each attribute and its value
+ */
+function fieldAttributes(field, tag) {
+  /** @type {(readonly [string, string])[]} */
+  const attributes = tag === 'input' ? [['type', field.type]] : []
+  if (field.placeholder !== null) {
+    attributes.push(['placeholder', field.placeholder])
+  }
+  if (field.readOnly) {
+    attributes.push(['readonly', ''])
+  }
+  if (field.disabled) {
+    attributes.push(['disabled', ''])
+  }
+  if (field.inputMode !== null) {
+    attributes.push(['inputmode', field.inputMode])
+  }
+  if (field.autocomplete !== null) {
+    attributes.push(['autocomplete', field.autocomplete])
+  }
+  if (field.spellcheck !== null) {
+    attributes.push(['spellcheck', String(field.spellcheck)])
+  }
+  return attributes
 }
 
 /**
@@ -219,14 +254,14 @@ function styleOf(part, context) {
 
 /**
  * A part's attributes, in a fixed order, only those it has: its id; its role (left out where the element has it
- * anyway) and a button's type; tabindex, hidden, `popover` for a popup, `autofocus` for the part that has focus in the
+ * anyway), a button's type, and a field's own; tabindex, hidden, `popover` for a popup, `autofocus` for the part that has focus in the
  * view; its ARIA, references resolved to ids; its styling hooks; and its geometry and placement as inline style
  * @param {Part} part - The part
  * @param {AttributeContext} context - What else they depend on
  * @returns {readonly (readonly [string, string])[]} Each attribute and its value
  */
 function attributesOf(part, context) {
-  const { implicitRole, tag } = elementFor(part.role)
+  const { implicitRole, tag } = elementFor(part)
   /** @type {(readonly [string, string])[]} */
   const attributes = [['id', idOf(refOf(part), context.naming)]]
   if (part.role !== null && part.role !== implicitRole) {
@@ -234,6 +269,9 @@ function attributesOf(part, context) {
   }
   if (tag === 'button') {
     attributes.push(['type', 'button'])
+  }
+  if (part.field !== null) {
+    attributes.push(...fieldAttributes(part.field, tag))
   }
   if (part.tabindex !== null) {
     attributes.push(['tabindex', String(part.tabindex)])

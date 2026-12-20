@@ -75,6 +75,13 @@ function renderToString(view, options) {
       naming: options.naming,
       shadow: options.shadow,
     })
+    const { field } = part
+    if (field !== null) {
+      // A field holds only its text: an input's is its `value` attribute (a void element), a textarea's its content (a newline first, which HTML drops, kept)
+      return field.multiline
+        ? element('textarea', attributes, escapeHtml(field.value.startsWith('\n') ? `\n${field.value}` : field.value))
+        : `<input${attributes.map(([name, value]) => ` ${name}="${escapeHtml(value)}"`).join('')} value="${escapeHtml(field.value)}">`
+    }
     const inner = childrenOf(part)
       .map((child) => {
         if ('part' in child) {
@@ -91,7 +98,7 @@ function renderToString(view, options) {
         return element(ITEM_HOLDER.tag, ITEM_HOLDER.attributes, drawItem(child.item, child.collection))
       })
       .join('')
-    return element(elementFor(part.role).tag, attributes, inner)
+    return element(elementFor(part).tag, attributes, inner)
   }
   return `${write(view.root)}${element(LIVE_REGION.tag, LIVE_REGION.attributes, '')}`
 }

@@ -42,7 +42,8 @@ import { part } from '@pterror/interact-behavior/view'
  *   | Readonly<{ type: 'value', open: boolean }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: string, id: i53 }>
  *   | Readonly<{ type: 'focused', part: Ref | null }>
- *   | Readonly<{ type: 'measured' | 'time' | 'scrolled' | 'stop' }>} DialogInput
+ *   | Readonly<{ type: 'measured' | 'time' | 'scrolled' | 'stop' | 'edited' | 'composing' | 'textSelected' }>}
+ *   DialogInput
  */
 
 /**
@@ -118,6 +119,9 @@ function step(state, input) {
     case 'measured':
     case 'time':
     case 'scrolled':
+    case 'edited':
+    case 'composing':
+    case 'textSelected':
     case 'stop': {
       return [state, []]
     }

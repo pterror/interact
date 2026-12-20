@@ -6,7 +6,7 @@
  * release that ends a drag, and keeping the platform's default for the event being handled.
  */
 
-import { keyInput, pointerInput, typedText, wheelInput } from './input.js'
+import { isTextControl, keyInput, pointerInput, selectionOf, typedText, wheelInput } from './input.js'
 import { isShadowRoot } from './modality.js'
 import { padButtons } from './pads.js'
 
@@ -250,6 +250,43 @@ function inputSource(options) {
   )
   listen(target, 'focusin', focusMoved)
   listen(target, 'focusout', focusMoved)
+
+  /**
+   * The field an event happened on, as its part and element: a part's own `input` or `textarea`
+   * @param {Event} event - The event
+   * @returns {Readonly<{ ref: Ref, element: HTMLInputElement | HTMLTextAreaElement }> | null} The field, or `null`
+   */
+  const fieldOf = (event) => {
+    const element = origin(event)
+    const ref = element instanceof Element ? partOf(element) : null
+    return isTextControl(element) && ref !== null && options.elementOf(ref) === element ? { element, ref } : null
+  }
+  listen(target, 'input', (event) => {
+    const field = fieldOf(event)
+    if (field !== null) {
+      // Read off the event, not by class: not every DOM has InputEvent as a global
+      const inputType = 'inputType' in event && typeof event.inputType === 'string' ? event.inputType : 'insertText'
+      const composing = 'isComposing' in event && event.isComposing === true
+      const { element, ref } = field
+      send({ composing, inputType, part: ref, selection: selectionOf(element), type: 'edited', value: element.value })
+    }
+  })
+  for (const type of ['compositionstart', 'compositionend']) {
+    listen(target, type, (event) => {
+      const field = fieldOf(event)
+      if (field !== null) {
+        send({ composing: type === 'compositionstart', part: field.ref, type: 'composing' })
+      }
+    })
+  }
+  for (const type of ['select', 'selectionchange']) {
+    listen(target, type, (event) => {
+      const field = fieldOf(event)
+      if (field !== null) {
+        send({ part: field.ref, selection: selectionOf(field.element), type: 'textSelected' })
+      }
+    })
+  }
   listen(
     target,
     'scroll',

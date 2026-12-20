@@ -374,7 +374,7 @@ function readyComponent(ready, displayName, _slots) {
         )
       })
       const attributes = reactProps(partAttributes(part, view, anchors, { naming, shadow: false }))
-      return createElement(elementFor(part.role).tag, { ...attributes, key: keyOf(refOf(part)) }, ...children)
+      return createElement(elementFor(part).tag, { ...attributes, key: keyOf(refOf(part)) }, ...children)
     }
     return createElement(Fragment, null, draw(view.root), createElement(LIVE_REGION.tag, liveRegionProps(live)))
   }

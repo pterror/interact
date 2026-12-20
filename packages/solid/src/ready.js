@@ -393,7 +393,7 @@ function readyComponent(solid, ready, _slots) {
       )
       const entries = solid.memo(() => now().entries, sameData)
       const children = solid.contents(entries, (entry) => drawEntry(now, entry))
-      return solid.element(elementFor(first.part.role).tag, attributes, {
+      return solid.element(elementFor(first.part).tag, attributes, {
         get children() {
           return children().map((child) => (typeof child === 'function' ? child() : child))
         },

@@ -77,6 +77,52 @@
  */
 
 /**
+ * Where the selection is in a field's text: from `start` to `end` (UTF-16 offsets, `start` <= `end`), and which end
+ * moves (`backward`: `start`); a caret where they are equal
+ * @typedef {Readonly<{ start: i32, end: i32, direction: 'forward' | 'backward' | 'none' }>} TextSelection
+ */
+
+/**
+ * A field of text the platform edits (in the DOM, an `input`, or a `textarea` where it is `multiline`): its text and
+ * where its selection is (`null`: wherever the platform has it), its kind of text (HTML's `type`), and HTML's
+ * `placeholder`, `readonly`, `disabled`, `inputmode`, `autocomplete` and `spellcheck` (`null`: the platform's
+ * default). The platform reports each edit as input, and the widget gives the text back in its next view
+ * @typedef {Readonly<{
+ *   multiline: boolean,
+ *   value: string,
+ *   selection: TextSelection | null,
+ *   type: 'text' | 'search' | 'password' | 'email' | 'url' | 'tel',
+ *   placeholder: string | null,
+ *   readOnly: boolean,
+ *   disabled: boolean,
+ *   inputMode: string | null,
+ *   autocomplete: string | null,
+ *   spellcheck: boolean | null,
+ * }>} Field
+ */
+
+/**
+ * A field with the text and selection given, and everything else the platform's: one line of plain text, editable
+ * @param {string} value - Its text
+ * @param {TextSelection | null} selection - Its selection, or `null`
+ * @returns {Field} The field
+ */
+function field(value, selection) {
+  return {
+    autocomplete: null,
+    disabled: false,
+    inputMode: null,
+    multiline: false,
+    placeholder: null,
+    readOnly: false,
+    selection,
+    spellcheck: null,
+    type: 'text',
+    value,
+  }
+}
+
+/**
  * What a part holds, in order: another part, text the widget has, the host's drawing of an item of a collection
  * (`collection` names it; the widget never holds what an item is), or the app's own content for a slot, by its name
  * (`default` the one a framework fills with a component's children)
@@ -88,7 +134,8 @@
 
 /**
  * A part and what it means. `role` and `aria` are WAI-ARIA's, word for word. `tabindex` and `hidden` are HTML's
- * (focusability, and whether it is shown)
+ * (focusability, and whether it is shown). A part with a `field` is a field of text the platform edits, and holds
+ * nothing else
  * @typedef {Readonly<{
  *   id: string,
  *   name: string,
@@ -100,6 +147,7 @@
  *   hidden: boolean,
  *   popup: Popup | null,
  *   geometry: Geometry | null,
+ *   field: Field | null,
  *   content: readonly Content[],
  * }>} Part
  */
@@ -121,6 +169,7 @@ function part(id, name, item) {
   return {
     aria: {},
     content: [],
+    field: null,
     geometry: null,
     hidden: false,
     id,
@@ -133,4 +182,4 @@ function part(id, name, item) {
   }
 }
 
-export { part }
+export { field, part }

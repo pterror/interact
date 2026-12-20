@@ -427,7 +427,10 @@ function step(s, input, host) {
     case 'time':
     case 'pointer':
     case 'scrolled':
-    case 'measured': {
+    case 'measured':
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
       break
     }
     default:
@@ -446,6 +449,7 @@ function part(id, name, item) {
   return {
     aria: {},
     content: [],
+    field: null,
     geometry: null,
     hidden: false,
     id,

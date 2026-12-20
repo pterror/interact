@@ -70,7 +70,8 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'stop' }>
  *   | Readonly<{ type: 'params', params: TabsParams<C> }>
  *   | Reply<ItemId | null>
- *   | Readonly<{ type: 'time' | 'pointer' | 'scrolled' | 'measured' }>} TabsInput
+ *   | Readonly<{ type: 'time' | 'pointer' | 'scrolled' | 'measured' | 'edited' | 'composing' | 'textSelected' }>}
+ *   TabsInput
  */
 
 /**
@@ -269,6 +270,9 @@ function stepped(w, impl, state, input) {
     case 'rejected': {
       return selectionSettled(impl, state, { id: input.id, type: input.type }, [])
     }
+    case 'edited':
+    case 'composing':
+    case 'textSelected':
     case 'stop': {
       return toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
     }

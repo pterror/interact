@@ -82,7 +82,8 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
  *   | Readonly<{ type: 'stop' }>
  *   | Reply<ItemId | null>
- *   | Readonly<{ type: 'time' | 'pointer' | 'scrolled' | 'measured' }>} ListboxInput
+ *   | Readonly<{ type: 'time' | 'pointer' | 'scrolled' | 'measured' | 'edited' | 'composing' | 'textSelected' }>}
+ *   ListboxInput
  */
 
 /**
@@ -260,6 +261,11 @@ function stepped(w, impl, state, input) {
     case 'pointer':
     case 'scrolled':
     case 'measured': {
+      return [state, []]
+    }
+    case 'edited':
+    case 'composing':
+    case 'textSelected': {
       return [state, []]
     }
     default: {
