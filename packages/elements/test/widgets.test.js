@@ -10,6 +10,7 @@ import { READY_CASES, runCase, tell } from '@pterror/interact-widgets/test/test-
 
 import { defineButton } from '../src/button.js'
 import { defineCheckbox } from '../src/checkbox.js'
+import { defineCombobox } from '../src/combobox.js'
 import { defineDialog } from '../src/dialog.js'
 import { defineDisclosure } from '../src/disclosure.js'
 import { defineMultiThumbSlider } from '../src/multi-thumb-slider.js'
@@ -33,6 +34,7 @@ const TAGS = {
   disclosure: 'interact-disclosure',
   select: 'interact-select',
   dialog: 'interact-dialog',
+  combobox: 'interact-combobox',
   spinbutton: 'interact-spinbutton',
   textField: 'interact-text-field',
   tabs: 'interact-tabs',
@@ -49,6 +51,7 @@ defineCheckbox()
 defineDisclosure()
 defineSelect()
 defineDialog()
+defineCombobox()
 defineSpinbutton()
 defineTextField()
 defineTabs()

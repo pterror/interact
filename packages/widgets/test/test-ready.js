@@ -152,6 +152,43 @@ async function typeInto(mounted, element, value) {
 /** @type {readonly ReadyCase[]} */
 const READY_CASES = [
   {
+    name: 'the combobox filters its options as text is typed, and Enter chooses the suggestion, writing its text',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const fruit = await start({
+        defaultItems: ['apple', 'apricot', 'banana', 'cherry'],
+        defaultValue: null,
+        id: 'f',
+        label: 'Fruit',
+        onValueChange: (/** @type {unknown} */ value) => told.push(value),
+      })
+      const field = one(fruit, 'input')
+      if (!(field instanceof HTMLInputElement)) {
+        throw new TypeError('the combobox is no input')
+      }
+      const list = one(fruit, '[role="listbox"]')
+      expect(field.getAttribute('role')).toBe('combobox')
+      expect(field.getAttribute('aria-autocomplete')).toBe('list')
+      expect(field.getAttribute('aria-expanded')).toBe('false')
+      expect(field.getAttribute('aria-controls')).toBe(list.id)
+      await focus(fruit, field)
+      await typeInto(fruit, field, 'ap')
+      expect(field.getAttribute('aria-expanded')).toBe('true')
+      const options = () => Array.from(fruit.drawn.querySelectorAll('[role="option"]'), (option) => shownText(option))
+      expect(options()).toEqual(['apple', 'apricot'])
+      await press(fruit, 'ArrowDown')
+      const active = field.getAttribute('aria-activedescendant')
+      expect(active === null ? null : shownText(one(fruit, `[id="${active}"]`))).toBe('apricot')
+      await press(fruit, 'ArrowUp')
+      await press(fruit, 'Enter')
+      expect(told).toEqual(['apple'])
+      expect(field.value).toBe('apple')
+      expect(field.getAttribute('aria-expanded')).toBe('false')
+    },
+    widget: 'combobox',
+  },
+  {
     name: 'the spinbutton steps, pages and goes to its bounds by keys, and takes typed text on Enter',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

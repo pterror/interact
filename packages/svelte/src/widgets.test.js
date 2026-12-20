@@ -22,6 +22,7 @@ const { default: Checkbox } = await load(`${out}/${under}checkbox.svelte.js`)
 const { default: Disclosure } = await load(`${out}/${under}disclosure.svelte.js`)
 const { default: Select } = await load(`${out}/${under}select.svelte.js`)
 const { default: Dialog } = await load(`${out}/${under}dialog.svelte.js`)
+const { default: Combobox } = await load(`${out}/${under}combobox.svelte.js`)
 const { default: Spinbutton } = await load(`${out}/${under}spinbutton.svelte.js`)
 const { default: TextField } = await load(`${out}/${under}text-field.svelte.js`)
 const { default: Tabs } = await load(`${out}/${under}tabs.svelte.js`)
@@ -37,6 +38,7 @@ const COMPONENTS = {
   disclosure: Disclosure,
   select: Select,
   dialog: Dialog,
+  combobox: Combobox,
   spinbutton: Spinbutton,
   textField: TextField,
   tabs: Tabs,

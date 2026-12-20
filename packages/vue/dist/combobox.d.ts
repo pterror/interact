@@ -1,0 +1,196 @@
+/**
+ * The editable combobox of the WAI-ARIA APG with list autocomplete (combobox.js) as a component: a field and a
+ * listbox of the options what is typed finds, in a popup against it, drawn windowed in rows of `rowHeight` pixels.
+ * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
+ * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
+ * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
+ * settles it; the combobox never changes the options.
+ *
+ * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
+ * each item the host draws by the default slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
+ */
+declare const Combobox: import("vue").DefineSetupFnComponent<import("./ready.js").ReadyProps<Readonly<{
+    items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+    defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+    label?: string | null | undefined;
+    placeholder?: string | null | undefined;
+    disabled?: boolean | undefined;
+    readOnly?: boolean | undefined;
+    required?: boolean | undefined;
+    invalid?: boolean | undefined;
+    rowHeight?: number | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/combobox").ComboboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/combobox-component").Rows>> | undefined;
+}>, Readonly<{
+    neighbor: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/combobox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    itemsAt: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-widgets/combobox").i53, to: import("@pterror/interact-widgets/combobox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
+    locate: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/combobox").i53 | null) | null;
+    layout: Readonly<{
+        ranksIn: (layout: Readonly<{
+            height: number;
+        }>, start: number, end: number, count: import("@pterror/interact-widgets/listbox-windowing").i53) => Readonly<{
+            from: import("@pterror/interact-widgets/listbox-windowing").i53;
+            to: import("@pterror/interact-widgets/listbox-windowing").i53;
+        }>;
+        place: (layout: Readonly<{
+            height: number;
+        }>, rank: import("@pterror/interact-widgets/listbox-windowing").i53) => Readonly<{
+            x: number;
+            y: number;
+            width: number | null;
+            height: number | null;
+        }>;
+        extent: (layout: Readonly<{
+            height: number;
+        }>, count: import("@pterror/interact-widgets/listbox-windowing").i53) => Readonly<{
+            height: number;
+        }>;
+    }>;
+    filter: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, query: string) => Readonly<{
+        collection: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            texts: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>;
+        count: import("@pterror/interact-widgets/combobox").i53;
+    }>) | null;
+    text: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
+    applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+}>, import("@pterror/interact-widgets/combobox-component").Input, Readonly<{
+    scope: string;
+    bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/combobox").ComboboxCommand>[];
+}>>>;
+/**
+ * The editable combobox of the WAI-ARIA APG with list autocomplete (combobox.js) as a component: a field and a
+ * listbox of the options what is typed finds, in a popup against it, drawn windowed in rows of `rowHeight` pixels.
+ * Options are drawn by the host, by default as their identities, which are also their text. `items` is the options'
+ * identities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the
+ * component's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which
+ * settles it; the combobox never changes the options.
+ *
+ * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
+ * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the
+ * live region after the parts, binding `liveRegion`.
+ */
+declare const useCombobox: (props: () => import("./ready.js").ReadyProps<Readonly<{
+    items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+    defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+    label?: string | null | undefined;
+    placeholder?: string | null | undefined;
+    disabled?: boolean | undefined;
+    readOnly?: boolean | undefined;
+    required?: boolean | undefined;
+    invalid?: boolean | undefined;
+    rowHeight?: number | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/combobox").ComboboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/combobox-component").Rows>> | undefined;
+}>, Readonly<{
+    neighbor: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/combobox").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    itemsAt: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, from: import("@pterror/interact-widgets/combobox").i53, to: import("@pterror/interact-widgets/combobox").i53) => readonly import("@pterror/interact-behavior/view").ItemId[]) | null;
+    locate: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/combobox").i53 | null) | null;
+    layout: Readonly<{
+        ranksIn: (layout: Readonly<{
+            height: number;
+        }>, start: number, end: number, count: import("@pterror/interact-widgets/listbox-windowing").i53) => Readonly<{
+            from: import("@pterror/interact-widgets/listbox-windowing").i53;
+            to: import("@pterror/interact-widgets/listbox-windowing").i53;
+        }>;
+        place: (layout: Readonly<{
+            height: number;
+        }>, rank: import("@pterror/interact-widgets/listbox-windowing").i53) => Readonly<{
+            x: number;
+            y: number;
+            width: number | null;
+            height: number | null;
+        }>;
+        extent: (layout: Readonly<{
+            height: number;
+        }>, count: import("@pterror/interact-widgets/listbox-windowing").i53) => Readonly<{
+            height: number;
+        }>;
+    }>;
+    filter: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, query: string) => Readonly<{
+        collection: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            texts: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>;
+        count: import("@pterror/interact-widgets/combobox").i53;
+    }>) | null;
+    text: (collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        texts: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, item: import("@pterror/interact-behavior/view").ItemId) => string;
+    applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+}>, import("@pterror/interact-widgets/combobox-component").Input, Readonly<{
+    scope: string;
+    bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/combobox").ComboboxCommand>[];
+}>>) => Readonly<{
+    view: Readonly<import("vue").ShallowRef<import("@pterror/interact-behavior/view").View>>;
+    propsOf: (part: import("@pterror/interact-behavior/view").Part) => import("./ready.js").PartProps;
+    liveRegion: import("./ready.js").PartProps;
+}>;
+export { Combobox, useCombobox };

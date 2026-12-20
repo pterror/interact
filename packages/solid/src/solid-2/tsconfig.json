@@ -28,6 +28,7 @@
     "../dialog.js",
     "../text-field.js",
     "../spinbutton.js",
+    "../combobox.js",
     "../solid-1/**"
   ]
 }

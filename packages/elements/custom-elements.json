@@ -480,6 +480,416 @@
         {
           "attributes": [
             {
+              "description": "The widget's `label`",
+              "fieldName": "label",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "fieldName": "placeholder",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "description": "The widget's `disabled`",
+              "fieldName": "disabled",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "fieldName": "readOnly",
+              "name": "read-only",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `required`",
+              "fieldName": "required",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `invalid`",
+              "fieldName": "invalid",
+              "name": "invalid",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "fieldName": "rowHeight",
+              "name": "row-height",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
+              "name": "light",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The option `option`, one per item",
+              "name": "option"
+            },
+            {
+              "description": "The combobox `field`",
+              "name": "field"
+            },
+            {
+              "description": "The none `sizer`",
+              "name": "sizer"
+            },
+            {
+              "description": "The listbox `listbox`",
+              "name": "listbox"
+            },
+            {
+              "description": "The part `combobox`",
+              "name": "combobox"
+            },
+            {
+              "description": "A part in state `active` (`option`), beside its own name",
+              "name": "active"
+            },
+            {
+              "description": "A part in state `chosen` (`option`), beside its own name",
+              "name": "chosen"
+            },
+            {
+              "description": "A part in state `focused` (`option`), beside its own name",
+              "name": "focused"
+            },
+            {
+              "description": "A part in state `'in-list'` (`field`, `combobox`), beside its own name",
+              "name": "'in-list'"
+            },
+            {
+              "description": "A part in state `open` (`field`, `combobox`), beside its own name",
+              "name": "open"
+            },
+            {
+              "description": "A part in state `empty` (`listbox`), beside its own name",
+              "name": "empty"
+            },
+            {
+              "description": "A part in state `disabled` (`combobox`), beside its own name",
+              "name": "disabled"
+            }
+          ],
+          "cssStates": [
+            {
+              "description": "`field`, `combobox` is `'in-list'`",
+              "name": "'in-list'"
+            },
+            {
+              "description": "`field`, `combobox` is `open`",
+              "name": "open"
+            },
+            {
+              "description": "`listbox` is `empty`",
+              "name": "empty"
+            },
+            {
+              "description": "`combobox` is `disabled`",
+              "name": "disabled"
+            }
+          ],
+          "customElement": true,
+          "description": "The editable combobox of the WAI-ARIA APG with list autocomplete (combobox.js) as a component: a field and a\nlistbox of the options what is typed finds, in a popup against it, drawn windowed in rows of `rowHeight` pixels.\nOptions are drawn by the host, by default as their identities, which are also their text. `items` is the options'\nidentities in order, and `value` the option chosen (`null`: none); each is the app's when its prop is given, and the\ncomponent's own otherwise, starting from `defaultItems` or `defaultValue`. A choice is told to the app, which\nsettles it; the combobox never changes the options.",
+          "events": [
+            {
+              "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "itemschange",
+              "type": {
+                "text": "CustomEvent<{ value: ComboboxProps['items'] }>"
+              }
+            },
+            {
+              "description": "`value` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "valuechange",
+              "type": {
+                "text": "CustomEvent<{ value: ComboboxProps['value'] }>"
+              }
+            }
+          ],
+          "kind": "class",
+          "members": [
+            {
+              "description": "The bound value `items` now; a change to it is a `itemschange` event",
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "ComboboxProps['items']"
+              }
+            },
+            {
+              "description": "The widget's `defaultItems`",
+              "kind": "field",
+              "name": "defaultItems",
+              "type": {
+                "text": "ComboboxProps['defaultItems']"
+              }
+            },
+            {
+              "description": "The bound value `value` now; a change to it is a `valuechange` event",
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "ComboboxProps['value']"
+              }
+            },
+            {
+              "description": "The widget's `defaultValue`",
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "ComboboxProps['defaultValue']"
+              }
+            },
+            {
+              "description": "The widget's `label`",
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "ComboboxProps['label']"
+              },
+              "attribute": "label"
+            },
+            {
+              "description": "The widget's `placeholder`",
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "ComboboxProps['placeholder']"
+              },
+              "attribute": "placeholder"
+            },
+            {
+              "description": "The widget's `disabled`",
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "ComboboxProps['disabled']"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "description": "The widget's `readOnly`",
+              "kind": "field",
+              "name": "readOnly",
+              "type": {
+                "text": "ComboboxProps['readOnly']"
+              },
+              "attribute": "read-only"
+            },
+            {
+              "description": "The widget's `required`",
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "ComboboxProps['required']"
+              },
+              "attribute": "required"
+            },
+            {
+              "description": "The widget's `invalid`",
+              "kind": "field",
+              "name": "invalid",
+              "type": {
+                "text": "ComboboxProps['invalid']"
+              },
+              "attribute": "invalid"
+            },
+            {
+              "description": "The widget's `rowHeight`",
+              "kind": "field",
+              "name": "rowHeight",
+              "type": {
+                "text": "ComboboxProps['rowHeight']"
+              },
+              "attribute": "row-height"
+            },
+            {
+              "description": "The widget's `implementations`",
+              "kind": "field",
+              "name": "implementations",
+              "type": {
+                "text": "ComboboxProps['implementations']"
+              }
+            },
+            {
+              "description": "The ids of the elements outside it its view refers to, by the names it gives them (its visible `label`); read when it starts",
+              "kind": "field",
+              "name": "outside",
+              "type": {
+                "text": "Readonly<{ [name: string]: string }> | undefined"
+              }
+            },
+            {
+              "description": "The implementations of the questions that leave the widget, by question name; read when it starts",
+              "kind": "field",
+              "name": "hostImplementations",
+              "type": {
+                "text": "Readonly<{ [question: string]: Implementation }> | undefined"
+              }
+            },
+            {
+              "description": "Its binding tables, in place of the ready ones; read when it starts",
+              "kind": "field",
+              "name": "bindings",
+              "type": {
+                "text": "readonly BindingTable[] | undefined"
+              }
+            },
+            {
+              "description": "Its messages, over the ready ones; read when it starts",
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Messages | undefined"
+              }
+            },
+            {
+              "description": "The platform's clock, by default `performance.now()` and `setTimeout`; read when it starts",
+              "kind": "field",
+              "name": "clock",
+              "type": {
+                "text": "Readonly<{ now: () => number, schedule: (at: number, run: () => void) => () => void }> | undefined"
+              }
+            },
+            {
+              "description": "How an item the host draws is drawn: by default as its identity's text. Setting it draws the items drawn now again",
+              "kind": "field",
+              "name": "item",
+              "type": {
+                "text": "((item: ItemId, collection: string) => string | Node) | undefined"
+              }
+            }
+          ],
+          "name": "ComboboxElement",
+          "slots": [],
+          "superclass": {
+            "name": "HTMLElement",
+            "package": "global:"
+          },
+          "tagName": "interact-combobox"
+        },
+        {
+          "description": "The element's class, made anew each call, for the app to define",
+          "kind": "function",
+          "name": "comboboxElement",
+          "return": {
+            "type": {
+              "text": "new () => ComboboxElement"
+            }
+          }
+        },
+        {
+          "description": "Defines the element in a registry (by default the page's), under a tag (by default `interact-combobox`), unless the registry has that tag already",
+          "kind": "function",
+          "name": "defineCombobox",
+          "parameters": [
+            {
+              "name": "registry",
+              "optional": true,
+              "type": {
+                "text": "CustomElementRegistry"
+              }
+            },
+            {
+              "name": "tag",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        },
+        {
+          "description": "The element as a server renders it, from its props",
+          "kind": "function",
+          "name": "comboboxHTML",
+          "parameters": [
+            {
+              "name": "props",
+              "type": {
+                "text": "ComboboxProps"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "ServerOptions"
+              }
+            }
+          ],
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          }
+        }
+      ],
+      "exports": [
+        {
+          "declaration": {
+            "module": "src/combobox.js",
+            "name": "comboboxElement"
+          },
+          "kind": "js",
+          "name": "comboboxElement"
+        },
+        {
+          "declaration": {
+            "module": "src/combobox.js",
+            "name": "defineCombobox"
+          },
+          "kind": "js",
+          "name": "defineCombobox"
+        },
+        {
+          "declaration": {
+            "module": "src/combobox.js",
+            "name": "comboboxHTML"
+          },
+          "kind": "js",
+          "name": "comboboxHTML"
+        },
+        {
+          "declaration": {
+            "module": "src/combobox.js",
+            "name": "ComboboxElement"
+          },
+          "kind": "custom-element-definition",
+          "name": "interact-combobox"
+        }
+      ],
+      "kind": "javascript-module",
+      "path": "src/combobox.js"
+    },
+    {
+      "declarations": [
+        {
+          "attributes": [
+            {
               "description": "The bound value `open` now; a change to it is a `openchange` event",
               "fieldName": "open",
               "name": "open",

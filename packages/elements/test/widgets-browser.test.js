@@ -407,3 +407,91 @@ describe.each(BROWSERS)('the spinbutton element (%s)', (engine) => {
     })
   }, 30_000)
 })
+
+/**
+ * A combobox in its own shadow root, its listbox sized and scrolling as an app styles it (four options tall), and
+ * a field after it to Tab to
+ */
+const COMBOBOX = `<style>
+  interact-combobox::part(listbox) { position: relative; overflow: auto; block-size: 128px; inline-size: 200px; }
+</style>
+<interact-combobox id="fruit" label="Fruit"></interact-combobox>
+<input id="after" aria-label="After">`
+
+describe.each(BROWSERS)('the combobox element (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('filters as text is typed, focus staying in its field, chooses by keys and by a press, and keeps the caret', async () => {
+    const seen = await withPage({ body: COMBOBOX, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { defineCombobox } = await import('../src/combobox.js')
+        const fruit = document.querySelector('interact-combobox')
+        if (fruit !== null) {
+          Reflect.set(fruit, 'defaultItems', ['apple', 'apricot', 'banana', 'blackberry', 'cherry'])
+          /** @type {unknown[]} */
+          const heard = []
+          Reflect.set(fruit, 'heard', heard)
+          fruit.addEventListener('valuechange', (event) => {
+            heard.push(event instanceof CustomEvent ? Reflect.get(event.detail, 'value') : null)
+          })
+        }
+        defineCombobox()
+      })
+      const field = page.locator('interact-combobox').locator('input')
+      const list = page.locator('interact-combobox').locator('[role="listbox"]')
+      const options = async () => list.locator('[role="option"]').allTextContents()
+      await field.waitFor()
+      await field.click()
+      await page.keyboard.type('b')
+      const typed = { open: await list.evaluate((element) => element.matches(':popover-open')), shown: await options() }
+      await page.keyboard.press('ArrowDown')
+      const inList = await field.getAttribute('aria-activedescendant')
+      await page.keyboard.press('End')
+      await page.keyboard.type('l')
+      const edited = { active: await field.getAttribute('aria-activedescendant'), text: await field.inputValue() }
+      await page.keyboard.press('Enter')
+      const byKeys = await field.inputValue()
+      await page.keyboard.press('Control+a')
+      await page.keyboard.type('ap')
+      const problems = await audit(page, 'interact-combobox')
+      await list.locator('[role="option"]', { hasText: 'apricot' }).click()
+      const afterPress = {
+        closed: await list.evaluate((element) => !element.matches(':popover-open')),
+        focused: await field.evaluate(
+          (element) =>
+            element.getRootNode() instanceof ShadowRoot &&
+            element === Reflect.get(element.getRootNode(), 'activeElement'),
+        ),
+        text: await field.inputValue(),
+      }
+      await page.keyboard.press('Escape')
+      const cleared = await field.inputValue()
+      await page.keyboard.type('ch')
+      await page.keyboard.press('Tab')
+      return {
+        afterPress,
+        byKeys,
+        cleared,
+        edited,
+        heard: await page.evaluate(
+          () => /** @type {unknown} */ (Reflect.get(document.querySelector('interact-combobox') ?? {}, 'heard')),
+        ),
+        inList: inList !== null,
+        problems,
+        tabbed: await field.inputValue(),
+        typed,
+      }
+    })
+    expect(seen).toEqual({
+      afterPress: { closed: true, focused: true, text: 'apricot' },
+      byKeys: 'blackberry',
+      cleared: '',
+      edited: { active: null, text: 'bl' },
+      heard: ['blackberry', 'apricot', 'cherry'],
+      inList: true,
+      problems: [],
+      tabbed: 'cherry',
+      typed: { open: true, shown: ['banana', 'blackberry'] },
+    })
+  }, 30_000)
+})

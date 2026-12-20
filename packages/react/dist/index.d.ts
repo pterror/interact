@@ -16,4 +16,5 @@ export { Tabs, useTabs } from './tabs.js';
 export { Dialog, useDialog } from './dialog.js';
 export { TextField, useTextField } from './text-field.js';
 export { Spinbutton, useSpinbutton } from './spinbutton.js';
+export { Combobox, useCombobox } from './combobox.js';
 export { readyComponent, readyHook } from './ready.js';

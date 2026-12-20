@@ -27,6 +27,7 @@ export { Tabs, createTabs } from './2/tabs.js'
 export { Dialog, createDialog } from './2/dialog.js'
 export { TextField, createTextField } from './2/text-field.js'
 export { Spinbutton, createSpinbutton } from './2/spinbutton.js'
+export { Combobox, createCombobox } from './2/combobox.js'
 export { toSet } from './to-set.js'
 export { toValue } from './to-value.js'
 

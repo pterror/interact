@@ -1696,6 +1696,92 @@ const SELECT_RUNS = {
 }
 
 /**
+ * The combobox's parameters the view is read with, its collection indexed as the indexed combobox's is
+ * @type {Readonly<Record<string, unknown>>}
+ */
+const COMBOBOX_VIEW = {
+  collection: indexItems(LETTERS),
+  count: LETTERS.length,
+  disabled: false,
+  end: 4,
+  invalid: false,
+  label: 'Letters',
+  layout: { height: 1 },
+  overscan: 1,
+  placeholder: null,
+  readOnly: false,
+  required: false,
+  start: 0,
+  value: null,
+  width: 4,
+}
+
+/**
+ * Random runs of a combobox over a list of letters, as the select's are made: each command, edits finding some, none
+ * or all of them, focus and presses on and off its parts, measures and scrolls of its listbox, the app's values and
+ * parameters, settles, and replies
+ * @type {Inputs}
+ */
+const COMBOBOX_RUNS = {
+  inputs: (pick, state) => {
+    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
+    const id = 1 + pick.int(chosen + 1)
+    const collection = LETTERS.filter(() => pick.chance(80))
+    const text = pick.pick(['', 'a', 'b', 'a b', 'zz', ' ', 'A'])
+    return [
+      ...['next', 'previous', 'show', 'hide', 'accept', 'escape', 'toField', 'press'].map((command) => ({
+        command,
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        now: 0,
+        text: '',
+        type: 'command',
+      })),
+      {
+        composing: false,
+        inputType: 'insertText',
+        part: { item: null, part: 'field' },
+        selection: { direction: 'none', end: text.length, start: text.length },
+        type: 'edited',
+        value: text,
+      },
+      {
+        part: { item: null, part: 'field' },
+        selection: { direction: 'forward', end: 1, start: 0 },
+        type: 'textSelected',
+      },
+      { part: pick.chance(30) ? null : { item: null, part: pick.pick(['field', 'option']) }, type: 'focused' },
+      { part: pick.pick([null, 'field', 'option', 'listbox']), phase: pick.pick(['down', 'up']), type: 'pointer' },
+      { byPerson: pick.chance(50), item: null, part: 'listbox', type: 'scrolled', x: 0, y: pick.int(5) },
+      { height: pick.int(6), item: null, part: 'listbox', type: 'measured', width: 4 },
+      { collection, count: collection.length, type: 'collection' },
+      { items: LETTERS.filter(() => pick.chance(20)).slice(0, 1), type: 'selected' },
+      { params: { ...COMBOBOX_VIEW, readOnly: pick.chance(30) }, type: 'params' },
+      { id, type: 'confirmed', value: 'selection' },
+      { id, type: 'rejected', value: 'selection' },
+      { type: 'stop' },
+      { now: 0, type: 'time' },
+      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
+    ]
+  },
+  params: (pick) => {
+    const collection = LETTERS.filter(() => pick.chance(80))
+    return {
+      ...COMBOBOX_VIEW,
+      collection,
+      count: collection.length,
+      end: 1 + pick.int(5),
+      overscan: pick.int(2),
+      value: pick.chance(50) ? null : pick.pick(collection.length === 0 ? [null] : collection),
+    }
+  },
+  reads: () => [
+    ...plainReads(['active', 'isOpen', 'text', 'value']),
+    { args: [COMBOBOX_VIEW], reader: 'view' },
+    { args: [{ ...COMBOBOX_VIEW, disabled: true, invalid: true, placeholder: 'Find' }], reader: 'view' },
+  ],
+}
+
+/**
  * Random runs of tabs over a list of letters, as the select's are made
  * @type {Inputs}
  */
@@ -1738,6 +1824,7 @@ const TABS_RUNS = {
 /** @type {Readonly<Record<string, Inputs>>} */
 const INPUTS = {
   ...LISTED,
+  indexedCombobox: indexedRuns(COMBOBOX_RUNS),
   indexedFullListbox: indexedRuns(LISTED['arrayFullListbox']),
   indexedListbox: indexedRuns(LISTED['arrayListbox']),
   indexedSelect: indexedRuns(SELECT_RUNS),

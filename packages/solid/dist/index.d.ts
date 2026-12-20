@@ -19,6 +19,7 @@ export { Tabs, createTabs } from './tabs.js';
 export { Dialog, createDialog } from './dialog.js';
 export { TextField, createTextField } from './text-field.js';
 export { Spinbutton, createSpinbutton } from './spinbutton.js';
+export { Combobox, createCombobox } from './combobox.js';
 export { toSet } from './to-set.js';
 export { toValue } from './to-value.js';
 declare const fromKeyed: <K, T>(read: (key: K) => T, watch: (listener: (keys?: readonly K[]) => void) => () => void) => (key: K) => T;

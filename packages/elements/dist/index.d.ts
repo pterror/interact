@@ -16,4 +16,5 @@ export { defineTabs, tabsElement, tabsHTML } from './tabs.js';
 export { defineDialog, dialogElement, dialogHTML } from './dialog.js';
 export { defineTextField, textFieldElement, textFieldHTML } from './text-field.js';
 export { defineSpinbutton, spinbuttonElement, spinbuttonHTML } from './spinbutton.js';
+export { defineCombobox, comboboxElement, comboboxHTML } from './combobox.js';
 export { readyElement } from './ready.js';
