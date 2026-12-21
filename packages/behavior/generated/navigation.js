@@ -54,8 +54,74 @@ function moved(state, move, host) {
 }
 
 /**
+ * `find` of keptFrom's, as a loop
+ */
+function keptFromFind(list, at) {
+  let at2 = 0
+  while (at2 < list.length) {
+    const one = list[at2]
+    if (one.item === at) {
+      return one
+    }
+    at2 = at2 + 1
+  }
+  return undefined
+}
+
+/**
+ * The first item from `start` the edit keeps, going by `side`
+ * @param removals - The edit's removals
+ * @param start - Where to start
+ * @param side - Which way to go
+ */
+function keptFrom(removals, start, side) {
+  let item = start
+  let steps = 0
+  while (item !== null && steps <= removals.length) {
+    const at = item
+    const removal = keptFromFind(removals, at)
+    if (removal === undefined) {
+      return item
+    }
+    item = side === 'next' ? removal.next : removal.previous
+    steps = steps + 1
+  }
+  return null
+}
+
+/**
+ * `some` of removed's, as a loop
+ */
+function removedSome(list, was) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.item === was) {
+      return true
+    }
+    at = at + 1
+  }
+  return false
+}
+
+/**
+ * The active item once the collection has removed items: kept, or if it is removed, the item kept after it, else the
+ * one kept before it
  * @param state - The state
- * @param input - A move, or an answer
+ * @param removals - The edit's removals
+ */
+function removed(state, removals, host) {
+  const was = state.active
+  if (was === null || !removedSome(removals, was)) {
+    return state
+  }
+  state.active = keptFrom(removals, was, 'next') ?? keptFrom(removals, was, 'previous')
+  return state
+}
+
+/**
+ * @param state - The state
+ * @param input - A move, removals, or an answer
  */
 function step(state, input, host) {
   if ('answer' in input) {
@@ -112,6 +178,9 @@ function step(state, input, host) {
         host.cancel(stateAsked2)
       }
       return state
+    }
+    case 'removed': {
+      return removed(state, input.removals, host)
     }
     default: {
       return state

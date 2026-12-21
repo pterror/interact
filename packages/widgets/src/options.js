@@ -8,6 +8,7 @@
 import { indexGroupedOptions } from '@pterror/interact-behavior/indexed-items'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
+/** @import { Removal } from '@pterror/interact-behavior/navigation' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 
 /**
@@ -60,4 +61,21 @@ function optionsDepend(props) {
   return [props.itemLabels ?? null, props.disabledItems ?? null, props.itemGroups ?? null]
 }
 
-export { indexedOptions, optionLabel, optionsDepend }
+/**
+ * The items one list of options has and the next doesn't, each with its neighbors in the first, as a collection tells
+ * a widget what an edit removed
+ * @param {readonly ItemId[]} before - The options before
+ * @param {readonly ItemId[]} after - The options after
+ * @returns {readonly Removal[]} What the edit removed
+ */
+function removalsBetween(before, after) {
+  if (before === after) {
+    return []
+  }
+  const kept = new Set(after)
+  return before.flatMap((item, at) =>
+    kept.has(item) ? [] : [{ item, next: before[at + 1] ?? null, previous: before[at - 1] ?? null }],
+  )
+}
+
+export { indexedOptions, optionLabel, optionsDepend, removalsBetween }

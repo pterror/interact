@@ -23,15 +23,15 @@
  * A value a ready component binds, as its description gives it: the `value` its changes name; the value the app
  * passes in the props, if it does (`read`), and what the component starts its own from (`initial`); how a change
  * applies to it, under the implementations the widget is wired with; the widget told the app's value (which may read
- * other props too, those `depends` gives, so it is told again when they change), and a change settled; and which
- * effects are changes to it
+ * other props too, those `depends` gives, so it is told again when they change, and is given the value it was told
+ * before, from which a collection tells what it removed), and a change settled; and which effects are changes to it
  * @template P, M, I, V, O
  * @typedef {Readonly<{
  *   change: string,
  *   read: (props: P) => V | undefined,
  *   initial: (props: P) => V,
  *   apply: (implementations: M, value: V, op: O) => V,
- *   input: (value: V, props: P) => I,
+ *   input: (value: V, props: P, before: V) => I,
  *   depends?: ((props: P) => unknown) | undefined,
  *   settled: (id: i53, confirmed: boolean) => I,
  *   isChange: (effect: unknown) => effect is Readonly<{ id: i53, op: O }>,
@@ -119,6 +119,18 @@ function boundValue(prop, spec) {
       let latest = props
       /** @type {unknown} */
       let depended = spec.depends?.(props)
+      /** The value the widget was last told, which it starts from */
+      let shown = app
+      /**
+       * @param {V} value - A value for the widget
+       * @param {P} given - The props it is read with
+       * @returns {void}
+       */
+      const tell = (value, given) => {
+        const before = shown
+        shown = value
+        out.send(spec.input(value, given, before))
+      }
       /**
        * The changes told to the app and not settled, in order: each change's id and op, the value it makes (over the
        * ones before it), whether the app holds it (`wait`), and once what it waited on settles, whether it is taken
@@ -149,7 +161,7 @@ function boundValue(prop, spec) {
         told = told.filter((other) => other.id !== id)
         if (one !== undefined && taken) {
           app = spec.apply(implementations, app, one.op)
-          out.send(spec.input(app, latest))
+          tell(app, latest)
         }
         out.send(spec.settled(id, taken))
       }
@@ -193,7 +205,7 @@ function boundValue(prop, spec) {
           } else if (!told.some((one) => one.id === id && one.held)) {
             told = told.filter((other) => other.id !== id)
             app = spec.apply(implementations, app, op)
-            out.send(spec.input(app, latest))
+            tell(app, latest)
             out.send(spec.settled(id, true))
           }
           return true
@@ -204,14 +216,14 @@ function boundValue(prop, spec) {
           const before = depended
           depended = spec.depends?.(next)
           if (!sameData(depended, before)) {
-            out.send(spec.input(now ?? app, next))
+            tell(now ?? app, next)
           }
           const judged = told.filter((one) => !one.held || one.taken !== null)
           told = told.filter((one) => one.held && one.taken === null)
           if (now === undefined) {
             if (controlled && judged.length > 0) {
               app = judged.findLast((one) => !one.held || one.taken === true)?.value ?? app
-              out.send(spec.input(app, latest))
+              tell(app, latest)
               for (const one of judged) {
                 out.send(spec.settled(one.id, !one.held || one.taken === true))
               }
@@ -224,7 +236,7 @@ function boundValue(prop, spec) {
           const reflected = plain.findLastIndex((one) => sameData(one.value, now))
           if (!sameData(now, app)) {
             app = now
-            out.send(spec.input(now, next))
+            tell(now, next)
           }
           for (const one of judged) {
             out.send(spec.settled(one.id, one.held ? one.taken === true : plain.indexOf(one) <= reflected))

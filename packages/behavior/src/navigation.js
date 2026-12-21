@@ -2,6 +2,10 @@
  * Which item is active, moved by steps that a Neighbor implementation answers, now or later. A move made while a
  * question is out queues, and runs from the item the answer makes active. Setting the item directly (`toItem`)
  * cancels the question and drops what is queued.
+ *
+ * The active item is a tracked item: when the collection removes it (`removed`, told inside the edit), the item that
+ * came after it becomes active, or where none is kept after it, the one before it. Its neighbors are named by identity,
+ * so an item added in the same edit takes nothing from them.
  */
 
 /** @typedef {number} i32 */
@@ -10,6 +14,12 @@
 /**
  * An item's identity. Opaque: compared with `===`, never read into
  * @typedef {string | number} ItemId
+ */
+
+/**
+ * A removed item and its neighbors before the edit (`null`: an end). A neighbor removed in the same edit is passed
+ * over, whatever order the removals come in
+ * @typedef {Readonly<{ item: ItemId, next: ItemId | null, previous: ItemId | null }>} Removal
  */
 
 /**
@@ -32,7 +42,14 @@
  */
 /** @typedef {Readonly<{ ended: i53 }>} Ended */
 
-/** @typedef {NavigationMove | NeighborAnswer | Failed | Ended} NavigationInput */
+/**
+ * `removed`: items the collection removed, told inside the edit that removes them
+ * @typedef {NavigationMove
+ *   | Readonly<{ type: 'removed', removals: readonly Removal[] }>
+ *   | NeighborAnswer
+ *   | Failed
+ *   | Ended} NavigationInput
+ */
 
 /**
  * The item `by` items on from `from` (`null`: from before the first item going on, from after the last going back),
@@ -119,8 +136,45 @@ function cancelOut(state) {
 }
 
 /**
+ * The first item from `start` the edit keeps, going by `side`
+ * @param {readonly Removal[]} removals - The edit's removals
+ * @param {ItemId | null} start - Where to start
+ * @param {'next' | 'previous'} side - Which way to go
+ * @returns {ItemId | null} The item, or none
+ */
+function keptFrom(removals, start, side) {
+  let item = start
+  let steps = 0
+  while (item !== null && steps <= removals.length) {
+    const at = item
+    const removal = removals.find((one) => one.item === at)
+    if (removal === undefined) {
+      return item
+    }
+    item = side === 'next' ? removal.next : removal.previous
+    steps += 1
+  }
+  return null
+}
+
+/**
+ * The active item once the collection has removed items: kept, or if it is removed, the item kept after it, else the
+ * one kept before it
  * @param {NavigationState} state - The state
- * @param {NavigationInput} input - A move, or an answer
+ * @param {readonly Removal[]} removals - The edit's removals
+ * @returns {NavigationResult} The state after
+ */
+function removed(state, removals) {
+  const was = state.active
+  if (was === null || !removals.some((one) => one.item === was)) {
+    return [state, []]
+  }
+  return [{ ...state, active: keptFrom(removals, was, 'next') ?? keptFrom(removals, was, 'previous') }, []]
+}
+
+/**
+ * @param {NavigationState} state - The state
+ * @param {NavigationInput} input - A move, removals, or an answer
  * @returns {NavigationResult} The state after, and the questions asked or canceled
  */
 function step(state, input) {
@@ -157,6 +211,9 @@ function step(state, input) {
     }
     case 'stop': {
       return [{ ...state, asked: 0, queue: [] }, cancelOut(state)]
+    }
+    case 'removed': {
+      return removed(state, input.removals)
     }
     default: {
       return [state, []]

@@ -16,7 +16,7 @@
 import { gridMessages } from './grid-messages.js'
 import { grid } from './grid.js'
 import { indexedGridImplementations } from './indexed-grid.js'
-import { indexedOptions, optionLabel, optionsDepend } from './options.js'
+import { indexedOptions, optionLabel, optionsDepend, removalsBetween } from './options.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { Interval, IntervalOp } from '@pterror/interact-behavior/range-selection' */
@@ -160,10 +160,16 @@ function applySelected(implementations, value, op) {
 /**
  * @param {readonly ItemId[]} value - The items, in order, as the app has them
  * @param {GridProps} props - The props: the items' labels, and those disabled
- * @returns {Input} The grid told them
+ * @param {readonly ItemId[]} before - The items the grid was told before
+ * @returns {Input} The grid told them, and those removed
  */
-function itemsInput(value, props) {
-  return { collection: indexedOptions(value, props), count: value.length, type: 'collection' }
+function itemsInput(value, props, before) {
+  return {
+    collection: indexedOptions(value, props),
+    count: value.length,
+    removals: removalsBetween(before, value),
+    type: 'collection',
+  }
 }
 
 /**

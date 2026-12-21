@@ -844,7 +844,9 @@ const READY_CASES = [
       }
       expect(path).toEqual(['More…', 'Bravo', 'Charlie', 'More…', 'More…', 'More…', 'Alpha'])
       await press(letters, 'Enter')
-      expect(told).toEqual([{ item: 'a', type: 'action' }, [{ from: 'a', selected: true, to: 'a' }]])
+      expect(told).toEqual([{ item: 'a', type: 'action' }])
+      await press(letters, ' ')
+      expect(told.slice(1)).toEqual([[{ from: 'a', selected: true, to: 'a' }]])
       expect(one(letters, '[role="gridcell"][aria-selected="true"]').textContent).toBe('Alpha')
       await press(letters, 'ArrowDown')
       await press(letters, 'ArrowRight')

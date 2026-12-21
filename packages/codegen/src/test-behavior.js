@@ -418,6 +418,15 @@ const NAVIGATION_MOVES = [
   { edge: -1, type: 'edge' },
   { item: null, type: 'toItem' },
   { type: 'stop' },
+  {
+    removals: [
+      { item: 'i1', next: 'i2', previous: 'i0' },
+      { item: 'i0', next: 'i1', previous: null },
+    ],
+    type: 'removed',
+  },
+  { removals: [{ item: 'i3', next: null, previous: 'i2' }], type: 'removed' },
+  { removals: [{ item: 4, next: 7, previous: 1 }], type: 'removed' },
 ]
 
 /**
@@ -2605,6 +2614,22 @@ const TREE_RUNS = {
   ],
 }
 
+/**
+ * The items a collection shown in a state has that another doesn't, each with its neighbors before, as a collection
+ * tells a widget what an edit removed
+ * @param {unknown} state - A widget's state, its collection shown (`shown`) indexed
+ * @param {readonly (string | number)[]} after - The items after
+ * @returns {readonly Readonly<Record<string, unknown>>[]} The removals
+ */
+function removalsFrom(state, after) {
+  const shown = isRecord(state) ? state['shown'] : null
+  const listed = isRecord(shown) && Array.isArray(shown['items']) ? shown['items'] : []
+  const before = listed.flatMap((item) => itemOrNull(item) ?? [])
+  return before.flatMap((item, at) =>
+    after.includes(item) ? [] : [{ item, next: before[at + 1] ?? null, previous: before[at - 1] ?? null }],
+  )
+}
+
 /** Every command of the grid */
 const GRID_COMMANDS = [
   'next',
@@ -2681,7 +2706,7 @@ const GRID_RUNS = {
         type: 'command',
       })),
       { part: pick.chance(30) ? null : { item: null, part: 'grid' }, type: 'focused' },
-      { collection, count: collection.length, type: 'collection' },
+      { collection, count: collection.length, removals: removalsFrom(state, collection), type: 'collection' },
       {
         intervals: [{ from: pick.pick(LETTERS), selected: pick.chance(80), to: pick.pick(LETTERS) }],
         type: 'selected',

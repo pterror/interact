@@ -225,7 +225,9 @@ function tagged(w, impl, state, input, extending, out) {
       : 'type' in input
         ? input.type === 'by' || input.type === 'edge'
           ? [...state.follows, extending]
-          : []
+          : input.type === 'removed'
+            ? state.follows
+            : []
         : done
           ? state.follows.slice(1)
           : state.follows

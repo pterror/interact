@@ -521,25 +521,28 @@ the row's ends, Ctrl with them to the grid's; Page Down and Page Up by the rows 
 row **(P)**. With `actions` (the menu button's name), each item has an actions cell after its own, `aria-haspopup=menu`,
 and Enter or a press on it asks the app for the item's actions (`actions`), which the app opens in its own menu anchored
 to that cell, and tells the grid which item's are open (`actionsOpen`, `aria-expanded`) **(P)**: the menu is a menu
-widget of its own, not built into the grid. Enter on an item's own cell activates it (`action`) and, selecting one at
-most, selects it; Space toggles it; Ctrl with A selects every item where any number can be. A disabled item stays
-focusable and is neither selected, activated nor has its actions asked for.
+widget of its own, not built into the grid. Enter on an item's own cell activates it (`action`) and selects nothing, in
+a grid selecting one at most too (the owner); Space toggles it; Ctrl with A selects every item where any number can be.
+A disabled item stays focusable and is neither selected, activated nor has its actions asked for.
 
 **Selecting in the ready grid.** The selection is the full listbox's range selection (case 2,
 `listbox-range-selection.js`): intervals between items, so selecting all of a windowed grid is one interval, its Compare
 answered in place or later. Shift with an arrow, Home or End moves as the key does alone and selects from the anchor
 (the item last toggled) to where it lands; Shift with a press selects from the anchor to the item pressed. Where one at
-most can be selected, a toggle that selects an item unselects the other (range selection's `choose`), Enter selects it
-alone (`only`), and Shift only moves. Selecting is a mode **(P)**, as on a phone's photo grid: while nothing is
-selected, a press on an item activates it (`action`, as Enter does), and while anything is, a press toggles it, so the
-first selection starts the mode and an empty selection ends it, with no event of its own. Ctrl (Meta on a Mac) with a
-press always toggles, as does a long touch (bindings' `Touch:hold`: a touch presses as `Touch`, then as `Click`), which
-is how a touch screen starts the mode; the long touch's release does nothing more, as its binding comes before the
-press's. A press on an actions cell asks for the actions as it goes down (`Click`), so the release that ends it lands in
-the menu the app opens rather than closing it; the treegrid's actions cell does the same. When the app's collection no
-longer has the active item, the item now at its rank becomes active: the one after it, or the one before it where it was
-last, as a composite's focus moves off a removed item. The APG's row and column selection (Shift or Ctrl with Space)
-isn't bound: a layout grid's rows and columns are where its width puts the items, not a grouping of them **(P)**.
+most can be selected, a toggle that selects an item unselects the other (range selection's `choose`), and Shift only
+moves. Selecting is a mode **(P)**, as on a phone's photo grid: while nothing is selected, a press on an item activates
+it (`action`, as Enter does), and while anything is, a press toggles it, so the first selection starts the mode and an
+empty selection ends it, with no event of its own. Ctrl (Meta on a Mac) with a press always toggles, as does a long
+touch (bindings' `Touch:hold`: a touch presses as `Touch`, then as `Click`), which is how a touch screen starts the
+mode; the long touch's release does nothing more, as its binding comes before the press's. A press on an actions cell
+asks for the actions as it goes down (`Click`), so the release that ends it lands in the menu the app opens rather than
+closing it; the treegrid's actions cell does the same. When the app's collection removes the active item, the item that
+came after it becomes active, or the one before it where none after it is kept, as a composite's focus moves off a
+removed item: the active item is a tracked item (navigation's `removed`), and the collection tells the grid what it
+removed, each item with its neighbors before the edit (Removal, case 11), so an item added in the same edit takes
+nothing from them. The ready component tells it by the items it last gave and those it gives now. The APG's row and
+column selection (Shift or Ctrl with Space) isn't bound: a layout grid's rows and columns are where its width puts the
+items, not a grouping of them **(P)**.
 
 **Changed:** Step began as `after(k)`/`before(k)`. Moving by a row of columns or a page would have been many calls (many
 round trips to a server) and a loop in `move`, so it became `step(k, n)`.

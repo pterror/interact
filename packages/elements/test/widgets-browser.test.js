@@ -1903,6 +1903,9 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
       await page.keyboard.press('Enter')
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('Enter')
+      // Longer than typeahead's pause: a space typed sooner after `k` is in the prefix typed
+      await page.waitForTimeout(600)
+      await page.keyboard.press('Space')
       await page.locator('interact-grid').locator('[role="gridcell"][aria-haspopup="menu"]').first().click()
       const selected = await page.locator('interact-grid').locator('[aria-selected="true"]').allTextContents()
       const rows = await page.locator('interact-grid').locator('[role="row"]').count()

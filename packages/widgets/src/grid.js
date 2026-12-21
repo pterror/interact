@@ -40,7 +40,7 @@ import { taken } from './routes.js'
 
 /** @import { GridRows } from '@pterror/interact-behavior/grid-rows' */
 /** @import { PointerInput } from '@pterror/interact-behavior/drag' */
-/** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
+/** @import { NavigationEffect, NavigationInput, NavigationState, Removal } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
 /**
  * @import { Interval, IntervalOp, Placement, RangeSelectionState } from '@pterror/interact-behavior/range-selection'
@@ -115,13 +115,12 @@ import { taken } from './routes.js'
  * `pagePrevious` by the rows in view, to the first or last row at most. Each `extend` move moves as the move it names
  * and, where any number of items can be selected, selects from the anchor (the item last toggled) to the item it
  * lands on. `toggle` selects or unselects the active item (where one at most can be, selecting it unselects any
- * other); `activate` on an item's own cell selects it in a grid selecting one at most and tells the app (`action`),
- * and on its actions cell asks the app to open its actions (`actions`). `pick` makes the command's item active, its
- * own cell, and toggles it while any item is selected, or else tells the app (`action`); `togglePick` makes it active
- * and toggles it; `extendPick` makes it active and selects from the anchor to it (toggles it, where one at most can
- * be selected); `pickActions` makes its actions cell active and asks for its actions; `selectAll` selects every item,
- * where any number can be; `type` types the command's text for typeahead; `cancel` calls off the moves and typing
- * under way.
+ * other); `activate` on an item's own cell tells the app (`action`), selecting nothing, and on its actions cell asks
+ * the app to open its actions (`actions`). `pick` makes the command's item active, its own cell, and toggles it while
+ * any item is selected, or else tells the app (`action`); `togglePick` makes it active and toggles it; `extendPick`
+ * makes it active and selects from the anchor to it (toggles it, where one at most can be selected); `pickActions`
+ * makes its actions cell active and asks for its actions; `selectAll` selects every item, where any number can be;
+ * `type` types the command's text for typeahead; `cancel` calls off the moves and typing under way.
  *
  * Commands take effect in the order they are given, whenever answers come: one that reads the active item waits
  * while a move or a find is out, or while windowing is still locating it, and every command after it waits behind it
@@ -162,7 +161,8 @@ import { taken } from './routes.js'
 
 /**
  * The grid's input: a command; pointer input (which the grid leaves to its bindings); the renderer's facts; the time;
- * the app's values when they change; a change to the selection settled, by its id; new parameters; `stop`, which
+ * the app's values when they change (the collection with the items it removed, each with its neighbors before the
+ * edit); a change to the selection settled, by its id; new parameters; `stop`, which
  * gives up every question out; text input, which the grid has none of; and replies
  * @template C
  * @typedef {CommandInput<GridCommand>
@@ -171,7 +171,7 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'scrolled', part: string, item: ItemId | null, x: number, y: number, byPerson: boolean }>
  *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>
  *   | Readonly<{ type: 'time', now: number }>
- *   | Readonly<{ type: 'collection', collection: C, count: i53 }>
+ *   | Readonly<{ type: 'collection', collection: C, count: i53, removals: readonly Removal[] }>
  *   | Readonly<{ type: 'selected', intervals: readonly Interval[] }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
  *   | Readonly<{ type: 'params', params: GridParams<C> }>
@@ -202,8 +202,7 @@ import { taken } from './routes.js'
  * Each module's state by field: navigation, typeahead, visible ranks and windowing; the selection, its changes not
  * settled and the app's, whether any number of items can be selected, the anchor of range selection, and for each
  * navigation move out whether it extends the selection when it lands. Then the collection as it shows and how many
- * items it has, and the rank the active item had before the collection last changed, while it isn't yet known whether
- * the collection still has it (`null`: it is known); the layout's data and the pixels in view, the active item's cell
+ * items it has; the layout's data and the pixels in view, the active item's cell
  * (0: its own, 1: its actions), the parameters that can change, the commands waiting, focus, the time last told, the
  * questions let out, and what the following parts were last told
  * @template C
@@ -221,7 +220,6 @@ import { taken } from './routes.js'
  *   shown: C,
  *   runs: readonly never[],
  *   count: i53,
- *   wasAt: i53 | null,
  *   layout: GridRows,
  *   columnWidth: number,
  *   start: number,
@@ -626,14 +624,7 @@ function commanded(w, impl, state, input) {
       if (state.cell > 0) {
         return actionsOf(impl, state, active, [])
       }
-      if (impl.disabled(state.shown, active)) {
-        return [state, []]
-      }
-      /** @type {readonly GridEffect[]} */
-      const told = [{ item: active, type: 'action' }]
-      return state.multiple
-        ? [state, told]
-        : toRangeSelection(impl, { ...state, anchor: active }, { item: active, type: 'only' }, told)
+      return impl.disabled(state.shown, active) ? [state, []] : [state, [{ item: active, type: 'action' }]]
     }
     case 'pick': {
       if (input.item === null) {
@@ -822,10 +813,14 @@ function stepped(w, impl, state, input) {
       return timed.waiting.length > 0 ? [timed, []] : toTypeahead(w, impl, timed, { now: input.now, type: 'time' }, [])
     }
     case 'collection': {
-      const active = navigation.active(state.navigation)
-      const wasAt = active === null ? null : windowing.rankOf(state.windowing, active)
-      const shown = { ...state, count: input.count, shown: input.collection, wasAt: wasAt ?? state.wasAt }
-      const [ranked, out] = toRanks(impl, shown, { count: input.count, type: 'count' }, [])
+      const [kept, made] = w.navigate(
+        w,
+        impl,
+        { ...state, count: input.count, shown: input.collection },
+        { removals: input.removals, type: 'removed' },
+        [],
+      )
+      const [ranked, out] = toRanks(impl, kept, { count: input.count, type: 'count' }, made)
       const [changed, more] = toWindowing(impl, ranked, { type: 'changed' }, out)
       return toRangeSelection(impl, changed, { type: 'reordered' }, more)
     }
@@ -871,51 +866,15 @@ function stepped(w, impl, state, input) {
 }
 
 /**
- * The active item once windowing has asked again after a change to the collection: kept if the collection still has
- * it, and if it doesn't, the item now at its rank (the one after it, or, where it was last, the one before it), as a
- * composite's focus moves off an item removed
- * @template C
- * @param {GridWiring<C>} w - The wiring
- * @param {GridImplementations<C>} impl - The implementations
- * @param {GridState<C>} state - The state, with the rank the active item had (`wasAt`) and nothing asked
- * @param {i53} wasAt - That rank
- * @param {readonly GridEffect[]} out - Effects so far
- * @returns {Result<GridState<C>, GridEffect>} The state after
- */
-function keptActive(w, impl, state, wasAt, out) {
-  const settled = { ...state, wasAt: null }
-  const active = navigation.active(state.navigation)
-  if (
-    active === null ||
-    windowing.rankOf(state.windowing, active) !== null ||
-    windowing.failed(state.windowing) !== null
-  ) {
-    return [settled, out]
-  }
-  const rank = Math.min(wasAt, state.count - 1)
-  const there = windowing.drawn(state.windowing).find((one) => one.rank === rank)
-  if (there !== undefined) {
-    return w.navigate(w, impl, settled, { item: there.item, type: 'toItem' }, out)
-  }
-  const [first, made] = w.navigate(w, impl, settled, { edge: 1, type: 'edge' }, out)
-  // Exact: a rank not drawn is reached by navigation's moves of at most 2^31 - 1 items
-  return rank > 0
-    ? w.navigate(w, impl, first, { by: Math.min(rank, 2_147_483_647) | 0, type: 'by' }, made)
-    : [first, made]
-}
-
-/**
  * Tells the parts that follow others what changed in what they follow, until nothing more changes: windowing tracks
- * the active item and draws around the ranks in view, range selection reads the items drawn, and the active item
- * moves off an item the collection no longer has
+ * the active item and draws around the ranks in view, and range selection reads the items drawn
  * @template C
- * @param {GridWiring<C>} w - The wiring
  * @param {GridImplementations<C>} impl - The implementations
  * @param {GridState<C>} state - The state
  * @param {readonly GridEffect[]} out - Effects so far
  * @returns {Result<GridState<C>, GridEffect>} The state after
  */
-function follow(w, impl, state, out) {
+function follow(impl, state, out) {
   const { told } = state
   const active = navigation.active(state.navigation)
   /** @type {readonly ItemId[]} */
@@ -927,12 +886,12 @@ function follow(w, impl, state, out) {
       { items: tracked, type: 'track' },
       out,
     )
-    return follow(w, impl, next, made)
+    return follow(impl, next, made)
   }
   const ranks = visibleRanks.ranks(state.ranks)
   if (ranks.from !== told.ranks.from || ranks.to !== told.ranks.to) {
     const [next, made] = toWindowing(impl, { ...state, told: { ...told, ranks } }, { ...ranks, type: 'inView' }, out)
-    return follow(w, impl, next, made)
+    return follow(impl, next, made)
   }
   const drawn = windowing.drawn(state.windowing).map((one) => one.item)
   if (drawn.length !== told.drawn.length || drawn.some((item, at) => item !== (told.drawn[at] ?? null))) {
@@ -942,11 +901,7 @@ function follow(w, impl, state, out) {
       { items: drawn, type: 'drawn' },
       out,
     )
-    return follow(w, impl, next, made)
-  }
-  if (state.wasAt !== null && !windowing.asking(state.windowing)) {
-    const [next, made] = keptActive(w, impl, state, state.wasAt, out)
-    return follow(w, impl, next, made)
+    return follow(impl, next, made)
   }
   return [state, out]
 }
@@ -965,14 +920,14 @@ function step(impl, state, input) {
   /** @type {GridWiring<C>} */
   const w = WIRING
   const [next, out] = stepped(w, impl, state, input)
-  const [followed, told] = follow(w, impl, next, out)
+  const [followed, told] = follow(impl, next, out)
   const [drained, made] = drain(w, impl, followed, told)
   // Once the commands that waited have all taken effect, typeahead is told the time it was held back from.
   if (next.waiting.length > 0 && drained.waiting.length === 0) {
     const [timed, more] = toTypeahead(w, impl, drained, { now: drained.now, type: 'time' }, made)
-    return follow(w, impl, timed, more)
+    return follow(impl, timed, more)
   }
-  return follow(w, impl, drained, made)
+  return follow(impl, drained, made)
 }
 
 /**
@@ -1010,7 +965,6 @@ function init(impl, params) {
     told: { drawn: [], ranks: { from: 0, to: 0 }, tracked: [] },
     typeahead: typeahead.init({ pause: params.pause })[0],
     waiting: [],
-    wasAt: null,
     width: params.width,
     windowing: windowing.init({ overscan: params.overscan })[0],
   }
@@ -1018,9 +972,7 @@ function init(impl, params) {
   /** @type {Result<GridState<C>, GridEffect>} */
   const initial = [laid, []]
   const [ranked, out] = asked.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
-  /** @type {GridWiring<C>} */
-  const w = WIRING
-  return follow(w, impl, ranked, out)
+  return follow(impl, ranked, out)
 }
 
 /**

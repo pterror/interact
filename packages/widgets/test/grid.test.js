@@ -299,10 +299,10 @@ describe('the grid', () => {
     expect(it.key('e')).toBe('echo')
   })
 
-  test('Enter activates the item, selecting it, and on its actions cell asks the app for its actions', () => {
+  test('Enter activates the item, selecting nothing, and on its actions cell asks the app for its actions', () => {
     const it = started(paramsOf())
     it.key('Enter')
-    expect(it.selected()).toEqual(['alpha'])
+    expect(it.selected()).toEqual([])
     it.key('ArrowRight')
     it.key('Enter')
     expect(toldOf(it.effects)).toEqual([
@@ -350,18 +350,51 @@ describe('the grid', () => {
     expect(it.selected()).toEqual(['charlie'])
   })
 
-  test('the active item removed, the item after it is active, or the one before it if it was last', () => {
+  test('the active item removed, the item after it is active, or the one before it if none after it is kept', () => {
     const it = started(paramsOf())
     it.press('cell', 'charlie')
-    it.send({ collection: indexed(without(['charlie'])), count: 6, type: 'collection' })
+    it.send({
+      collection: indexed(without(['charlie'])),
+      count: 6,
+      removals: [{ item: 'charlie', next: 'delta', previous: 'bravo' }],
+      type: 'collection',
+    })
     expect(activeIn(it.view())).toBe('delta')
-    it.send({ collection: indexed(without(['charlie', 'delta', 'echo'])), count: 4, type: 'collection' })
+    it.send({
+      collection: indexed(without(['charlie', 'delta', 'echo'])),
+      count: 4,
+      removals: [
+        { item: 'echo', next: 'foxtrot', previous: 'delta' },
+        { item: 'delta', next: 'echo', previous: 'bravo' },
+      ],
+      type: 'collection',
+    })
     expect(activeIn(it.view())).toBe('foxtrot')
     it.key('End', true)
-    it.send({ collection: indexed(['alpha', 'bravo']), count: 2, type: 'collection' })
+    it.send({
+      collection: indexed(['alpha', 'bravo']),
+      count: 2,
+      removals: [
+        { item: 'foxtrot', next: 'golf', previous: 'bravo' },
+        { item: 'golf', next: null, previous: 'foxtrot' },
+      ],
+      type: 'collection',
+    })
     expect(activeIn(it.view())).toBe('bravo+')
-    it.send({ collection: indexed(['bravo', 'alpha']), count: 2, type: 'collection' })
+    it.send({ collection: indexed(['bravo', 'alpha']), count: 2, removals: [], type: 'collection' })
     expect(activeIn(it.view())).toBe('bravo+')
+  })
+
+  test('the active item removed as another is added before the one after it, that one after it is active', () => {
+    const it = started(paramsOf())
+    it.press('cell', 'charlie')
+    it.send({
+      collection: indexed(['alpha', 'bravo', 'new', 'delta', 'echo', 'foxtrot', 'golf']),
+      count: 7,
+      removals: [{ item: 'charlie', next: 'delta', previous: 'bravo' }],
+      type: 'collection',
+    })
+    expect(activeIn(it.view())).toBe('delta')
   })
 
   test('the actions cell says whether the app has its menu open', () => {
@@ -471,11 +504,14 @@ describe('the grid over a host answering late', () => {
     })
     answers.shift()?.('alpha')
     it.key('ArrowDown')
+    it.key(' ')
     it.key('Enter')
     expect(it.selected()).toEqual([])
+    expect(toldOf(it.effects)).toEqual([])
     answers.shift()?.('delta')
     expect(activeIn(it.view())).toBe('delta')
     expect(it.selected()).toEqual(['delta'])
+    expect(toldOf(it.effects)).toEqual([{ item: 'delta', type: 'action' }])
   })
 })
 
@@ -509,6 +545,18 @@ describe('the grid over a host comparing late', () => {
 })
 
 describe('the grid selecting one at most', () => {
+  test('Space selects the active item, unselecting any other, and Enter only activates', () => {
+    const it = started(paramsOf())
+    it.key(' ')
+    expect(it.selected()).toEqual(['alpha'])
+    it.key('ArrowDown')
+    it.key('Enter')
+    expect(it.selected()).toEqual(['alpha'])
+    it.key(' ')
+    expect(it.selected()).toEqual(['delta'])
+    expect(toldOf(it.effects)).toEqual([{ item: 'delta', type: 'action' }])
+  })
+
   test('Shift with an arrow only moves, and Shift with a press selects the item alone', () => {
     const it = started(paramsOf())
     it.press('cell', 'alpha', { ctrl: true })

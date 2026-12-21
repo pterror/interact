@@ -197,7 +197,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -300,7 +299,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -411,7 +409,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -514,7 +511,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -653,7 +649,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -756,7 +751,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -859,7 +853,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -965,7 +958,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1068,7 +1060,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1171,7 +1162,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1278,7 +1268,6 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
-                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1786,7 +1775,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1889,7 +1877,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2000,7 +1987,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2103,7 +2089,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2242,7 +2227,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2345,7 +2329,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2448,7 +2431,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2554,7 +2536,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2657,7 +2638,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2760,7 +2740,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2867,7 +2846,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3040,7 +3018,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3143,7 +3120,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3254,7 +3230,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3357,7 +3332,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3496,7 +3470,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3599,7 +3572,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3702,7 +3674,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3808,7 +3779,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3911,7 +3881,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -4014,7 +3983,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -4121,7 +4089,6 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
-            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;

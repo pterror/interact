@@ -137,6 +137,30 @@ describe('navigation', () => {
     expect(it.send({ type: 'stop' })).toEqual([{ cancel: idOf(asked) }])
     expect(navigation.moving(it.state())).toBe(false)
   })
+
+  test('the active item removed, the one kept after it is active, or the one kept before it', () => {
+    const it = run('b')
+    it.send({ removals: [{ item: 'a', next: 'b', previous: null }], type: 'removed' })
+    expect(navigation.active(it.state())).toBe('b')
+    it.send({
+      removals: [
+        { item: 'c', next: 'd', previous: 'b' },
+        { item: 'b', next: 'c', previous: 'a' },
+      ],
+      type: 'removed',
+    })
+    expect(navigation.active(it.state())).toBe('d')
+    it.send({
+      removals: [
+        { item: 'd', next: null, previous: 'c' },
+        { item: 'c', next: 'd', previous: 'x' },
+      ],
+      type: 'removed',
+    })
+    expect(navigation.active(it.state())).toBe('x')
+    it.send({ removals: [{ item: 'x', next: null, previous: null }], type: 'removed' })
+    expect(navigation.active(it.state())).toBe(null)
+  })
 })
 
 describe('arrayNeighbor', () => {

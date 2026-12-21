@@ -74,8 +74,70 @@ local function moved(state, move, host)
   return ask(state, move, host)
 end
 
+--- The first item from `start` the edit keeps, going by `side`
+---@param removals any The edit's removals
+---@param start2 any Where to start
+---@param side any Which way to go
+local function kept_from(removals, start2, side)
+  local item = start2
+  local steps = 0
+  while (item ~= nil) and (steps <= (#removals)) do
+    local at = item
+    local found = nil
+    for i = 1, #removals do
+      local one = removals[i]
+      if one.item == at then
+        found = removals[i]
+        break
+      end
+    end
+    local removal = found
+    if removal == nil then
+      return item
+    end
+    local chosen
+    if side == "next" then
+      chosen = removal.next
+    else
+      chosen = removal.previous
+    end
+    item = chosen
+    steps = steps + 1
+  end
+  return nil
+end
+
+--- The active item once the collection has removed items: kept, or if it is removed, the item kept after it, else the
+--- one kept before it
 ---@param state any The state
----@param input any A move, or an answer
+---@param removals any The edit's removals
+local function removed(state, removals, host)
+  local was = state.active
+  local test = (was == nil)
+  if not test then
+    local all = false
+    for i = 1, #removals do
+      local one = removals[i]
+      if one.item == was then
+        all = true
+        break
+      end
+    end
+    test = (not all)
+  end
+  if test then
+    return state
+  end
+  local chosen = kept_from(removals, was, "next")
+  if chosen == nil then
+    chosen = kept_from(removals, was, "previous")
+  end
+  state.active = chosen
+  return state
+end
+
+---@param state any The state
+---@param input any A move, removals, or an answer
 local function step(state, input, host)
   if input.answer ~= nil then
     if input.answer ~= state.asked then
@@ -127,6 +189,8 @@ local function step(state, input, host)
       host.cancel(state_asked2)
     end
     return state
+  elseif input.type == "removed" then
+    return removed(state, input.removals, host)
   else
     return state
   end
