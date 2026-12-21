@@ -1,6 +1,6 @@
 /**
  * The DOM renderer in real browsers: focus as state, popups and modality, hydration of server HTML without a change
- * (C8) in light and shadow DOM, and axe-core on the test widget.
+ * (C8) in light and shadow DOM, a view first drawn out of the page, and axe-core on the test widget.
  * @import { Page } from 'playwright-core'
  * @import { Shown } from './page-dom.js'
  */
@@ -183,5 +183,32 @@ describe.each(BROWSERS)('a part holding placed parts (%s)', (engine) => {
     expect(await placingUnder(absolute)).toEqual(both('absolute'))
     const sticky = '@layer app { [data-part="body"] { position: sticky } .host::part(body) { position: sticky } }'
     expect(await placingUnder(sticky)).toEqual(both('sticky'))
+  })
+})
+
+describe.each(BROWSERS)('a view first drawn out of the page (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('drawn in a template’s document, is placed and shows its modal popup once put in the page', async () => {
+    const seen = await withPage({ body: OUTSIDE, engine, moduleUrl }, async (page) => {
+      const threw = await page.evaluate(async () => {
+        const { drawDetached } = await import('./page-detached.js')
+        return drawDetached()
+      })
+      await page.evaluate(async () => {
+        const { putInPage } = await import('./page-detached.js')
+        putInPage()
+      })
+      // The platform finds the target in the page within a frame
+      await page.waitForFunction(() => document.querySelector('#d-dialog')?.matches(':popover-open'), null, {
+        timeout: 2000,
+      })
+      const after = await page.evaluate(async () => {
+        const { seen: drawn } = await import('./page-detached.js')
+        return drawn()
+      })
+      return { ...after, threw }
+    })
+    expect(seen).toEqual({ position: 'relative', shown: true, threw: null })
   })
 })

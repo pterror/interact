@@ -134,6 +134,23 @@ function hostOf(element) {
 }
 
 /**
+ * @param {Node} node - A node
+ * @returns {boolean} Whether it is inert: in an element marked inert, up the composed tree (as a modal popup opened
+ *   elsewhere makes it, modality.js)
+ */
+function isInert(node) {
+  /** @type {Node | null} */
+  let at = node
+  while (at !== null) {
+    if (at instanceof Element && at.hasAttribute('inert')) {
+      return true
+    }
+    at = isShadowRoot(at) ? at.host : at.parentNode
+  }
+  return false
+}
+
+/**
  * @param {Event} event - An event
  * @returns {Node | null} The node it happened on, inside any shadow roots
  */
@@ -288,13 +305,14 @@ function inputSource(options) {
   }
 
   /**
-   * A press in the document outside the target: a press on no part
+   * A press in the document outside the target: a press on no part. While the target is inert, a modal popup opened
+   * elsewhere is the only one that takes input (the APG's modal dialog), and a press is in it, not outside the target
    * @param {PointerEvent} event - The press
    * @returns {void}
    */
   const outsidePress = (event) => {
     const host = isShadowRoot(target) ? target.host : target
-    if (!stopped && !event.composedPath().includes(host)) {
+    if (!stopped && !event.composedPath().includes(host) && !isInert(host)) {
       send(pointerInput(event, 'down', null, options.origin(), options.now()))
     }
   }
@@ -314,12 +332,13 @@ function inputSource(options) {
   }
 
   /**
-   * Hears a key event
+   * Hears a key event, unless what it happened in took it first (`preventDefault`): a widget drawn in the target's
+   * content, as a dialog in a dialog, whose Escape closes only the one it is in
    * @param {Event} event - The event
    * @returns {void}
    */
   const keyListener = (event) => {
-    if (!(event instanceof KeyboardEvent)) {
+    if (!(event instanceof KeyboardEvent) || event.defaultPrevented) {
       return
     }
     const now = options.now()

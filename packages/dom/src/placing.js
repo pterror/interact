@@ -60,26 +60,32 @@ function sheetFor(owner) {
 function styleIn(owner) {
   /** @type {unknown} */
   const kept = Reflect.get(owner, STYLE)
-  if (kept instanceof (owner.defaultView ?? globalThis).Node && kept.isConnected) {
+  // Not `owner.head`, which the DOM's types say every document has: a template's has none
+  const head = owner.querySelector('head')
+  if ((kept instanceof (owner.defaultView ?? globalThis).Node && kept.isConnected) || head === null) {
     return
   }
   const style =
-    [...owner.head.children].find((one) => one.localName === 'style' && one.textContent === PLACING_CSS) ??
+    [...head.children].find((one) => one.localName === 'style' && one.textContent === PLACING_CSS) ??
     owner.createElement('style')
   if (!style.isConnected) {
     style.textContent = PLACING_CSS
-    owner.head.prepend(style)
+    head.prepend(style)
   }
   Reflect.set(owner, STYLE, style)
 }
 
 /**
- * Puts the rule where what a target draws is styled from: the shadow root it is in, or else its document (also while
- * it is in neither, its document being where it is most likely put; the platform asks again as it draws each view)
- * @param {Element | ShadowRoot} target - Where a renderer draws
+ * Puts the rule where what a target draws is styled from: the shadow root it is in, or else its document. A target in
+ * neither yet is styled from wherever it is put, which the platform puts the rule in once it is there (a framework
+ * draws from a template in a document of the template's own, which Chrome gives no head, and moves it into the page)
+ * @param {Element | ShadowRoot} target - Where a renderer draws, in a document
  * @returns {void}
  */
 function holdPlaces(target) {
+  if (!target.isConnected) {
+    return
+  }
   const root = target.getRootNode()
   const owner = target.ownerDocument
   if (!isShadowRoot(root)) {

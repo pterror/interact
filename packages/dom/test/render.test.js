@@ -4,6 +4,7 @@ import { part } from '@pterror/interact-behavior/view'
 
 import { idOf } from '../src/attributes.js'
 import { lightHooks, shadowPart } from '../src/hooks.js'
+import { inertOutside } from '../src/modality.js'
 import { placingStyle } from '../src/placing.js'
 import { render } from '../src/render.js'
 import { renderToString } from '../src/ssr.js'
@@ -314,6 +315,42 @@ describe('input', () => {
     ])
   })
 
+  test('a key something in the widget took first is not the widget’s, as Escape in a dialog drawn in its content', () => {
+    const target = container()
+    const it = mountFruit({ params: FRUIT, target })
+    const trigger = it.renderer.elementOf({ item: null, part: 'trigger' })
+    trigger?.addEventListener('keydown', (event) => {
+      event.preventDefault()
+    })
+    const heard = () => it.inputs.filter((input) => input.type === 'keyDown').length
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }))
+    expect(heard()).toBe(0)
+    // Not cancelable, so not taken
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+    expect(heard()).toBe(1)
+  })
+
+  test('a press while a modal popup opened elsewhere makes the widget inert is not a press outside it', () => {
+    const target = container()
+    const it = mountFruit({ params: { ...FRUIT, open: true }, target })
+    const above = container()
+    const press = () => {
+      above.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          button: 0,
+          composed: true,
+          pointerId: 2,
+          pointerType: 'mouse',
+        }),
+      )
+      return it.inputs.filter((input) => input.type === 'pointer').length
+    }
+    const giveBack = inertOutside(above, new Set())
+    expect(press()).toBe(0)
+    giveBack()
+    expect(press()).toBe(1)
+  })
   test('the window losing focus is the keyboard lost', () => {
     const it = mountFruit({ params: FRUIT, target: container() })
     globalThis.dispatchEvent(new FocusEvent('blur'))

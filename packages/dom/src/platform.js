@@ -373,6 +373,11 @@ function domPlatform(options) {
    */
   let reported = null
   let stopped = false
+  /**
+   * Stops watching each frame for the target to be put in a document, while the view drawn last was drawn outside one
+   * @type {(() => void) | null}
+   */
+  let unwatch = null
 
   /**
    * Reports input: at once, or once the view being drawn is drawn
@@ -763,6 +768,57 @@ function domPlatform(options) {
     statesShown = now
   }
 
+  /**
+   * Carries out what a view asks of the page: the placing rule, its popups shown or hidden (the top layer takes only
+   * an element in a document), focus, fields, and what it reveals and scrolls
+   * @param {View} view - The view drawn
+   * @returns {void}
+   */
+  const inPage = (view) => {
+    holdPlaces(target)
+    showPopups()
+    applyFocus(view)
+    applyFields()
+    applyReveal(view)
+    applyScrolls()
+    for (const record of placed.values()) {
+      record.appeared = false
+    }
+  }
+
+  /**
+   * Watches each frame for the target to be put in a document, then carries out what the view drawn last asks of the
+   * page. Nothing tells an element it was put in a document but a custom element's own `connectedCallback`, and a
+   * framework draws a widget into an element it made in a template's document of its own, then moves it into the page
+   * @returns {void}
+   */
+  const watchForPage = () => {
+    const { cancelAnimationFrame, requestAnimationFrame } = globalThis
+    if (typeof requestAnimationFrame !== 'function') {
+      return
+    }
+    const look = () => {
+      if (!target.isConnected) {
+        frame = requestAnimationFrame(look)
+        return
+      }
+      unwatch = null
+      if (shown !== null) {
+        source.follow()
+        drawing = true
+        try {
+          inPage(shown)
+        } finally {
+          end()
+        }
+      }
+    }
+    let frame = requestAnimationFrame(look)
+    unwatch = () => {
+      cancelAnimationFrame(frame)
+    }
+  }
+
   /** @returns {void} */
   const begin = () => {
     source.follow()
@@ -780,7 +836,6 @@ function domPlatform(options) {
   const finish = (view) => {
     shown = view
     told = view.focus
-    holdPlaces(target)
     for (const [key, record] of placed) {
       if (!record.placed) {
         release(key)
@@ -792,14 +847,13 @@ function domPlatform(options) {
     for (const record of placed.values()) {
       reflect(record.element, record.part)
     }
-    showPopups()
     applyHostStates(view)
-    applyFocus(view)
-    applyFields()
-    applyReveal(view)
-    applyScrolls()
-    for (const record of placed.values()) {
-      record.appeared = false
+    unwatch?.()
+    unwatch = null
+    if (target.isConnected) {
+      inPage(view)
+    } else {
+      watchForPage()
     }
   }
 
@@ -880,6 +934,8 @@ function domPlatform(options) {
     place,
     stop: () => {
       stopped = true
+      unwatch?.()
+      unwatch = null
       source.stop()
       for (const record of placed.values()) {
         record.modal?.undo()
