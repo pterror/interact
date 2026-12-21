@@ -77,7 +77,10 @@ const ROOT = new URL('../../../', import.meta.url).pathname
 const RUNS = 200
 const LENGTH = 80
 
-/** How long one module's runs may take, in milliseconds: the listbox's, with every module it composes, take longest */
+/**
+ * How long one module's runs may take, in milliseconds (the listbox's, with every module it composes, take longest),
+ * and the lowercasing of every code point; each takes seconds alone, and more beside the rest of the suite
+ */
 const RUN_TIMEOUT = 60_000
 
 /**
@@ -441,8 +444,10 @@ io.write(table.concat(lines, "\\n"))
     expect(wrong === -1 ? null : { at: wrong, expected: expected[wrong], made: made[wrong] }).toBeNull()
   })
 
-  test('lowercases every code point in Lua as JavaScript does', async () => {
-    const script = `${lowerHelper().join('\n')}
+  test(
+    'lowercases every code point in Lua as JavaScript does',
+    async () => {
+      const script = `${lowerHelper().join('\n')}
 local out = {}
 for cp = 0, 0x10FFFF do
   if cp < 0xD800 or cp > 0xDFFF then
@@ -452,30 +457,32 @@ for cp = 0, 0x10FFFF do
 end
 io.write(table.concat(out, "\\255"))
 `
-    await Bun.write(`${dir}/lower.lua`, `local bit = require("bit")\n${script}`)
-    const bytes = new Uint8Array(await Bun.$`luajit ${dir}/lower.lua`.arrayBuffer())
-    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
-    /** @type {string[]} */
-    const made = []
-    let from = 0
-    for (let at = 0; at <= bytes.length; at += 1) {
-      if (at === bytes.length || bytes[at] === 255) {
-        made.push(decoder.decode(bytes.subarray(from, at)))
-        from = at + 1
+      await Bun.write(`${dir}/lower.lua`, `local bit = require("bit")\n${script}`)
+      const bytes = new Uint8Array(await Bun.$`luajit ${dir}/lower.lua`.arrayBuffer())
+      const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+      /** @type {string[]} */
+      const made = []
+      let from = 0
+      for (let at = 0; at <= bytes.length; at += 1) {
+        if (at === bytes.length || bytes[at] === 255) {
+          made.push(decoder.decode(bytes.subarray(from, at)))
+          from = at + 1
+        }
       }
-    }
-    /** @type {string[]} */
-    const expected = []
-    for (let cp = 0; cp <= 1_114_111; cp += 1) {
-      if (cp < 55_296 || cp > 57_343) {
-        const c = String.fromCodePoint(cp)
-        expected.push(`${c.toLowerCase()}|${`A${c}Σ`.toLowerCase()}|${`AΣ${c}`.toLowerCase()}`)
+      /** @type {string[]} */
+      const expected = []
+      for (let cp = 0; cp <= 1_114_111; cp += 1) {
+        if (cp < 55_296 || cp > 57_343) {
+          const c = String.fromCodePoint(cp)
+          expected.push(`${c.toLowerCase()}|${`A${c}Σ`.toLowerCase()}|${`AΣ${c}`.toLowerCase()}`)
+        }
       }
-    }
-    const wrong = expected.findIndex((line, at) => line !== made[at])
-    expect(wrong === -1 ? null : { at: wrong, expected: expected[wrong], made: made[wrong] }).toBeNull()
-    expect(made.length).toBe(expected.length)
-  })
+      const wrong = expected.findIndex((line, at) => line !== made[at])
+      expect(wrong === -1 ? null : { at: wrong, expected: expected[wrong], made: made[wrong] }).toBeNull()
+      expect(made.length).toBe(expected.length)
+    },
+    RUN_TIMEOUT,
+  )
 
   test('changes in place only records the state owns', () => {
     const made = modules.find((module) => module.name === 'nest')?.js ?? ''
