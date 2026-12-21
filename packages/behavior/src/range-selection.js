@@ -12,7 +12,8 @@
  * moves made after it queued behind it. Answers hold for the order they were given in: `reordered` forgets them.
  *
  * Endpoints are tracked items: when the collection removes an endpoint (`removed`), a start moves to the next item
- * kept and an end to the previous one, and an interval whose items are all removed goes.
+ * kept and an end to the previous one, and an interval whose items are all removed goes. That is a change like any
+ * other (a `replace`), so a selection the app keeps names no removed item either.
  */
 
 /** @typedef {number} i32 */
@@ -739,7 +740,15 @@ function step(state, input) {
       return settle({ ...fresh, extending: null, intervals: trimmed(input.intervals) }, [])
     }
     case 'removed': {
-      return settle(removed(fresh, input.removals), [])
+      const kept = removed(fresh, input.removals)
+      const after = kept.intervals
+      const [next, made] = changed(
+        { ...kept, intervals: fresh.intervals },
+        after,
+        { intervals: after, type: 'replace' },
+        [],
+      )
+      return settle(next, made)
     }
     case 'reordered': {
       return settle(withKnown({ ...fresh, asked: 0, askedItems: [], askedOthers: [] }, []), cancelOut(state))

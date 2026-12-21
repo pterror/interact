@@ -527,6 +527,19 @@ function moved(w, impl, state, command) {
 }
 
 /**
+ * The anchor once the collection has removed items: moved off a removed item as navigation moves the active one, to
+ * the item kept after it, else the one kept before it
+ * @param {ItemId | null} anchor - The anchor
+ * @param {readonly Removal[]} removals - The edit's removals
+ * @returns {ItemId | null} The anchor after
+ */
+function anchorKept(anchor, removals) {
+  const [held] = navigation.init({ active: anchor })
+  const [kept] = navigation.step(held, { removals, type: 'removed' })
+  return navigation.active(kept)
+}
+
+/**
  * Selects the item, or unselects it if it is selected, and makes it the anchor; where one at most can be selected,
  * selecting it unselects any other. A disabled item is neither
  * @template C
@@ -816,13 +829,14 @@ function stepped(w, impl, state, input) {
       const [kept, made] = w.navigate(
         w,
         impl,
-        { ...state, count: input.count, shown: input.collection },
+        { ...state, anchor: anchorKept(state.anchor, input.removals), count: input.count, shown: input.collection },
         { removals: input.removals, type: 'removed' },
         [],
       )
       const [ranked, out] = toRanks(impl, kept, { count: input.count, type: 'count' }, made)
       const [changed, more] = toWindowing(impl, ranked, { type: 'changed' }, out)
-      return toRangeSelection(impl, changed, { type: 'reordered' }, more)
+      const [trimmed, told] = toRangeSelection(impl, changed, { removals: input.removals, type: 'removed' }, more)
+      return toRangeSelection(impl, trimmed, { type: 'reordered' }, told)
     }
     case 'selected': {
       return rangeShown(impl, { ...state, selected: input.intervals }, [])

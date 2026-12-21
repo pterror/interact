@@ -1297,7 +1297,13 @@ local function step(state, input, host)
     fresh.intervals = trimmed(input.intervals)
     return settle2(fresh, {}, host)
   elseif input.type == "removed" then
-    return settle2(removed(fresh, input.removals), {}, host)
+    local fresh_intervals = fresh.intervals
+    local kept2 = removed(fresh, input.removals)
+    local after = kept2.intervals
+    local made = {}
+    kept2.intervals = fresh_intervals
+    local next = changed2(kept2, after, { intervals = after, type = "replace" }, {}, recorder(made))
+    return settle2(next, made, host)
   elseif input.type == "reordered" then
     fresh.asked = 0
     fresh.askedItems = {}

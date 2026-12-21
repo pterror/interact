@@ -457,6 +457,32 @@ describe('the grid selecting any number of items', () => {
     expect(it.selected()).toEqual(LETTERS.slice(1))
   })
 
+  test('the ends of a selection and its anchor move off items removed, the selection after told as a change', () => {
+    const it = started(paramsOf({ actions: null, multiple: true }))
+    it.key('ArrowRight')
+    it.key(' ')
+    it.key('ArrowRight', false, true)
+    it.key('ArrowRight', false, true)
+    expect(it.selected()).toEqual(['bravo', 'charlie', 'delta'])
+    it.effects.length = 0
+    it.send({
+      collection: indexed(without(['bravo', 'delta'])),
+      count: 5,
+      removals: [
+        { item: 'bravo', next: 'charlie', previous: 'alpha' },
+        { item: 'delta', next: 'echo', previous: 'charlie' },
+      ],
+      type: 'collection',
+    })
+    expect(it.selected()).toEqual(['charlie'])
+    expect(it.effects.filter((one) => typeof one === 'object' && one !== null && 'op' in one)).toMatchObject([
+      { op: { intervals: [{ from: 'charlie', selected: true, to: 'charlie' }], type: 'replace' }, value: 'selection' },
+    ])
+    expect(activeIn(it.view())).toBe('echo')
+    it.key('ArrowRight', false, true)
+    expect(it.selected()).toEqual(['charlie', 'echo', 'foxtrot'])
+  })
+
   test('Shift with a press selects from the anchor to the item pressed', () => {
     const it = started(paramsOf({ multiple: true }))
     it.press('cell', 'golf', { ctrl: true })

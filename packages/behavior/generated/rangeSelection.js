@@ -889,7 +889,13 @@ function step(state, input, host) {
       return settle2(fresh, [], host)
     }
     case 'removed': {
-      return settle2(removed(fresh, input.removals), [], host)
+      const freshIntervals = fresh.intervals
+      const kept = removed(fresh, input.removals)
+      const after = kept.intervals
+      const made = []
+      kept.intervals = freshIntervals
+      const next = changed2(kept, after, { intervals: after, type: 'replace' }, [], recorder(made))
+      return settle2(next, made, host)
     }
     case 'reordered': {
       fresh.asked = 0

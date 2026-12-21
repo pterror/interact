@@ -308,14 +308,17 @@ describe('rangeSelection when Compare answers late', () => {
 })
 
 describe('rangeSelection when items are removed', () => {
-  test('a removed start moves to the next item kept, and a removed end to the previous', () => {
+  test('a removed start moves to the next item kept, and a removed end to the previous, as a change', () => {
     const it = run([{ from: 'b', selected: true, to: 'e' }], ['c', 'd'])
     const removals = [
       { item: 'b', next: 'c', previous: 'a' },
       { item: 'e', next: 'f', previous: 'd' },
     ]
-    sendNow(it, inArray, { removals, type: 'removed' })
+    expect(sendNow(it, inArray, { removals, type: 'removed' })).toEqual([
+      { intervals: [{ from: 'c', selected: true, to: 'd' }], type: 'replace' },
+    ])
     expect(rangeSelection.intervals(it.state())).toEqual([{ from: 'c', selected: true, to: 'd' }])
+    expect(sendNow(it, inArray, { removals: [{ item: 'a', next: 'c', previous: null }], type: 'removed' })).toEqual([])
   })
 
   test('neighbors removed together are passed over, whatever order the removals come in', () => {

@@ -540,9 +540,12 @@ closing it; the treegrid's actions cell does the same. When the app's collection
 came after it becomes active, or the one before it where none after it is kept, as a composite's focus moves off a
 removed item: the active item is a tracked item (navigation's `removed`), and the collection tells the grid what it
 removed, each item with its neighbors before the edit (Removal, case 11), so an item added in the same edit takes
-nothing from them. The ready component tells it by the items it last gave and those it gives now. The APG's row and
-column selection (Shift or Ctrl with Space) isn't bound: a layout grid's rows and columns are where its width puts the
-items, not a grouping of them **(P)**.
+nothing from them. The ready component tells it by the items it last gave and those it gives now. The selection's ends
+move off removed items too, a start to the item kept after it and an end to the one kept before it (an interval left
+with no item goes), and the anchor as the active item does; the selection after is a change the app is told of (range
+selection's `replace`), so the selection it keeps names no removed item. The APG's row and column selection (Shift or
+Ctrl with Space) isn't bound: a layout grid's rows and columns are where its width puts the items, not a grouping of
+them **(P)**.
 
 **Changed:** Step began as `after(k)`/`before(k)`. Moving by a row of columns or a page would have been many calls (many
 round trips to a server) and a loop in `move`, so it became `step(k, n)`.
