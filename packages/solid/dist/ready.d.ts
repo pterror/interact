@@ -17,6 +17,7 @@ import { childrenOf } from '@pterror/interact-dom/attributes';
 import type { Implementation } from '@pterror/interact-behavior/host';
 import type { ItemId, Part, View } from '@pterror/interact-behavior/view';
 import type { Ready } from '@pterror/interact-dom/component';
+import type { DragContext } from '@pterror/interact-dom/drag-context';
 import type { Messages } from '@pterror/interact-dom/messages';
 import type { Accessor } from 'solid-js';
 import type { Adapter, Props, SolidElement } from './adapter.js';
@@ -35,6 +36,7 @@ export type HostProps<I, T> = Readonly<{
     hostImplementations?: Readonly<{
         [question: string]: Implementation<I>;
     }> | undefined;
+    dragContext?: DragContext | undefined;
     bindings?: readonly T[] | undefined;
     messages?: Messages | undefined;
     clock?: Clock | undefined;

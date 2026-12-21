@@ -2975,6 +2975,48 @@ declare const ready: Readonly<{
             direction?: 'ltr' | 'rtl' | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            multiple?: boolean | undefined;
+            active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            label?: string | null | undefined;
+            columns?: number | undefined;
+            columnWidth?: number | undefined;
+            rowHeight?: number | undefined;
+            rows?: number | undefined;
+            width?: number | undefined;
+            overscan?: number | undefined;
+            pause?: number | undefined;
+            actions?: string | null | undefined;
+            submenus?: Readonly<{
+                [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }> | undefined;
+            itemKinds?: Readonly<{
+                [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+            }> | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            menuItemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/grid-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -3269,6 +3311,7 @@ declare const ready: Readonly<{
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/grid-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

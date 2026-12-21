@@ -28,6 +28,7 @@ import { placeChildren } from './reconcile.js'
 /** @import { DomInput } from './input.js' */
 /** @import { Announce, Messages } from './messages.js' */
 /** @import { States } from './platform.js' */
+/** @import { Hit } from './platform.js' */
 /** @import { SourceEffect } from './source.js' */
 
 /**
@@ -176,9 +177,10 @@ function findsById(root) {
  *   effect: (effect: unknown) => boolean,
  *   partOf: (node: Node | null) => Ref | null,
  *   elementOf: (ref: Ref) => HTMLElement | null,
+ *   hit: (x: number, y: number, past: (element: Element) => boolean, dragged: ItemId | null) => Hit,
  *   stop: () => void,
  * }>} Drawing a view; carrying out an effect (whether it was the renderer's); the part a node is in; a part's element;
- *   and stopping: listeners go, modality is undone, and the drawing is left as it is
+ *   what of the drawing is under a point in the viewport (the platform's `hit`); and stopping: listeners go, modality is undone, and the drawing is left as it is
  */
 function render(options) {
   const { naming, target } = options
@@ -455,6 +457,7 @@ function render(options) {
     },
     effect: platform.effect,
     elementOf: platform.elementOf,
+    hit: platform.hit,
     partOf: platform.partOf,
     stop: () => {
       stopped = true

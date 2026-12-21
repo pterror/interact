@@ -10,10 +10,17 @@
  * prop the app doesn't give is the component's own: each change is applied to it and confirmed at once. Either way the
  * app can hold a change it is told of (`Change`, given its callback beside the value) until it knows whether to take
  * it, as when a server answers: the widget shows it meanwhile, and goes back from it if it is refused.
+ *
+ * A widget that is a container of a drag shared with other widgets (drag-context.js) joins the context it is given as
+ * it starts, and leaves it as it stops; what it says to the drag goes to the context. Its side of a move between two
+ * widgets is a change to its bound value as any other, told to the app as one; the context, which told the app of
+ * the move as a whole first, is handed it too, to hold it as long as the app held the move.
  */
 
 /** @import { ItemId, View } from '@pterror/interact-behavior/view' */
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
+/** @import { DragContext, SharedDragInput, SharedDragTold } from './drag-context.js' */
+/** @import { Hit } from './platform.js' */
 /** @import { DomInput } from './input.js' */
 /** @import { Messages } from './messages.js' */
 
@@ -47,11 +54,13 @@
 
 /**
  * Where a bound value's work goes: inputs to the widget, the app told a new value (by the prop's name) and the change
- * that makes it, and asking for `settle` once the framework next updates the component
+ * that makes it, a change that is a side of a move between two widgets handed to the shared drag (by the move's id)
+ * before the app is told it, and asking for `settle` once the framework next updates the component
  * @template I
  * @typedef {Readonly<{
  *   send: (input: I) => void,
  *   changed: (prop: string, value: unknown, change: Change) => void,
+ *   side: (transfer: i53, change: Change) => void,
  *   later: () => void,
  * }>} ValueOut
  */
@@ -189,7 +198,8 @@ function boundValue(prop, spec) {
           let open = true
           let held = false
           told = [...told, { held, id, op, taken: null, value }]
-          out.changed(prop, value, {
+          /** @type {Change} */
+          const change = {
             wait: (until) => {
               if (!open || held) {
                 return
@@ -198,7 +208,11 @@ function boundValue(prop, spec) {
               mark(id, { held })
               void hold(id, until)
             },
-          })
+          }
+          if ('transfer' in effect && typeof effect.transfer === 'number') {
+            out.side(effect.transfer, change)
+          }
+          out.changed(prop, value, change)
           open = false
           if (controlled) {
             out.later()
@@ -288,8 +302,9 @@ function writeWhenTaken(change, write) {
  * A ready widget, as a component runs it: the widget made from its implementations, the ready implementations, the
  * widget's parameters from the component's props, for a widget whose steps read its parameters (a slider's scale) the
  * input telling it they changed, the slots its view has (`default` the one a framework fills with children), which
- * the generated components are typed by, and, for a widget whose items the host draws, the text an item is drawn as
- * by default (its identity's, when it gives none)
+ * the generated components are typed by, for a widget whose items the host draws, the text an item is drawn as
+ * by default (its identity's, when it gives none), and, for a widget that can be a container of a shared drag, which
+ * container it is (`null`: none, now) and the input it takes what the drag's host tells it as
  * @template P, M, A, W
  * @template [I=unknown]
  * @typedef {Readonly<{
@@ -299,6 +314,8 @@ function writeWhenTaken(change, write) {
  *   paramsChanged?: ((params: A) => I) | undefined,
  *   slots?: readonly string[] | undefined,
  *   itemLabel?: ((props: P, item: ItemId, collection: string) => string) | undefined,
+ *   container?: ((props: P) => ItemId | null) | undefined,
+ *   shared?: ((told: SharedDragTold) => I) | undefined,
  * }>} ComponentDescription
  */
 
@@ -307,7 +324,9 @@ function writeWhenTaken(change, write) {
  * the app swaps in; how the framework runs the widget (with bindings, by the platform's clock), given the widget, its
  * parameters, and where its views and effects go; where each view goes; the renderer's effects (whether it carried
  * one out); the app told a bound value's new value and the change that makes it; asking for `settle` once the framework next updates the
- * component; and the effects that are none of these, the app's events
+ * component; the effects that are none of these, the app's events; and, where the app gives the component a drag
+ * context, the context, the element the widget is drawn in (the outermost, a shadow root's host) and what of it is
+ * under a point (the platform's `hit`)
  * @template P, M, A, W, I
  * @typedef {Readonly<{
  *   description: ComponentDescription<P, M, A, W, I>,
@@ -324,6 +343,14 @@ function writeWhenTaken(change, write) {
  *   changed: (prop: string, value: unknown, change: Change) => void,
  *   later: () => void,
  *   event: (effect: unknown) => void,
+ *   shared?:
+ *     | Readonly<{
+ *         context: DragContext,
+ *         element: Element,
+ *         hit: (x: number, y: number, past: (element: Element) => boolean, dragged: ItemId | null) => Hit,
+ *       }>
+ *     | null
+ *     | undefined,
  * }>} ComponentOptions
  */
 
@@ -374,10 +401,15 @@ function startComponent(options) {
   let send = null
   /** @type {I[]} */
   const early = []
+  const shared = options.shared ?? null
+  let latest = options.props
   /** @type {ValueOut<I>} */
   const out = {
     changed: options.changed,
     later: options.later,
+    side: (transfer, change) => {
+      shared?.context.side(transfer, change)
+    },
     send: (input) => {
       if (send === null) {
         early.push(input)
@@ -390,6 +422,10 @@ function startComponent(options) {
   let params = description.params(options.props)
   const runner = options.run(description.widget(implementations), params, {
     effect: (effect) => {
+      if (isShareDrag(effect)) {
+        shared?.context.say(effect.input)
+        return
+      }
       if (bound.some((one) => one.effect(effect)) || options.carry(effect)) {
         return
       }
@@ -401,6 +437,18 @@ function startComponent(options) {
   for (const input of early.splice(0)) {
     runner.send(input)
   }
+  const { container, shared: told } = description
+  const leave =
+    shared === null || told === undefined
+      ? () => {}
+      : shared.context.join({
+          container: () => container?.(latest) ?? null,
+          element: () => shared.element,
+          hit: shared.hit,
+          send: (input) => {
+            runner.send(told(input))
+          },
+        })
   return {
     input: runner.input,
     settle: (props) => {
@@ -408,8 +456,12 @@ function startComponent(options) {
         one.settle(props)
       }
     },
-    stop: runner.stop,
+    stop: () => {
+      leave()
+      runner.stop()
+    },
     update: (props) => {
+      latest = props
       const next = description.params(props)
       if (!sameData(next, params)) {
         params = next
@@ -420,6 +472,23 @@ function startComponent(options) {
       }
     },
   }
+}
+
+/**
+ * @param {unknown} effect - An effect a widget made
+ * @returns {effect is Readonly<{ type: 'shareDrag', input: SharedDragInput }>} Whether it is what it says to a shared
+ *   drag, which goes to the drag's context (and nowhere, where it has none)
+ */
+function isShareDrag(effect) {
+  return (
+    typeof effect === 'object' &&
+    effect !== null &&
+    'type' in effect &&
+    effect.type === 'shareDrag' &&
+    'input' in effect &&
+    typeof effect.input === 'object' &&
+    effect.input !== null
+  )
 }
 
 /**

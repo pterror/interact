@@ -4,7 +4,6 @@
  * implementations, so a move, a search or a reorder costs the same however many options there are.
  */
 
-import { applyIndexedOrder } from '@pterror/interact-behavior/apply-indexed-order'
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { halfGap } from '@pterror/interact-behavior/half-gap'
 import { indexedCompare } from '@pterror/interact-behavior/indexed-compare'
@@ -17,6 +16,7 @@ import { indexedNeighbor } from '@pterror/interact-behavior/indexed-neighbor'
 import { indexedPrefixFind } from '@pterror/interact-behavior/indexed-prefix-find'
 import { rows } from '@pterror/interact-behavior/rows'
 
+import { applyIndexedItems } from './apply-items.js'
 import { fullListbox } from './full-listbox.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
@@ -27,7 +27,7 @@ import { fullListbox } from './full-listbox.js'
  * @type {FullListboxImplementations<IndexedItems, Readonly<{ height: number }>>}
  */
 const indexedFullListboxImplementations = {
-  applyOrder: applyIndexedOrder,
+  applyOrder: applyIndexedItems,
   applySelection: applyIntervals,
   compare: indexedCompare,
   disabled: indexedDisabled,

@@ -61,6 +61,21 @@ declare const ready: Readonly<{
             label?: string | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: Readonly<{
+            value?: string | undefined;
+            defaultValue?: string | undefined;
+            multiline?: boolean | undefined;
+            type?: import("@pterror/interact-widgets/text-field").TextFieldParams['type'] | undefined;
+            placeholder?: string | null | undefined;
+            autocomplete?: string | null | undefined;
+            readOnly?: boolean | undefined;
+            disabled?: boolean | undefined;
+            required?: boolean | undefined;
+            invalid?: boolean | undefined;
+            label?: string | null | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/button-parts").ButtonImplementations> | undefined;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/text-field").TextFieldInput) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -97,6 +112,7 @@ declare const ready: Readonly<{
         }>, implementations: Readonly<Record<string, never>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/text-field").TextFieldInput) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

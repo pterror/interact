@@ -11,6 +11,13 @@
  * themselves. A tab dragged follows the pointer along the tablist, and lands where it has passed the middle of the
  * tabs it passes, which move aside, as far as it is long, to show where it lands; this takes each tab's size as the
  * renderer measures it, and where it measures none, a tab dragged lands on the tab it is over and nothing moves aside.
+ * Tabs that are a container of a drag shared with other widgets (`container`, behavior's shared-drag.js) say what they
+ * see of it and draw it from the session the host tells them: a tab dragged out of its tablist follows the pointer
+ * anywhere, its tablist closing up behind it; the tablist it is over moves its tabs aside to show where it lands, by
+ * which half of the tab under the pointer it is in; a drop there moves it from one tablist to the other, each side a
+ * change to its own tabs, held until the app settles the move, the tab landing selected. `moveNextGroup` and
+ * `movePreviousGroup` move the tab in the tab order to the end of the next container or the one before, focus going
+ * with it.
  * Whether the tabs wrap at the ends is the Neighbor's: the ready one does (tabs-neighbor.js).
  *
  * Which input makes which command is the bindings' (tabs-bindings.js); nothing here names a key.
@@ -24,17 +31,18 @@ import { part } from '@pterror/interact-behavior/view'
 
 import { drain } from './listbox-commands.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
-import { orderSettled, reordered, showOrder } from './listbox-order.js'
+import { orderSettled, reordered, showOrder, transferred } from './listbox-order.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
 import { taken } from './routes.js'
 
-/** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
 /** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { CommandInput } from './listbox-commands.js' */
-/** @import { OrderImplementations, OrderOut } from './listbox-order.js' */
+/** @import { TransferOp } from '@pterror/interact-behavior/apply-transfer' */
+/** @import { Over, Session, SharedDragInput, SharedDragTold, Transfer } from '@pterror/interact-behavior/shared-drag' */
+/** @import { ItemsOp, OrderImplementations, OrderOut } from './listbox-order.js' */
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { ListboxImplementations } from './listbox.js' */
 /** @import { PointerInput } from './run-with-bindings.js' */
@@ -44,10 +52,12 @@ import { taken } from './routes.js'
 /** @typedef {number} i53 */
 
 /**
- * The implementations tabs over a collection `C` are wired with: the listbox's (listbox.js), and the `apply` of the
- * order
+ * The implementations tabs over a collection `C` are wired with: the listbox's (listbox.js), the `apply` of the
+ * order, and a tab's label, which a tab moved to another tablist takes with it
  * @template C
- * @typedef {ListboxImplementations<C> & OrderImplementations<C>} TabsImplementations
+ * @typedef {ListboxImplementations<C>
+ *   & OrderImplementations<C>
+ *   & Readonly<{ label: (collection: C, item: ItemId) => string }>} TabsImplementations
  */
 
 /**
@@ -55,8 +65,9 @@ import { taken } from './routes.js'
  * whether the tablist runs down the page (or across), its writing direction (`rtl`: right to left, which turns a
  * tablist across the page round), whether a tab is selected only when activated (or as focus lands on it), whether the
  * app lets tabs be removed, whether it lets them be reordered, whether the host draws the close controls' content (its
- * drawing of each tab in the `closes` collection; else each holds an empty `close-icon` part, the app's to draw), and
- * the tablist's accessible name, if it has no visible one
+ * drawing of each tab in the `closes` collection; else each holds an empty `close-icon` part, the app's to draw), the
+ * tablist's accessible name, if it has no visible one, and the container it is of a shared drag (`null`: none), which
+ * it is only where tabs can be reordered
  * @template C
  * @typedef {Readonly<{
  *   collection: C,
@@ -69,6 +80,7 @@ import { taken } from './routes.js'
  *   reorderable: boolean,
  *   closeContent: boolean,
  *   label: string | null,
+ *   container: ItemId | null,
  * }>} TabsParams
  */
 
@@ -77,7 +89,8 @@ import { taken } from './routes.js'
  * with automatic activation; `activate` selects the tab active; `pick` moves to the command's tab and selects it;
  * `remove` asks the app to remove the command's tab (with none, the one in the tab order), moving off it first; where
  * tabs can be reordered, `moveNext` and `movePrevious` move the tab in the tab order past the one after it or before
- * it, and `moveFirst` and `moveLast` to an end
+ * it, and `moveFirst` and `moveLast` to an end; `moveNextGroup` and `movePreviousGroup` move it to the end of the next
+ * container of a shared drag or the one before
  * @typedef {'next'
  *   | 'previous'
  *   | 'first'
@@ -88,14 +101,17 @@ import { taken } from './routes.js'
  *   | 'moveNext'
  *   | 'movePrevious'
  *   | 'moveFirst'
- *   | 'moveLast'} TabsCommand
+ *   | 'moveLast'
+ *   | 'moveNextGroup'
+ *   | 'movePreviousGroup'} TabsCommand
  */
 
 /**
  * The tabs' input: a command; pointer input, which drags a tab; a tab measured; focus moved by the platform; the app's
  * values when they change (the collection, the tab selected, as a selection); a change settled, by its id; `stop`,
- * which gives up every question out and the drag under way; replies; and the runner's other input, which tabs take no
- * notice of
+ * which gives up every question out and the drag under way; replies; what a shared drag's host tells a container (the
+ * session, the pointer while a drag from another container is under way, and a tab moved out or in); and the runner's
+ * other input, which tabs take no notice of
  * @template C
  * @typedef {CommandInput<TabsCommand>
  *   | PointerInput
@@ -107,25 +123,27 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'params', params: TabsParams<C> }>
  *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>
  *   | Reply<ItemId | null>
+ *   | SharedDragTold
  *   | Readonly<{ type: 'time' | 'scrolled' | 'edited' | 'composing' | 'textSelected' }>}
  *   TabsInput
  */
 
 /**
  * What leaves the tabs: the questions they let out and their cancels, the changes to the tab selected (as a selection
- * of one) and to their order (announced), and, for the app, a tab to remove; and the activation of a drag's release,
- * suppressed (a renderer's operation)
+ * of one) and to their order (announced), and, for the app, a tab to remove; what they say to a shared drag; and the
+ * renderer's operations: the pointer pressed on a tab captured, and the activation of a drag's release suppressed
  * @typedef {NavigationEffect
  *   | SelectionChangeEffect
  *   | OrderOut
  *   | Readonly<{ type: 'remove', item: ItemId }>
- *   | Readonly<{ type: 'suppressActivation', pointer: number }>} TabsEffect
+ *   | Readonly<{ type: 'shareDrag', input: SharedDragInput }>
+ *   | Readonly<{ type: 'setPointerCapture' | 'suppressActivation', pointer: number }>} TabsEffect
  */
 
 /**
  * A tab being dragged: by which pointer, the tab it is over (`null`: its own, or none), where the press went down,
- * how far the pointer has gone along the tablist since (towards its end), and whether it has gone far enough to be a
- * drag
+ * how far the pointer has gone along the tablist since (towards its end) and across the page and down it, whether it
+ * has gone far enough to be a drag, and whether it is over its own tablist
  * @typedef {Readonly<{
  *   pointer: number,
  *   item: ItemId,
@@ -133,7 +151,10 @@ import { taken } from './routes.js'
  *   x: number,
  *   y: number,
  *   travel: number,
+ *   dx: number,
+ *   dy: number,
  *   moved: boolean,
+ *   inside: boolean,
  * }>} TabDrag
  */
 
@@ -151,17 +172,20 @@ import { taken } from './routes.js'
 /**
  * The listbox's state by field (listbox.js), whether a tab is selected only when activated, whether tabs can be
  * reordered and the drag under way, the tablist's direction, the tabs measured, and the tab selected while the app
- * has chosen none (the first tab when it was chosen, kept as tabs are reordered); focus is on the tab active while it
- * is on a tab
+ * has chosen none (the first tab when it was chosen, kept as tabs are reordered), the container they are of a shared
+ * drag (`null`: none) and its session as last told; focus is on the tab active while it is on a tab. `count` is how
+ * many tabs show, `appCount` how many the app's collection has: they differ while a tab moved in or out of the tabs
+ * is unsettled
  * @template C
  * @typedef {Readonly<{
  *   navigation: NavigationState,
  *   selection: SelectionState,
  *   chosen: OptimisticState<SetOp>,
- *   order: OptimisticState<OrderOp>,
+ *   order: OptimisticState<ItemsOp>,
  *   collection: C,
  *   shown: C,
  *   count: i53,
+ *   appCount: i53,
  *   selected: readonly ItemId[],
  *   waiting: readonly CommandInput<TabsCommand>[],
  *   focus: Ref | null,
@@ -174,6 +198,8 @@ import { taken } from './routes.js'
  *   rtl: boolean,
  *   sizes: readonly TabSize[],
  *   fallback: ItemId | null,
+ *   container: ItemId | null,
+ *   session: Session | null,
  * }>} TabsState
  */
 
@@ -334,8 +360,91 @@ function passedTo(state, items, travel, at, way, passed, to) {
 }
 
 /**
- * Pointer input: a press on a tab, where tabs can be reordered, starts a drag; moving far enough along the tablist
- * drags it, and the release puts it where it lands (landingOf), the release then activating nothing
+ * @param {string | null} id - A part's id
+ * @returns {boolean} Whether it is the tablist or in it
+ */
+function inTablist(id) {
+  return id === TAB || id === CLOSE || id === CLOSE_ICON || id === TABLIST
+}
+
+/**
+ * @template C
+ * @param {TabsState<C>} state - The state
+ * @param {TabDrag} drag - The drag under way
+ * @returns {boolean} Whether a tab dragged in a shared drag is out of its tablist, so it follows the pointer anywhere
+ */
+function isAway(state, drag) {
+  return state.container !== null && drag.moved && !drag.inside
+}
+
+/**
+ * What the tabs say to a shared drag, where they are a container of one
+ * @template C
+ * @param {TabsState<C>} state - The state
+ * @param {'out' | 'drop' | 'end'} type - That the pointer left them, or that the drag that began in them was let go or
+ *   called off
+ * @returns {readonly TabsEffect[]} It, said
+ */
+function sayEnd(state, type) {
+  const { container } = state
+  return container === null ? [] : [{ input: { container, type }, type: 'shareDrag' }]
+}
+
+/**
+ * @template C
+ * @param {TabsState<C>} state - The state
+ * @param {ItemId | null} target - The tab a tab dragged would land next to (`null`: none)
+ * @param {boolean} after - Whether after it
+ * @returns {readonly TabsEffect[]} Where in the tabs it would land, said to the shared drag
+ */
+function sayOver(state, target, after) {
+  const { container } = state
+  return container === null ? [] : [{ input: { after, container, target, type: 'over' }, type: 'shareDrag' }]
+}
+
+/**
+ * @template C
+ * @param {TabsImplementations<C>} impl - The implementations
+ * @param {TabsState<C>} state - The state
+ * @param {ItemId} item - A tab whose drag has begun
+ * @returns {readonly TabsEffect[]} That it has, said to the shared drag with what another tablist draws it by
+ */
+function sayStart(impl, state, item) {
+  const { container } = state
+  if (container === null) {
+    return []
+  }
+  const found = state.sizes.find((one) => one.item === item) ?? null
+  const size = found === null ? null : { height: found.height, width: found.width }
+  const label = impl.label(state.shown, item)
+  const disabled = impl.disabled(state.shown, item)
+  return [{ input: { container, disabled, item, label, size, type: 'start' }, type: 'shareDrag' }]
+}
+
+/**
+ * Says what a drag under way sees now: that it began, the first time, then where in its own tablist it would land,
+ * while it is in it (that it left is said as the shared drag tells it so, pointerOver)
+ * @template C
+ * @param {TabsImplementations<C>} impl - The implementations
+ * @param {TabsState<C>} state - The state, with the drag under way
+ * @param {TabDrag} drag - The drag
+ * @param {boolean} first - Whether it has only now gone far enough to be a drag
+ * @returns {readonly TabsEffect[]} What is said
+ */
+function sayMoved(impl, state, drag, first) {
+  const begun = first ? sayStart(impl, state, drag.item) : []
+  if (!drag.inside) {
+    return begun
+  }
+  const landing = landingOf(impl, state, drag)
+  return [...begun, ...sayOver(state, landing.target, landing.after)]
+}
+
+/**
+ * Pointer input: a press on a tab, where tabs can be reordered, starts a drag, the pointer captured; moving far enough
+ * along the tablist drags it (or, in a shared drag, out of it any way), and the release puts it where it lands
+ * (landingOf), the release then activating nothing. In a shared drag, what the drag sees is said as it moves, and a
+ * release out of the tablist is the shared drag's
  * @template C
  * @param {TabsWiring<C>} w - The wiring
  * @param {TabsImplementations<C>} impl - The implementations
@@ -347,36 +456,141 @@ function pointed(w, impl, state, input) {
   const drag = state.drag
   if (input.phase === 'down') {
     const item = input.item
-    return state.reorderable && input.button === 0 && input.part === TAB && item !== null && drag === null
-      ? [
-          {
-            ...state,
-            drag: { item, moved: false, over: null, pointer: input.pointer, travel: 0, x: input.x, y: input.y },
-          },
-          [],
-        ]
-      : [state, []]
+    if (!state.reorderable || input.button !== 0 || input.part !== TAB || item === null || drag !== null) {
+      return [state, []]
+    }
+    /** @type {TabDrag} */
+    const pressed = {
+      dx: 0,
+      dy: 0,
+      inside: true,
+      item,
+      moved: false,
+      over: null,
+      pointer: input.pointer,
+      travel: 0,
+      x: input.x,
+      y: input.y,
+    }
+    return [{ ...state, drag: pressed }, [{ pointer: input.pointer, type: 'setPointerCapture' }]]
   }
   if (drag === null || drag.pointer !== input.pointer) {
     return [state, []]
   }
   if (input.phase === 'move') {
     const over = input.part === TAB && input.item !== drag.item ? input.item : null
-    const along = state.vertical ? input.y - drag.y : input.x - drag.x
+    const dx = input.x - drag.x
+    const dy = input.y - drag.y
+    const along = state.vertical ? dy : dx
+    const across = state.vertical ? dx : dy
     const travel = state.rtl && !state.vertical ? -along : along
-    const moved = drag.moved || Math.abs(travel) >= THRESHOLD || over !== null
-    return [{ ...state, drag: { ...drag, moved, over, travel } }, []]
+    const moved =
+      drag.moved ||
+      Math.abs(travel) >= THRESHOLD ||
+      over !== null ||
+      (state.container !== null && Math.abs(across) >= THRESHOLD)
+    /** @type {TabDrag} */
+    const next = { ...drag, dx, dy, moved, over, travel }
+    const moving = { ...state, drag: next }
+    return [moving, moved ? sayMoved(impl, moving, next, !drag.moved) : []]
   }
   const dropped = { ...state, drag: null }
   if (input.phase !== 'up') {
-    return [dropped, []]
+    return [dropped, drag.moved ? sayEnd(state, 'end') : []]
   }
+  /** @type {readonly TabsEffect[]} */
+  const suppressed = [{ pointer: input.pointer, type: 'suppressActivation' }]
+  if (isAway(state, drag)) {
+    return [dropped, [...suppressed, ...sayEnd(state, 'drop')]]
+  }
+  const told = drag.moved ? sayEnd(state, 'drop') : []
   const landing = landingOf(impl, state, drag)
   if (landing.target === null) {
-    return [dropped, []]
+    return [dropped, told]
   }
   const [moved, made] = moveTab(w, impl, dropped, drag.item, landing.target, landing.after)
-  return [moved, [{ pointer: input.pointer, type: 'suppressActivation' }, ...made]]
+  return [moved, [...suppressed, ...told, ...made]]
+}
+
+/**
+ * The pointer, as the shared drag tells it while a drag is under way. Where the drag began here: whether it is out of
+ * the tablist (past the tab dragged, which follows it), where the tab dragged then follows it any way. Where it began
+ * in another container: over the tablist, the tab dragged would land next to the tab under the pointer, after it where
+ * the pointer is past its middle (along the tablist, in its writing direction), or after the last tab where none is
+ * under it; out of the tablist, it lands nowhere here. What changes is said to the shared drag
+ * @template C
+ * @param {TabsImplementations<C>} impl - The implementations
+ * @param {TabsState<C>} state - The state
+ * @param {Extract<TabsInput<C>, Readonly<{ type: 'dragPointer' }>>} input - The pointer, and what of the tabs is under it
+ * @returns {Result<TabsState<C>, TabsEffect>} The state after
+ */
+function pointerOver(impl, state, input) {
+  const { container, drag, session } = state
+  if (container === null || session === null) {
+    return [state, []]
+  }
+  if (session.from === container) {
+    const inside = inTablist(input.part)
+    if (drag === null || !drag.moved || drag.inside === inside) {
+      return [state, []]
+    }
+    const next = { ...drag, inside }
+    const moving = { ...state, drag: next }
+    return [moving, inside ? sayMoved(impl, moving, next, false) : sayEnd(state, 'out')]
+  }
+  const { over } = session
+  const now = over === null ? null : over.container === container ? over : null
+  if (!inTablist(input.part)) {
+    return [state, now === null ? [] : sayEnd(state, 'out')]
+  }
+  const { box, item, x, y } = input
+  const [last = null] = state.count === 0 ? [] : impl.itemsAt(state.shown, state.count - 1, state.count)
+  const target = item ?? last
+  const after =
+    item === null || box === null
+      ? true
+      : state.vertical
+        ? y > box.y + box.height / 2
+        : state.rtl
+          ? x < box.x + box.width / 2
+          : x > box.x + box.width / 2
+  const same = now === null ? false : now.target === target && now.after === after
+  if (same) {
+    return [state, []]
+  }
+  return [state, sayOver(state, target, after)]
+}
+
+/**
+ * A tab moved out of the tabs to another container of the shared drag, or into them from one: each is the tabs' side
+ * of the move, a change to their tabs held until the app settles it. Focus and the selection move off a tab leaving,
+ * as off one removed, focus leaving the tablist where it goes with the tab; a tab coming in is selected, and takes
+ * focus where it goes with it
+ * @template C
+ * @param {TabsWiring<C>} w - The wiring
+ * @param {TabsImplementations<C>} impl - The implementations
+ * @param {TabsState<C>} state - The state
+ * @param {Transfer} transfer - The move
+ * @returns {Result<TabsState<C>, TabsEffect>} The state after
+ */
+function transferredTab(w, impl, state, transfer) {
+  const { container } = state
+  const { item } = transfer
+  if (container !== null && transfer.from === container) {
+    const [off, made] = movedOff(w, impl, transfer.focus ? { ...state, focus: null } : state, item)
+    return transferred(w, impl, off, { item, type: 'leave' }, transfer.id, made)
+  }
+  if (container === null || transfer.to !== container) {
+    return [state, []]
+  }
+  const { after, disabled, label, target } = transfer
+  /** @type {TransferOp} */
+  const op = { after, disabled, item, label, target, type: 'enter' }
+  const [entered, made] = transferred(w, impl, state, op, transfer.id, [])
+  const [focused, more] = transfer.focus
+    ? w.navigate(w, impl, { ...entered, focus: { item, part: TAB } }, { item, type: 'toItem' }, made)
+    : [entered, made]
+  return activated(impl, focused, item, more)
 }
 
 /**
@@ -393,18 +607,20 @@ function measuredTab(state, item, width, height) {
 }
 
 /**
- * The tabs shown may have changed: sizes of tabs gone are dropped, and the tab selected while the app has chosen none
- * stays the one it was while it is still a tab, else is the first
+ * The tabs shown may have changed: how many show is counted (the app's count, give or take the tabs moved in or out
+ * and not yet settled: at most one more for each moved in), sizes of tabs gone are dropped, and the tab selected while
+ * the app has chosen none stays the one it was while it is still a tab, else is the first
  * @template C
  * @param {TabsImplementations<C>} impl - The implementations
  * @param {TabsState<C>} state - The state, showing the tabs now
  * @returns {TabsState<C>} The state after
  */
 function tabsShown(impl, state) {
-  const items = impl.itemsAt(state.shown, 0, state.count)
+  const entering = optimistic.unsettled(state.order).filter((change) => change.op.type === 'enter').length
+  const items = impl.itemsAt(state.shown, 0, (state.appCount + entering) | 0)
   const sizes = state.sizes.filter((one) => items.includes(one.item))
   const kept = state.fallback !== null && items.includes(state.fallback)
-  return { ...state, fallback: kept ? state.fallback : (items[0] ?? null), sizes }
+  return { ...state, count: items.length, fallback: kept ? state.fallback : (items[0] ?? null), sizes }
 }
 
 /**
@@ -452,8 +668,7 @@ function navigate(w, impl, state, input, out) {
 }
 
 /**
- * Asks the app to remove a tab: focus on it moves to the one after it (before it, for the last), and a tab removed by
- * its close control while another is active leaves focus where it is, the selection moving off it if it was selected
+ * Asks the app to remove a tab, moving off it first (movedOff)
  * @template C
  * @param {TabsWiring<C>} w - The wiring
  * @param {TabsImplementations<C>} impl - The implementations
@@ -462,22 +677,33 @@ function navigate(w, impl, state, input, out) {
  * @returns {Result<TabsState<C>, TabsEffect>} The state after
  */
 function removed(w, impl, state, item) {
-  /** @type {readonly TabsEffect[]} */
-  const asked = [{ item, type: 'remove' }]
+  const [off, made] = movedOff(w, impl, state, item)
+  return [off, [...made, { item, type: 'remove' }]]
+}
+
+/**
+ * Moves off a tab about to go: focus on it moves to the one after it (before it, for the last), and while another is
+ * active focus stays where it is, the selection moving off it if it was selected
+ * @template C
+ * @param {TabsWiring<C>} w - The wiring
+ * @param {TabsImplementations<C>} impl - The implementations
+ * @param {TabsState<C>} state - The state
+ * @param {ItemId} item - The tab
+ * @returns {Result<TabsState<C>, TabsEffect>} The state after
+ */
+function movedOff(w, impl, state, item) {
   if (state.count <= 1) {
-    return [state, asked]
+    return [state, []]
   }
   const [last = null] = impl.itemsAt(state.shown, state.count - 1, state.count)
   const by = item === last ? -1 : 1
   if (item !== currentTab(state)) {
     const rank = rankOf(impl, state, item)
     const [beside = null] = rank === -1 ? [] : impl.itemsAt(state.shown, (rank + by) | 0, (rank + by + 1) | 0)
-    const [kept, chosen] = item === selectedTab(state) ? activated(impl, state, beside, []) : [state, []]
-    return [kept, [...chosen, ...asked]]
+    return item === selectedTab(state) ? activated(impl, state, beside, []) : [state, []]
   }
   const [moved, made] = w.navigate(w, impl, state, { item, type: 'toItem' }, [])
-  const [next, more] = w.navigate(w, impl, moved, { by, type: 'by' }, made)
-  return [next, [...more, ...asked]]
+  return w.navigate(w, impl, moved, { by, type: 'by' }, made)
 }
 
 /**
@@ -520,6 +746,18 @@ function commanded(w, impl, state, input) {
     case 'moveLast': {
       return moveActive(w, impl, state, true, input.command === 'moveLast')
     }
+    case 'moveNextGroup':
+    case 'movePreviousGroup': {
+      const { container } = state
+      const item = currentTab(state)
+      if (container === null || item === null) {
+        return [state, []]
+      }
+      const way = input.command === 'moveNextGroup' ? 1 : -1
+      const label = impl.label(state.shown, item)
+      const disabled = impl.disabled(state.shown, item)
+      return [state, [{ input: { container, disabled, item, label, type: 'send', way }, type: 'shareDrag' }]]
+    }
     default: {
       return [state, []]
     }
@@ -553,7 +791,7 @@ function stepped(w, impl, state, input) {
       return [{ ...state, focus: input.part }, []]
     }
     case 'collection': {
-      return [tabsShown(impl, showOrder(impl, { ...state, collection: input.collection, count: input.count })), []]
+      return [tabsShown(impl, showOrder(impl, { ...state, appCount: input.count, collection: input.collection })), []]
     }
     case 'selected': {
       return selectionShown(impl, { ...state, selected: input.items }, [])
@@ -568,12 +806,16 @@ function stepped(w, impl, state, input) {
     case 'composing':
     case 'textSelected':
     case 'stop': {
-      return toNavigation(w, impl, { ...state, drag: null, waiting: [] }, { type: 'stop' }, [])
+      const ended = state.drag === null ? [] : state.drag.moved ? sayEnd(state, 'end') : []
+      return toNavigation(w, impl, { ...state, drag: null, waiting: [] }, { type: 'stop' }, ended)
     }
     case 'params': {
       const { direction, manual, reorderable, vertical } = input.params
-      const turned = { ...state, manual, reorderable, rtl: direction === 'rtl', vertical }
-      return [{ ...turned, drag: reorderable && vertical === state.vertical ? state.drag : null }, []]
+      const container = containerOf(input.params)
+      const turned = { ...state, container, manual, reorderable, rtl: direction === 'rtl', vertical }
+      const kept = reorderable && vertical === state.vertical && container === state.container
+      const ended = state.drag !== null && state.drag.moved && !kept ? sayEnd(state, 'end') : []
+      return [{ ...turned, drag: kept ? state.drag : null }, ended]
     }
     case 'pointer': {
       return pointed(w, impl, state, input)
@@ -582,6 +824,15 @@ function stepped(w, impl, state, input) {
       return input.part === TAB && input.item !== null
         ? [measuredTab(state, input.item, input.width, input.height), []]
         : [state, []]
+    }
+    case 'session': {
+      return [{ ...state, session: input.session }, []]
+    }
+    case 'dragPointer': {
+      return pointerOver(impl, state, input)
+    }
+    case 'transferred': {
+      return transferredTab(w, impl, state, input.transfer)
     }
     case 'time':
     case 'scrolled': {
@@ -625,6 +876,15 @@ function step(impl, state, input) {
 
 /**
  * @template C
+ * @param {TabsParams<C>} params - The parameters
+ * @returns {ItemId | null} The container the tabs are of a shared drag: only where tabs can be reordered
+ */
+function containerOf(params) {
+  return params.reorderable ? params.container : null
+}
+
+/**
+ * @template C
  * @param {TabsImplementations<C>} impl - The implementations
  * @param {TabsParams<C>} params - What they start from
  * @returns {Result<TabsState<C>, TabsEffect>} The first state
@@ -634,8 +894,10 @@ function init(impl, params) {
   const selected = params.value === null ? [] : [params.value]
   /** @type {TabsState<C>} */
   const state = {
+    appCount: params.count,
     chosen: optimistic.init({ last: 0 })[0],
     collection: params.collection,
+    container: containerOf(params),
     count: params.count,
     drag: null,
     fallback: null,
@@ -649,6 +911,7 @@ function init(impl, params) {
     rtl: params.direction === 'rtl',
     selected,
     selection: selection.init({ multiple: false, selected })[0],
+    session: null,
     shown: params.collection,
     sizes: [],
     vertical: params.vertical,
@@ -703,9 +966,15 @@ function viewOf(impl, state, params) {
   const active = navigation.active(state.navigation)
   const stop = rovingStop(items, active, chosen)
   const drag = state.drag
-  const landing = drag === null || !drag.moved ? null : landingOf(impl, state, drag)
-  const over = landing === null ? null : landing.target
-  const dragged = drag === null || landing === null ? null : drag.item
+  const away = drag !== null && isAway(state, drag)
+  const landing = drag === null || !drag.moved || away ? null : landingOf(impl, state, drag)
+  const dragged = drag === null || !drag.moved ? null : drag.item
+  const incoming = incomingOf(state)
+  const over = landing === null ? (incoming === null ? null : incoming.target) : landing.target
+  const enters = incoming === null ? -1 : entersAt(items, incoming)
+  const room = incoming === null ? null : roomOf(state)
+  const left = drag === null || !away ? -1 : items.indexOf(drag.item)
+  const gap = drag === null || !away ? null : sizeOf(state, drag.item)
   /** @type {readonly Part[]} */
   const tabParts = items.map((item, /** @type {i53} */ rank) => {
     const selected = item === chosen
@@ -718,7 +987,15 @@ function viewOf(impl, state, params) {
       aria: { hidden: true },
       content: params.closeContent ? [{ collection: CLOSES, item }] : [{ part: icon }],
     }
-    const shift = landing === null || drag === null ? 0 : shiftOf(landing, rank, drag.travel)
+    const shift =
+      landing !== null && drag !== null
+        ? shiftOf(landing, rank, drag.travel)
+        : left !== -1 && gap !== null && rank > left
+          ? -gap
+          : room !== null && rank >= enters
+            ? room
+            : 0
+    const follows = drag !== null && rank === left
     return {
       ...part(TAB, 'tab', item),
       aria: {
@@ -730,12 +1007,16 @@ function viewOf(impl, state, params) {
       },
       content: params.removable ? [{ collection: TABS, item }, { part: close }] : [{ collection: TABS, item }],
       geometry:
-        shift === 0
+        shift === 0 && !follows
           ? null
           : {
               rect: null,
               span: null,
-              translate: state.vertical ? { x: 0, y: shift } : { x: state.rtl ? -shift : shift, y: 0 },
+              translate: follows
+                ? { x: drag.dx, y: drag.dy }
+                : state.vertical
+                  ? { x: 0, y: shift }
+                  : { x: state.rtl ? -shift : shift, y: 0 },
             },
       role: 'tab',
       states: { active: item === active, disabled, dragged: item === dragged, over: item === over, selected },
@@ -750,6 +1031,7 @@ function viewOf(impl, state, params) {
     role: 'tablist',
     states: {
       dragging: dragged !== null,
+      receiving: incoming !== null,
       removable: params.removable,
       reorderable: params.reorderable,
       rtl: params.direction === 'rtl' && !params.vertical,
@@ -768,6 +1050,41 @@ function viewOf(impl, state, params) {
   /** @type {Part} */
   const root = { ...part(ROOT, 'tabs', null), content: [{ part: tablist }, { part: panel }] }
   return { focus, reveal: null, root }
+}
+
+/**
+ * @template C
+ * @param {TabsState<C>} state - The state
+ * @returns {Over | null} Where in the tabs a tab dragged from another container of the shared drag would land, if it
+ *   is over them
+ */
+function incomingOf(state) {
+  const { container, session } = state
+  if (container === null || session === null || session.from === container || session.over === null) {
+    return null
+  }
+  return session.over.container === container ? session.over : null
+}
+
+/**
+ * @param {readonly ItemId[]} items - The tabs, in order
+ * @param {Over} over - Where a tab from another container would land
+ * @returns {i53} The rank it would take: the tabs from there on move aside for it
+ */
+function entersAt(items, over) {
+  const there = over.target === null ? -1 : items.indexOf(over.target)
+  return there === -1 ? items.length : there + (over.after ? 1 : 0)
+}
+
+/**
+ * @template C
+ * @param {TabsState<C>} state - The state, a tab from another container over it
+ * @returns {number | null} How far the tabs it would pass move aside for it: its length along the tablist, as the
+ *   tablist it came from measured it (`null`: not measured, and they move nothing)
+ */
+function roomOf(state) {
+  const size = state.session === null ? null : state.session.size
+  return size === null ? null : state.vertical ? size.height : size.width
 }
 
 /**

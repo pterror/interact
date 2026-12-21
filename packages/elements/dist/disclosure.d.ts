@@ -23,6 +23,8 @@ declare const ready: Readonly<{
         }>) => import("@pterror/interact-widgets/button").ButtonInput) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: import("@pterror/interact-widgets/disclosure-component").DisclosureProps, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: import("@pterror/interact-widgets/disclosure-component").DisclosureProps) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/button").ButtonInput) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -33,6 +35,7 @@ declare const ready: Readonly<{
         start: (props: import("@pterror/interact-widgets/disclosure-component").DisclosureProps, implementations: Readonly<Record<string, never>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/button").ButtonInput) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

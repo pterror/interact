@@ -1074,6 +1074,23 @@ declare const ready: Readonly<{
             overscan?: number | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/feed").FeedImplementations<import("@pterror/interact-behavior/array-pages").ArrayPages<import("@pterror/interact-widgets/feed").FeedArticle>, import("@pterror/interact-behavior/measured-rows").MeasuredRows>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            titled?: boolean | undefined;
+            pageSize?: number | undefined;
+            active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            label?: string | null | undefined;
+            rowHeight?: number | undefined;
+            rows?: number | undefined;
+            width?: number | undefined;
+            overscan?: number | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/feed").FeedImplementations<import("@pterror/interact-behavior/array-pages").ArrayPages<import("@pterror/interact-widgets/feed").FeedArticle>, import("@pterror/interact-behavior/measured-rows").MeasuredRows>> | undefined;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/feed-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -1163,6 +1180,7 @@ declare const ready: Readonly<{
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/feed-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

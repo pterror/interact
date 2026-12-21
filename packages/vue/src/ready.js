@@ -37,6 +37,7 @@ import * as vue from 'vue'
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Naming } from '@pterror/interact-dom/attributes' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
+/** @import { DragContext } from '@pterror/interact-dom/drag-context' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /** @import { Platform } from '@pterror/interact-dom/platform' */
 /** @import { ComponentObjectPropsOptions, DefineSetupFnComponent, SetupContext, ShallowRef, SlotsType, VNode } from 'vue' */
@@ -53,7 +54,7 @@ const { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, wa
  * one from `useId`, which only Vue 3.5 on has); the ids it gives
  * its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for a `<label for>` or a reference from
  * outside); the ids of the elements outside it its view refers to, by the names it
- * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; its
+ * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; the drag context it is a container of, as it starts (drag-context.js); its
  * binding tables and its messages, in place of the ready ones; and the platform's clock
  * @template I, T
  * @typedef {Readonly<{
@@ -61,6 +62,7 @@ const { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, wa
  *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
+ *   dragContext?: DragContext | undefined,
  *   bindings?: readonly T[] | undefined,
  *   messages?: Messages | undefined,
  *   clock?: Clock | undefined,
@@ -119,6 +121,7 @@ function slotContent(slot) {
 const hostProps = {
   bindings: null,
   clock: null,
+  dragContext: null,
   hostImplementations: null,
   id: null,
   messages: null,
@@ -286,6 +289,7 @@ function useReady(ready, read, tell) {
           schedule: clock.schedule,
           tables: read().bindings,
         }),
+      shared: now.dragContext === undefined ? null : { context: now.dragContext, element: root, hit: drawn.hit },
       values: ready.values,
       view: (next) => {
         view.value = next

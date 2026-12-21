@@ -26,6 +26,7 @@ import { writable } from 'svelte/store'
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Child, Naming } from '@pterror/interact-dom/attributes' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
+/** @import { DragContext } from '@pterror/interact-dom/drag-context' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /** @import { Platform } from '@pterror/interact-dom/platform' */
 /** @import { Readable } from 'svelte/store' */
@@ -40,7 +41,7 @@ import { writable } from 'svelte/store'
  * one Svelte makes); the ids it gives
  * its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for a `<label for>` or a reference from
  * outside); the ids of the elements outside it its view refers to, by the names it gives them (its visible
- * `label`); the implementations of the questions that leave the widget, by question name; its binding tables and
+ * `label`); the implementations of the questions that leave the widget, by question name; the drag context it is a container of, as it starts (drag-context.js); its binding tables and
  * its messages, in place of the ready ones; and the platform's clock
  * @template I, T
  * @typedef {Readonly<{
@@ -48,6 +49,7 @@ import { writable } from 'svelte/store'
  *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
+ *   dragContext?: DragContext | undefined,
  *   bindings?: readonly T[] | undefined,
  *   messages?: Messages | undefined,
  *   clock?: Clock | undefined,
@@ -327,10 +329,15 @@ function readyRun(ready, options) {
     running?.settle(options.props())
   }
   /**
-   * @param {View} view - A view the widget made: Svelte draws it, and the platform adopts what it drew
+   * @param {View} view - A view the widget made: Svelte draws it, and the platform adopts what it drew. The platform
+   *   is drawing from here until it adopts: Svelte focuses an element it makes `autofocus` as it makes it, before the
+   *   platform knows the element's part, and focus moved meanwhile is told once the parts are known
    */
   const show = (view) => {
     shown = view
+    if (!adopting) {
+      platform?.begin()
+    }
     drawn.set(drawnOf(view, naming, options.headless, label))
     if (!adopting) {
       adopting = true
@@ -392,6 +399,7 @@ function readyRun(ready, options) {
           schedule: clock.schedule,
           tables: options.props().bindings,
         }),
+      shared: props.dragContext === undefined ? null : { context: props.dragContext, element: root, hit: at.hit },
       values: ready.values,
       view: show,
     })

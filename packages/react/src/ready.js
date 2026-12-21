@@ -30,6 +30,7 @@ import { createElement, Fragment, useEffect, useId, useLayoutEffect, useReducer,
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
+/** @import { DragContext } from '@pterror/interact-dom/drag-context' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /** @import { Platform } from '@pterror/interact-dom/platform' */
 /** @import { ReactElement, ReactNode } from 'react' */
@@ -43,7 +44,7 @@ import { createElement, Fragment, useEffect, useId, useLayoutEffect, useReducer,
  * What every ready component takes beside its widget's props: its id, which every part's id starts with (by default
  * one from `useId`); the ids it gives its parts drawn once in place of those, by part id (`{ trigger: 'fruit' }`, for
  * a `<label for>` or a reference from outside); the ids of the elements outside it its view refers to, by the names it
- * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; its binding tables and
+ * gives them (its visible `label`); the implementations of the questions that leave the widget, by question name; the drag context it is a container of, as it starts (drag-context.js); its binding tables and
  * its messages, in place of the ready ones; and the platform's clock
  * @template I, T
  * @typedef {Readonly<{
@@ -51,6 +52,7 @@ import { createElement, Fragment, useEffect, useId, useLayoutEffect, useReducer,
  *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
+ *   dragContext?: DragContext | undefined,
  *   bindings?: readonly T[] | undefined,
  *   messages?: Messages | undefined,
  *   clock?: Clock | undefined,
@@ -315,6 +317,10 @@ function useReady(ready, props) {
           schedule: clock.schedule,
           tables: latest.current.bindings,
         }),
+      shared:
+        latest.current.dragContext === undefined
+          ? null
+          : { context: latest.current.dragContext, element: root, hit: drawn.hit },
       values: ready.values,
       view: setView,
     })

@@ -34,6 +34,7 @@ import { createUniqueId, untrack } from 'solid-js'
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Naming } from '@pterror/interact-dom/attributes' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
+/** @import { DragContext } from '@pterror/interact-dom/drag-context' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /** @import { Platform } from '@pterror/interact-dom/platform' */
 /** @import { Accessor } from 'solid-js' */
@@ -58,6 +59,7 @@ import { createUniqueId, untrack } from 'solid-js'
  *   partIds?: Readonly<{ [part: string]: string }> | undefined,
  *   outside?: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations?: Readonly<{ [question: string]: Implementation<I> }> | undefined,
+ *   dragContext?: DragContext | undefined,
  *   bindings?: readonly T[] | undefined,
  *   messages?: Messages | undefined,
  *   clock?: Clock | undefined,
@@ -325,6 +327,7 @@ function runReady(solid, ready, props) {
           schedule: clock.schedule,
           tables: props.bindings,
         }),
+      shared: props.dragContext === undefined ? null : { context: props.dragContext, element: root, hit: drawn.hit },
       values: ready.values,
       view: setView,
     })

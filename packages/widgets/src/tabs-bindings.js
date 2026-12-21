@@ -12,6 +12,9 @@
  *   place towards the end and the start, and Ctrl+Shift with End and Home to an end: the APG has no keys for it, and
  *   these are how Firefox and VS Code move a tab. They name places in the order, not directions on the page, so they
  *   are the same down the page and right to left. Alt with the arrows would be the browser's back and forward.
+ * - Moving the tab active to the next container of a shared drag or the one before (`moveNextGroup`,
+ *   `movePreviousGroup`, as VS Code's "Move Editor into Next Group") has no keys: which keys say "the next group"
+ *   depends on how the app lays its tablists out, so the app binds them (by these bindings' ids).
  *
  * The app uses the table as it is, rebinds it through `rebinding` (by each binding's id), or replaces it.
  */
@@ -53,6 +56,8 @@ const tabsBindings = {
     bindIn('movePrevious', 'movePrevious', ['ctrl+shift+pageup'], ['reorderable'], []),
     bindIn('moveFirst', 'moveFirst', ['ctrl+shift+home'], ['reorderable'], []),
     bindIn('moveLast', 'moveLast', ['ctrl+shift+end'], ['reorderable'], []),
+    bindIn('moveNextGroup', 'moveNextGroup', [], ['reorderable'], []),
+    bindIn('movePreviousGroup', 'movePreviousGroup', [], ['reorderable'], []),
     bind('pick', [], ['Click:up'], []),
   ],
   scope: 'tablist',

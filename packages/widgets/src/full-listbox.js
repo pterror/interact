@@ -72,7 +72,7 @@ import { taken } from './routes.js'
 /** @import { Piece } from './listbox-groups.js' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { DragOut } from './listbox-drag.js' */
-/** @import { OrderChangeEffect, OrderOut } from './listbox-order.js' */
+/** @import { ItemsOp, OrderChangeEffect, OrderOut } from './listbox-order.js' */
 /** @import { IntervalChangeEffect, RangeSelectionOut } from './listbox-range-selection.js' */
 /** @import { ReorderOut } from './listbox-reorder.js' */
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
@@ -106,7 +106,7 @@ import { taken } from './routes.js'
  *     ListLanding | null) | null,
  *   drop: ((collection: C, item: ItemId, landing: ListLanding) => OrderOp | null) | null,
  *   layout: Layout<L>,
- *   applyOrder: (collection: C, op: OrderOp) => C,
+ *   applyOrder: (collection: C, op: ItemsOp) => C,
  *   applySelection: (intervals: readonly Interval[], op: IntervalOp) => readonly Interval[],
  * }>} FullListboxImplementations
  */

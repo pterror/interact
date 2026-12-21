@@ -5,14 +5,14 @@
  */
 
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
-import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
 import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 import { rows } from '@pterror/interact-behavior/rows'
+import { applyItems } from '@pterror/interact-widgets/apply-items'
 import { fullListbox } from '@pterror/interact-widgets/full-listbox'
 
 const lateListbox = fullListbox({
-  applyOrder,
+  applyOrder: applyItems,
   applySelection: applyIntervals,
   compare: null,
   disabled: noneDisabled,

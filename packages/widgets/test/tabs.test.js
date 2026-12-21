@@ -33,6 +33,7 @@ function paramsOf(value, vertical, more = {}) {
     label: 'Settings',
     manual: false,
     closeContent: false,
+    container: null,
     removable: false,
     reorderable: false,
     value,
@@ -202,6 +203,67 @@ function chosenIn(effects) {
   }
   return chosen
 }
+
+/**
+ * @param {readonly unknown[]} effects - What the tabs made
+ * @returns {readonly unknown[]} What they said to the shared drag
+ */
+function saidIn(effects) {
+  return effects.flatMap((effect) =>
+    typeof effect === 'object' &&
+    effect !== null &&
+    'type' in effect &&
+    effect.type === 'shareDrag' &&
+    'input' in effect
+      ? [effect.input]
+      : [],
+  )
+}
+
+/**
+ * @param {readonly unknown[]} effects - What the tabs made
+ * @returns {readonly unknown[]} The sides of moves between tablists they made, as `[op, transfer]`
+ */
+function sidesIn(effects) {
+  return effects.flatMap((effect) =>
+    typeof effect === 'object' && effect !== null && 'transfer' in effect && 'op' in effect
+      ? [[effect.op, effect.transfer]]
+      : [],
+  )
+}
+
+/**
+ * Tabs of the left tablist of a shared drag, each tab measured 50 wide
+ * @param {ItemId | null} value - The tab selected
+ * @returns {ReturnType<typeof started>} The run
+ */
+function shared(value) {
+  const run = started(value, false, { container: 'left', reorderable: true })
+  for (const item of PAGES) {
+    run.input({ height: 30, item, part: 'tab', type: 'measured', width: 50 })
+  }
+  return run
+}
+
+/** The left tablist's first tab dragged, over none */
+const OWN = /** @type {const} */ ({
+  disabled: false,
+  from: 'left',
+  item: 'general',
+  label: 'general',
+  over: null,
+  size: { height: 30, width: 50 },
+})
+
+/** A tab of the right tablist dragged, 40 wide, over none */
+const FROM_RIGHT = /** @type {const} */ ({
+  disabled: false,
+  from: 'right',
+  item: 'news',
+  label: 'News',
+  over: null,
+  size: { height: 30, width: 40 },
+})
 
 describe('the tabs', () => {
   test('are a tablist of tabs, the one selected in the tab order, and a panel labelled by it', () => {
@@ -436,7 +498,10 @@ describe('the tabs', () => {
     ])
     run.point('up', 'about')
     expect(tabsIn(run.view())).toEqual(['privacy', 'about', 'general'])
-    expect(run.effects[0]).toEqual({ pointer: 1, type: 'suppressActivation' })
+    expect(run.effects.slice(0, 2)).toEqual([
+      { pointer: 1, type: 'setPointerCapture' },
+      { pointer: 1, type: 'suppressActivation' },
+    ])
     run.point('down', 'about')
     run.point('move', 'privacy')
     run.point('up', 'privacy')
@@ -493,7 +558,7 @@ describe('the tabs', () => {
   })
 
   test('C2: step, view and readers are pure', () => {
-    const params = paramsOf('general', false, { removable: true, reorderable: true })
+    const params = paramsOf('general', false, { container: 'left', removable: true, reorderable: true })
     const commands = /** @type {const} */ ([
       'next',
       'previous',
@@ -506,6 +571,8 @@ describe('the tabs', () => {
       'movePrevious',
       'moveFirst',
       'moveLast',
+      'moveNextGroup',
+      'movePreviousGroup',
     ])
     checkPure(
       indexedTabs,
@@ -537,8 +604,39 @@ describe('the tabs', () => {
             pointer: 1,
             shift: false,
             type: 'pointer',
-            x: 0,
-            y: 0,
+            x: below(draw, 200),
+            y: below(draw, 60),
+          },
+          {
+            session: pick(draw, [
+              null,
+              FROM_RIGHT,
+              { ...FROM_RIGHT, over: { after: below(draw, 2) === 0, container: 'left', target: 'about' } },
+            ]),
+            type: 'session',
+          },
+          {
+            box: { height: 30, width: 50, x: 50, y: 0 },
+            item: pick(draw, [null, ...PAGES]),
+            part: pick(draw, [null, 'tab', 'tablist']),
+            type: 'dragPointer',
+            x: below(draw, 200),
+            y: below(draw, 60),
+          },
+          {
+            transfer: {
+              after: below(draw, 2) === 0,
+              disabled: false,
+              focus: below(draw, 2) === 0,
+              from: pick(draw, ['left', 'right']),
+              id: 1 + below(draw, 4),
+              item: pick(draw, ['news', ...PAGES]),
+              label: 'News',
+              target: pick(draw, [null, ...PAGES]),
+              to: pick(draw, ['left', 'right']),
+              type: 'transfer',
+            },
+            type: 'transferred',
           },
         ])
         return pick(draw, inputs)
@@ -550,5 +648,212 @@ describe('the tabs', () => {
       }),
       { inputs: 60, runs: 20 },
     )
+  })
+})
+
+describe('the tabs in a drag shared with other tablists', () => {
+  test('a tab dragged says it began, with its label and size, then where it would land, and out of the tablist follows the pointer', () => {
+    const run = shared('general')
+    const tabs = () => partsIn(partsIn(run.view().root)[0])
+    run.point('down', 'general', 'tab', { x: 10, y: 5 })
+    run.point('move', 'general', 'tab', { x: 12, y: 5 })
+    expect(saidIn(run.effects)).toEqual([])
+    run.point('move', 'privacy', 'tab', { x: 70, y: 5 })
+    expect(saidIn(run.effects)).toEqual([
+      {
+        container: 'left',
+        disabled: false,
+        item: 'general',
+        label: 'general',
+        size: { height: 30, width: 50 },
+        type: 'start',
+      },
+      { after: true, container: 'left', target: 'privacy', type: 'over' },
+    ])
+    run.input({ session: OWN, type: 'session' })
+    run.point('move', 'general', 'tab', { x: 90, y: 80 })
+    const said = saidIn(run.effects).length
+    run.input({ box: null, item: null, part: null, type: 'dragPointer', x: 90, y: 80 })
+    run.input({ box: null, item: null, part: null, type: 'dragPointer', x: 92, y: 80 })
+    expect(saidIn(run.effects).slice(said)).toEqual([{ container: 'left', type: 'out' }])
+    expect(tabs().map((tab) => tab.geometry?.translate ?? null)).toEqual([
+      { x: 80, y: 75 },
+      { x: -50, y: 0 },
+      { x: -50, y: 0 },
+    ])
+    run.point('up', 'general', 'tab', { x: 90, y: 80 })
+    expect(saidIn(run.effects).at(-1)).toEqual({ container: 'left', type: 'drop' })
+    expect(run.effects).toContainEqual({ pointer: 1, type: 'suppressActivation' })
+    expect(movesIn(run.effects)).toEqual([])
+    expect(tabsIn(run.view())).toEqual(PAGES)
+  })
+
+  test('a drag dropped back in its own tablist reorders it, and says it was let go', () => {
+    const run = shared('general')
+    run.point('down', 'general', 'tab', { x: 10, y: 5 })
+    run.point('move', 'general', 'tab', { x: 10, y: 80 })
+    run.input({ session: OWN, type: 'session' })
+    run.input({ box: null, item: null, part: null, type: 'dragPointer', x: 10, y: 80 })
+    run.point('move', 'general', 'tab', { x: 120, y: 5 })
+    run.input({ box: null, item: 'about', part: 'tab', type: 'dragPointer', x: 120, y: 5 })
+    run.point('up', 'general', 'tab', { x: 120, y: 5 })
+    expect(saidIn(run.effects)).toMatchObject([
+      { type: 'start' },
+      { type: 'over' },
+      { type: 'out' },
+      { after: true, target: 'about', type: 'over' },
+      { type: 'drop' },
+    ])
+    expect(movesIn(run.effects)).toEqual([['general', 'about', true]])
+  })
+
+  test('a drag called off says so', () => {
+    const run = shared('general')
+    run.point('down', 'general', 'tab', { x: 10, y: 5 })
+    run.point('move', null, null, { x: 10, y: 80 })
+    run.point('cancel', null, null, { x: 10, y: 80 })
+    expect(saidIn(run.effects).at(-1)).toEqual({ container: 'left', type: 'end' })
+    expect(movesIn(run.effects)).toEqual([])
+  })
+
+  test('a tab from another tablist over them: the tab under the pointer and the side of its middle say where it would land, and the tabs from there move aside', () => {
+    const run = shared('general')
+    /** @type {(over: Readonly<{ after: boolean, target: ItemId | null }> | null) => void} */
+    const told = (over) => {
+      run.input({
+        session: { ...FROM_RIGHT, over: over === null ? null : { ...over, container: 'left' } },
+        type: 'session',
+      })
+    }
+    told(null)
+    const box = { height: 30, width: 50, x: 50, y: 0 }
+    run.input({ box, item: 'privacy', part: 'tab', type: 'dragPointer', x: 60, y: 5 })
+    told({ after: false, target: 'privacy' })
+    const [tablist] = partsIn(run.view().root)
+    expect(tablist?.states['receiving']).toBe(true)
+    expect(partsIn(tablist).map((tab) => [tab.geometry?.translate?.x ?? 0, tab.states['over']])).toEqual([
+      [0, false],
+      [40, true],
+      [40, false],
+    ])
+    run.input({ box, item: 'privacy', part: 'tab', type: 'dragPointer', x: 62, y: 5 })
+    run.input({ box, item: 'privacy', part: 'tab', type: 'dragPointer', x: 90, y: 5 })
+    told({ after: true, target: 'privacy' })
+    expect(partsIn(partsIn(run.view().root)[0]).map((tab) => tab.geometry?.translate?.x ?? 0)).toEqual([0, 0, 40])
+    run.input({ box: null, item: null, part: 'tablist', type: 'dragPointer', x: 400, y: 5 })
+    told({ after: true, target: 'about' })
+    run.input({ box: null, item: null, part: null, type: 'dragPointer', x: 400, y: 80 })
+    expect(saidIn(run.effects)).toEqual([
+      { after: false, container: 'left', target: 'privacy', type: 'over' },
+      { after: true, container: 'left', target: 'privacy', type: 'over' },
+      { after: true, container: 'left', target: 'about', type: 'over' },
+      { container: 'left', type: 'out' },
+    ])
+    told(null)
+    run.input({ box: null, item: null, part: null, type: 'dragPointer', x: 400, y: 90 })
+    expect(saidIn(run.effects)).toHaveLength(4)
+    const after = partsIn(run.view().root)
+    expect(after[0]?.states['receiving']).toBe(false)
+    expect(partsIn(after[0]).map((tab) => tab.geometry)).toEqual([null, null, null])
+  })
+
+  test('over a tablist running right to left, the side of the middle is turned round; down the page, it is the height', () => {
+    const rtl = started('general', false, { container: 'left', direction: 'rtl', reorderable: true })
+    rtl.input({ session: FROM_RIGHT, type: 'session' })
+    rtl.input({
+      box: { height: 30, width: 50, x: 50, y: 0 },
+      item: 'privacy',
+      part: 'tab',
+      type: 'dragPointer',
+      x: 60,
+      y: 5,
+    })
+    const down = started('general', true, { container: 'left', reorderable: true })
+    down.input({ session: FROM_RIGHT, type: 'session' })
+    down.input({
+      box: { height: 30, width: 50, x: 0, y: 30 },
+      item: 'privacy',
+      part: 'tab',
+      type: 'dragPointer',
+      x: 45,
+      y: 35,
+    })
+    expect([...saidIn(rtl.effects), ...saidIn(down.effects)]).toEqual([
+      { after: true, container: 'left', target: 'privacy', type: 'over' },
+      { after: false, container: 'left', target: 'privacy', type: 'over' },
+    ])
+  })
+
+  test('a tablist a drag began in, with no drag of its own under way, takes nothing from the pointer', () => {
+    const run = shared('general')
+    run.input({ session: { ...FROM_RIGHT, from: 'left' }, type: 'session' })
+    run.input({ box: null, item: null, part: 'tablist', type: 'dragPointer', x: 400, y: 5 })
+    expect(saidIn(run.effects)).toEqual([])
+  })
+
+  test('a tab moved out goes as a side of the move, the selection moving off it; one moved in comes as one, selected', () => {
+    const run = shared('privacy')
+    const move = /** @type {const} */ ({
+      after: true,
+      disabled: false,
+      focus: false,
+      id: 7,
+      label: 'Privacy',
+      type: 'transfer',
+    })
+    run.input({ transfer: { ...move, from: 'left', item: 'privacy', target: 'x', to: 'right' }, type: 'transferred' })
+    expect(sidesIn(run.effects)).toEqual([[{ item: 'privacy', type: 'leave' }, 7]])
+    expect(tabsIn(run.view())).toEqual(['general', 'about'])
+    expect(chosenIn(run.effects)).toEqual(['about'])
+    run.input({
+      transfer: { ...move, from: 'right', id: 8, item: 'news', label: 'News', target: 'general', to: 'left' },
+      type: 'transferred',
+    })
+    expect(sidesIn(run.effects).at(-1)).toEqual([
+      { after: true, disabled: false, item: 'news', label: 'News', target: 'general', type: 'enter' },
+      8,
+    ])
+    expect(tabsIn(run.view())).toEqual(['general', 'news', 'about'])
+    expect(chosenIn(run.effects).at(-1)).toBe('news')
+    run.input({
+      transfer: { ...move, from: 'right', id: 9, item: 'x', target: null, to: 'middle' },
+      type: 'transferred',
+    })
+    expect(sidesIn(run.effects)).toHaveLength(2)
+  })
+
+  test('a tab moved in by a key takes focus, and one moved out by one takes it out of the tablist', () => {
+    const run = shared('general')
+    const move = /** @type {const} */ ({ after: true, disabled: false, focus: true, label: 'News', type: 'transfer' })
+    run.input({
+      transfer: { ...move, from: 'right', id: 1, item: 'news', target: null, to: 'left' },
+      type: 'transferred',
+    })
+    expect(run.view().focus).toEqual({ item: 'news', part: 'tab' })
+    run.input({
+      transfer: { ...move, from: 'left', id: 2, item: 'news', target: null, to: 'right' },
+      type: 'transferred',
+    })
+    expect(run.view().focus).toBeNull()
+  })
+
+  test('moving to the next group or the one before says so of the tab focused; out of a shared drag they do nothing', () => {
+    const run = shared('general')
+    run.input({ command: 'moveNextGroup', item: null, now: 0, text: '', type: 'command' })
+    run.input({ command: 'movePreviousGroup', item: null, now: 0, text: '', type: 'command' })
+    expect(saidIn(run.effects)).toEqual([
+      { container: 'left', disabled: false, item: 'general', label: 'general', type: 'send', way: 1 },
+      { container: 'left', disabled: false, item: 'general', label: 'general', type: 'send', way: -1 },
+    ])
+    for (const more of [
+      { container: null, reorderable: true },
+      { container: 'left', reorderable: false },
+    ]) {
+      const alone = started('general', false, more)
+      alone.input({ command: 'moveNextGroup', item: null, now: 0, text: '', type: 'command' })
+      alone.point('down', 'general', 'tab', { x: 10, y: 5 })
+      alone.point('move', null, null, { x: 10, y: 80 })
+      expect(saidIn(alone.effects)).toEqual([])
+    }
   })
 })

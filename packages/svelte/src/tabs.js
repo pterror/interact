@@ -37,7 +37,10 @@ const ready = /* @__PURE__ */ readyWidget({
  * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
  * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
  * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
- * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles. Reorderable tabs
+ * given a `container` take part in the drag shared by the widgets given the same `dragContext` (the DOM's
+ * `dragContext`): a tab dragged onto another of them moves there, as does one moved by the `moveNextGroup` and
+ * `movePreviousGroup` commands (which the app binds), told to the app once, by the context.
  *
  * Headless: made while a component is initialized, from its first props, it is a store of the view; the app draws
  * each part of `view` with its own markup, spreading `attributesOf(part)` on it, and the live region after the parts,

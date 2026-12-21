@@ -35,6 +35,7 @@ declare const Select: (props: Readonly<{
     hostImplementations?: Readonly<{
         [question: string]: import("@pterror/interact-behavior/host").Implementation<import("@pterror/interact-widgets/select-component").Input>;
     }> | undefined;
+    dragContext?: import("@pterror/interact-dom/drag-context").DragContext | undefined;
     bindings?: readonly Readonly<{
         scope: string;
         bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/select").SelectCommand>[];

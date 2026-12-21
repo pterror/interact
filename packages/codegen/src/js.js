@@ -408,7 +408,11 @@ function oneEffectLines(effects) {
     const test =
       one.tag === null
         ? `onlyFields(effect, EFFECTS${member(one.method, false)}.fields)`
-        : `effect${member(one.tag.field, false)} === ${quote(one.tag.value)}`
+        : [
+            `effect${member(one.tag.field, false)} === ${quote(one.tag.value)}`,
+            ...one.present.map((field) => `effect${member(field, false)} !== undefined`),
+            ...one.absent.map((field) => `effect${member(field, false)} === undefined`),
+          ].join(' && ')
     const args = one.fields.flatMap((field) => {
       const length = one.tuples[field]
       const read = `effect${member(field, false)}`

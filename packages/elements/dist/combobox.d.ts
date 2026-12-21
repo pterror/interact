@@ -1512,6 +1512,31 @@ declare const ready: Readonly<{
             rowHeight?: number | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/combobox").ComboboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/combobox-component").Rows>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            label?: string | null | undefined;
+            placeholder?: string | null | undefined;
+            disabled?: boolean | undefined;
+            readOnly?: boolean | undefined;
+            required?: boolean | undefined;
+            invalid?: boolean | undefined;
+            rowHeight?: number | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/combobox").ComboboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/combobox-component").Rows>> | undefined;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/combobox-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -1673,6 +1698,7 @@ declare const ready: Readonly<{
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/combobox-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

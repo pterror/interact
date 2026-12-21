@@ -19,10 +19,23 @@ import { holdPlaces } from './placing.js'
 import { isRichField, richSelection, selectRich } from './rich.js'
 import { inputSource, isSourceEffect } from './source.js'
 
-/** @import { Part, Ref, StateValue, TextSelection, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, Ref, StateValue, TextSelection, View } from '@pterror/interact-behavior/view' */
 /** @import { Naming } from './attributes.js' */
 /** @import { DomInput } from './input.js' */
 /** @import { Messages } from './messages.js' */
+
+/**
+ * What of a widget is under a point: the part and item (`null`: none, the point being outside it), the point from the
+ * widget's start edges, and the box of the item's outermost part, from there too (`null`: no item), in CSS pixels; a
+ * shared drag's containers are told it (behavior's shared-drag.js, whose `Hit` it is)
+ * @typedef {Readonly<{
+ *   part: string | null,
+ *   item: ItemId | null,
+ *   x: number,
+ *   y: number,
+ *   box: Readonly<{ x: number, y: number, width: number, height: number }> | null,
+ * }>} Hit
+ */
 
 /**
  * Custom states, as `ElementInternals.states` holds them
@@ -101,6 +114,7 @@ function sameSelection(one, other) {
  *   effect: (effect: unknown) => boolean,
  *   partOf: (node: Node | null) => Ref | null,
  *   elementOf: (ref: Ref) => HTMLElement | null,
+ *   hit: (x: number, y: number, past: (element: Element) => boolean, dragged: ItemId | null) => Hit,
  *   stop: () => void,
  * }>} Platform
  */
@@ -875,6 +889,55 @@ function domPlatform(options) {
     }
   }
 
+  /**
+   * @param {Ref} ref - A part drawn for an item
+   * @returns {Ref} The outermost part drawn for that item that holds it
+   */
+  const outermost = (ref) => {
+    let at = ref
+    for (;;) {
+      const element = elementOf(at)
+      const parent = element === null ? null : composedParent(element)
+      const up = partOf(parent)
+      if (up === null || up.item !== ref.item || sameRef(up, at)) {
+        return at
+      }
+      at = up
+    }
+  }
+
+  /**
+   * What of the widget is under a point in the viewport, looking past the elements `past` says to (another widget's
+   * item dragged over this one) and those of an item of its own dragged (drawn following the pointer, so over what it
+   * is dragged over), measured from the widget's root part
+   * @param {number} x - The point, in the viewport
+   * @param {number} y - The point
+   * @param {(element: Element) => boolean} past - Whether to look past an element under it
+   * @param {ItemId | null} dragged - The item of its own dragged, if any
+   * @returns {Hit} What is under it
+   */
+  const hit = (x, y, past, dragged) => {
+    const root = shown === null ? null : elementOf(refOf(shown.root))
+    const origin = root === null ? { x: 0, y: 0 } : originOf(root)
+    const node = target.getRootNode()
+    const under = (isShadowRoot(node) ? node : target.ownerDocument).elementsFromPoint(x, y)
+    const ref = partOf(
+      under.find((element) => !past(element) && (dragged === null || partOf(element)?.item !== dragged)) ?? null,
+    )
+    const outer = ref !== null && (ref.item ?? null) !== null ? elementOf(outermost(ref)) : null
+    const rect = outer === null ? null : outer.getBoundingClientRect()
+    return {
+      box:
+        rect === null
+          ? null
+          : { height: rect.height, width: rect.width, x: rect.left - origin.x, y: rect.top - origin.y },
+      item: ref === null ? null : ref.item,
+      part: ref === null ? null : ref.part,
+      x: x - origin.x,
+      y: y - origin.y,
+    }
+  }
+
   return {
     adopt: (view) => {
       if (stopped) {
@@ -927,6 +990,7 @@ function domPlatform(options) {
     elementOf,
     end,
     finish,
+    hit,
     live: (element) => {
       live = element
     },

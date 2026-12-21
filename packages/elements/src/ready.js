@@ -41,6 +41,7 @@ import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/inte
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
+/** @import { DragContext } from '@pterror/interact-dom/drag-context' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 
 /**
@@ -94,6 +95,7 @@ import { declarativeShadowRoot, escapeHtml, renderToString } from '@pterror/inte
  *   partIds: Readonly<{ [part: string]: string }> | undefined,
  *   outside: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations: Readonly<{ [question: string]: Implementation<I> }> | undefined,
+ *   dragContext: DragContext | undefined,
  *   bindings: readonly T[] | undefined,
  *   messages: Messages | undefined,
  *   clock: Clock | undefined,
@@ -128,7 +130,7 @@ const READ = Symbol('read')
 const WRITE = Symbol('write')
 
 /** The properties every element takes beside its widget's props */
-const HOST = ['partIds', 'outside', 'hostImplementations', 'bindings', 'messages', 'clock', 'item']
+const HOST = ['partIds', 'outside', 'hostImplementations', 'dragContext', 'bindings', 'messages', 'clock', 'item']
 
 /** The real clock */
 const PLATFORM_CLOCK = {
@@ -376,6 +378,8 @@ function elementClass(ready, spec) {
 
     /** @type {Readonly<{ [question: string]: Implementation<I> }> | undefined} */
     #hostImplementations = undefined
+    /** @type {DragContext | undefined} */
+    #dragContext = undefined
 
     /** @type {readonly T[] | undefined} */
     #bindings = undefined
@@ -445,6 +449,19 @@ function elementClass(ready, spec) {
     /** @param {Readonly<{ [question: string]: Implementation<I> }> | undefined} value - They */
     set hostImplementations(value) {
       this.#hostImplementations = value
+    }
+
+    /**
+     * The drag context it is a container of (drag-context.js), joined as it starts
+     * @returns {DragContext | undefined} It
+     */
+    get dragContext() {
+      return this.#dragContext
+    }
+
+    /** @param {DragContext | undefined} value - It */
+    set dragContext(value) {
+      this.#dragContext = value
     }
 
     /**
@@ -713,6 +730,7 @@ function elementClass(ready, spec) {
             schedule: clock.schedule,
             tables: this.#bindings,
           }),
+        shared: this.#dragContext === undefined ? null : { context: this.#dragContext, element: this, hit: drawn.hit },
         values: ready.values,
         view: (/** @type {View} */ view) => {
           drawn.draw(view)

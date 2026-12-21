@@ -1846,6 +1846,129 @@ describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engi
   }, 30_000)
 })
 
+/** Two tablists in their own shadow roots, one above the other, each tab 80 px wide */
+const SHARED_TABS = `<style>
+  interact-tabs { display: block; margin-block-end: 40px; }
+  interact-tabs::part(tablist) { display: flex; }
+  interact-tabs::part(tab) { inline-size: 80px; }
+</style>
+<interact-tabs id="left" label="Left" reorderable>Left panel</interact-tabs>
+<interact-tabs id="right" label="Right" reorderable>Right panel</interact-tabs>`
+
+/**
+ * @param {import('playwright-core').Locator} tabs - Tabs
+ * @returns {Promise<readonly (readonly [string | null, number])[]>} Each one's name, and how far it is drawn from its
+ *   place across the page
+ */
+function drawnTabs(tabs) {
+  return tabs.evaluateAll((/** @type {readonly Element[]} */ all) =>
+    all.map((tab) => [
+      tab.textContent,
+      tab instanceof HTMLElement ? Number((tab.style.translate.split(' ')[0] ?? '').replace('px', '')) : 0,
+    ]),
+  )
+}
+
+/**
+ * @param {import('playwright-core').Locator} tabs - Tabs
+ * @returns {Promise<readonly (readonly [string | null, string | null])[]>} Each one's name, and whether it is selected
+ */
+function selectedTabs(tabs) {
+  return tabs.evaluateAll((/** @type {readonly Element[]} */ all) =>
+    all.map((tab) => [tab.textContent, tab.getAttribute('aria-selected')]),
+  )
+}
+
+describe.each(BROWSERS)('two tabs elements sharing a drag context (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  test('a tab dragged from one tablist follows the pointer, the other makes room for it, and the drop moves it there, told to the app once', async () => {
+    const seen = await withPage({ body: SHARED_TABS, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const { dragContext } = await import('@pterror/interact-dom/drag-context')
+        const { sharedDrag } = await import('@pterror/interact-behavior/shared-drag')
+        /** @type {unknown[]} */
+        const moves = []
+        Reflect.set(globalThis, 'moves', moves)
+        const context = dragContext(sharedDrag, {
+          onMove: (move) => {
+            moves.push(move)
+          },
+        })
+        const itemLabels = { a: 'Alpha', b: 'Beta', c: 'Gamma', x: 'Xray', y: 'Yankee' }
+        for (const [id, items] of /** @type {const} */ ([
+          ['left', ['a', 'b', 'c']],
+          ['right', ['x', 'y']],
+        ])) {
+          const tabs = document.querySelector(`#${id}`)
+          if (tabs !== null) {
+            Object.assign(tabs, {
+              container: id,
+              defaultItems: items,
+              defaultValue: items[0],
+              dragContext: context,
+              itemLabels,
+            })
+          }
+        }
+        const { defineTabs } = await import('../src/tabs.js')
+        defineTabs()
+      })
+      const left = page.locator('#left').locator('[role="tab"]')
+      const right = page.locator('#right').locator('[role="tab"]')
+      await left.first().waitFor()
+      await right.first().waitFor()
+      const from = await left.nth(1).boundingBox()
+      const onto = await right.first().boundingBox()
+      if (from === null || onto === null) {
+        throw new Error('The tabs are not laid out')
+      }
+      await page.mouse.move(from.x + 20, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(onto.x + 60, onto.y + onto.height / 2, { steps: 6 })
+      const during = {
+        left: await drawnTabs(left),
+        receiving: await page.locator('#right').locator('[part~="tablist"][part~="receiving"]').count(),
+        right: await drawnTabs(right),
+      }
+      await page.mouse.up()
+      return {
+        after: { left: await selectedTabs(left), right: await selectedTabs(right) },
+        during,
+        moves: await page.evaluate(() => /** @type {unknown} */ (Reflect.get(globalThis, 'moves'))),
+        problems: [...(await audit(page, '#left')), ...(await audit(page, '#right'))],
+      }
+    })
+    expect(seen).toEqual({
+      after: {
+        left: [
+          ['Alpha', 'true'],
+          ['Gamma', 'false'],
+        ],
+        right: [
+          ['Xray', 'false'],
+          ['Beta', 'true'],
+          ['Yankee', 'false'],
+        ],
+      },
+      during: {
+        left: [
+          ['Alpha', 0],
+          ['Beta', expect.any(Number)],
+          ['Gamma', -80],
+        ],
+        receiving: 1,
+        right: [
+          ['Xray', 0],
+          ['Yankee', 80],
+        ],
+      },
+      moves: [{ after: true, from: 'left', item: 'b', target: 'x', to: 'right' }],
+      problems: [],
+    })
+  }, 30_000)
+})
+
 /**
  * Moves the mouse to the middle of an element
  * @param {import('playwright-core').Page} page - The page

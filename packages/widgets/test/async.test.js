@@ -8,10 +8,10 @@
 import { describe, expect, test } from 'bun:test'
 
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
-import { applyOrder } from '@pterror/interact-behavior/apply-order'
 
 import { adversary } from '../../behavior/test/test-adversary.js'
 import { below, pick, random } from '../../behavior/test/test-random.js'
+import { applyItems as applyOrder } from '../src/apply-items.js'
 import { arrayFullListbox } from '../src/array-full-listbox.js'
 import { ITEMS, answerOf, canonical, lateListbox, paramsFor } from './test-listbox.js'
 

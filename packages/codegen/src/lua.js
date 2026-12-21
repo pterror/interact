@@ -2351,7 +2351,11 @@ function oneEffectLines(effects) {
     const test =
       one.tag === null
         ? `only_fields(effect, EFFECTS${member(one.method)}.fields)`
-        : `effect${member(one.tag.field)} == ${quote(one.tag.value)}`
+        : [
+            `effect${member(one.tag.field)} == ${quote(one.tag.value)}`,
+            ...one.present.map((field) => `effect${member(field)} ~= nil`),
+            ...one.absent.map((field) => `effect${member(field)} == nil`),
+          ].join(' and ')
     const args = one.fields.flatMap((field) => {
       const length = one.tuples[field]
       const read = `effect${member(field)}`

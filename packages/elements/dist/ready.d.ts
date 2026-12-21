@@ -35,6 +35,7 @@
 import type { Implementation } from '@pterror/interact-behavior/host';
 import type { ItemId } from '@pterror/interact-behavior/view';
 import type { Ready } from '@pterror/interact-dom/component';
+import type { DragContext } from '@pterror/interact-dom/drag-context';
 import type { Messages } from '@pterror/interact-dom/messages';
 export type AttributeKind = 'string' | 'number' | 'boolean';
 export type Clock = Readonly<{
@@ -73,6 +74,7 @@ export type ReadyElementBase<P, I, T> = HTMLElement & {
     hostImplementations: Readonly<{
         [question: string]: Implementation<I>;
     }> | undefined;
+    dragContext: DragContext | undefined;
     bindings: readonly T[] | undefined;
     messages: Messages | undefined;
     clock: Clock | undefined;
@@ -91,6 +93,7 @@ export type Held = Readonly<{
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { Ready } from '@pterror/interact-dom/component' */
+/** @import { DragContext } from '@pterror/interact-dom/drag-context' */
 /** @import { Messages } from '@pterror/interact-dom/messages' */
 /**
  * What a prop holds, as an attribute gives it
@@ -138,6 +141,7 @@ export type Held = Readonly<{
  *   partIds: Readonly<{ [part: string]: string }> | undefined,
  *   outside: Readonly<{ [name: string]: string }> | undefined,
  *   hostImplementations: Readonly<{ [question: string]: Implementation<I> }> | undefined,
+ *   dragContext: DragContext | undefined,
  *   bindings: readonly T[] | undefined,
  *   messages: Messages | undefined,
  *   clock: Clock | undefined,

@@ -10,17 +10,20 @@
  * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
  * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
  * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
- * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles. Reorderable tabs
+ * given a `container` take part in the drag shared by the widgets given the same `dragContext` (the DOM's
+ * `dragContext`): a tab dragged onto another of them moves there, as does one moved by the `moveNextGroup` and
+ * `movePreviousGroup` commands (which the app binds), told to the app once, by the context.
  */
 
-import { applyOrder } from '@pterror/interact-behavior/apply-order'
-
+import { applyItems as applyItemsOp } from './apply-items.js'
 import { indexedTabsImplementations } from './indexed-tabs.js'
 import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { tabsMessages } from './tabs-messages.js'
 import { tabs } from './tabs.js'
 
-/** @import { OrderOp } from '@pterror/interact-behavior/apply-order' */
+/** @import { SharedDragTold } from '@pterror/interact-behavior/shared-drag' */
+/** @import { ItemsOp } from './listbox-order.js' */
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
@@ -32,8 +35,9 @@ import { tabs } from './tabs.js'
  * The tabs' props as a component. `items` are the tabs, in order (`defaultItems` where the component keeps them
  * itself); `value` the tab selected (`defaultValue` where the component keeps it); `vertical` whether the tablist runs
  * down the page; `closeContent` whether the host draws each close control's content; `label` the tablist's accessible
- * name, if it has no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a
- * Neighbor question leave the widget, for `hostImplementations` to answer)
+ * name, if it has no visible label; `container` the identity of the container they are of a shared drag;
+ * `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor question leave the widget,
+ * for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
@@ -48,6 +52,7 @@ import { tabs } from './tabs.js'
  *   reorderable?: boolean | undefined,
  *   closeContent?: boolean | undefined,
  *   label?: string | null | undefined,
+ *   container?: ItemId | null | undefined,
  *   implementations?: Partial<TabsImplementations<IndexedItems>> | undefined,
  * }>} TabsProps
  */
@@ -80,6 +85,7 @@ function paramsOf(props) {
   return {
     closeContent: props.closeContent ?? false,
     collection: indexedOptions(items, props),
+    container: props.container ?? null,
     count: items.length,
     direction: props.direction ?? 'ltr',
     label: props.label ?? null,
@@ -128,7 +134,8 @@ function isValueChange(effect) {
 
 /**
  * @param {unknown} effect - An effect the tabs made
- * @returns {effect is Readonly<{ id: i53, op: OrderOp }>} Whether it is a change to the tabs' order
+ * @returns {effect is Readonly<{ id: i53, op: ItemsOp }>} Whether it is a change to the tabs: their order, or a tab
+ *   moved out or in
  */
 function isItemsChange(effect) {
   return isChangeTo(effect, 'order')
@@ -137,11 +144,11 @@ function isItemsChange(effect) {
 /**
  * @param {Implementations} _implementations - The implementations the tabs are wired with, over the tabs indexed
  * @param {readonly ItemId[]} value - The tabs, in order
- * @param {OrderOp} op - A reorder
+ * @param {ItemsOp} op - A reorder, or a tab moved out or in
  * @returns {readonly ItemId[]} The tabs after it
  */
 function applyItems(_implementations, value, op) {
-  return applyOrder(value, op)
+  return applyItemsOp(value, op)
 }
 
 /**
@@ -231,9 +238,28 @@ function wired(implementations) {
   return tabs(implementations)
 }
 
+/**
+ * @param {TabsProps} props - The props
+ * @returns {ItemId | null} The container the tabs are of a shared drag, if they take part in one: only reorderable tabs
+ *   do
+ */
+function containerOf(props) {
+  return props.reorderable === true ? (props.container ?? null) : null
+}
+
+/**
+ * @param {SharedDragTold} told - What a shared drag's host tells the tabs
+ * @returns {Input} The tabs told it
+ */
+function sharedInput(told) {
+  return told
+}
+
 /** The tabs as a ready component */
 const tabsComponent = {
   collection: 'tabs',
+  container: containerOf,
+  shared: sharedInput,
   implementations: indexedTabsImplementations,
   itemLabel: tabText,
   messages: tabsMessages,

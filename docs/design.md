@@ -419,6 +419,32 @@ the tab order is the one active, or, while none is, the one selected; moves and 
 the app has chosen no tab, the one selected is the tab that was first, kept by its identity as tabs are reordered (the
 owner): selection never moves without a change the app is told of.
 
+**Tabs dragged between tablists (`behavior`'s `sharedDrag`, `dom`'s `dragContext`).** The multiple-containers model of
+dnd-kit's `DndContext` and react-beautiful-dnd's `DragDropContext` (the owner): the app makes one drag context
+(`dragContext(sharedDrag, { onMove })`: the renderer runs the session it is given, as it runs a widget, importing no
+module of behavior's but the view and the host) and gives it to each tablist taking part (`dragContext`), each known by
+the identity of the container it is (`container`, only where tabs can be reordered). The context holds the one session
+(the tab, the tablist it came from, its label and size, and which tablist and where in it the pointer is over) and tells
+every tablist whenever it changes, so the one the tab is over makes room for it and the one it came from closes the gap,
+from one record; the tablists stay apart, each saying what it sees in its own terms. The tablist a drag began in has the
+pointer captured from the press, so the others hear it from the context, each with what of it is under the pointer,
+looking past every other tablist's elements (the tab dragged is drawn over them); the one it began in is told it too,
+looking past the tab dragged (drawn following the pointer, so the topmost element under it), which says whether the tab
+is out of its tablist. Out of its tablist, a tab dragged follows the pointer any way. Over another tablist, it lands
+next to the tab under the pointer, after it where the pointer is past its middle along the tablist **(P)** (dnd-kit's
+`closestCenter` and rbd's own pick a slot by the item's center; here the pointer, as the drag in its own tablist goes by
+the pointer too), or after the last tab where it is over none. Its drop there is one move, told to the app once as a
+whole (`onMove`), then as each side's change to its own `items` (the tab gone from one, come into the other), held as
+any change to `items` is; an app keeping both tablists' tabs in one store takes the move, one keeping each tablist's
+apart takes the sides **(P)**, and the app holding the move (`change.wait`) holds both sides. The tab moved in is
+selected **(P)** (as a browser selects a tab dropped into a window). Moving the tab in the tab order into the next
+tablist or the one before (`moveNextGroup`, `movePreviousGroup`, as VS Code's "Move Editor into Next Group") is a
+command with no keys: which keys say "the next group" depends on how the app lays its tablists out, so the app binds
+them (the owner). The tablists are in the page's order; the tab lands at the end of the one it goes to **(P)** (VS
+Code's own lands it after the active editor), focus goes with it (the owner), and there is none past either end **(P)**.
+A tablist counts the tabs it shows from the app's count and the changes not yet settled, a tab moved in counting one
+more.
+
 ## Case 8: long lists, drawn only partly (windowing)
 
 **Changed:** `arrayList` first answered every question (Step, RenderedKeys, Compare, ...). Case 2 would have added

@@ -7,6 +7,11 @@
 
 import { expect } from 'bun:test'
 
+import { sharedDrag } from '@pterror/interact-behavior/shared-drag'
+import { dragContext } from '@pterror/interact-dom/drag-context'
+
+import { tabsBindings, tabsCloseBindings } from '../src/tabs-bindings.js'
+
 /**
  * A component's props in React's shape: its widget's props, `on<Value>Change` told each change to a bound value,
  * `on<Event>` told each event, with the effect, `children` the app's content for the default slot, as text, which a
@@ -137,6 +142,15 @@ function shownText(node) {
     return node.textContent ?? ''
   }
   return [...node.childNodes].map((child) => shownText(child)).join('')
+}
+
+/**
+ * @param {MountedReady} mounted - A widget mounted
+ * @returns {Element | null} The element with focus in the document or shadow root it is drawn in
+ */
+function focusedIn(mounted) {
+  const root = mounted.drawn.getRootNode()
+  return 'activeElement' in root && root.activeElement instanceof Element ? root.activeElement : null
 }
 
 /**
@@ -599,6 +613,86 @@ const READY_CASES = [
       await press(settings, 'Home', { ctrl: true, shift: true })
       await press(settings, 'Delete')
       expect(told.slice(1)).toEqual([['privacy', 'general', 'about'], { item: 'privacy', type: 'remove' }])
+    },
+    widget: 'tabs',
+  },
+  {
+    name: 'two tablists sharing a drag context: a key the app binds moves the tab focused to the end of the next or the one before, selected and focused there, told to the app as a move and as each side’s change',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const moves = []
+      /** @type {unknown[]} */
+      const changes = []
+      const context = dragContext(sharedDrag, {
+        onMove: (move) => {
+          moves.push(move)
+        },
+      })
+      const keyed = /** @type {Readonly<Record<string, readonly string[]>>} */ ({
+        moveNextGroup: ['alt+pagedown'],
+        movePreviousGroup: ['alt+pageup'],
+      })
+      const bindings = [
+        {
+          ...tabsBindings,
+          bindings: tabsBindings.bindings.map((binding) => ({ ...binding, keys: keyed[binding.id] ?? binding.keys })),
+        },
+        tabsCloseBindings,
+      ]
+      const common = {
+        bindings,
+        children: 'Panel',
+        dragContext: context,
+        onItemsChange: (/** @type {unknown} */ value) => changes.push(value),
+        reorderable: true,
+      }
+      const left = await start({
+        ...common,
+        container: 'left',
+        defaultItems: ['general', 'privacy', 'about'],
+        defaultValue: 'privacy',
+        id: 'l',
+        label: 'Left',
+      })
+      const right = await start({
+        ...common,
+        container: 'right',
+        defaultItems: ['news'],
+        defaultValue: 'news',
+        id: 'r',
+        label: 'Right',
+      })
+      /** @type {(mounted: MountedReady) => readonly (readonly [string, string | null])[]} */
+      const tabsOf = (mounted) =>
+        all(mounted, '[role="tab"]').map(
+          (tab) => /** @type {const} */ ([shownText(tab), tab.getAttribute('aria-selected')]),
+        )
+      await focus(left, one(left, '[role="tab"][aria-selected="true"]'))
+      await press(left, 'PageDown', { alt: true })
+      await right.settled()
+      expect(moves).toEqual([{ after: true, from: 'left', item: 'privacy', target: null, to: 'right' }])
+      expect(tabsOf(left)).toEqual([
+        ['general', 'false'],
+        ['about', 'true'],
+      ])
+      expect(tabsOf(right)).toEqual([
+        ['news', 'false'],
+        ['privacy', 'true'],
+      ])
+      expect(focusedIn(right)?.id).toBe(all(right, '[role="tab"]')[1]?.id)
+      expect(all(right, '[role="tab"]').map((tab) => tab.getAttribute('aria-setsize'))).toEqual(['2', '2'])
+      await press(right, 'PageDown', { alt: true })
+      expect(moves).toHaveLength(1)
+      await press(right, 'PageUp', { alt: true })
+      await left.settled()
+      expect(moves.at(-1)).toEqual({ after: true, from: 'right', item: 'privacy', target: null, to: 'left' })
+      expect(tabsOf(left).map(([label]) => label)).toEqual(['general', 'about', 'privacy'])
+      expect(tabsOf(right)).toEqual([['news', 'true']])
+      expect(focusedIn(left)?.id).toBe(all(left, '[role="tab"]')[2]?.id)
+      // The two sides of a move come in no order of their own
+      expect(changes.map((change) => JSON.stringify(change)).toSorted()).toEqual(
+        ['["general","about"]', '["news","privacy"]', '["news"]', '["general","about","privacy"]'].toSorted(),
+      )
     },
     widget: 'tabs',
   },

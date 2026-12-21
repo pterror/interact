@@ -5,7 +5,6 @@
  */
 
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
-import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { arrayCompare } from '@pterror/interact-behavior/array-compare'
 import { arrayDrop } from '@pterror/interact-behavior/array-drop'
 import { arrayItemsAt } from '@pterror/interact-behavior/array-items-at'
@@ -17,6 +16,7 @@ import { noneDisabled } from '@pterror/interact-behavior/none-disabled'
 import { noneGrouped } from '@pterror/interact-behavior/none-grouped'
 import { rows } from '@pterror/interact-behavior/rows'
 
+import { applyItems as applyOrder } from '../src/apply-items.js'
 import { fullListbox } from '../src/full-listbox.js'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */

@@ -32,6 +32,7 @@ declare const ready: Readonly<{
                 reorderable: boolean;
                 closeContent: boolean;
                 label: string | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -56,18 +57,7 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                order: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'reorder';
-                            item: import("@pterror/interact-behavior/apply-order").ItemId;
-                            target: import("@pterror/interact-behavior/apply-order").ItemId;
-                            after: boolean;
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
+                order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -89,6 +79,7 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/tabs").i53;
+                appCount: import("@pterror/interact-widgets/tabs").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -109,6 +100,8 @@ declare const ready: Readonly<{
                     height: number;
                 }>[];
                 fallback: import("@pterror/interact-behavior/view").ItemId | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
+                session: import("@pterror/interact-behavior/shared-drag").Session | null;
             }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
             step: (state: Readonly<{
                 navigation: Readonly<{
@@ -134,18 +127,7 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                order: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'reorder';
-                            item: import("@pterror/interact-behavior/apply-order").ItemId;
-                            target: import("@pterror/interact-behavior/apply-order").ItemId;
-                            after: boolean;
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
+                order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -167,6 +149,7 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/tabs").i53;
+                appCount: import("@pterror/interact-widgets/tabs").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -187,6 +170,8 @@ declare const ready: Readonly<{
                     height: number;
                 }>[];
                 fallback: import("@pterror/interact-behavior/view").ItemId | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
+                session: import("@pterror/interact-behavior/shared-drag").Session | null;
             }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -220,18 +205,7 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                order: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'reorder';
-                            item: import("@pterror/interact-behavior/apply-order").ItemId;
-                            target: import("@pterror/interact-behavior/apply-order").ItemId;
-                            after: boolean;
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
+                order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -253,6 +227,7 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/tabs").i53;
+                appCount: import("@pterror/interact-widgets/tabs").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -273,6 +248,8 @@ declare const ready: Readonly<{
                     height: number;
                 }>[];
                 fallback: import("@pterror/interact-behavior/view").ItemId | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
+                session: import("@pterror/interact-behavior/shared-drag").Session | null;
             }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
             view: (state: Readonly<{
                 navigation: Readonly<{
@@ -298,18 +275,7 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                order: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'reorder';
-                            item: import("@pterror/interact-behavior/apply-order").ItemId;
-                            target: import("@pterror/interact-behavior/apply-order").ItemId;
-                            after: boolean;
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
+                order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -331,6 +297,7 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/tabs").i53;
+                appCount: import("@pterror/interact-widgets/tabs").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -351,6 +318,8 @@ declare const ready: Readonly<{
                     height: number;
                 }>[];
                 fallback: import("@pterror/interact-behavior/view").ItemId | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
+                session: import("@pterror/interact-behavior/shared-drag").Session | null;
             }>, params: Readonly<{
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -371,6 +340,7 @@ declare const ready: Readonly<{
                 reorderable: boolean;
                 closeContent: boolean;
                 label: string | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -400,18 +370,7 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                order: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'reorder';
-                            item: import("@pterror/interact-behavior/apply-order").ItemId;
-                            target: import("@pterror/interact-behavior/apply-order").ItemId;
-                            after: boolean;
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
+                order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -433,6 +392,7 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/tabs").i53;
+                appCount: import("@pterror/interact-widgets/tabs").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -453,6 +413,8 @@ declare const ready: Readonly<{
                     height: number;
                 }>[];
                 fallback: import("@pterror/interact-behavior/view").ItemId | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
+                session: import("@pterror/interact-behavior/shared-drag").Session | null;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             value: (state: Readonly<{
                 navigation: Readonly<{
@@ -478,18 +440,7 @@ declare const ready: Readonly<{
                     }>[];
                     last: import("@pterror/interact-behavior/optimistic").i53;
                 }>;
-                order: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'reorder';
-                            item: import("@pterror/interact-behavior/apply-order").ItemId;
-                            target: import("@pterror/interact-behavior/apply-order").ItemId;
-                            after: boolean;
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
+                order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
                 collection: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -511,6 +462,7 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/tabs").i53;
+                appCount: import("@pterror/interact-widgets/tabs").i53;
                 selected: readonly import("@pterror/interact-behavior/view").ItemId[];
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -531,6 +483,8 @@ declare const ready: Readonly<{
                     height: number;
                 }>[];
                 fallback: import("@pterror/interact-behavior/view").ItemId | null;
+                container: import("@pterror/interact-behavior/view").ItemId | null;
+                session: import("@pterror/interact-behavior/shared-drag").Session | null;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
         }>;
         implementations: import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
@@ -559,6 +513,7 @@ declare const ready: Readonly<{
             reorderable?: boolean | undefined;
             closeContent?: boolean | undefined;
             label?: string | null | undefined;
+            container?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => Readonly<{
             collection: Readonly<{
@@ -580,6 +535,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -601,6 +557,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => import("@pterror/interact-widgets/tabs-component").Input) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: Readonly<{
@@ -619,8 +576,29 @@ declare const ready: Readonly<{
             reorderable?: boolean | undefined;
             closeContent?: boolean | undefined;
             label?: string | null | undefined;
+            container?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            vertical?: boolean | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            manual?: boolean | undefined;
+            removable?: boolean | undefined;
+            reorderable?: boolean | undefined;
+            closeContent?: boolean | undefined;
+            label?: string | null | undefined;
+            container?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/tabs-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -643,6 +621,7 @@ declare const ready: Readonly<{
             reorderable?: boolean | undefined;
             closeContent?: boolean | undefined;
             label?: string | null | undefined;
+            container?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => unknown;
         start: (props: Readonly<{
@@ -661,6 +640,7 @@ declare const ready: Readonly<{
             reorderable?: boolean | undefined;
             closeContent?: boolean | undefined;
             label?: string | null | undefined;
+            container?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, implementations: import("@pterror/interact-widgets/tabs").TabsImplementations<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -674,6 +654,7 @@ declare const ready: Readonly<{
         }>>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/tabs-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;
@@ -693,6 +674,7 @@ declare const ready: Readonly<{
                 reorderable?: boolean | undefined;
                 closeContent?: boolean | undefined;
                 label?: string | null | undefined;
+                container?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/tabs").TabsImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
             }>) => void;
         }>;
@@ -722,6 +704,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -746,18 +729,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -779,6 +751,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -799,6 +772,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -824,18 +799,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -857,6 +821,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -877,6 +842,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -910,18 +877,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -943,6 +899,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -963,6 +920,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -988,18 +947,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1021,6 +969,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1041,6 +990,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1061,6 +1012,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1090,18 +1042,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1123,6 +1064,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1143,6 +1085,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -1168,18 +1112,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1201,6 +1134,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1221,6 +1155,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -1242,6 +1178,7 @@ declare const ready: Readonly<{
         reorderable: boolean;
         closeContent: boolean;
         label: string | null;
+        container: import("@pterror/interact-behavior/view").ItemId | null;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1268,6 +1205,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -1292,18 +1230,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1325,6 +1252,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1345,6 +1273,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         step: (state: Readonly<{
             navigation: Readonly<{
@@ -1370,18 +1300,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1403,6 +1322,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1423,6 +1343,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, input: import("@pterror/interact-widgets/tabs").TabsInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -1456,18 +1378,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1489,6 +1400,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1509,6 +1421,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, import("@pterror/interact-widgets/tabs").TabsEffect>;
         view: (state: Readonly<{
             navigation: Readonly<{
@@ -1534,18 +1448,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1567,6 +1470,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1587,6 +1491,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>, params: Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1607,6 +1513,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1636,18 +1543,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1669,6 +1565,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1689,6 +1586,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         value: (state: Readonly<{
             navigation: Readonly<{
@@ -1714,18 +1613,7 @@ declare const ready: Readonly<{
                 }>[];
                 last: import("@pterror/interact-behavior/optimistic").i53;
             }>;
-            order: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'reorder';
-                        item: import("@pterror/interact-behavior/apply-order").ItemId;
-                        target: import("@pterror/interact-behavior/apply-order").ItemId;
-                        after: boolean;
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
+            order: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-widgets/listbox-order").ItemsOp>;
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1747,6 +1635,7 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/tabs").i53;
+            appCount: import("@pterror/interact-widgets/tabs").i53;
             selected: readonly import("@pterror/interact-behavior/view").ItemId[];
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tabs").TabsCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1767,6 +1656,8 @@ declare const ready: Readonly<{
                 height: number;
             }>[];
             fallback: import("@pterror/interact-behavior/view").ItemId | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
+            session: import("@pterror/interact-behavior/shared-drag").Session | null;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
@@ -1788,6 +1679,7 @@ declare const ready: Readonly<{
         reorderable: boolean;
         closeContent: boolean;
         label: string | null;
+        container: import("@pterror/interact-behavior/view").ItemId | null;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -1824,6 +1716,7 @@ declare const ready: Readonly<{
             reorderable: boolean;
             closeContent: boolean;
             label: string | null;
+            container: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => void;
         stop: () => void;
     }>;
@@ -1842,7 +1735,10 @@ export type TabsElement = ElementOf<typeof ready>;
  * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
  * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
  * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
- * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles. Reorderable tabs
+ * given a `container` take part in the drag shared by the widgets given the same `dragContext` (the DOM's
+ * `dragContext`): a tab dragged onto another of them moves there, as does one moved by the `moveNextGroup` and
+ * `movePreviousGroup` commands (which the app binds), told to the app once, by the context.
  *
  * As a custom element (`<interact-tabs>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `value` hold the value now, and a change to one is a cancelable `itemschange` or

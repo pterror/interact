@@ -7,7 +7,6 @@
 import { expect, test } from 'bun:test'
 
 import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
-import { applyOrder } from '@pterror/interact-behavior/apply-order'
 import { applyScalar } from '@pterror/interact-behavior/apply-scalar'
 import { arrayCompare } from '@pterror/interact-behavior/array-compare'
 import { arrayDrop } from '@pterror/interact-behavior/array-drop'
@@ -25,6 +24,7 @@ import { prefixFind } from '@pterror/interact-behavior/prefix-find'
 import { rows } from '@pterror/interact-behavior/rows'
 import { wrapNeighbor } from '@pterror/interact-behavior/wrap-neighbor'
 
+import { applyItems as applyOrder } from '../src/apply-items.js'
 import { fullListbox } from '../src/full-listbox.js'
 
 const ARRAYS = {

@@ -8,7 +8,8 @@
  *
  * An effect's tag is the field that says what kind it is, written out where it is made: `type` for an effect, and
  * `question` for a question, which the module names. An effect with neither (`{ cancel: id }`) is told apart by its
- * fields, and its method is named by them.
+ * fields, and its method is named by them. An effect made whole whose tag has records of more than one shape is told
+ * apart by the fields the shapes don't share: those of its shape it has, those of the others' it hasn't.
  */
 
 import ts from 'typescript'
@@ -32,13 +33,16 @@ const TAGS = ['type', 'question']
 /**
  * A host method: the effect's fields in order, and the parameters they are passed as (a field holding an array
  * written out where the effect is made, `ranks`, is passed as its items: `ranksFrom`, `ranksTo`; its length in
- * `tuples`)
+ * `tuples`); and, where its tag has records of other shapes, the fields that tell its own apart made whole: those
+ * only some shapes have, its own (`present`) and the others' (`absent`)
  * @typedef {Readonly<{
  *   method: string,
  *   tag: Tag,
  *   fields: readonly string[],
  *   tuples: Readonly<Record<string, number>>,
  *   params: readonly string[],
+ *   present: readonly string[],
+ *   absent: readonly string[],
  * }>} Method
  */
 
@@ -252,7 +256,15 @@ function effectsOf(planned, checker) {
         (list.some(([, other]) => other.tag?.field !== shape.tag?.field) ? shape.tag?.field : undefined)
       const method = list.length === 1 || own === undefined ? name : `${name}${capital(own)}`
       const params = shape.fields.flatMap((field) => paramsOf(field, shape.tuples[field]))
-      methods.set(key, { fields: shape.fields, method, params, tag: shape.tag, tuples: shape.tuples })
+      const same = list.filter(([, other]) => other !== shape && other.tag?.field === shape.tag?.field)
+      const unshared = (/** @type {Shape} */ one) =>
+        one.fields.filter((field) => !list.every(([, other]) => other.fields.includes(field)))
+      const present = shape.tag === null || same.length === 0 ? [] : unshared(shape)
+      const absent =
+        shape.tag === null || same.length === 0
+          ? []
+          : [...new Set(same.flatMap(([, other]) => unshared(other)))].filter((field) => !shape.fields.includes(field))
+      methods.set(key, { absent, fields: shape.fields, method, params, present, tag: shape.tag, tuples: shape.tuples })
     }
   }
   /**

@@ -44,6 +44,7 @@ declare const FullListbox: (props: Readonly<{
     hostImplementations?: Readonly<{
         [question: string]: import("@pterror/interact-behavior/host").Implementation<import("@pterror/interact-widgets/full-listbox-component").Input>;
     }> | undefined;
+    dragContext?: import("@pterror/interact-dom/drag-context").DragContext | undefined;
     bindings?: readonly Readonly<{
         scope: string;
         bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/full-listbox").FullListboxCommand>[];
@@ -169,12 +170,7 @@ declare const FullListbox: (props: Readonly<{
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-        }>, op: Readonly<{
-            type: 'reorder';
-            item: import("@pterror/interact-behavior/apply-order").ItemId;
-            target: import("@pterror/interact-behavior/apply-order").ItemId;
-            after: boolean;
-        }>) => Readonly<{
+        }>, op: import("@pterror/interact-widgets/listbox-order").ItemsOp) => Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
             texts: readonly string[];
@@ -343,12 +339,7 @@ declare const useFullListbox: (props: import("./ready.js").ReadyProps<Readonly<{
         ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-    }>, op: Readonly<{
-        type: 'reorder';
-        item: import("@pterror/interact-behavior/apply-order").ItemId;
-        target: import("@pterror/interact-behavior/apply-order").ItemId;
-        after: boolean;
-    }>) => Readonly<{
+    }>, op: import("@pterror/interact-widgets/listbox-order").ItemsOp) => Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
         labels: readonly string[];
         texts: readonly string[];

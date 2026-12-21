@@ -120,12 +120,7 @@ declare const ready: Readonly<{
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, op: Readonly<{
-                type: 'reorder';
-                item: import("@pterror/interact-behavior/apply-order").ItemId;
-                target: import("@pterror/interact-behavior/apply-order").ItemId;
-                after: boolean;
-            }>) => Readonly<{
+            }>, op: import("@pterror/interact-widgets/listbox-order").ItemsOp) => Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
                 texts: readonly string[];
@@ -1959,12 +1954,7 @@ declare const ready: Readonly<{
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, op: Readonly<{
-                type: 'reorder';
-                item: import("@pterror/interact-behavior/apply-order").ItemId;
-                target: import("@pterror/interact-behavior/apply-order").ItemId;
-                after: boolean;
-            }>) => Readonly<{
+            }>, op: import("@pterror/interact-widgets/listbox-order").ItemsOp) => Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
                 texts: readonly string[];
@@ -2090,6 +2080,34 @@ declare const ready: Readonly<{
                 height: number;
             }>>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
+        container?: ((props: Readonly<{
+            items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            label?: string | null | undefined;
+            rowHeight?: number | undefined;
+            rows?: number | undefined;
+            width?: number | undefined;
+            overscan?: number | undefined;
+            pause?: number | undefined;
+            threshold?: number | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/full-listbox").FullListboxImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, Readonly<{
+                height: number;
+            }>>> | undefined;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null) | undefined;
+        shared?: ((told: import("@pterror/interact-dom/drag-context").SharedDragTold) => import("@pterror/interact-widgets/full-listbox-component").Input) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
         collection: string;
@@ -2267,12 +2285,7 @@ declare const ready: Readonly<{
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
-            }>, op: Readonly<{
-                type: 'reorder';
-                item: import("@pterror/interact-behavior/apply-order").ItemId;
-                target: import("@pterror/interact-behavior/apply-order").ItemId;
-                after: boolean;
-            }>) => Readonly<{
+            }>, op: import("@pterror/interact-widgets/listbox-order").ItemsOp) => Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
                 texts: readonly string[];
@@ -2286,6 +2299,7 @@ declare const ready: Readonly<{
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/full-listbox-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
+            side: (transfer: import("@pterror/interact-dom/component").i53, change: import("@pterror/interact-dom/component").Change) => void;
             later: () => void;
         }>) => Readonly<{
             effect: (effect: unknown) => boolean;

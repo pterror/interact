@@ -10,6 +10,7 @@ import {
   reorder,
   scrollAnchor,
   selection,
+  sharedDrag,
   steppedValues,
   suggestions,
   syntaxTree,
@@ -187,6 +188,7 @@ const MODULES = [
     arrayFeed,
     collapse,
     cursorPages,
+    sharedDrag,
     treeCache,
   }).map(([name, source]) => ({ name, runs: () => runsOf(name, source, seedOf(name)), source })),
   {

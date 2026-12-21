@@ -2103,7 +2103,21 @@ const TABS_COMMANDS = [
   'movePrevious',
   'moveFirst',
   'moveLast',
+  'moveNextGroup',
+  'movePreviousGroup',
 ]
+
+/** The tablists of a shared drag the tabs' runs are among */
+const TABLISTS = ['left', 'right']
+
+/**
+ * A box of a tab, as a shared drag's host measures one
+ * @param {Random} pick - Choices
+ * @returns {Readonly<{ x: number, y: number, width: number, height: number }>} The box
+ */
+function tabBox(pick) {
+  return { height: 1 + pick.int(30), width: 1 + pick.int(60), x: pick.int(200) - 20, y: pick.int(60) - 10 }
+}
 
 /**
  * Random runs of tabs over a list of letters, as the select's are made
@@ -2155,6 +2169,7 @@ const TABS_RUNS = {
       {
         params: {
           closeContent: pick.chance(50),
+          container: pick.pick([null, ...TABLISTS]),
           direction: pick.pick(['ltr', 'rtl']),
           label: 'Letters',
           manual: pick.chance(50),
@@ -2165,12 +2180,55 @@ const TABS_RUNS = {
       },
       { type: 'stop' },
       { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
+      {
+        session: pick.chance(20)
+          ? null
+          : {
+              disabled: pick.chance(20),
+              from: pick.pick(TABLISTS),
+              item: pick.pick(['z', ...LETTERS]),
+              label: 'Z',
+              over: pick.chance(30)
+                ? null
+                : {
+                    after: pick.chance(50),
+                    container: pick.pick(TABLISTS),
+                    target: pick.pick([null, 'gone', ...LETTERS]),
+                  },
+              size: pick.chance(30) ? null : { height: 1 + pick.int(30), width: 1 + pick.int(60) },
+            },
+        type: 'session',
+      },
+      {
+        box: pick.chance(30) ? null : tabBox(pick),
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        part: pick.pick([null, 'tab', 'close', 'tablist', 'panel']),
+        type: 'dragPointer',
+        x: pick.int(240) - 20,
+        y: pick.int(80) - 10,
+      },
+      {
+        transfer: {
+          after: pick.chance(50),
+          disabled: pick.chance(20),
+          focus: pick.chance(50),
+          from: pick.pick(TABLISTS),
+          id: 1 + pick.int(3),
+          item: pick.pick(['z', ...LETTERS]),
+          label: 'Z',
+          target: pick.pick([null, 'gone', ...LETTERS]),
+          to: pick.pick(TABLISTS),
+          type: 'transfer',
+        },
+        type: 'transferred',
+      },
     ]
   },
   params: (pick) => {
     const collection = LETTERS.filter(() => pick.chance(80))
     return {
       collection,
+      container: pick.pick([null, ...TABLISTS]),
       count: collection.length,
       direction: pick.pick(['ltr', 'rtl']),
       label: 'Letters',
@@ -2522,6 +2580,29 @@ const COLLAPSE_RUNS = {
   },
   params: (pick) => ({ last: pick.int(3) }),
   reads: () => plainReads(['closing', 'failed']),
+}
+
+/** Containers of a shared drag, a number and its text among them */
+const CONTAINERS = ['left', 'right', 3, '3']
+
+/** The runs of the shared drag: drags begun, moved over containers, dropped or ended, and items sent along */
+/** @type {Inputs} */
+const SHARED_DRAG_RUNS = {
+  inputs: (pick) => {
+    const container = pick.pick(CONTAINERS)
+    const item = pick.pick(LETTERS)
+    const disabled = pick.chance(20)
+    const size = pick.chance(30) ? null : { height: 1 + pick.int(9), width: 1 + pick.int(40) }
+    return [
+      { container, disabled, item, label: item.toUpperCase(), size, type: 'start' },
+      { after: pick.chance(50), container, target: pick.pick([null, ...LETTERS]), type: 'over' },
+      ...['out', 'drop', 'end'].map((type) => ({ container, type })),
+      { container, disabled, item, label: item, type: 'send', way: pick.pick([-1, 1, -3, 2]) },
+      { order: CONTAINERS.filter(() => pick.chance(70)), type: 'containers' },
+    ]
+  },
+  params: (pick) => ({ last: pick.int(3) }),
+  reads: () => plainReads(['session']),
 }
 
 /** Every command of the tree */
@@ -2896,6 +2977,7 @@ const INPUTS = {
   indexedGrid: indexedRuns(GRID_RUNS),
   arrayFeed: FEED_RUNS,
   collapse: COLLAPSE_RUNS,
+  sharedDrag: SHARED_DRAG_RUNS,
   cursorPages: CURSOR_PAGES_RUNS,
   treeCache: TREE_CACHE_RUNS,
 }

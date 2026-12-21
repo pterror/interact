@@ -2,8 +2,10 @@ import { describe, expect, test } from 'bun:test'
 
 import { applyIndexedOrder } from '../src/apply-indexed-order.js'
 import { applyIndexedSet } from '../src/apply-indexed-set.js'
+import { applyIndexedTransfer } from '../src/apply-indexed-transfer.js'
 import { applyOrder } from '../src/apply-order.js'
 import { applySet } from '../src/apply-set.js'
+import { applyTransfer } from '../src/apply-transfer.js'
 import { arrayCompare } from '../src/array-compare.js'
 import { arrayDrop } from '../src/array-drop.js'
 import { arrayItemsAt } from '../src/array-items-at.js'
@@ -26,6 +28,7 @@ import { below, pick, random } from './test-random.js'
 /** @import { ItemId } from '../src/view.js' */
 /** @import { IndexedItems } from '../src/indexed-items.js' */
 /** @import { OrderOp } from '../src/apply-order.js' */
+/** @import { TransferOp } from '../src/apply-transfer.js' */
 
 /**
  * Identities that a record keyed by them could confuse: a number and its text, `0` and `-0`, `NaN`, and the names a
@@ -237,6 +240,101 @@ describe('applyIndexedOrder', () => {
     }
     expect(most).toBeLessThan(32)
     expect(most).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * @param {() => number} draw - Random numbers
+ * @returns {TransferOp} An item leaving, or one entering next to an item (or none, or one not held), sometimes one held
+ */
+function transferOf(draw) {
+  const item = pick(draw, POOL)
+  return below(draw, 2) === 0
+    ? { item, type: 'leave' }
+    : {
+        after: below(draw, 2) === 0,
+        disabled: below(draw, 3) === 0,
+        item,
+        label: `Item ${String(item)}`,
+        target: itemOrNull(draw),
+        type: 'enter',
+      }
+}
+
+describe('applyTransfer', () => {
+  test('takes an item out, or puts one in next to its target, or at the end with none or one not held', () => {
+    const op = /** @type {const} */ ({ disabled: false, label: 'Z', type: 'enter' })
+    expect(applyTransfer(['a', 'b', 'c'], { item: 'b', type: 'leave' })).toEqual(['a', 'c'])
+    expect(applyTransfer(['a', 'b'], { ...op, after: false, item: 'z', target: 'a' })).toEqual(['z', 'a', 'b'])
+    expect(applyTransfer(['a', 'b'], { ...op, after: true, item: 'z', target: 'a' })).toEqual(['a', 'z', 'b'])
+    expect(applyTransfer(['a', 'b'], { ...op, after: false, item: 'z', target: null })).toEqual(['a', 'b', 'z'])
+    expect(applyTransfer(['a', 'b'], { ...op, after: false, item: 'z', target: 'gone' })).toEqual(['a', 'b', 'z'])
+    expect(applyTransfer([], { ...op, after: true, item: 'z', target: null })).toEqual(['z'])
+  })
+
+  test('is the value it is given when the item leaving isn’t held, or the one entering is', () => {
+    const items = ['a', 'b']
+    expect(applyTransfer(items, { item: 'z', type: 'leave' })).toBe(items)
+    expect(
+      applyTransfer(items, { after: true, disabled: false, item: 'a', label: 'A', target: 'b', type: 'enter' }),
+    ).toBe(items)
+  })
+})
+
+describe('applyIndexedTransfer', () => {
+  test('gives what applyTransfer gives, over items moved, the one entering with its label and whether disabled', () => {
+    const draw = random(45)
+    for (let run = 0; run < RUNS; run += 1) {
+      let items = itemsOf(draw, false)
+      let indexed = indexItems(items)
+      const changes = below(draw, 30)
+      for (let change = 0; change < changes; change += 1) {
+        if (below(draw, 2) === 0) {
+          const op = opOf(draw)
+          items = [...applyOrder(items, op)]
+          indexed = applyIndexedOrder(indexed, op)
+        } else {
+          const op = transferOf(draw)
+          // NaN is no identity (`===` never finds it), so its label is none to look up
+          const entering = op.type === 'enter' && !items.includes(op.item) && !Number.isNaN(op.item)
+          items = [...applyTransfer(items, op)]
+          indexed = applyIndexedTransfer(indexed, op)
+          if (entering) {
+            expect([indexedLabel(indexed, op.item), indexedDisabled(indexed, op.item)]).toEqual([op.label, op.disabled])
+          }
+        }
+        sameAnswers(indexed, items, draw)
+      }
+    }
+  })
+
+  test('keeps the label and disabled of the item entering, and of those it passes', () => {
+    const indexed = indexOptions([
+      { disabled: false, id: 'a', label: 'Apple' },
+      { disabled: true, id: 'b', label: 'Banana' },
+    ])
+    const moved = applyIndexedOrder(indexed, { after: true, item: 'a', target: 'b', type: 'reorder' })
+    const entered = applyIndexedTransfer(moved, {
+      after: false,
+      disabled: true,
+      item: 'c',
+      label: 'Cherry',
+      target: 'a',
+      type: 'enter',
+    })
+    expect(indexedItemsAt(entered, 0, 3)).toEqual(['b', 'c', 'a'])
+    expect(['a', 'b', 'c'].map((id) => [indexedLabel(entered, id), indexedDisabled(entered, id)])).toEqual([
+      ['Apple', false],
+      ['Banana', true],
+      ['Cherry', true],
+    ])
+    const left = applyIndexedTransfer(entered, { item: 'b', type: 'leave' })
+    expect(indexedItemsAt(left, 0, 3)).toEqual(['c', 'a'])
+    expect([indexedLabel(left, 'c'), indexedDisabled(left, 'c'), indexedLabel(left, 'a')]).toEqual([
+      'Cherry',
+      true,
+      'Apple',
+    ])
   })
 })
 
