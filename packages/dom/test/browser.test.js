@@ -150,3 +150,38 @@ describe.each(BROWSERS)('the DOM renderer (%s)', (engine) => {
     })
   })
 })
+
+/**
+ * @param {string} position - A holder's position
+ * @returns {unknown} It in light and shadow DOM, the placed part 30px down it in each
+ */
+function both(position) {
+  return { light: { offset: 30, position }, shadow: { offset: 30, position } }
+}
+
+describe.each(BROWSERS)('a part holding placed parts (%s)', (engine) => {
+  const moduleUrl = import.meta.url
+
+  /**
+   * @param {string} css - The app's stylesheet
+   * @returns {Promise<unknown>} How the holder came out, in a fresh page
+   */
+  const placingUnder = (css) =>
+    withPage({ engine, moduleUrl }, (page) =>
+      page.evaluate(async (style) => {
+        const { placing } = await import('./page-placing.js')
+        return placing(style)
+      }, css),
+    )
+
+  test('is what they are placed against while the app leaves it static, in light and shadow DOM', async () => {
+    expect(await placingUnder('')).toEqual(both('relative'))
+  })
+
+  test('keeps the app’s position, from a rule with no specificity or in a layer of the app’s', async () => {
+    const absolute = ':where([data-part="body"]) { position: absolute } .host::part(body) { position: absolute }'
+    expect(await placingUnder(absolute)).toEqual(both('absolute'))
+    const sticky = '@layer app { [data-part="body"] { position: sticky } .host::part(body) { position: sticky } }'
+    expect(await placingUnder(sticky)).toEqual(both('sticky'))
+  })
+})

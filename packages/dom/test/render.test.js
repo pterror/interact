@@ -4,6 +4,7 @@ import { part } from '@pterror/interact-behavior/view'
 
 import { idOf } from '../src/attributes.js'
 import { lightHooks, shadowPart } from '../src/hooks.js'
+import { placingStyle } from '../src/placing.js'
 import { render } from '../src/render.js'
 import { renderToString } from '../src/ssr.js'
 import { mountFruit } from './test-mount.js'
@@ -181,6 +182,21 @@ describe('drawing', () => {
       type: 'keyDown',
     })
     expect([...states]).toEqual(['open'])
+  })
+
+  test('puts the rule placing parts first in the document’s head once, and adopts it in a shadow root once', () => {
+    document.head.replaceChildren(document.createElement('style'))
+    for (let times = 0; times < 2; times += 1) {
+      mountFruit({ params: FRUIT, target: container() })
+    }
+    expect(document.head.innerHTML).toBe(`${placingStyle()}<style></style>`)
+    const root = container().attachShadow({ mode: 'open' })
+    const it = mountFruit({ params: FRUIT, target: root })
+    it.send({ by: 1, type: 'by' })
+    expect(root.adoptedStyleSheets).toHaveLength(1)
+    const other = container().attachShadow({ mode: 'open' })
+    mountFruit({ params: FRUIT, target: other })
+    expect(other.adoptedStyleSheets).toEqual(root.adoptedStyleSheets)
   })
 
   test('says announcements in the live region, worded by the host', () => {

@@ -60,8 +60,15 @@ describe('importing every module', () => {
 })
 
 describe('stylesheets', () => {
-  test('are shipped by no package', async () => {
-    expect(await shippedStyles()).toEqual([])
+  test('are shipped by no package but the rule that makes a part holding placed parts their containing block', async () => {
+    // The rule placing.js holds has the lowest precedence an author's rule can have, which no inline style can
+    // (design.md, "Placed groups")
+    const placing = 'packages/dom/src/placing.js'
+    expect(await shippedStyles()).toEqual([
+      `${placing}: a constructed stylesheet`,
+      `${placing}: adopted stylesheets`,
+      `${placing}: a style element`,
+    ])
   })
 
   test('are looked for in every package and its modules', async () => {

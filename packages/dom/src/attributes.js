@@ -4,6 +4,7 @@
  */
 
 import { hooksOf } from './hooks.js'
+import { HOLDS_PLACES } from './placing.js'
 
 /** @import { AriaValue, Field, ItemId, Part, Popup, Ref, Side, View } from '@pterror/interact-behavior/view' */
 
@@ -284,13 +285,22 @@ function isPlaced(part) {
 }
 
 /**
+ * Whether a part is what the parts it holds are placed against: it holds a placed part, and is neither placed itself
+ * nor a popup (each positioned already). A place is measured from the part holding it, whoever draws it, not from an
+ * element the app positions; placing.js makes such a part a containing block below every rule of the app's
+ * @param {Part} part - A part
+ * @returns {boolean} Whether it is
+ */
+function holdsPlaces(part) {
+  return !isPlaced(part) && part.popup === null && part.content.some((one) => 'part' in one && isPlaced(one.part))
+}
+
+/**
  * A part's inline style: its anchor name when a popup is placed against it, the layout's place for it and its shift,
  * and its placement when it is a popup. Lengths are CSS pixels, the DOM's units; the place is measured from the start
  * edges of what holds the part, and the shift is physical (as pointer input is). A place with no width reaches the end
  * edge of what holds it, and one with no height is as tall as its content. A span is a percentage of what holds the
- * part, along its axis. A part holding a placed part (a place or a span), and neither placed itself nor a popup, is
- * what that part is placed against (`position: relative`): a place is measured from the part holding it, whoever
- * draws it, not from an element the app positions
+ * part, along its axis. A part holding placed parts is marked (placing.js)
  * @param {Part} part - The part
  * @param {AttributeContext} context - The naming, and whether it is an anchor
  * @returns {string | null} The style, or `null` for none
@@ -332,13 +342,8 @@ function styleOf(part, context) {
       declarations.push(`inset-${span.axis}-end: ${percent(1 - span.end)}`)
     }
   }
-  if (
-    rect === null &&
-    span === null &&
-    part.popup === null &&
-    part.content.some((one) => 'part' in one && isPlaced(one.part))
-  ) {
-    declarations.push('position: relative')
+  if (holdsPlaces(part)) {
+    declarations.push(`${HOLDS_PLACES}: 1`)
   }
   if (part.popup !== null) {
     declarations.push(...placement(part.popup, context.naming))

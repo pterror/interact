@@ -123,18 +123,17 @@ describe('attributesOf', () => {
     ])
   })
 
-  test('a part holding placed parts is what they are placed against, unless it is placed itself or a popup', () => {
+  test('a part holding placed parts is marked as what they are placed against, with no inline position, unless it is placed itself or a popup', () => {
     const row = {
       ...part('row', 'row', 'a'),
       geometry: { rect: { height: null, width: null, x: 0, y: 30 }, span: null, translate: null },
     }
     const body = { ...part('body', 'body', null), content: [{ text: 'rows' }, { part: row }] }
-    expect(attributesOf(body, CONTEXT).at(-1)).toEqual(['style', 'position: relative'])
-    expect(attributesOf({ ...body, content: [{ part: part('row', 'row', 'a') }] }, CONTEXT)).not.toContainEqual([
-      'style',
-      'position: relative',
-    ])
+    expect(attributesOf(body, CONTEXT).at(-1)).toEqual(['style', '--interact-holds-places: 1'])
+    const unplaced = { ...body, content: [{ part: part('row', 'row', 'a') }] }
+    expect(attributesOf(unplaced, CONTEXT).map(([name]) => name)).not.toContain('style')
     const placed = { ...body, geometry: { rect: { height: 10, width: 10, x: 0, y: 0 }, span: null, translate: null } }
+    expect(attributesOf(placed, CONTEXT).at(-1)?.[1]).not.toContain('holds-places')
     expect(attributesOf(placed, CONTEXT).at(-1)?.[1]).not.toContain('relative')
   })
 

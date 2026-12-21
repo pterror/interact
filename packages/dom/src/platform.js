@@ -15,6 +15,7 @@ import { hostStates } from './hooks.js'
 import { isTextControl, originOf, selectionOf } from './input.js'
 import { wording } from './messages.js'
 import { focusDelegate, inertOutside, isShadowRoot, lockScroll, trapTab } from './modality.js'
+import { holdPlaces } from './placing.js'
 import { isRichField, richSelection, selectRich } from './rich.js'
 import { inputSource, isSourceEffect } from './source.js'
 
@@ -779,6 +780,7 @@ function domPlatform(options) {
   const finish = (view) => {
     shown = view
     told = view.focus
+    holdPlaces(target)
     for (const [key, record] of placed) {
       if (!record.placed) {
         release(key)

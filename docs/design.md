@@ -14,9 +14,10 @@ Every name and every UX choice here is a proposal for the owner, not decided. Pr
   answers arriving in order (a module applies only the answer to its latest question), on how big anything is, or on
   which elements exist at a given moment.
 - Keys are opaque item identities. Nothing reads their contents.
-- Ready-made UI is unstyled: light DOM, no shadow root, no stylesheet; its state shows only as `aria-*` and `data-*`
-  attributes; the only inline style is geometry that is behavior (a popover's place, a radial slot's place). The app
-  styles it.
+- Ready-made UI is unstyled: light DOM, no shadow root; its state shows only as `aria-*` and `data-*` attributes; the
+  only inline style is geometry that is behavior (a popover's place, a radial slot's place), and the only stylesheet
+  rule is what makes a part holding placed parts their containing block, below every rule of the app's (dom's
+  `placing.js`). The app styles it.
 
 ## Abstractions
 
@@ -209,9 +210,15 @@ item is needs its key. `flowMount` ignores it.
 **Placed groups (the widgets' listboxes, windowed).** A place is measured from the start edges of the part holding it
 (view.js's `Rect`), and the DOM renderer makes a part that holds placed parts, and is neither placed itself nor a popup,
 what they are placed against (`position: relative`), so no app positions a widget's parts for its places to come out
-right. A group's options were placed from the listbox while the group held them, which broke that rule, and the renderer
-could not keep it without an exception for groups. A group is now placed itself, over its header's row and every row of
-its options, drawn or not, and its header and options are measured from it.
+right. It gives it no inline `position`, which silently beat an app's own positioning of that part (absolute, sticky),
+but a stylesheet rule of the lowest precedence an author's rule has: no specificity, in an anonymous cascade layer,
+first in the document's head or adopted in the shadow root (dom's `placing.js`, the one stylesheet the packages ship).
+Any rule of the app's wins, and a part it leaves static still holds its places. The rule finds the part by a custom
+property in its inline style, which sets nothing; a `data-*` mark would read as one of the part's states. A server
+writes the rule first in its page's head (`placingStyle`). A group's options were placed from the listbox while the
+group held them, which broke that rule, and the renderer could not keep it without an exception for groups. A group is
+now placed itself, over its header's row and every row of its options, drawn or not, and its header and options are
+measured from it.
 
 **Runs** (found building the antisocial network's chat). A chat puts a message in the same run as the one before it when
 the two belong together, by the app's measure (one author, within five minutes). A run has no header and no element of
