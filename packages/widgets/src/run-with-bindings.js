@@ -14,7 +14,7 @@
  * combobox binds that also moves the caret).
  */
 
-import { host } from '@pterror/interact-behavior/host'
+import { host, whenDue } from '@pterror/interact-behavior/host'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { ItemId, Part, Ref, TextSelection, View } from '@pterror/interact-behavior/view' */
@@ -365,7 +365,7 @@ function runWithBindings(options) {
       if (effect.type === 'consume') {
         consumed = true
       } else if (effect.type === 'setTimer') {
-        const clear = options.schedule(effect.at, () => {
+        const clear = whenDue(options.schedule, options.now, effect.at, () => {
           timers.delete(clear)
           feed({ now: options.now(), type: 'time' })
         })

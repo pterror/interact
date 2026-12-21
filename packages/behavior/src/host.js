@@ -64,6 +64,35 @@ function settles(input, id) {
 }
 
 /**
+ * Runs something once the clock has come to a time. A scheduler can run it sooner, by its own clock (`setTimeout`
+ * takes whole milliseconds: asked for 499.7 it runs after 499), and a widget told a time before the one its timer was
+ * for takes it as a time that has not come and asks for no timer again (typeahead would keep its prefix), so it is
+ * scheduled again until then
+ * @param {(at: number, run: () => void) => () => void} schedule - The platform's scheduler
+ * @param {() => number} now - The platform's clock
+ * @param {number} at - When, on `now`'s clock
+ * @param {() => void} run - What to run then
+ * @returns {() => void} Clearing it
+ */
+function whenDue(schedule, now, at, run) {
+  /** @type {() => void} */
+  let clear
+  const arm = () => {
+    clear = schedule(at, () => {
+      if (now() < at) {
+        arm()
+      } else {
+        run()
+      }
+    })
+  }
+  arm()
+  return () => {
+    clear()
+  }
+}
+
+/**
  * Runs a widget
  * @template P, S, I, E, V
  * @param {Runnable<P, S, I, E, V>} widget - The widget
@@ -116,7 +145,7 @@ function host(widget, params, options) {
       return
     }
     if (type === 'setTimer' && typeof at === 'number') {
-      const clear = options.schedule(at, () => {
+      const clear = whenDue(options.schedule, options.now, at, () => {
         timers.delete(clear)
         send(options.time(options.now()))
       })
@@ -178,4 +207,4 @@ function host(widget, params, options) {
   }
 }
 
-export { host }
+export { host, whenDue }

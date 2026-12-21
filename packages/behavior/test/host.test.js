@@ -93,4 +93,38 @@ describe('host', () => {
     it.later.shift()?.()
     expect(it.views).toHaveLength(seen)
   })
+
+  test('tells the widget the time once it has come, a scheduler that runs a timer sooner scheduling it again', () => {
+    let now = 0
+    /** @type {(() => void)[]} */
+    const due = []
+    /** @type {number[]} */
+    const told = []
+    const timed = {
+      init: () => /** @type {const} */ ([null, [{ at: 500, type: 'setTimer' }]]),
+      step: (/** @type {null} */ state, /** @type {number} */ input) => {
+        told.push(input)
+        return /** @type {const} */ ([state, []])
+      },
+      view: () => null,
+    }
+    host(timed, null, {
+      effect: () => {},
+      implementations: {},
+      now: () => now,
+      // As setTimeout, which runs after the whole milliseconds: a timer for 499.7 ms from now runs after 499
+      schedule: (_at, run) => {
+        due.push(run)
+        return () => {}
+      },
+      time: (at) => at,
+      view: () => {},
+    })
+    now = 499.7
+    due.shift()?.()
+    expect(told).toEqual([])
+    now = 500
+    due.shift()?.()
+    expect(told).toEqual([500])
+  })
 })
