@@ -887,15 +887,9 @@ function step(state, input, host) {
  */
 function withField(binding, field, list) {
   if (field === 'keys') {
-    binding.keys = list
-    return binding
+    return { ...binding, keys: list }
   }
-  if (field === 'mouse') {
-    binding.mouse = list
-  } else {
-    binding.pad = list
-  }
-  return binding
+  return field === 'mouse' ? { ...binding, mouse: list } : { ...binding, pad: list }
 }
 
 /**
@@ -906,7 +900,7 @@ function withField(binding, field, list) {
 function overridden(binding, kept) {
   return kept
     .filter((override) => override.id === binding.id)
-    .reduce((made, override2) => withField({ ...made }, override2.field, override2.bindings), binding)
+    .reduce((made, override2) => withField(made, override2.field, override2.bindings), binding)
 }
 
 /**

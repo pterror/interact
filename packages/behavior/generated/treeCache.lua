@@ -131,9 +131,16 @@ local function with_held(state, held2)
   end
   size2 = size2 + 1
   list[size2] = held2
-  state.nodes = with_key(nodes, text, list)
-  state.size = ((#others) == (#all)) and (state.size + 1) or state.size
-  return state
+  local value = with_key(nodes, text, list)
+  local value2 = ((#others) == (#all)) and (state.size + 1) or state.size
+  local copy2 = {}
+  for k, v in pairs(state.branches) do copy2[k] = v end
+  local copy = {}
+  for k, v in pairs(state) do copy[k] = v end
+  copy.nodes = value
+  copy.size = value2
+  copy.branches = copy2
+  return copy
 end
 
 ---@param state any The state
@@ -202,10 +209,10 @@ local function with_read(state, branch, items)
     list[size2] = { branch = branch, items = items }
     chosen3 = list
   end
-  local value = chosen3
-  branches[text] = value
-  state.branches = branches
-  return state
+  local copy = {}
+  for k, v in pairs(state) do copy[k] = v end
+  copy.branches = with_key(branches, text, chosen3)
+  return copy
 end
 
 --- Forgets a node read under `parent`, and every node under it, unless it is held under another parent since
@@ -231,7 +238,6 @@ local function forget(state, item, from)
     chosen2 = {}
   end
   local all = chosen2
-  local state_size = state.size
   local value = with_read(state, item, {})
   local kept, size = {}, 0
   for i = 1, #all do
@@ -244,18 +250,13 @@ local function forget(state, item, from)
   local copy = {}
   for k, v in pairs(value) do copy[k] = v end
   copy.nodes = with_key(nodes, text, kept)
-  copy.size = state_size - 1
+  copy.size = state.size - 1
   local gone = copy
   local acc = gone
   for i2 = 1, #under do
     local before = acc
     local child = under[i2]
-    local copy3 = {}
-    for k, v in pairs(before.branches) do copy3[k] = v end
-    local copy2 = {}
-    for k, v in pairs(before) do copy2[k] = v end
-    copy2.branches = copy3
-    acc = forget(copy2, child, item)
+    acc = forget(before, child, item)
   end
   return acc
 end
@@ -276,12 +277,7 @@ local function step(state, input, host)
   for i2 = 1, #nodes do
     local was = acc
     local one2 = nodes[i2]
-    local copy2 = {}
-    for k, v in pairs(was.branches) do copy2[k] = v end
-    local copy = {}
-    for k, v in pairs(was) do copy[k] = v end
-    copy.branches = copy2
-    acc = with_held(copy, { node = one2, parent = branch })
+    acc = with_held(was, { node = one2, parent = branch })
   end
   local held2 = acc
   local kept, size = {}, 0
@@ -296,30 +292,20 @@ local function step(state, input, host)
   for i4 = 1, #kept do
     local was2 = acc2
     local item2 = kept[i4]
-    local copy4 = {}
-    for k, v in pairs(was2.branches) do copy4[k] = v end
-    local copy3 = {}
-    for k, v in pairs(was2) do copy3[k] = v end
-    copy3.branches = copy4
-    acc2 = forget(copy3, item2, branch)
+    acc2 = forget(was2, item2, branch)
   end
   local kept2 = acc2
   local chosen
   if branch == nil then
-    local copy6 = {}
-    for k, v in pairs(kept2.branches) do copy6[k] = v end
-    local copy5 = {}
-    for k, v in pairs(kept2) do copy5[k] = v end
-    copy5.roots = items
-    copy5.branches = copy6
-    chosen = copy5
+    local copy2 = {}
+    for k, v in pairs(kept2.branches) do copy2[k] = v end
+    local copy = {}
+    for k, v in pairs(kept2) do copy[k] = v end
+    copy.roots = items
+    copy.branches = copy2
+    chosen = copy
   else
-    local copy8 = {}
-    for k, v in pairs(kept2.branches) do copy8[k] = v end
-    local copy7 = {}
-    for k, v in pairs(kept2) do copy7[k] = v end
-    copy7.branches = copy8
-    chosen = with_read(copy7, branch, items)
+    chosen = with_read(kept2, branch, items)
   end
   return chosen
 end

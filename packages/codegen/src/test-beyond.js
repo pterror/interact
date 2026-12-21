@@ -2,8 +2,9 @@
  * Modules for the generator's tests, not library modules: what the packages' modules don't use (a `let` changed in a
  * loop, bitwise operators over any number, records a state owns nested in it and changed by spreads, a test over the
  * effects a call made, `??` over a result or `null`, `includes` over a slice, an `init` taking nothing, the length of a call's
- * effects, a step's result held whole, a dictionary with one key set, in place and copied, a call reading a record whole after a field of it is changed in place, its values `null` too, and
- * `Math.round` of halves either side of 0)
+ * effects, a step's result held whole, a dictionary with one key set, in place and copied, a call reading a record whole after a field of it is changed in place, its values `null` too,
+ * `Math.round` of halves either side of 0, calls behind guards read after a change, and an input kept and handed on
+ * changed)
  */
 
 /** @typedef {number} i32 */
@@ -520,4 +521,99 @@ function logged(state) {
 
 const keys = { init: keysInit, keptHas, log: logged, own: ownValue, step: keysStep, value: keyValue }
 
-export { bits, count, keys, nest, route, search, stale, tally }
+/** @typedef {Readonly<{ x: i32 }>} Spot */
+/** @typedef {Readonly<{ n: i32, at: Spot | null, marks: readonly i32[] }>} GuardState */
+/** @typedef {Readonly<{ type: 'go', at: Spot | null, by: i32 }>} GuardInput */
+/** @typedef {Readonly<{ type: 'marked', yes: boolean, either: boolean }>} Marked */
+
+/**
+ * @param {GuardState} state - The marks
+ * @param {i32} x - A place
+ * @returns {boolean} Whether it is marked
+ */
+function marked(state, x) {
+  return state.marks.includes(x)
+}
+
+/**
+ * Reads of the state behind guards after the state is changed in place: each runs only where its guard lets it, as a
+ * spot read of `null` would fail
+ * @param {GuardState} state - The marks, and the spot last gone to
+ * @param {GuardInput} input - Where to go, and how far to count
+ * @returns {Result<GuardState, Marked>} The state; whether the last spot was unmarked, and the spot gone to marked
+ */
+function guardStep(state, input) {
+  const last = state.at
+  const next = { ...state, at: input.at, n: (state.n + input.by) | 0 }
+  const yes = last !== null && !marked(state, last.x)
+  const gone = input.at === null ? last === null || marked(state, last.x) : marked(state, input.at.x)
+  return [next, [{ either: gone, type: 'marked', yes }]]
+}
+
+/**
+ * @param {Readonly<{ marks: readonly i32[] }>} params - The places marked
+ * @returns {Result<GuardState, Marked>} The state
+ */
+function guardInit(params) {
+  return [{ at: null, marks: params.marks, n: 0 }, []]
+}
+
+const guard = { init: guardInit, step: guardStep }
+
+/** @typedef {Readonly<{ type: 'say', word: string, n: i32 }>} RelayInput */
+/** @typedef {Readonly<{ heard: readonly RelayInput[], n: i32 }>} RelayState */
+/** @typedef {Readonly<{ type: 'said', word: string }>} Said */
+
+/**
+ * @param {RelayState} state - What was heard
+ * @param {RelayInput} input - A word
+ * @returns {Result<RelayState, Said>} The count added to; the word said
+ */
+function spoken(state, input) {
+  return [{ ...state, n: (state.n + input.n) | 0 }, [{ type: 'said', word: input.word }]]
+}
+
+/**
+ * Keeps a word heard, then says it changed: a record kept whole in an array isn't changed in place afterwards
+ * @param {RelayState} state - What was heard
+ * @param {RelayInput} input - A word
+ * @returns {Result<RelayState, Said>} The state
+ */
+function echoed(state, input) {
+  return spoken({ ...state, heard: [...state.heard, input] }, { ...input, word: `${input.word}!` })
+}
+
+/**
+ * The input kept and handed on changed (`{ ...input, word }`), straight or through a function taking it: the input is
+ * the caller's, so it is copied, never changed
+ * @param {RelayState} state - What was heard
+ * @param {RelayInput} input - A word
+ * @returns {Result<RelayState, Said>} The state; the words said
+ */
+function relayStep(state, input) {
+  if (input.n % 2 === 0) {
+    const [next, made] = echoed(state, input)
+    return [next, [...made, { type: 'said', word: input.word }]]
+  }
+  const kept = { ...state, heard: [...state.heard, input] }
+  const [next, made] = spoken(kept, { ...input, word: `${input.word}?` })
+  return [next, [...made, { type: 'said', word: input.word }]]
+}
+
+/**
+ * @returns {Result<RelayState, Said>} Nothing heard
+ */
+function relayInit() {
+  return [{ heard: [], n: 0 }, []]
+}
+
+/**
+ * @param {RelayState} state - What was heard
+ * @returns {readonly string[]} The words heard
+ */
+function heardWords(state) {
+  return state.heard.map((one) => one.word)
+}
+
+const relay = { heard: heardWords, init: relayInit, step: relayStep }
+export { bits, count, guard, keys, nest, relay, route, search, stale, tally }

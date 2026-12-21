@@ -64,7 +64,7 @@ import {
   schemesInputs,
   sourceLines,
 } from './test-behavior.js'
-import { bits, count, keys, nest, route, search, stale, tally } from './test-beyond.js'
+import { bits, count, guard, keys, nest, relay, route, search, stale, tally } from './test-beyond.js'
 import { random, toLua } from './test-data.js'
 import { indexed } from './test-indexed.js'
 import { lateListbox } from './test-late-listbox.js'
@@ -144,6 +144,7 @@ const MODULES = [
     disclosure,
     drag,
     fixture,
+    guard,
     indexed,
     indexedCombobox,
     indexedFullListbox,
@@ -157,6 +158,7 @@ const MODULES = [
     stale,
     rangeSelection,
     rebinding,
+    relay,
     reorder,
     switchWidget,
     toggleButton,

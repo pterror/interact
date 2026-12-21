@@ -882,10 +882,22 @@ local function with_clash(entry, bindings2)
     end
   end
   local clash = found
-  if not (clash == nil) then
-    entry.error = "\"" .. clash .. "\" is both a binding and the start of a sequence"
+  local chosen
+  if clash == nil then
+    chosen = entry
+  else
+    local list, size = {}, 0
+    for i = 1, #entry.prefixes do
+      size = size + 1
+      list[size] = entry.prefixes[i]
+    end
+    local copy = {}
+    for k, v in pairs(entry) do copy[k] = v end
+    copy.error = "\"" .. clash .. "\" is both a binding and the start of a sequence"
+    copy.prefixes = list
+    chosen = copy
   end
-  return entry
+  return chosen
 end
 
 --- The tables, parsed
@@ -907,15 +919,7 @@ local function compile(tables, syntax)
       local mapped4 = {}
       for i4 = 1, #binding2.entries do
         local entry = binding2.entries[i4]
-        local list, size = {}, 0
-        for i = 1, #entry.prefixes do
-          size = size + 1
-          list[size] = entry.prefixes[i]
-        end
-        local copy2 = {}
-        for k, v in pairs(entry) do copy2[k] = v end
-        copy2.prefixes = list
-        mapped4[i4] = with_clash(copy2, parsed)
+        mapped4[i4] = with_clash(entry, parsed)
       end
       local copy = {}
       for k, v in pairs(binding2) do copy[k] = v end
@@ -1189,15 +1193,20 @@ local function hold_of(state, down)
   else
     chosen2 = ref_of(chosen)
   end
-  down.holding = chosen2
-  down.timing = false
+  local copy2 = {}
+  for k, v in pairs(down.query) do copy2[k] = v end
+  local copy = {}
+  for k, v in pairs(down) do copy[k] = v end
+  copy.holding = chosen2
+  copy.timing = false
+  copy.query = copy2
   local chosen3
   if chosen == nil then
     chosen3 = nil
   else
     chosen3 = command_of(chosen, "hold", down.input, down.where)
   end
-  return { down = down, effect = chosen3 }
+  return { down = copy, effect = chosen3 }
 end
 
 --- Runs the holds that are due
@@ -1207,18 +1216,7 @@ local function due(state, now)
   local mapped = {}
   for i = 1, #state.downs do
     local down = state.downs[i]
-    local chosen
-    if down.timing and ((down.at + state.holdDelay) <= now) then
-      local copy2 = {}
-      for k, v in pairs(down.query) do copy2[k] = v end
-      local copy = {}
-      for k, v in pairs(down) do copy[k] = v end
-      copy.query = copy2
-      chosen = hold_of(state, copy)
-    else
-      chosen = { down = down }
-    end
-    mapped[i] = chosen
+    mapped[i] = (down.timing and ((down.at + state.holdDelay) <= now)) and (hold_of(state, down)) or ({ down = down })
   end
   local timed = mapped
   local mapped2 = {}
@@ -1939,18 +1937,21 @@ end
 local function pointer(state, input, where)
   local name = mouse_parse_mouse_button_name(input.button)
   local id = "mouse:" .. string.format("%d", input.pointer) .. ":" .. name
-  where.text = false
+  local copy = {}
+  for k, v in pairs(where) do copy[k] = v end
+  copy.text = false
+  local at = copy
   if input.phase == "down" then
     if name == "" then
       return state, {}
     else
-      return press_down(state, { device = "mouse", id = id, input = input, now = input.now, pointer = input.pointer, query = mouse_query(name, modifiers_of(input)), ["repeat"] = false, where = where })
+      return press_down(state, { device = "mouse", id = id, input = input, now = input.now, pointer = input.pointer, query = mouse_query(name, modifiers_of(input)), ["repeat"] = false, where = at })
     end
   elseif input.phase == "up" then
     if name == "" then
       return state, {}
     else
-      return release(state, id, input, where)
+      return release(state, id, input, at)
     end
   elseif input.phase == "move" then
     return state, {}
@@ -1995,8 +1996,11 @@ local function wheel(state, input, where)
   local mods = modifiers_of(input)
   local query = mouse_query(direction, mods)
   local lookup = modifiers_modifier_prefix(mods) .. direction
-  where.text = false
-  if (first_there(state, "press", "mouse", query, where)) == nil then
+  local copy = {}
+  for k, v in pairs(where) do copy[k] = v end
+  copy.text = false
+  local at = copy
+  if (first_there(state, "press", "mouse", query, at)) == nil then
     return state, {}
   end
   local found = nil
@@ -2012,10 +2016,10 @@ local function wheel(state, input, where)
   if (going == nil) or ((input.now - going.last) > state.wheelIdle) then
     chosen = { amount = 0, last = input.now, lookup = lookup, ours = true }
   else
-    local copy = {}
-    for k, v in pairs(going) do copy[k] = v end
-    copy.last = input.now
-    chosen = copy
+    local copy2 = {}
+    for k, v in pairs(going) do copy2[k] = v end
+    copy2.last = input.now
+    chosen = copy2
   end
   local gesture2 = chosen
   local kept, size = {}, 0
@@ -2046,17 +2050,17 @@ local function wheel(state, input, where)
       size3 = size3 + 1
       list2[size3] = others[i]
     end
-    local copy2 = {}
-    for k, v in pairs(gesture2) do copy2[k] = v end
-    copy2.amount = amount
+    local copy3 = {}
+    for k, v in pairs(gesture2) do copy3[k] = v end
+    copy3.amount = amount
     size3 = size3 + 1
-    list2[size3] = copy2
+    list2[size3] = copy3
     state.wheels = list2
     return state, { consume }
   end
   local id = "wheel:" .. lookup
-  local pressed, down = press_down(state, { device = "mouse", id = id, input = input, now = input.now, query = query, ["repeat"] = false, where = where })
-  local released, up = release(pressed, id, input, where)
+  local pressed, down = press_down(state, { device = "mouse", id = id, input = input, now = input.now, query = query, ["repeat"] = false, where = at })
+  local released, up = release(pressed, id, input, at)
   local all = false
   for i3 = 1, #down do
     local effect = down[i3]
@@ -2071,12 +2075,12 @@ local function wheel(state, input, where)
     size4 = size4 + 1
     list3[size4] = others[i]
   end
-  local copy3 = {}
-  for k, v in pairs(gesture2) do copy3[k] = v end
-  copy3.amount = amount
-  copy3.ours = ours
+  local copy4 = {}
+  for k, v in pairs(gesture2) do copy4[k] = v end
+  copy4.amount = amount
+  copy4.ours = ours
   size4 = size4 + 1
-  list3[size4] = copy3
+  list3[size4] = copy4
   released.wheels = list3
   local list4, size5 = {}, 0
   local kept2, size6 = {}, 0
@@ -2133,7 +2137,10 @@ local function device_step(state, input, where)
       return press_down(state, { device = "keys", id = key_id_of(input), input = input, now = input.now, query = key_parse_key_query(input, state.syntax), ["repeat"] = input["repeat"], where = where })
     end
   elseif input.type == "keyUp" then
-    return release(state, key_id_of(input), input, where)
+    local value = key_id_of(input)
+    local copy = {}
+    for k, v in pairs(where) do copy[k] = v end
+    return release(state, value, input, copy)
   elseif input.type == "pointer" then
     return pointer(state, input, where)
   elseif input.type == "wheel" then
@@ -2141,14 +2148,17 @@ local function device_step(state, input, where)
   elseif input.type == "padButton" then
     local name = pad_parse_pad_button_name(input.button)
     local id = "pad:" .. number_string(input.pad) .. ":" .. number_string(input.button)
-    where.text = false
+    local copy2 = {}
+    for k, v in pairs(where) do copy2[k] = v end
+    copy2.text = false
+    local at = copy2
     if name == "" then
       return state, {}
     end
     if input.pressed then
-      return press_down(state, { device = "pad", id = id, input = input, now = input.now, query = { bare = { name }, exact = { name }, mods = modifiers_no_modifiers }, ["repeat"] = false, where = where })
+      return press_down(state, { device = "pad", id = id, input = input, now = input.now, query = { bare = { name }, exact = { name }, mods = modifiers_no_modifiers }, ["repeat"] = false, where = at })
     else
-      return release(state, id, input, where)
+      return release(state, id, input, at)
     end
   elseif input.type == "keyboardLost" then
     local kept, size = {}, 0
@@ -2248,10 +2258,7 @@ end
 local function step(state, input)
   if input.type == "input" then
     local ready, holds = due(state, input.input.now)
-    local value = input.where
-    local copy = {}
-    for k, v in pairs(value) do copy[k] = v end
-    local after, made = device_step(ready, input.input, copy)
+    local after, made = device_step(ready, input.input, input.where)
     local list, size = {}, 0
     for i = 1, #holds do
       size = size + 1

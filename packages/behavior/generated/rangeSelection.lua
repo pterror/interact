@@ -766,57 +766,36 @@ end
 local function settle(state, effects)
   local now1, now2 = state, effects
   while can_run(now1) do
-    local value = now1
-    local list, size = {}, 0
-    for i = 1, #value.knownMerged do
-      size = size + 1
-      list[size] = value.knownMerged[i]
-    end
-    local list2, size2 = {}, 0
-    for i = 1, #value.knownPlaces do
-      size2 = size2 + 1
-      list2[size2] = value.knownPlaces[i]
-    end
-    local list3, size3 = {}, 0
-    for i = 1, #value.queue do
-      size3 = size3 + 1
-      list3[size3] = value.queue[i]
-    end
-    local copy = {}
-    for k, v in pairs(value) do copy[k] = v end
-    copy.knownMerged = list
-    copy.knownPlaces = list2
-    copy.queue = list3
-    now1, now2 = run_first(copy, now2)
+    now1, now2 = run_first(now1, now2)
   end
   local ready, made = now1, now2
   local head = ready.queue[1]
   local stuck = (head ~= nil) and includes(ready.unanswered, head.item)
   local chosen
   if stuck then
-    local list4, size4 = {}, 0
+    local list, size = {}, 0
     for i = 1, #ready.knownMerged do
-      size4 = size4 + 1
-      list4[size4] = ready.knownMerged[i]
+      size = size + 1
+      list[size] = ready.knownMerged[i]
     end
-    local list5, size5 = {}, 0
+    local list2, size2 = {}, 0
     for i = 1, #ready.knownPlaces do
-      size5 = size5 + 1
-      list5[size5] = ready.knownPlaces[i]
+      size2 = size2 + 1
+      list2[size2] = ready.knownPlaces[i]
     end
-    local copy2 = {}
-    for k, v in pairs(ready) do copy2[k] = v end
-    copy2.queue = {}
-    copy2.knownMerged = list4
-    copy2.knownPlaces = list5
-    chosen = copy2
+    local copy = {}
+    for k, v in pairs(ready) do copy[k] = v end
+    copy.queue = {}
+    copy.knownMerged = list
+    copy.knownPlaces = list2
+    chosen = copy
   else
     chosen = ready
   end
   local settled = chosen
   local items = placed(settled)
   local against = others(settled)
-  local kept, size6 = {}, 0
+  local kept, size3 = {}, 0
   for i = 1, #settled.known do
     local one = settled.known[i]
     local test = includes(items, one.item)
@@ -832,8 +811,8 @@ local function settle(state, effects)
       test = all
     end
     if test then
-      size6 = size6 + 1
-      kept[size6] = settled.known[i]
+      size3 = size3 + 1
+      kept[size3] = settled.known[i]
     end
   end
   local needed = kept
@@ -841,30 +820,30 @@ local function settle(state, effects)
   if (#needed) == (#settled.known) then
     chosen2 = settled
   else
-    local list6, size7 = {}, 0
+    local list3, size4 = {}, 0
     for i = 1, #settled.knownMerged do
-      size7 = size7 + 1
-      list6[size7] = settled.knownMerged[i]
+      size4 = size4 + 1
+      list3[size4] = settled.knownMerged[i]
     end
-    local list7, size8 = {}, 0
+    local list4, size5 = {}, 0
     for i = 1, #settled.knownPlaces do
-      size8 = size8 + 1
-      list7[size8] = settled.knownPlaces[i]
+      size5 = size5 + 1
+      list4[size5] = settled.knownPlaces[i]
     end
-    local list8, size9 = {}, 0
+    local list5, size6 = {}, 0
     for i = 1, #settled.queue do
-      size9 = size9 + 1
-      list8[size9] = settled.queue[i]
+      size6 = size6 + 1
+      list5[size6] = settled.queue[i]
     end
-    local copy3 = {}
-    for k, v in pairs(settled) do copy3[k] = v end
-    copy3.knownMerged = list6
-    copy3.knownPlaces = list7
-    copy3.queue = list8
-    chosen2 = with_known(copy3, needed)
+    local copy2 = {}
+    for k, v in pairs(settled) do copy2[k] = v end
+    copy2.knownMerged = list3
+    copy2.knownPlaces = list4
+    copy2.queue = list5
+    chosen2 = with_known(copy2, needed)
   end
   local kept2 = chosen2
-  local kept3, size10 = {}, 0
+  local kept3, size7 = {}, 0
   for i3 = 1, #items do
     local item = items[i3]
     local test2 = (not includes(kept2.unanswered, item))
@@ -880,46 +859,46 @@ local function settle(state, effects)
       test2 = all2
     end
     if test2 then
-      size10 = size10 + 1
-      kept3[size10] = items[i3]
+      size7 = size7 + 1
+      kept3[size7] = items[i3]
     end
   end
   local missing = kept3
   if (#missing) == 0 then
-    local list9, size11 = {}, 0
+    local list6, size8 = {}, 0
     for i = 1, #kept2.knownMerged do
-      size11 = size11 + 1
-      list9[size11] = kept2.knownMerged[i]
+      size8 = size8 + 1
+      list6[size8] = kept2.knownMerged[i]
     end
-    local list10, size12 = {}, 0
+    local list7, size9 = {}, 0
     for i = 1, #kept2.knownPlaces do
-      size12 = size12 + 1
-      list10[size12] = kept2.knownPlaces[i]
+      size9 = size9 + 1
+      list7[size9] = kept2.knownPlaces[i]
     end
-    local list11, size13 = {}, 0
+    local list8, size10 = {}, 0
     for i = 1, #kept2.queue do
-      size13 = size13 + 1
-      list11[size13] = kept2.queue[i]
+      size10 = size10 + 1
+      list8[size10] = kept2.queue[i]
     end
-    local copy4 = {}
-    for k, v in pairs(kept2) do copy4[k] = v end
-    copy4.asked = 0
-    copy4.askedItems = {}
-    copy4.askedOthers = {}
-    copy4.knownMerged = list9
-    copy4.knownPlaces = list10
-    copy4.queue = list11
-    local list12, size14 = {}, 0
+    local copy3 = {}
+    for k, v in pairs(kept2) do copy3[k] = v end
+    copy3.asked = 0
+    copy3.askedItems = {}
+    copy3.askedOthers = {}
+    copy3.knownMerged = list6
+    copy3.knownPlaces = list7
+    copy3.queue = list8
+    local list9, size11 = {}, 0
     for i = 1, #made do
-      size14 = size14 + 1
-      list12[size14] = made[i]
+      size11 = size11 + 1
+      list9[size11] = made[i]
     end
-    local list13 = cancel_out(kept2)
-    for i = 1, #list13 do
-      size14 = size14 + 1
-      list12[size14] = list13[i]
+    local list10 = cancel_out(kept2)
+    for i = 1, #list10 do
+      size11 = size11 + 1
+      list9[size11] = list10[i]
     end
-    return copy4, list12
+    return copy3, list9
   end
   local test3 = (kept2.asked ~= 0)
   if test3 then
@@ -949,44 +928,44 @@ local function settle(state, effects)
     return kept2, made
   end
   local id = kept2.last + 1
-  local list14, size15 = {}, 0
+  local list11, size12 = {}, 0
   for i = 1, #kept2.knownMerged do
-    size15 = size15 + 1
-    list14[size15] = kept2.knownMerged[i]
+    size12 = size12 + 1
+    list11[size12] = kept2.knownMerged[i]
   end
-  local list15, size16 = {}, 0
+  local list12, size13 = {}, 0
   for i = 1, #kept2.knownPlaces do
-    size16 = size16 + 1
-    list15[size16] = kept2.knownPlaces[i]
+    size13 = size13 + 1
+    list12[size13] = kept2.knownPlaces[i]
   end
-  local list16, size17 = {}, 0
+  local list13, size14 = {}, 0
   for i = 1, #kept2.queue do
-    size17 = size17 + 1
-    list16[size17] = kept2.queue[i]
+    size14 = size14 + 1
+    list13[size14] = kept2.queue[i]
   end
-  local copy5 = {}
-  for k, v in pairs(kept2) do copy5[k] = v end
-  copy5.asked = id
-  copy5.askedItems = missing
-  copy5.askedOthers = against
-  copy5.failed = nil
-  copy5.last = id
-  copy5.knownMerged = list14
-  copy5.knownPlaces = list15
-  copy5.queue = list16
-  local list17, size18 = {}, 0
+  local copy4 = {}
+  for k, v in pairs(kept2) do copy4[k] = v end
+  copy4.asked = id
+  copy4.askedItems = missing
+  copy4.askedOthers = against
+  copy4.failed = nil
+  copy4.last = id
+  copy4.knownMerged = list11
+  copy4.knownPlaces = list12
+  copy4.queue = list13
+  local list14, size15 = {}, 0
   for i = 1, #made do
-    size18 = size18 + 1
-    list17[size18] = made[i]
+    size15 = size15 + 1
+    list14[size15] = made[i]
   end
-  local list18 = cancel_out(kept2)
-  for i = 1, #list18 do
-    size18 = size18 + 1
-    list17[size18] = list18[i]
+  local list15 = cancel_out(kept2)
+  for i = 1, #list15 do
+    size15 = size15 + 1
+    list14[size15] = list15[i]
   end
-  size18 = size18 + 1
-  list17[size18] = { id = id, items = missing, others = against, question = "compare" }
-  return copy5, list17
+  size15 = size15 + 1
+  list14[size15] = { id = id, items = missing, others = against, question = "compare" }
+  return copy4, list14
 end
 
 --- Makes the waiting moves whose comparisons are known, in order, and drops the rest if what the first needs won't

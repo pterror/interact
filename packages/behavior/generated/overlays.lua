@@ -201,8 +201,10 @@ local function ask_one(state, at, out)
     mapped[i] = chosen
   end
   local overlays2 = mapped
-  state.last = id
-  state.overlays = overlays2
+  local copy2 = {}
+  for k, v in pairs(state) do copy2[k] = v end
+  copy2.last = id
+  copy2.overlays = overlays2
   local list, size = {}, 0
   for i = 1, #out do
     size = size + 1
@@ -215,7 +217,7 @@ local function ask_one(state, at, out)
   end
   size = size + 1
   list[size] = { from = 0, id = id, nodes = question_nodes, overlay = at, question = "overlay", text = question_text, to = length }
-  return state, list
+  return copy2, list
 end
 
 --- Asks every overlay again
@@ -226,9 +228,7 @@ local function ask_all(state)
     local asked = acc
     local _overlay = state.overlays[i]
     local at = i - 1
-    local copy = {}
-    for k, v in pairs(asked[1]) do copy[k] = v end
-    acc = { ask_one(copy, at, asked[2]) }
+    acc = { ask_one(asked[1], at, asked[2]) }
   end
   return acc[1], acc[2]
 end
@@ -251,7 +251,6 @@ local function edited_overlay(overlay, op)
   end
   size = size + 1
   list[size] = op
-  overlay.pending = list
   local list2, size2 = {}, 0
   for i = 1, #overlay.since do
     size2 = size2 + 1
@@ -259,8 +258,11 @@ local function edited_overlay(overlay, op)
   end
   size2 = size2 + 1
   list2[size2] = op
-  overlay.since = list2
-  return overlay
+  local copy = {}
+  for k, v in pairs(overlay) do copy[k] = v end
+  copy.pending = list
+  copy.since = list2
+  return copy
 end
 
 --- Asks an overlay again, giving up its question out
@@ -327,9 +329,7 @@ local function step(state, input, host)
     local mapped = {}
     for i = 1, #state.overlays do
       local overlay = state.overlays[i]
-      local copy = {}
-      for k, v in pairs(overlay) do copy[k] = v end
-      mapped[i] = edited_overlay(copy, op)
+      mapped[i] = edited_overlay(overlay, op)
     end
     local overlays2 = mapped
     local list, size = {}, 0
@@ -385,10 +385,10 @@ local function step(state, input, host)
     local mapped2 = {}
     for i4 = 1, #state.overlays do
       local overlay4 = state.overlays[i4]
-      local copy2 = {}
-      for k, v in pairs(overlay4) do copy2[k] = v end
-      copy2.asked = 0
-      mapped2[i4] = copy2
+      local copy = {}
+      for k, v in pairs(overlay4) do copy[k] = v end
+      copy.asked = 0
+      mapped2[i4] = copy
     end
     local overlays3 = mapped2
     state.overlays = overlays3

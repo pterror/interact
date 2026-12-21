@@ -805,10 +805,9 @@ function withClash(entry, bindings) {
     return entry
   }
   const clash = withClashFind(entry.prefixes, bindings, entry)
-  if (!(clash === undefined)) {
-    entry.error = `"${clash}" is both a binding and the start of a sequence`
-  }
-  return entry
+  return clash === undefined
+    ? entry
+    : { ...entry, error: `"${clash}" is both a binding and the start of a sequence`, prefixes: [...entry.prefixes] }
 }
 
 /**
@@ -822,7 +821,7 @@ function compile(tables, syntax) {
     return {
       bindings: parsed.map((binding2) => ({
         ...binding2,
-        entries: binding2.entries.map((entry) => withClash({ ...entry, prefixes: [...entry.prefixes] }, parsed)),
+        entries: binding2.entries.map((entry) => withClash(entry, parsed)),
       })),
       scope: table.scope,
     }
@@ -1220,9 +1219,10 @@ function commandOf(binding, phase, input, where) {
  */
 function holdOf(state, down) {
   const chosen = firstThere(state, 'hold', down.device, down.query, down.where)
-  down.holding = chosen === null ? null : refOf(chosen)
-  down.timing = false
-  return { down, effect: chosen === null ? null : commandOf(chosen, 'hold', down.input, down.where) }
+  return {
+    down: { ...down, holding: chosen === null ? null : refOf(chosen), timing: false, query: { ...down.query } },
+    effect: chosen === null ? null : commandOf(chosen, 'hold', down.input, down.where),
+  }
 }
 
 /**
@@ -1232,9 +1232,7 @@ function holdOf(state, down) {
  */
 function due(state, now) {
   const timed = state.downs.map((down) =>
-    down.timing && down.at + state.holdDelay <= now
-      ? holdOf(state, { ...down, query: { ...down.query } })
-      : { down, effect: null },
+    down.timing && down.at + state.holdDelay <= now ? holdOf(state, down) : { down, effect: null },
   )
   state.downs = timed.map((one) => one.down)
   return [state, timed.map((one2) => one2.effect).filter((effect) => effect !== null)]
@@ -1946,7 +1944,7 @@ function releaseAll(state, downs, input) {
 function pointer(state, input, where) {
   const name = mouseParseMouseButtonName(input.button)
   const id = `mouse:${String(input.pointer)}:${name}`
-  where.text = false
+  const at = { ...where, text: false }
   switch (input.phase) {
     case 'down': {
       return name === ''
@@ -1959,11 +1957,11 @@ function pointer(state, input, where) {
             pointer: input.pointer,
             query: mouseQuery(name, modifiersOf(input)),
             repeat: false,
-            where,
+            where: at,
           })
     }
     case 'up': {
-      return name === '' ? [state, []] : release(state, id, input, where)
+      return name === '' ? [state, []] : release(state, id, input, at)
     }
     case 'move': {
       return [state, []]
@@ -2042,8 +2040,8 @@ function wheel(state, input, where) {
   const mods = modifiersOf(input)
   const query = mouseQuery(direction, mods)
   const lookup = `${modifiersModifierPrefix(mods)}${direction}`
-  where.text = false
-  if (firstThere(state, 'press', 'mouse', query, where) === null) {
+  const at = { ...where, text: false }
+  if (firstThere(state, 'press', 'mouse', query, at) === null) {
     return [state, []]
   }
   const going = wheelFind(state.wheels, lookup)
@@ -2071,9 +2069,9 @@ function wheel(state, input, where) {
     pointer: null,
     query,
     repeat: false,
-    where,
+    where: at,
   })
-  const [released, up] = release(pressed, id, input, where)
+  const [released, up] = release(pressed, id, input, at)
   const ours = wheelSome(down)
   released.wheels = [...others, { ...gesture, amount, ours }]
   return [released, [...[...down, ...up].filter((effect) => effect.type !== 'consume'), CONSUME]]
@@ -2110,7 +2108,7 @@ function deviceStep(state, input, where) {
           })
     }
     case 'keyUp': {
-      return release(state, keyIdOf(input), input, where)
+      return release(state, keyIdOf(input), input, { ...where })
     }
     case 'pointer': {
       return pointer(state, input, where)
@@ -2121,7 +2119,7 @@ function deviceStep(state, input, where) {
     case 'padButton': {
       const name = padParsePadButtonName(input.button)
       const id = `pad:${String(input.pad)}:${String(input.button)}`
-      where.text = false
+      const at = { ...where, text: false }
       if (name === '') {
         return [state, []]
       }
@@ -2134,9 +2132,9 @@ function deviceStep(state, input, where) {
             pointer: null,
             query: { bare: [name], exact: [name], mods: modifiersNO_MODIFIERS },
             repeat: false,
-            where,
+            where: at,
           })
-        : release(state, id, input, where)
+        : release(state, id, input, at)
     }
     case 'keyboardLost': {
       return releaseAll(
@@ -2184,8 +2182,7 @@ function step(state, input) {
   switch (input.type) {
     case 'input': {
       const [ready, holds] = due(state, input.input.now)
-      const value = input.where
-      const [after, made] = deviceStep(ready, input.input, { ...value })
+      const [after, made] = deviceStep(ready, input.input, input.where)
       return withTimer([after, [...holds, ...made]])
     }
     case 'time': {

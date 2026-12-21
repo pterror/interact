@@ -522,11 +522,7 @@ function settleEvery2(list, kept) {
 function settle(state, effects) {
   let now = [state, effects]
   while (canRun(now[0])) {
-    const value = now[0]
-    now = runFirst(
-      { ...value, knownMerged: [...value.knownMerged], knownPlaces: [...value.knownPlaces], queue: [...value.queue] },
-      now[1],
-    )
+    now = runFirst(now[0], now[1])
   }
   const [ready, made] = now
   const head = ready.queue[0]

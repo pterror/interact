@@ -3,20 +3,6 @@
 const EFFECTS = {}
 
 /**
- * Sets a key of a dictionary as `{ ...dictionary, [key]: value }` holds it: `__proto__` as a key of its own
- * @param dictionary - The dictionary
- * @param key - The key
- * @param value - Its value
- */
-function putKey(dictionary, key, value) {
-  if (key === '__proto__') {
-    Object.defineProperty(dictionary, key, { configurable: true, enumerable: true, value, writable: true })
-  } else {
-    dictionary[key] = value
-  }
-}
-
-/**
  * @param _params - Nothing
  */
 function init(_params, host) {
@@ -62,9 +48,12 @@ function withHeld(state, held) {
   const { nodes } = state
   const all = Object.hasOwn(nodes, text) ? (nodes[text] ?? []) : []
   const others = all.filter((one) => one.node.item !== held.node.item)
-  state.nodes = { ...nodes, [text]: [...others, held] }
-  state.size = others.length === all.length ? state.size + 1 : state.size
-  return state
+  return {
+    ...state,
+    nodes: { ...nodes, [text]: [...others, held] },
+    size: others.length === all.length ? state.size + 1 : state.size,
+    branches: { ...state.branches },
+  }
 }
 
 /**
@@ -103,10 +92,7 @@ function withRead(state, branch, items) {
   const { branches } = state
   const all = Object.hasOwn(branches, text) ? (branches[text] ?? []) : []
   const others = all.filter((one) => one.branch !== branch)
-  const value = items.length === 0 ? others : [...others, { branch, items }]
-  putKey(branches, text, value)
-  state.branches = branches
-  return state
+  return { ...state, branches: { ...branches, [text]: items.length === 0 ? others : [...others, { branch, items }] } }
 }
 
 /**
@@ -124,13 +110,12 @@ function forget(state, item, from) {
   const text = String(item)
   const { nodes } = state
   const all = Object.hasOwn(nodes, text) ? (nodes[text] ?? []) : []
-  const stateSize = state.size
   const gone = {
     ...withRead(state, item, []),
     nodes: { ...nodes, [text]: all.filter((one) => one.node.item !== item) },
-    size: stateSize - 1,
+    size: state.size - 1,
   }
-  return under.reduce((before, child) => forget({ ...before, branches: { ...before.branches } }, child, item), gone)
+  return under.reduce((before, child) => forget(before, child, item), gone)
 }
 
 /**
@@ -142,16 +127,9 @@ function step(state, input, host) {
   const { nodes } = input
   const items = nodes.map((one) => one.item)
   const before = childrenOf(state, branch)
-  const held = nodes.reduce(
-    (was, one2) => withHeld({ ...was, branches: { ...was.branches } }, { node: one2, parent: branch }),
-    state,
-  )
-  const kept = before
-    .filter((item) => !items.includes(item))
-    .reduce((was2, item2) => forget({ ...was2, branches: { ...was2.branches } }, item2, branch), held)
-  return branch === null
-    ? { ...kept, roots: items, branches: { ...kept.branches } }
-    : withRead({ ...kept, branches: { ...kept.branches } }, branch, items)
+  const held = nodes.reduce((was, one2) => withHeld(was, { node: one2, parent: branch }), state)
+  const kept = before.filter((item) => !items.includes(item)).reduce((was2, item2) => forget(was2, item2, branch), held)
+  return branch === null ? { ...kept, roots: items, branches: { ...kept.branches } } : withRead(kept, branch, items)
 }
 
 /**

@@ -1831,6 +1831,16 @@ const LISTED = {
     params: (pick) => ({ n: pick.int(10) }),
     reads: () => [],
   },
+  guard: {
+    inputs: (pick) => [{ at: pick.chance(40) ? null : { x: pick.int(6) }, by: pick.int(5) - 2, type: 'go' }],
+    params: (pick) => ({ marks: Array.from({ length: pick.int(4) }, () => pick.int(6)) }),
+    reads: () => [],
+  },
+  relay: {
+    inputs: (pick) => [{ n: pick.int(5), type: 'say', word: pick.pick(['a', 'b', 'c']) }],
+    params: () => ({}),
+    reads: () => plainReads(['heard']),
+  },
   keys: {
     inputs: (pick) => {
       const key = pick.chance(30) ? pick.int(4) : pick.pick(['a', 'b', '1', '__proto__', 'toString'])

@@ -488,14 +488,7 @@ function commanded(w, impl, state, input) {
     case 'menuToggle':
     case 'menuType': {
       const move = menuMove(input.command)
-      return move === null || !menuOpen(state.menu)
-        ? [state, []]
-        : toMenu(
-            impl,
-            state,
-            { command: move, item: input.item, now: input.now, text: input.text, type: 'command' },
-            [],
-          )
+      return move === null || !menuOpen(state.menu) ? [state, []] : toMenu(impl, state, { ...input, command: move }, [])
     }
     default: {
       return [state, []]
@@ -513,11 +506,15 @@ function commanded(w, impl, state, input) {
  * @returns {Result<ToolbarState<C, M, L>, ToolbarEffect>} The state after
  */
 function focused(w, impl, state, at) {
+  const moved = { ...state, focus: at }
   const inMenus = at === null ? null : menusRef(impl, state, at.part, at.item)
   const item = at?.item ?? null
-  const button = (at?.part ?? '') === ITEM && isButton(impl, state, item)
-  const moved = { ...state, focus: at }
-  if (item === null || !button || item === navigation.active(state.navigation)) {
+  if (
+    item === null ||
+    (at?.part ?? '') !== ITEM ||
+    !isButton(impl, state, item) ||
+    item === navigation.active(state.navigation)
+  ) {
     return toMenu(impl, moved, { part: inMenus, type: 'focused' }, [])
   }
   const [navigated, made] = w.navigate(w, impl, { ...moved, waiting: [] }, { item, type: 'toItem' }, [])

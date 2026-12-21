@@ -106,10 +106,8 @@ function askOne(state, at, out) {
   const overlays = state.overlays.map((one, place) =>
     place === at ? { ...one, asked: id, pending: state.edits } : one,
   )
-  state.last = id
-  state.overlays = overlays
   return [
-    state,
+    { ...state, last: id, overlays },
     [
       ...out,
       ...(overlay.asked === 0 ? [] : [{ cancel: overlay.asked }]),
@@ -123,7 +121,7 @@ function askOne(state, at, out) {
  * @param state - The state
  */
 function askAll(state) {
-  return state.overlays.reduce((asked, _overlay, at) => askOne({ ...asked[0] }, at, asked[1]), [state, []])
+  return state.overlays.reduce((asked, _overlay, at) => askOne(asked[0], at, asked[1]), [state, []])
 }
 
 /**
@@ -141,9 +139,7 @@ function askAll2(state, host) {
  * @param op - An edit
  */
 function editedOverlay(overlay, op) {
-  overlay.pending = [...overlay.pending, op]
-  overlay.since = [...overlay.since, op]
-  return overlay
+  return { ...overlay, pending: [...overlay.pending, op], since: [...overlay.since, op] }
 }
 
 /**
@@ -199,7 +195,7 @@ function step(state, input, host) {
     }
     case 'edited': {
       const { op } = input
-      const overlays = state.overlays.map((overlay) => editedOverlay({ ...overlay }, op))
+      const overlays = state.overlays.map((overlay) => editedOverlay(overlay, op))
       state.edits = [...state.edits, op]
       state.overlays = overlays
       return state

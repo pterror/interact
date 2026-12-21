@@ -950,15 +950,24 @@ end
 ---@param list any Its bindings in the field
 local function with_field(binding, field, list)
   if field == "keys" then
-    binding.keys = list
-    return binding
+    local copy = {}
+    for k, v in pairs(binding) do copy[k] = v end
+    copy.keys = list
+    return copy
   end
+  local chosen
   if field == "mouse" then
-    binding.mouse = list
+    local copy2 = {}
+    for k, v in pairs(binding) do copy2[k] = v end
+    copy2.mouse = list
+    chosen = copy2
   else
-    binding.pad = list
+    local copy3 = {}
+    for k, v in pairs(binding) do copy3[k] = v end
+    copy3.pad = list
+    chosen = copy3
   end
-  return binding
+  return chosen
 end
 
 --- A binding as a person has it
@@ -977,9 +986,7 @@ local function overridden(binding, kept)
   for i2 = 1, #kept2 do
     local made = acc
     local override2 = kept2[i2]
-    local copy = {}
-    for k, v in pairs(made) do copy[k] = v end
-    acc = with_field(copy, override2.field, override2.bindings)
+    acc = with_field(made, override2.field, override2.bindings)
   end
   return acc
 end

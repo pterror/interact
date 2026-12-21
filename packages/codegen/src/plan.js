@@ -228,6 +228,17 @@ function plan(widget, checker) {
     }
   }
   const cycles = cyclesOf(order, (one) => normalized.get(one) ?? one)
+  const handed = handedOver(order, (one) => normalized.get(one) ?? one, widget.step, entries)
+  /**
+   * The parameters a function changes in place: those it may change that a caller may hand a record it owns
+   * @param {Fn} fn - The function
+   * @returns {Set<number>} Their indices
+   */
+  const consumable = (fn) => {
+    const given = handed.get(fn)
+    const consumes = consumedParams(normalized.get(fn) ?? fn, infos, checker)
+    return new Set([...consumes].filter((index) => given?.has(index) ?? false))
+  }
   const tools = {
     checker,
     fresh,
@@ -243,7 +254,7 @@ function plan(widget, checker) {
     if (cycle === undefined) {
       const source = normalized.get(fn) ?? fn
       const info = {
-        ...infoOf(fn, consumedParams(source, infos, checker)),
+        ...infoOf(fn, consumable(fn)),
         keepsOnNull: true,
         returnsOwned: true,
         returnsParam: true,
@@ -262,7 +273,7 @@ function plan(widget, checker) {
     for (let grown = true; grown;) {
       grown = false
       for (const one of cycle) {
-        const consumes = consumedParams(normalized.get(one) ?? one, infos, checker)
+        const consumes = consumable(one)
         if ([...consumes].some((index) => !(infos.get(one)?.consumes.has(index) ?? false))) {
           infos.set(one, infoOf(one, consumes))
           grown = true
@@ -458,6 +469,108 @@ function postOrder(entries, bodyOf) {
     visit(fn)
   }
   return order
+}
+
+/**
+ * The parameters of each function that a caller may hand a record it owns or copies anyway. The runtime hands `step`
+ * its state, never its input, `init`'s params or a reader's arguments: it still holds those. A call hands on a record
+ * made there (a literal, a call's result), a parameter handed over in turn, a local holding one, or a field of one.
+ * Not an element of an array: a caller would copy one each call, where a callee that changes it copies it only where
+ * it does
+ * @param {readonly Fn[]} fns - The functions
+ * @param {(fn: Fn) => Fn} bodyOf - The form of a function whose body is walked
+ * @param {Fn} step - The step
+ * @param {readonly Fn[]} entries - The functions the runtime calls
+ * @returns {Map<Fn, Set<number>>} Each function's parameters handed over, by index
+ */
+function handedOver(fns, bodyOf, step, entries) {
+  /** @type {Map<Fn, Set<number>>} */
+  const handed = new Map(fns.map((fn) => [fn, new Set(fn === step ? [0] : [])]))
+  let grown = true
+  while (grown) {
+    grown = fns.map((fn) => handOn(fn, bodyOf(fn), handed, entries)).includes(true)
+  }
+  return handed
+}
+
+/**
+ * @param {Expr} expr - An expression
+ * @param {ReadonlySet<Binding>} holding - The locals that may hold a record handed over
+ * @returns {boolean} Whether its value may be a record handed over, or made where it is
+ */
+function mayOwn(expr, holding) {
+  if (expr.kind === 'record' || expr.kind === 'array' || expr.kind === 'call') {
+    return true
+  }
+  if (expr.kind === 'local') {
+    return holding.has(expr.binding)
+  }
+  if (expr.kind === 'field') {
+    return !expr.optional && mayOwn(expr.object, holding)
+  }
+  if (expr.kind === 'conditional') {
+    return mayOwn(expr.whenTrue, holding) || mayOwn(expr.whenFalse, holding)
+  }
+  if (expr.kind === 'logical') {
+    return mayOwn(expr.left, holding) || mayOwn(expr.right, holding)
+  }
+  return false
+}
+
+/**
+ * Adds the parameters a function's calls hand a record it may own to their callees'
+ * @param {Fn} fn - The function
+ * @param {Fn} source - Its form whose body is walked
+ * @param {Map<Fn, Set<number>>} handed - Each function's parameters handed over so far
+ * @param {readonly Fn[]} entries - The functions the runtime calls, which nothing else hands over to
+ * @returns {boolean} Whether one was added
+ */
+function handOn(fn, source, handed, entries) {
+  let grown = false
+  /** @type {Set<Binding>} */
+  const holding = new Set()
+  source.params.forEach((param, index) => {
+    if (param.kind === 'bind' && (handed.get(fn)?.has(index) ?? false)) {
+      holding.add(param.binding)
+    }
+  })
+  /** @type {(one: Expr) => void} */
+  const handTo = (one) => {
+    const given = one.kind === 'call' && !entries.includes(one.fn) ? handed.get(one.fn) : undefined
+    if (one.kind !== 'call' || given === undefined) {
+      return
+    }
+    one.args.forEach((arg, index) => {
+      if (!given.has(index) && mayOwn(arg, holding)) {
+        given.add(index)
+        grown = true
+      }
+    })
+  }
+  const visit = (/** @type {readonly Stmt[]} */ stmts) => {
+    for (const stmt of stmts) {
+      for (const expr of exprsOf(stmt)) {
+        eachExpr(expr, handTo)
+      }
+      const elements =
+        stmt.kind === 'const' &&
+        stmt.pattern.kind === 'tuple' &&
+        (stmt.value.kind === 'field' || stmt.value.kind === 'local' || stmt.value.kind === 'index')
+      if (stmt.kind === 'const' && !elements && mayOwn(stmt.value, holding)) {
+        for (const binding of bindingsOf(stmt.pattern)) {
+          holding.add(binding)
+        }
+      }
+      if ((stmt.kind === 'let' || stmt.kind === 'assign') && mayOwn(stmt.value, holding)) {
+        holding.add(stmt.binding)
+      }
+      for (const block of blocksOf(stmt)) {
+        visit(block)
+      }
+    }
+  }
+  visit(source.body)
+  return grown
 }
 
 /**
@@ -802,6 +915,54 @@ function rewrite(fn, info, tools) {
   }
 
   /**
+   * The reads of a local whose record an array (not a tuple, such as a step's result) is made holding, through branches
+   * and operands: the array then holds the record itself, so changing the record in place later changes it there too.
+   * A record a record's field holds is a nested group's, planned as one
+   * @type {Expr[]}
+   */
+  const stores = []
+  /** @type {Stmt[]} */
+  const loops = []
+  for (const stmt of fn.body) {
+    eachInStmt(stmt, (expr) => {
+      if (expr.kind !== 'local') {
+        return
+      }
+      /** @type {Expr} */
+      let node = expr
+      let holder = parents.get(node)?.parent
+      while (holder?.kind === 'logical' || (holder?.kind === 'conditional' && holder.test !== node)) {
+        node = holder
+        holder = parents.get(node)?.parent
+      }
+      if (
+        holder?.kind === 'array' &&
+        checker.isArrayType(holder.type) &&
+        holder.items.some((item) => item.value === node && !item.spread)
+      ) {
+        stores.push(expr)
+      }
+    })
+    walkLoops(stmt, loops)
+  }
+
+  /**
+   * Whether one of some locals' records is kept whole somewhere that may run before a change: earlier in the source,
+   * or anywhere in a loop around the change
+   * @param {Expr} site - The change
+   * @param {ReadonlySet<Binding>} stale - The locals
+   * @returns {boolean} Whether one is
+   */
+  const storedBefore = (site, stale) =>
+    stores.some(
+      (read) =>
+        read.kind === 'local' &&
+        stale.has(read.binding) &&
+        !partsOf(site).has(read) &&
+        (read.at.pos < site.at.pos || loops.some((loop) => encloses(loop.at, site.at) && encloses(loop.at, read.at))),
+    )
+
+  /**
    * Whether an expression only reads: no spread, no call that changes or appends
    * @param {Expr} expr - The expression
    * @returns {boolean} Whether it only reads
@@ -858,16 +1019,38 @@ function rewrite(fn, info, tools) {
         }
         continue
       }
-      if (parent?.kind === 'call' && onlyReads(parent)) {
-        const free = freeOf(parent)
-        if (free !== null && [...free].every((binding) => before.has(binding))) {
-          hoists.push(parent)
+      if (parent?.kind === 'call') {
+        const moved = withGuards(parent)
+        const free = freeOf(moved)
+        if (onlyReads(moved) && free !== null && [...free].every((binding) => before.has(binding))) {
+          hoists.push(moved)
           continue
         }
       }
       return null
     }
     return { hoists, patches }
+  }
+
+  /**
+   * A call with what decides whether it runs: the outermost `&&`, `||` or `??` it is inside the right of, or
+   * conditional it is inside a branch of, taken whole. A call moved before a change runs where it is moved to, so
+   * moved without its guard it would run where the source doesn't run it (`a !== null && !f(state, a.x)`, `a.x` read
+   * of `null`)
+   * @param {Expr} call - The call
+   * @returns {Expr} It, or the expression around it guarding it
+   */
+  const withGuards = (call) => {
+    let guarded = call
+    for (let node = call, up = parents.get(node)?.parent; up !== undefined; node = up, up = parents.get(up)?.parent) {
+      if (
+        (up.kind === 'logical' && up.right === node) ||
+        (up.kind === 'conditional' && (up.whenTrue === node || up.whenFalse === node))
+      ) {
+        guarded = up
+      }
+    }
+    return guarded
   }
 
   /**
@@ -1015,7 +1198,7 @@ function rewrite(fn, info, tools) {
         (holder.kind === 'call' || holder.kind === 'method')
       )
     })
-    if (heldOver) {
+    if (heldOver || storedBefore(site, stale)) {
       return null
     }
     const inStmt = order
@@ -2867,6 +3050,45 @@ function freeOf(expr) {
     }
   })
   return lambdas.length > 0 ? null : free
+}
+
+/**
+ * @param {Expr} expr - An expression
+ * @returns {Set<Expr>} The expressions it is made of
+ */
+function partsOf(expr) {
+  /** @type {Set<Expr>} */
+  const inside = new Set()
+  eachExpr(expr, (one) => {
+    inside.add(one)
+  })
+  return inside
+}
+
+/**
+ * @param {ts.Node} outer - A node
+ * @param {ts.Node} inner - Another
+ * @returns {boolean} Whether the source of the one holds the other's
+ */
+function encloses(outer, inner) {
+  return inner.pos >= outer.pos && inner.end <= outer.end
+}
+
+/**
+ * Collects the loops of a statement, itself and those nested in it
+ * @param {Stmt} stmt - The statement
+ * @param {Stmt[]} loops - Where they go
+ * @returns {void}
+ */
+function walkLoops(stmt, loops) {
+  if (stmt.kind === 'while') {
+    loops.push(stmt)
+  }
+  for (const block of blocksOf(stmt)) {
+    for (const inner of block) {
+      walkLoops(inner, loops)
+    }
+  }
 }
 
 /**
