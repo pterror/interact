@@ -53,12 +53,10 @@
  */
 
 /**
- * A move: `all` selects every item but those in `except` (the disabled ones), `only` selects `item` and no other, and
- * `none` unselects every item, each dropping the moves that wait; `stop` gives up the question out and the moves that
- * wait
+ * A move: `all` selects every item but those in `except` (the disabled ones), and `none` unselects every item, each
+ * dropping the moves that wait; `stop` gives up the question out and the moves that wait
  * @typedef {Waiting
  *   | Readonly<{ type: 'all', except: readonly ItemId[] }>
- *   | Readonly<{ type: 'only', item: ItemId }>
  *   | Readonly<{ type: 'none' }>
  *   | Readonly<{ type: 'stop' }>} RangeSelectionMove
  */
@@ -727,9 +725,6 @@ function step(state, input) {
     }
     case 'all': {
       return replaced(fresh, [{ from: null, selected: true, to: null }, ...holesFor(fresh, input.except)])
-    }
-    case 'only': {
-      return replaced(fresh, [{ from: input.item, selected: true, to: input.item }])
     }
     case 'none': {
       return replaced(fresh, [])

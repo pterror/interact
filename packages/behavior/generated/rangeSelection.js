@@ -866,9 +866,6 @@ function step(state, input, host) {
     case 'all': {
       return replaced(fresh, [{ from: null, selected: true, to: null }, ...holesFor(fresh, input.except)], host)
     }
-    case 'only': {
-      return replaced(fresh, [{ from: input.item, selected: true, to: input.item }], host)
-    }
     case 'none': {
       return replaced(fresh, [], host)
     }

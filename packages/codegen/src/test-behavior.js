@@ -1303,7 +1303,6 @@ const LISTED = {
         { item: pick.pick(LETTERS), type: 'toggle' },
         { item: pick.pick(LETTERS), type: 'toggle' },
         { item: pick.pick(LETTERS), type: 'choose' },
-        { item: pick.pick(LETTERS), type: 'only' },
         { anchor: pick.pick(LETTERS), except: [], item: pick.pick(LETTERS), type: 'extend' },
         {
           anchor: pick.pick(LETTERS),

@@ -1278,8 +1278,6 @@ local function step(state, input, host)
       list5[size6] = list6[i]
     end
     return replaced(fresh, list5, host)
-  elseif input.type == "only" then
-    return replaced(fresh, { { from = input.item, selected = true, to = input.item } }, host)
   elseif input.type == "none" then
     return replaced(fresh, {}, host)
   elseif input.type == "stop" then
