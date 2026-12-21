@@ -1465,8 +1465,7 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
   }, 30_000)
 
   test('with column headers, draws a header row its rows are placed under, and passes an audit', async () => {
-    const body = TREEGRID.replace('</style>', 'interact-tree::part(body) { position: relative; }\n</style>')
-    const seen = await withPage({ body, engine, moduleUrl }, async (page) => {
+    const seen = await withPage({ body: TREEGRID, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {
         const files = document.querySelector('interact-tree')
         if (files !== null) {

@@ -111,20 +111,21 @@ describe('option groups', () => {
     expect(shape(list)).toEqual(['any', { Citrus: ['lemon', 'lime'] }, { berry: ['cherry', 'currant'] }])
     const groups = named(list, 'group')
     const headers = named(list, 'header')
-    expect(groups.map((one) => [one.role, one.aria['labelledby']])).toEqual([
-      ['group', { item: 1, part: 'header' }],
-      ['group', { item: 2, part: 'header' }],
+    // A group is placed from its header's row to its last option's, and what it holds is measured from it
+    expect(groups.map((one) => [one.role, one.aria['labelledby'], one.geometry?.rect])).toEqual([
+      ['group', { item: 1, part: 'header' }, { height: 30, width: null, x: 0, y: 10 }],
+      ['group', { item: 2, part: 'header' }, { height: 30, width: null, x: 0, y: 40 }],
     ])
-    expect(headers.map((one) => [one.id, one.item, one.role, one.geometry?.rect?.y])).toEqual([
-      ['header', 1, 'presentation', 10],
-      ['header', 2, 'presentation', 40],
+    expect(headers.map((one) => [one.id, one.item, one.role, one.geometry?.rect])).toEqual([
+      ['header', 1, 'presentation', { height: 10, width: null, x: 0, y: 0 }],
+      ['header', 2, 'presentation', { height: 10, width: null, x: 0, y: 0 }],
     ])
     expect(named(list, 'option').map((one) => [one.item, one.geometry?.rect?.y, one.aria['posinset']])).toEqual([
       ['any', 0, 1],
-      ['lemon', 20, 2],
-      ['lime', 30, 3],
-      ['cherry', 50, 4],
-      ['currant', 60, 5],
+      ['lemon', 10, 2],
+      ['lime', 20, 3],
+      ['cherry', 10, 4],
+      ['currant', 20, 5],
     ])
     const sizer = named(list, 'sizer')[0]
     expect(sizer?.geometry?.rect?.height).toBe(70)

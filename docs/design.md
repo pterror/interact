@@ -203,6 +203,13 @@ value out (`aria-selected` is not allowed on it) **(P)**.
 tell an element's group from the element, and `rowMount` (case 9) can't tell its row; any Mount that places by what an
 item is needs its key. `flowMount` ignores it.
 
+**Placed groups (the widgets' listboxes, windowed).** A place is measured from the start edges of the part holding it
+(view.js's `Rect`), and the DOM renderer makes a part that holds placed parts, and is neither placed itself nor a popup,
+what they are placed against (`position: relative`), so no app positions a widget's parts for its places to come out
+right. A group's options were placed from the listbox while the group held them, which broke that rule, and the renderer
+could not keep it without an exception for groups. A group is now placed itself, over its header's row and every row of
+its options, drawn or not, and its header and options are measured from it.
+
 **Runs** (found building the antisocial network's chat). A chat puts a message in the same run as the one before it when
 the two belong together, by the app's measure (one author, within five minutes). A run has no header and no element of
 its own. It isn't a group known from the key: whether a key continues a run depends on its neighbor, and that answer may
@@ -690,10 +697,12 @@ cell tells the app the node and the column (`action` with `column`) **(P)**, so 
 menu anchored to the cell among them; a press on a cell focuses it. Rows carry `aria-rowindex` and the treegrid
 `aria-colcount` and `aria-rowcount` (-1 while the top level has pages left to read). With `columnHeaders` (each column's
 header text) it has a header row of `columnheader`s first (the owner), in a `head` row group, the rows in a `body` row
-group after it, which the layout places them in (the app positions `body`, as it does the treegrid for a tree without
-headers); the header row is `aria-rowindex` 1 and takes no focus. Columns after the first draw nothing where the app
-draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once, that
-nothing read: the design reads each branch a page at a time, so it is gone.
+group after it. The header row takes the layout's first row, as a group's header takes the row before its options' (case
+6), and the widget places the header row in that row and `body` over the rows after it, the rows measured from `body`;
+so the pixels in view are the treegrid's, the header row's among them. The header row is `aria-rowindex` 1 and takes no
+focus. Columns after the first draw nothing where the app draws nothing (the owner). The tree had a `pages` parameter,
+how many pages a branch's read asks for at once, that nothing read: the design reads each branch a page at a time, so it
+is gone.
 
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 

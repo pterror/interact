@@ -28,7 +28,16 @@ import { windowing } from '@pterror/interact-behavior/windowing'
 
 import { drain } from './listbox-commands.js'
 import { dragReply, dragging, shiftOf, toDrag } from './listbox-drag.js'
-import { groupPart, groupPieces, groupedExtent, groupedPlace, withRuns } from './listbox-groups.js'
+import {
+  LISTBOX_START,
+  groupPart,
+  groupPieces,
+  groupPlace,
+  groupedExtent,
+  groupedPlace,
+  measuredFrom,
+  withRuns,
+} from './listbox-groups.js'
 import { navigationReady, navigationReply } from './listbox-navigation.js'
 import { orderSettled, showOrder } from './listbox-order.js'
 import {
@@ -60,6 +69,7 @@ import { taken } from './routes.js'
 /** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { VisibleRanksState } from '@pterror/interact-behavior/visible-ranks' */
 /** @import { ItemsAtValue, LocateValue, Placed, WindowingState } from '@pterror/interact-behavior/windowing' */
+/** @import { Piece } from './listbox-groups.js' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { DragOut } from './listbox-drag.js' */
 /** @import { OrderChangeEffect, OrderOut } from './listbox-order.js' */
@@ -775,11 +785,13 @@ function typingNow(state) {
  * @param {FullListboxImplementations<C, L>} impl - The implementations
  * @param {FullListboxState<C, L>} state - The state
  * @param {Placed} placed - A drawn option and its rank
+ * @param {Readonly<{ x: number, y: number }>} origin - Where the part holding it is placed, from the listbox's start
+ *   edges
  * @returns {Part} Its part
  */
-function optionOf(impl, state, placed) {
+function optionOf(impl, state, placed, origin) {
   const { item, rank } = placed
-  const place = groupedPlace(impl.layout, state.layout, state.runs, rank)
+  const place = measuredFrom(groupedPlace(impl.layout, state.layout, state.runs, rank), origin)
   const translate = shiftOf(impl, state, item, rank)
   const selected = rangeSelection.isSelected(state.selection, item)
   const disabled = impl.disabled(state.shown, item)
@@ -800,6 +812,24 @@ function optionOf(impl, state, placed) {
 }
 
 /**
+ * A run of options drawn: in no group, its options; in one, the group holding them, placed where the options are
+ * windowed and measured from
+ * @template C, L
+ * @param {FullListboxImplementations<C, L>} impl - The implementations
+ * @param {FullListboxState<C, L>} state - The state
+ * @param {Piece} piece - The run
+ * @returns {readonly Content[]} Its parts
+ */
+function pieceParts(impl, state, piece) {
+  if (piece.group === '') {
+    return piece.placed.map((one) => ({ part: optionOf(impl, state, one, LISTBOX_START) }))
+  }
+  const place = groupPlace(impl.layout, state.layout, state.runs, piece, state.count)
+  const options = piece.placed.map((one) => ({ part: optionOf(impl, state, one, place.group) }))
+  return [{ part: groupPart(piece, place, options) }]
+}
+
+/**
  * The options drawn, each run of a group's in a group under its header (listbox-groups.js)
  * @template C, L
  * @param {FullListboxImplementations<C, L>} impl - The implementations
@@ -809,12 +839,7 @@ function optionOf(impl, state, placed) {
  * @returns {readonly Content[]} Their parts
  */
 function optionParts(impl, state, placed, labels) {
-  return groupPieces(state.runs, placed, labels).flatMap((piece) => {
-    const options = piece.placed.map((one) => ({ part: optionOf(impl, state, one) }))
-    return piece.group === ''
-      ? options
-      : [{ part: groupPart(piece, impl.layout.place(state.layout, piece.row), options) }]
-  })
+  return groupPieces(state.runs, placed, labels).flatMap((piece) => pieceParts(impl, state, piece))
 }
 
 /**

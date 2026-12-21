@@ -34,6 +34,7 @@ import { visibleRanks } from '@pterror/interact-behavior/visible-ranks'
 import { windowing } from '@pterror/interact-behavior/windowing'
 
 import { drain } from './listbox-commands.js'
+import { LISTBOX_START, groupedExtent, groupedPlace, measuredFrom, groupedRow } from './listbox-groups.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
 import { toTypeahead, typeaheadReady, typeaheadReply, typing } from './listbox-typeahead.js'
@@ -51,10 +52,11 @@ import { route, taken } from './routes.js'
 /** @import { BranchOf, Pages } from '@pterror/interact-behavior/nested-children' */
 /** @import { Contains, TreeCacheState, TreeNode } from '@pterror/interact-behavior/tree-cache' */
 /** @import { TypeaheadState } from '@pterror/interact-behavior/typeahead' */
-/** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { Content, ItemId, Part, Rect, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { VisibleRanksState } from '@pterror/interact-behavior/visible-ranks' */
 /** @import { ItemsAtValue, LocateValue, Placed, WindowingState } from '@pterror/interact-behavior/windowing' */
 /** @import { CommandInput } from './listbox-commands.js' */
+/** @import { Run } from './listbox-groups.js' */
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
 /** @import { Layout, Ranks, WindowingOut } from './listbox-windowing.js' */
@@ -288,7 +290,7 @@ import { route, taken } from './routes.js'
  *   collection: C,
  *   rows: readonly Row[],
  *   shown: IndexedItems,
- *   runs: readonly never[],
+ *   runs: readonly Run[],
  *   count: i53,
  *   layout: L,
  *   start: number,
@@ -339,6 +341,9 @@ const ROW = 'row'
 const CELL = 'cell-'
 /** The prefix of a treegrid's column headers' ids, before the column's collection */
 const HEADER = 'header-'
+/** The id of a treegrid's row group of its header row, which takes the layout's first row, and the one of its nodes */
+const HEAD = 'head'
+const BODY = 'body'
 /** The collection the host draws nodes' content from */
 const ITEMS = 'items'
 /** The parts that ask collapse's and the branches' readings' questions, in the routes */
@@ -1238,14 +1243,19 @@ function stepped(w, impl, state, input) {
     }
     case 'params': {
       const { params } = input
-      const laid = sameColumns(params.columns, state.columns)
+      const columned = sameColumns(params.columns, state.columns)
         ? state
         : { ...state, cell: Math.min(state.cell, params.columns.length - 1) | 0, columns: params.columns }
+      const runs = headRuns(params)
+      const [laid, out] =
+        runs.length === state.runs.length
+          ? [columned, []]
+          : toRanks(impl, { ...columned, runs }, { type: 'relaid' }, [])
       if (params.multiple === state.multiple) {
-        return [laid, []]
+        return [laid, out]
       }
       const [chosen] = selection.init({ multiple: params.multiple, selected: selection.selected(state.selection) })
-      return [{ ...laid, multiple: params.multiple, selection: chosen }, []]
+      return [{ ...laid, multiple: params.multiple, selection: chosen }, out]
     }
     case 'stop': {
       return stopAll(w, impl, state)
@@ -1262,6 +1272,17 @@ function stepped(w, impl, state, input) {
       return [state, []]
     }
   }
+}
+
+/**
+ * A treegrid's header row takes a row of the layout before every node's, as a group's header takes the row before its
+ * options' (listbox-groups.js): the nodes are one run, headed by it
+ * @param {Readonly<{ columns: readonly string[], columnHeaders: readonly string[] }>} params - The columns, and their
+ *   headers' text
+ * @returns {readonly Run[]} The run of every node under the header row, or none for no header row
+ */
+function headRuns(params) {
+  return params.columns.length > 0 && params.columnHeaders.length > 0 ? [{ group: HEAD, start: 0 }] : []
 }
 
 /**
@@ -1417,7 +1438,7 @@ function init(impl, params) {
     reading: [],
     routes: [],
     rows: [],
-    runs: [],
+    runs: headRuns(params),
     selected: params.selected,
     selection: selection.init({ multiple: params.multiple, selected: params.selected })[0],
     shown: indexOptions([]),
@@ -1485,10 +1506,10 @@ function readingOf(state, branch) {
  * @param {TreeImplementations<C, L>} impl - The implementations
  * @param {TreeState<C, L>} state - The state
  * @param {Placed} placed - A drawn node and its rank
- * @param {boolean} headed - Whether a header row comes before the rows
+ * @param {Readonly<{ x: number, y: number }>} origin - Where the part holding it is placed, from the tree's start edges
  * @returns {Part} Its part
  */
-function itemOf(impl, state, placed, headed) {
+function itemOf(impl, state, placed, origin) {
   const { item, rank } = placed
   const row = state.rows[rank] ?? null
   const branch = row?.branch ?? false
@@ -1528,12 +1549,16 @@ function itemOf(impl, state, placed, headed) {
       expanded: branch ? open : null,
       level: row === null ? 1 : row.level,
       posinset: row === null ? rank + 1 : row.posinset,
-      rowindex: grid ? rank + (headed ? 2 : 1) : null,
+      rowindex: grid ? groupedRow(state.runs, rank) + 1 : null,
       selected: state.multiple || chosen ? chosen : null,
       setsize: row === null ? state.count : row.setsize,
     },
     content: grid ? cells : [...toggle, { collection: ITEMS, item }],
-    geometry: { rect: impl.layout.place(state.layout, rank), span: null, translate: null },
+    geometry: {
+      rect: measuredFrom(groupedPlace(impl.layout, state.layout, state.runs, rank), origin),
+      span: null,
+      translate: null,
+    },
     role: grid ? 'row' : 'treeitem',
     states: {
       active: active && (!grid || state.cell === -1),
@@ -1576,8 +1601,8 @@ function headerRowOf(columns, headers) {
 /**
  * The view: the tree, which has focus while it is focused and names the active node as its active descendant, holding
  * a part as tall as every node shown together and the nodes drawn, each where the layout places it. A treegrid with
- * column headers holds two row groups instead: its header row (`head`), and the rows with the part as tall as them
- * (`body`), which the rows are placed in
+ * column headers holds two row groups instead: its header row (`head`), the row placed in the layout's first row, and the
+ * rows with the part as tall as them (`body`), placed over the rows after it, which the rows are measured from
  * @template C, L
  * @param {TreeImplementations<C, L>} impl - The implementations
  * @param {TreeState<C, L>} state - The state
@@ -1589,30 +1614,43 @@ function viewOf(impl, state, params) {
   const placed = windowing.drawn(state.windowing)
   const shown = current !== null && placed.some((one) => one.item === current)
   const grid = state.columns.length > 0
-  const headed = grid && params.columnHeaders.length > 0
+  const headed = state.runs.length > 0
   const column = onCell(state) ? (state.columns[state.cell] ?? null) : null
   /** @type {Ref | null} */
   const activeRef = shown ? { item: current, part: column === null ? (grid ? ROW : ITEM) : `${CELL}${column}` } : null
+  const extent = groupedExtent(impl.layout, state.layout, state.runs, state.count).height
+  const top = headed ? groupedPlace(impl.layout, state.layout, state.runs, 0).y : 0
+  /** @type {Rect} */
+  const bodyRect = { height: extent - top, width: null, x: 0, y: top }
+  const origin = headed ? bodyRect : LISTBOX_START
   /** @type {Part} */
   const sizer = {
     ...part('sizer', 'sizer', null),
-    geometry: {
-      rect: { height: impl.layout.extent(state.layout, state.count).height, width: 0, x: 0, y: 0 },
-      span: null,
-      translate: null,
-    },
+    geometry: { rect: { height: extent - origin.y, width: 0, x: 0, y: 0 }, span: null, translate: null },
     role: 'none',
   }
   /** @type {readonly Content[]} */
-  const rows = [{ part: sizer }, ...placed.map((one) => ({ part: itemOf(impl, state, one, headed) }))]
+  const rows = [{ part: sizer }, ...placed.map((one) => ({ part: itemOf(impl, state, one, origin) }))]
   /** @type {Part} */
   const head = {
-    ...part('head', 'head', null),
-    content: [{ part: headerRowOf(state.columns, params.columnHeaders) }],
+    ...part(HEAD, 'head', null),
+    content: [
+      {
+        part: {
+          ...headerRowOf(state.columns, params.columnHeaders),
+          geometry: { rect: impl.layout.place(state.layout, 0), span: null, translate: null },
+        },
+      },
+    ],
     role: 'rowgroup',
   }
   /** @type {Part} */
-  const body = { ...part('body', 'body', null), content: rows, role: 'rowgroup' }
+  const body = {
+    ...part(BODY, 'body', null),
+    content: rows,
+    geometry: { rect: bodyRect, span: null, translate: null },
+    role: 'rowgroup',
+  }
   /** @type {Part} */
   const root = {
     ...part(ROOT, 'tree', null),

@@ -2,7 +2,9 @@
  * Option groups, as the APG's grouped listbox has them: each run of options of one group, in the order shown, is a
  * `group` labelled by a header drawn above its first option (`''`: in no group, so no header). Over a windowed layout
  * a header takes a row of its own, the one before its run's first option, so a layout of rows makes room for the
- * headers without knowing of them: option ranks are turned into rows before the layout is asked.
+ * headers without knowing of them: option ranks are turned into rows before the layout is asked. There a group is
+ * placed too, over its header's row and every row of its options, drawn or not, and its header and options are
+ * measured from it, as every place is measured from the part holding it.
  */
 
 /** @import { Content, Part, Rect } from '@pterror/interact-behavior/view' */
@@ -33,6 +35,9 @@ const GROUP = 'group'
 
 /** The id of the part labelling a group */
 const HEADER = 'header'
+
+/** The listbox's start edges, from which an option in no group is measured */
+const LISTBOX_START = { x: 0, y: 0 }
 
 /**
  * @template C
@@ -93,6 +98,15 @@ function optionsBefore(runs, row) {
 }
 
 /**
+ * @param {readonly Run[]} runs - The runs
+ * @param {Run} run - One of them
+ * @returns {i53} The row it starts at: its header's, or its first option's when it is in no group
+ */
+function firstRow(runs, run) {
+  return run.group === '' ? rowOf(runs, run.start) : rowOf(runs, run.start) - 1
+}
+
+/**
  * The ranks of the options whose rows lie in some pixels
  * @template L
  * @param {RowLayout<L>} layout - The layout
@@ -135,6 +149,15 @@ function groupedExtent(layout, data, runs, count) {
 }
 
 /**
+ * @param {Rect} rect - A rectangle
+ * @param {Readonly<{ x: number, y: number }>} origin - A point, in the units and from the edges it is measured from
+ * @returns {Rect} The rectangle, measured from the point
+ */
+function measuredFrom(rect, origin) {
+  return { height: rect.height, width: rect.width, x: rect.x - origin.x, y: rect.y - origin.y }
+}
+
+/**
  * The options drawn, by run: each run's group (`''`: none), its place among the runs, its label, the row its header
  * takes (the one before its first option's), and its options drawn. A run in a group with none of its options drawn
  * is left out, its header with it
@@ -160,26 +183,66 @@ function groupPieces(runs, placed, labels) {
 }
 
 /**
- * A run of a group's options: a `group` labelled by its header, the header first
+ * Where a run of a group's options goes (`group`, from the listbox's start edges): from its header's row to the row
+ * after its last option's (the end of every row, for the last run), as wide as its header; and its header (`header`,
+ * from the group's start edges)
+ * @typedef {Readonly<{ group: Rect, header: Rect }>} GroupPlace
+ */
+
+/**
+ * @template L
+ * @param {RowLayout<L>} layout - The layout
+ * @param {L} data - Its data
+ * @param {readonly Run[]} runs - The runs
+ * @param {Piece} piece - The run, which is in a group
+ * @param {i53} count - How many options there are
+ * @returns {GroupPlace} Where it goes
+ */
+function groupPlace(layout, data, runs, piece, count) {
+  const header = layout.place(data, piece.row)
+  const next = runs[piece.at + 1]
+  const end =
+    next === undefined ? groupedExtent(layout, data, runs, count).height : layout.place(data, firstRow(runs, next)).y
+  /** @type {Rect} */
+  const group = { height: end - header.y, width: header.width, x: header.x, y: header.y }
+  return { group, header: measuredFrom(header, group) }
+}
+
+/**
+ * A run of a group's options: a `group` labelled by its header, the header first. Where it is placed, its options are
+ * measured from it (`measuredFrom` its place)
  * @param {Piece} piece - The run
- * @param {Rect | null} rect - Where its header goes (`null`: the options aren't windowed)
+ * @param {GroupPlace | null} place - Where it goes (`null`: the options aren't windowed)
  * @param {readonly Content[]} options - Its options' parts
  * @returns {Part} The group
  */
-function groupPart(piece, rect, options) {
+function groupPart(piece, place, options) {
   /** @type {Part} */
   const header = {
     ...part(HEADER, 'header', piece.at),
     content: [{ text: piece.label }],
-    geometry: rect === null ? null : { rect, span: null, translate: null },
+    geometry: place === null ? null : { rect: place.header, span: null, translate: null },
     role: 'presentation',
   }
   return {
     ...part(GROUP, 'group', piece.at),
     aria: { labelledby: { item: piece.at, part: HEADER } },
     content: [{ part: header }, ...options],
+    geometry: place === null ? null : { rect: place.group, span: null, translate: null },
     role: 'group',
   }
 }
 
-export { groupPart, groupPieces, groupRuns, groupedExtent, groupedPlace, groupedRanksIn, withRuns }
+export {
+  LISTBOX_START,
+  groupPart,
+  groupPieces,
+  groupPlace,
+  groupRuns,
+  groupedExtent,
+  groupedPlace,
+  groupedRanksIn,
+  measuredFrom,
+  rowOf as groupedRow,
+  withRuns,
+}

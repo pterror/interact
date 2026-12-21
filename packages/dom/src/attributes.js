@@ -276,11 +276,21 @@ function percent(fraction) {
 }
 
 /**
+ * @param {Part} part - A part
+ * @returns {boolean} Whether the view places it: a layout's place, or a span
+ */
+function isPlaced(part) {
+  return (part.geometry?.rect ?? null) !== null || (part.geometry?.span ?? null) !== null
+}
+
+/**
  * A part's inline style: its anchor name when a popup is placed against it, the layout's place for it and its shift,
  * and its placement when it is a popup. Lengths are CSS pixels, the DOM's units; the place is measured from the start
  * edges of what holds the part, and the shift is physical (as pointer input is). A place with no width reaches the end
  * edge of what holds it, and one with no height is as tall as its content. A span is a percentage of what holds the
- * part, along its axis
+ * part, along its axis. A part holding a placed part (a place or a span), and neither placed itself nor a popup, is
+ * what that part is placed against (`position: relative`): a place is measured from the part holding it, whoever
+ * draws it, not from an element the app positions
  * @param {Part} part - The part
  * @param {AttributeContext} context - The naming, and whether it is an anchor
  * @returns {string | null} The style, or `null` for none
@@ -321,6 +331,14 @@ function styleOf(part, context) {
     if (span.end !== null) {
       declarations.push(`inset-${span.axis}-end: ${percent(1 - span.end)}`)
     }
+  }
+  if (
+    rect === null &&
+    span === null &&
+    part.popup === null &&
+    part.content.some((one) => 'part' in one && isPlaced(one.part))
+  ) {
+    declarations.push('position: relative')
   }
   if (part.popup !== null) {
     declarations.push(...placement(part.popup, context.naming))

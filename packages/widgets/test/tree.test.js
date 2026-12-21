@@ -819,6 +819,30 @@ describe('the treegrid', () => {
     ])
     const rows = (body?.content ?? []).flatMap((one) => ('part' in one && one.part.role === 'row' ? [one.part] : []))
     expect(rows.map((one) => one.aria['rowindex'])).toEqual([2, 3, 4, 5, 6, 7])
+    // The header row is placed in the layout's first row, the body over the rest, and the rows are measured from the body
+    expect([header?.geometry?.rect, body?.geometry?.rect]).toEqual([
+      { height: 32, width: null, x: 0, y: 0 },
+      { height: 6 * 32, width: null, x: 0, y: 32 },
+    ])
+    expect(rows.map((one) => one.geometry?.rect?.y)).toEqual([0, 32, 64, 96, 128, 160])
+    const sizer = (body?.content ?? []).flatMap((one) => ('part' in one && one.part.name === 'sizer' ? [one.part] : []))
+    expect(sizer[0]?.geometry?.rect?.height).toBe(6 * 32)
+  })
+
+  test('with column headers, the rows in view are those under the header row in the pixels in view', () => {
+    const params = paramsOf({ columnHeaders: ['Name'], columns, end: 2 * 32, expanded: ['fruit'], overscan: 0 })
+    const it = started(params)
+    const drawn = () =>
+      partsUnder(it.view().root).flatMap((one) => (one.role === 'row' && one.item !== null ? [one.item] : []))
+    // The header row and the first row are in view; the active row, the first since focus came, stays drawn
+    expect(drawn()).toEqual(['fruit'])
+    it.send({ byPerson: true, item: null, part: 'tree', type: 'scrolled', x: 0, y: 3 * 32 })
+    expect(drawn()).toEqual(['fruit', 'banana', 'cherry'])
+    it.send({ params: { ...params, columnHeaders: [] }, type: 'params' })
+    expect([drawn(), it.view().root.content.some((one) => 'part' in one && one.part.name === 'head')]).toEqual([
+      ['fruit', 'cherry', 'vegetables'],
+      false,
+    ])
   })
 
   test('columns changed keep focus on a cell that is still there', () => {

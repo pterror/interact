@@ -224,7 +224,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -407,7 +410,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -596,7 +602,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -779,7 +788,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -988,7 +1000,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -1171,7 +1186,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -1357,7 +1375,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -1540,7 +1561,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -1723,7 +1747,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -1906,7 +1933,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -2089,7 +2119,10 @@ declare const ready: Readonly<{
                     unique: boolean;
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
-                runs: readonly never[];
+                runs: readonly Readonly<{
+                    group: string;
+                    start: import("@pterror/interact-widgets/listbox-groups").i53;
+                }>[];
                 count: import("@pterror/interact-widgets/tree").i53;
                 layout: Readonly<{
                     height: number;
@@ -2586,7 +2619,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -2769,7 +2805,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -2958,7 +2997,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -3141,7 +3183,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -3350,7 +3395,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -3533,7 +3581,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -3719,7 +3770,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -3902,7 +3956,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -4085,7 +4142,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -4268,7 +4328,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -4451,7 +4514,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -4684,7 +4750,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -4867,7 +4936,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -5056,7 +5128,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -5239,7 +5314,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -5448,7 +5526,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -5631,7 +5712,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -5817,7 +5901,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -6000,7 +6087,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -6183,7 +6273,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -6366,7 +6459,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;
@@ -6549,7 +6645,10 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
-            runs: readonly never[];
+            runs: readonly Readonly<{
+                group: string;
+                start: import("@pterror/interact-widgets/listbox-groups").i53;
+            }>[];
             count: import("@pterror/interact-widgets/tree").i53;
             layout: Readonly<{
                 height: number;

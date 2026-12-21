@@ -123,6 +123,21 @@ describe('attributesOf', () => {
     ])
   })
 
+  test('a part holding placed parts is what they are placed against, unless it is placed itself or a popup', () => {
+    const row = {
+      ...part('row', 'row', 'a'),
+      geometry: { rect: { height: null, width: null, x: 0, y: 30 }, span: null, translate: null },
+    }
+    const body = { ...part('body', 'body', null), content: [{ text: 'rows' }, { part: row }] }
+    expect(attributesOf(body, CONTEXT).at(-1)).toEqual(['style', 'position: relative'])
+    expect(attributesOf({ ...body, content: [{ part: part('row', 'row', 'a') }] }, CONTEXT)).not.toContainEqual([
+      'style',
+      'position: relative',
+    ])
+    const placed = { ...body, geometry: { rect: { height: 10, width: 10, x: 0, y: 0 }, span: null, translate: null } }
+    expect(attributesOf(placed, CONTEXT).at(-1)?.[1]).not.toContain('relative')
+  })
+
   test('a span is placed along one axis as fractions of what holds it, from its start and to its end', () => {
     expect(styleOf({ rect: null, span: { axis: 'inline', end: 0.75, start: 0.25 }, translate: null })).toEqual([
       'style',
