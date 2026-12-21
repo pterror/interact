@@ -948,6 +948,28 @@ const READY_CASES = [
     widget: 'tree',
   },
   {
+    name: 'the tree with branchAction activate tells the app of Enter on a branch, which Right still opens',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const food = await start({
+        branchAction: 'activate',
+        defaultItems: ['fruit', 'grain'],
+        id: 'tb',
+        itemChildren: { fruit: ['apple'] },
+        label: 'Food',
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+      })
+      const tree = one(food, '[role="tree"]')
+      await focus(food, tree)
+      await press(food, 'Enter')
+      expect([told, all(food, '[role="treeitem"]').length]).toEqual([[{ item: 'fruit', type: 'action' }], 2])
+      await press(food, 'ArrowRight')
+      expect(all(food, '[role="treeitem"]').length).toBe(3)
+    },
+    widget: 'tree',
+  },
+  {
     name: 'the treegrid with actions ends each row in a menu button cell, and Enter on it asks for the node’s actions',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

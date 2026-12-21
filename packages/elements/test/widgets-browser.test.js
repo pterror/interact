@@ -1546,6 +1546,40 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
       told: '{"item":"docs","type":"actions"};{"item":"readme","type":"actions"};',
     })
   }, 30_000)
+
+  test('with branchAction activate, Enter on a parent row tells the app and Right opens it, and passes an audit', async () => {
+    const seen = await withPage({ body: TREEGRID, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const files = document.querySelector('interact-tree')
+        if (files !== null) {
+          Object.assign(files, {
+            branchAction: 'activate',
+            columns: ['name'],
+            defaultItems: ['docs', 'readme'],
+            itemChildren: { docs: ['guide'] },
+          })
+          files.addEventListener('action', (event) => {
+            /** @type {unknown} */
+            const detail = event instanceof CustomEvent ? event.detail : null
+            document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''}${JSON.stringify(detail)};`
+          })
+        }
+        const { defineTree } = await import('../src/tree.js')
+        defineTree()
+      })
+      const grid = page.locator('interact-tree').locator('[role="treegrid"]')
+      await grid.waitFor()
+      await page.locator('#before').focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Enter')
+      const rows = await grid.getByRole('row').count()
+      await page.keyboard.press('ArrowRight')
+      const opened = await grid.getByRole('row').count()
+      const problems = await audit(page, 'interact-tree')
+      return { opened, problems, rows, told: await page.evaluate(() => document.body.dataset['told'] ?? '') }
+    })
+    expect(seen).toEqual({ opened: 3, problems: [], rows: 2, told: '{"item":"docs","type":"action"};' })
+  }, 30_000)
 })
 
 /** A feed in its own shadow root, scrolling in a box, each article holding a button, between a button and a field */

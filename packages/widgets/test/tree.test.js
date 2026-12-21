@@ -50,6 +50,7 @@ function paramsOf(given = {}) {
   return {
     actions: null,
     actionsOpen: null,
+    branchAction: 'toggle',
     active: null,
     collection: FOOD,
     columns: [],
@@ -305,6 +306,26 @@ describe('the tree', () => {
     it.key('ArrowUp')
     it.key('Enter')
     expect(it.shown()).toEqual(['fruit', 'vegetables', 'grain'])
+  })
+
+  test('with branchAction activate, Enter on a branch tells the app and selects it; Right and Left open and close', () => {
+    const params = paramsOf({ active: 'fruit', branchAction: 'activate' })
+    const it = started(params)
+    it.key('Enter')
+    expect([it.shown(), it.selected(), it.effects.at(-1)]).toEqual([
+      ['fruit', 'vegetables', 'grain'],
+      ['fruit'],
+      { id: 1, op: { items: ['fruit'], type: 'replace' }, type: 'change', value: 'selection' },
+    ])
+    expect(it.effects).toContainEqual({ item: 'fruit', type: 'action' })
+    it.key('ArrowRight')
+    expect(nodeIn(it.view(), 'fruit').aria['expanded']).toBe(true)
+    it.key('ArrowLeft')
+    expect(nodeIn(it.view(), 'fruit').aria['expanded']).toBe(false)
+    // The choice follows the parameters
+    it.send({ params: { ...params, branchAction: 'toggle' }, type: 'params' })
+    it.key('Enter')
+    expect(nodeIn(it.view(), 'fruit').aria['expanded']).toBe(true)
   })
 
   test('typed text moves to the next node shown whose label starts with it, and a letter typed again cycles', () => {
@@ -779,6 +800,17 @@ describe('the treegrid', () => {
     it.key('Enter')
     expect(it.effects).toContainEqual({ column: 'menu', item: 'vegetables', type: 'action' })
     expect(rowsIn(it.view()).map((one) => one.item)).toEqual(['fruit', 'vegetables', 'grain'])
+  })
+
+  test('with branchAction activate, Enter on a parent row tells the app, and Right and Left still open and close it', () => {
+    const it = started(paramsOf({ active: 'fruit', branchAction: 'activate', columns }))
+    it.key('Enter')
+    expect(rowsIn(it.view()).length).toBe(3)
+    expect(it.effects).toContainEqual({ item: 'fruit', type: 'action' })
+    it.key('ArrowRight')
+    expect(rowsIn(it.view()).length).toBe(6)
+    it.key('ArrowLeft')
+    expect(rowsIn(it.view()).length).toBe(3)
   })
 
   test('a disabled node’s cell is reached and Enter on it tells the app nothing', () => {

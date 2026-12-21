@@ -70,6 +70,7 @@ declare const ready: Readonly<{
                 columnHeaders: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -255,6 +256,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -443,6 +445,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, input: import("@pterror/interact-widgets/tree").TreeInput<Readonly<{
@@ -637,6 +640,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -825,6 +829,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, params: Readonly<{
@@ -851,6 +856,7 @@ declare const ready: Readonly<{
                 columnHeaders: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1041,6 +1047,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
@@ -1229,6 +1236,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly Readonly<{
@@ -1420,6 +1428,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -1608,6 +1617,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => string | null;
@@ -1796,6 +1806,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -1984,6 +1995,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -2172,6 +2184,7 @@ declare const ready: Readonly<{
                 columns: readonly string[];
                 actions: string | null;
                 actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                branchAction: 'toggle' | 'activate';
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => boolean;
@@ -2246,6 +2259,7 @@ declare const ready: Readonly<{
             columnHeaders?: readonly string[] | undefined;
             actions?: string | null | undefined;
             actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            branchAction?: 'toggle' | 'activate' | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2273,6 +2287,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -2298,6 +2313,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>) => import("@pterror/interact-widgets/tree-component").Input) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: Readonly<{
@@ -2326,6 +2342,7 @@ declare const ready: Readonly<{
             columnHeaders?: readonly string[] | undefined;
             actions?: string | null | undefined;
             actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            branchAction?: 'toggle' | 'activate' | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2362,6 +2379,7 @@ declare const ready: Readonly<{
             columnHeaders?: readonly string[] | undefined;
             actions?: string | null | undefined;
             actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            branchAction?: 'toggle' | 'activate' | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2392,6 +2410,7 @@ declare const ready: Readonly<{
             columnHeaders?: readonly string[] | undefined;
             actions?: string | null | undefined;
             actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+            branchAction?: 'toggle' | 'activate' | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2470,6 +2489,7 @@ declare const ready: Readonly<{
                 columnHeaders?: readonly string[] | undefined;
                 actions?: string | null | undefined;
                 actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+                branchAction?: 'toggle' | 'activate' | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                     height: number;
                 }>>> | undefined;
@@ -2505,6 +2525,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2690,6 +2711,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -2878,6 +2900,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, input: import("@pterror/interact-widgets/tree").TreeInput<Readonly<{
@@ -3072,6 +3095,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -3260,6 +3284,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, params: Readonly<{
@@ -3286,6 +3311,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3476,6 +3502,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
@@ -3664,6 +3691,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly Readonly<{
@@ -3855,6 +3883,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -4043,6 +4072,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => string | null;
@@ -4231,6 +4261,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -4419,6 +4450,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -4607,6 +4639,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => boolean;
@@ -4634,6 +4667,7 @@ declare const ready: Readonly<{
         columnHeaders: readonly string[];
         actions: string | null;
         actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+        branchAction: 'toggle' | 'activate';
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4664,6 +4698,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -4849,6 +4884,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -5037,6 +5073,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, input: import("@pterror/interact-widgets/tree").TreeInput<Readonly<{
@@ -5231,6 +5268,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -5419,6 +5457,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, params: Readonly<{
@@ -5445,6 +5484,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5635,6 +5675,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
@@ -5823,6 +5864,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly Readonly<{
@@ -6014,6 +6056,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -6202,6 +6245,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => string | null;
@@ -6390,6 +6434,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -6578,6 +6623,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -6766,6 +6812,7 @@ declare const ready: Readonly<{
             columns: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => boolean;
@@ -6793,6 +6840,7 @@ declare const ready: Readonly<{
         columnHeaders: readonly string[];
         actions: string | null;
         actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+        branchAction: 'toggle' | 'activate';
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -6833,6 +6881,7 @@ declare const ready: Readonly<{
             columnHeaders: readonly string[];
             actions: string | null;
             actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            branchAction: 'toggle' | 'activate';
         }>) => void;
         stop: () => void;
     }>;
@@ -6847,7 +6896,8 @@ export type TreeElement = ElementOf<typeof ready>;
  * host implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`
  * the nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to
  * the app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or
- * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
+ * `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node); on a branch it
+ * opens or closes it, or, with `branchAction` `activate`, tells the app too. A disabled
  * node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
  *
  * With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of

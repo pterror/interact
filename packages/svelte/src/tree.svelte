@@ -7,7 +7,8 @@
   host implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`
   the nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to
   the app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or
-  `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled
+  `defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node); on a branch it
+  opens or closes it, or, with `branchAction` `activate`, tells the app too. A disabled
   node (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.
 
   With `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of

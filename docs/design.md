@@ -706,9 +706,11 @@ so the pixels in view are the treegrid's, the header row's among them. The heade
 focus. With `actions`, each row ends in an actions cell after its columns, the layout grid's (case 9; `actions-cell.js`,
 one cell model for both): a menu button cell whose activation asks the app for the node's actions (`actions`),
 `aria-expanded` while the app has them open (`actionsOpen`); its column header holds the header text after the columns',
-or else the cells' text, as a column header with no name fails an audit. Columns after the first draw nothing where the
-app draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once, that
-nothing read: the design reads each branch a page at a time, so it is gone.
+or else the cells' text, as a column header with no name fails an audit. Enter on a branch, its node or row, opens or
+closes it; the APG lets a parent's default action be activation instead, so `branchAction: 'activate'` makes Enter there
+tell the app as on any other node (`action`), Right and Left still opening and closing it. Columns after the first draw
+nothing where the app draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks
+for at once, that nothing read: the design reads each branch a page at a time, so it is gone.
 
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 

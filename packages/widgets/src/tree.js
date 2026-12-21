@@ -98,7 +98,9 @@ import { route, taken } from './routes.js'
  * accessible name, if it has no visible one. `columns` names the collection each column's cells draw the nodes from,
  * in order: with none it is a tree, with any a treegrid; `columnHeaders` a treegrid's column headers' text, by column
  * (none: it has no header row); `actions` the text of a treegrid's actions cell, after its columns' (`null`: it has
- * none, and a tree never has one), and `actionsOpen` the node whose actions menu the app has open
+ * none, and a tree never has one), and `actionsOpen` the node whose actions menu the app has open. `branchAction` is what Enter does on a branch, its
+ * node or row: `toggle` opens or closes it, `activate` tells the app as on any other node (Right and Left still open
+ * and close it)
  * @template C, L
  * @typedef {Readonly<{
  *   collection: C,
@@ -117,6 +119,7 @@ import { route, taken } from './routes.js'
  *   columnHeaders: readonly string[],
  *   actions: string | null,
  *   actionsOpen: ItemId | null,
+ *   branchAction: 'toggle' | 'activate',
  * }>} TreeParams
  */
 
@@ -124,8 +127,8 @@ import { route, taken } from './routes.js'
  * The tree's moves, which bindings give it. `next`, `previous`, `first`, `last`, `pageNext` and `pagePrevious` move
  * the active node among the nodes shown; `firstRow` and `lastRow` move it to the ends too. `open` opens the active
  * branch, or, open, moves to its first child; `close` closes it, or moves from any other node to its parent.
- * `activate` opens or closes the active branch, and selects any other node (in a tree selecting one at most) and tells
- * the app (`action`). In a treegrid with focus on a cell, `next`, `previous`, the pages, `firstRow` and `lastRow` keep
+ * `activate` opens or closes the active branch (with `branchAction` `toggle`), and selects any other node (in a tree
+ * selecting one at most) and tells the app (`action`). In a treegrid with focus on a cell, `next`, `previous`, the pages, `firstRow` and `lastRow` keep
  * the column; `first` and `last` go to the row's first and last cells; `open` moves a cell on, and from a row that is
  * open or no branch into its first cell; `close` moves a cell back, from the first cell to the row; `activate` tells
  * the app the cell's node and column (`action`), and on the actions cell asks the app to open the node's actions
@@ -278,7 +281,7 @@ import { route, taken } from './routes.js'
  * layout's data and the pixels in view, whether any number of nodes can be selected, the anchor of a range, the
  * commands waiting, focus, the time last told, the questions let out, and what the following parts were last told.
  * Then a treegrid's columns, the active node's cell (-1: its row; one past the columns: its actions cell), and the cell
- * a press last went down on (-1: none); the actions cell's text, and the node whose actions the app has open
+ * a press last went down on (-1: none); the actions cell's text, and the node whose actions the app has open; what Enter does on a branch
  * @template C, L
  * @typedef {Readonly<{
  *   navigation: NavigationState,
@@ -317,6 +320,7 @@ import { route, taken } from './routes.js'
  *   columns: readonly string[],
  *   actions: string | null,
  *   actionsOpen: ItemId | null,
+ *   branchAction: 'toggle' | 'activate',
  *   cell: i32,
  *   pressed: i32,
  * }>} TreeState
@@ -947,7 +951,7 @@ function timedCommand(w, impl, state, input) {
       if (column !== null) {
         return row.disabled ? [state, []] : [state, [{ column, item: row.item, type: 'action' }]]
       }
-      if (row.branch) {
+      if (row.branch && state.branchAction === 'toggle') {
         return flipped(w, impl, state, row)
       }
       if (row.disabled) {
@@ -1291,6 +1295,7 @@ function stepped(w, impl, state, input) {
         ...state,
         actions: params.actions,
         actionsOpen: params.actionsOpen,
+        branchAction: params.branchAction,
         columns: sameColumns(params.columns, state.columns) ? state.columns : params.columns,
       }
       const columned = { ...celled, cell: Math.min(state.cell, cellsOf(celled) - 1) | 0 }
@@ -1468,6 +1473,7 @@ function init(impl, params) {
     columns: params.columns,
     actions: params.actions,
     actionsOpen: params.actionsOpen,
+    branchAction: params.branchAction,
     pressed: -1,
     held: [],
     chosen: optimistic.init({ last: 0 })[0],
