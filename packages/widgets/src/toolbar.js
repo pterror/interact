@@ -600,7 +600,7 @@ function viewOf(impl, state, params) {
     content: [...buttons.map((button) => ({ part: button })), ...menus.popups],
     role: 'toolbar',
     states: {
-      onMenu: opensMenu(impl, state, stop),
+      'on-menu': opensMenu(impl, state, stop),
       rtl: params.direction === 'rtl' && !params.vertical,
       vertical: params.vertical,
     },

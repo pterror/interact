@@ -7935,8 +7935,8 @@
               "name": "toggle"
             },
             {
-              "description": "A part in state `onMenu` (`toolbar`), beside its own name",
-              "name": "onMenu"
+              "description": "A part in state `'on-menu'` (`toolbar`), beside its own name",
+              "name": "'on-menu'"
             },
             {
               "description": "A part in state `rtl` (`toolbar`), beside its own name",
@@ -7949,8 +7949,8 @@
           ],
           "cssStates": [
             {
-              "description": "`toolbar` is `onMenu`",
-              "name": "onMenu"
+              "description": "`toolbar` is `'on-menu'`",
+              "name": "'on-menu'"
             },
             {
               "description": "`toolbar` is `rtl`",

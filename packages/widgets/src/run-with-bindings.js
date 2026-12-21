@@ -19,7 +19,7 @@
 import { host, whenDue } from '@pterror/interact-behavior/host'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
-/** @import { ItemId, Part, Ref, TextSelection, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, Ref, StateValue, TextSelection, View } from '@pterror/interact-behavior/view' */
 
 /**
  * Input from a device, as every input source makes it and the bindings take it: a key, the pointer and the wheel with
@@ -257,10 +257,9 @@ function whereOf(view, ref) {
   const parts = beside(view === null || ref === null ? [] : pathTo(view.root, ref))
   return {
     path: parts.map((one) => ({
-      conditions: Object.keys(one.states).filter((name) => {
-        const value = one.states[name]
-        return value !== false && value !== null && value !== undefined
-      }),
+      conditions: Object.entries(one.states).flatMap((/** @type {readonly [string, StateValue]} */ [name, value]) =>
+        value === false || value === null ? [] : [name],
+      ),
       modal: one.popup?.modal === true && !one.hidden,
       scope: one.name,
     })),

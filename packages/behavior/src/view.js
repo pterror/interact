@@ -6,7 +6,8 @@
  *
  * A part has an `id`, unique among the parts drawn once and among those drawn for one item, which references use, and
  * a `name`, which is what a renderer's styling hooks read (`data-part`, `part`, a terminal's style table), together
- * with the names of the states that hold. Both are kebab-case. Nothing else becomes a hook.
+ * with the names of the states that hold. Both are kebab-case; a state's name is typed lowercase, so one in camel case
+ * (which HTML lowercases in a `data-*` attribute, and React refuses) doesn't check. Nothing else becomes a hook.
  *
  * Widgets build views in the code generator's subset, so the view is plain data: no functions, no `undefined`.
  */
@@ -149,7 +150,7 @@ function field(value, selection) {
  *   item: ItemId | null,
  *   role: string | null,
  *   aria: Readonly<{ [name: string]: AriaValue }>,
- *   states: Readonly<{ [name: string]: StateValue }>,
+ *   states: Readonly<{ [name: Lowercase<string>]: StateValue }>,
  *   tabindex: i32 | null,
  *   hidden: boolean,
  *   inline: boolean,

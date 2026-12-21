@@ -9,7 +9,7 @@
  * - The arrows wrap at the ends (the ready Neighbor's).
  * - A button presses as its own button would: Enter as it goes down, Space as it comes up (its going down arms the
  *   press, and is kept from the platform), and the pointer on release (`Click:up`).
- * - On a menu button of a toolbar across the page (its `onMenu` state), Down and Up open its menu on its first or last
+ * - On a menu button of a toolbar across the page (its `on-menu` state), Down and Up open its menu on its first or last
  *   item, as the APG's menu button has them; down the page they move, and Enter and Space open it.
  *
  * A menu a menu button shows is bound by the menu's own table, its commands renamed the toolbar's (held-menu-bindings.js).
@@ -52,8 +52,8 @@ const toolbarBindings = {
     bind('press', ['enter', 'space:up'], [], []),
     bind('arm', ['space'], [], []),
     bind('pick', [], ['Click:up'], []),
-    bindIn('openFirst', 'openFirst', ['arrowdown'], ['onMenu'], ['vertical']),
-    bindIn('openLast', 'openLast', ['arrowup'], ['onMenu'], ['vertical']),
+    bindIn('openFirst', 'openFirst', ['arrowdown'], ['on-menu'], ['vertical']),
+    bindIn('openLast', 'openLast', ['arrowup'], ['on-menu'], ['vertical']),
   ],
   scope: 'toolbar',
 }
