@@ -167,8 +167,11 @@ first or last item, as the APG's menu button has them; down the page they move, 
 effects leave the toolbar as the menus make them, which the code generator needs (a widget's effects are threaded
 through the functions that make them, never handled as data): so the menus and the toolbar count their questions' ids on
 from one another, a reply going to whichever holds its route, and the menus name their changes `checked`, apart from the
-`selection` of the toggle buttons pressed. The menus draw their items as `item` parts as the toolbar draws its buttons;
-the two are told apart by identity, so a menu item's identity is never a button's.
+`selection` of the toggle buttons pressed. The menus' parts are drawn under a namespace of their own: their ids, and the
+collection their items are drawn from, begin `menus-` (the menus' `namespace` parameter), as none of the toolbar's own
+ids does. So a menu item and a button are different parts whatever their identities, a reference from the platform says
+by its id alone whose part it is, and the app labels and disables the menus' items apart from the buttons
+(`menuItemLabels`, `disabledMenuItems`).
 
 ## Case 5: a combobox
 

@@ -13,7 +13,9 @@
  * `expanded`. A tool that opens a submenu of the menus' collection is a menu button: its menu is the menus' own
  * (menu.js) in a popup against it, with their moves, submenus, checkbox and radio items and typeahead, the items
  * checked a set the app settles (`checked`), and an item activated the `action` effect. The menus' parts are drawn
- * with their item part renamed `menuitem` and their button the tool, so their parts and the toolbar's stay apart.
+ * under a namespace of their own (`menus-`: their ids, and the collection their items are drawn from), their button
+ * as the tool: a menu item and a button are different parts whatever their identities, and a reference from the
+ * platform says by its id alone whose part it is.
  *
  * Which input makes which command is the bindings' (toolbar-bindings.js); nothing here names a key.
  */
@@ -27,7 +29,7 @@ import { part } from '@pterror/interact-behavior/view'
 import { drain } from './listbox-commands.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
-import { menuInit, menuOpen, menuStep, menuView } from './menu.js'
+import { menuCollection, menuInit, menuOpen, menuStep, menuView } from './menu.js'
 import { taken } from './routes.js'
 
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
@@ -191,8 +193,12 @@ const TOOLBAR = 'toolbar'
 const ITEM = 'item'
 /** The collection the host draws buttons' content from */
 const ITEMS = 'items'
+/** The namespace of the menus' parts' ids and collections: none of the toolbar's own starts with it */
+const MENUS = 'menus-'
 /** The menus' button: the toolbar draws the tool in its place */
 const MENUS_TRIGGER = 'trigger'
+/** The collection the host draws the menus' items' content from */
+const toolMenuItems = `${MENUS}${menuCollection}`
 
 /**
  * The menus' move each of the toolbar's menu moves names
@@ -232,34 +238,24 @@ function opensMenu(impl, state, item) {
 }
 
 /**
+ * A part the platform names, as the menus name it: a part of theirs, by the namespace of their parts' ids, and the
+ * tool whose menu is shown as their button
  * @template C, M, L
- * @param {ToolbarImplementations<C, M, L>} impl - The implementations
- * @param {ToolbarState<C, M, L>} state - The state
- * @param {ItemId | null} item - An item
- * @returns {boolean} Whether it is one of the toolbar's buttons (else, drawn as an `item` too, a menu's)
- */
-function isButton(impl, state, item) {
-  return item !== null && impl.itemsAt(state.shown, 0, state.count).includes(item)
-}
-
-/**
- * A part the platform names, as the menus name it: the tool whose menu is shown is their button, and another button
- * none of theirs; their items, drawn as `item`s as the buttons are, are told apart from the buttons by identity
- * @template C, M, L
- * @param {ToolbarImplementations<C, M, L>} impl - The implementations
  * @param {ToolbarState<C, M, L>} state - The state
  * @param {string | null} id - The part's id
  * @param {ItemId | null} item - Its item
  * @returns {Ref | null} The part as the menus name it, if it is theirs
  */
-function menusRef(impl, state, id, item) {
+function menusRef(state, id, item) {
   if (id === null) {
     return null
   }
-  if (id !== ITEM || !isButton(impl, state, item)) {
-    return { item, part: id }
+  if (id.startsWith(MENUS)) {
+    return { item, part: id.slice(MENUS.length) }
   }
-  return item === state.menu.collection.tool ? { item: null, part: MENUS_TRIGGER } : null
+  return id === ITEM && item !== null && item === state.menu.collection.tool
+    ? { item: null, part: MENUS_TRIGGER }
+    : null
 }
 
 /**
@@ -269,7 +265,7 @@ function menusRef(impl, state, id, item) {
  * @returns {Ref} The part as the toolbar draws it
  */
 function toolbarRef(ref, tool) {
-  return ref.part === MENUS_TRIGGER ? { item: tool, part: ITEM } : ref
+  return ref.part === `${MENUS}${MENUS_TRIGGER}` ? { item: tool, part: ITEM } : ref
 }
 
 /**
@@ -507,14 +503,9 @@ function commanded(w, impl, state, input) {
  */
 function focused(w, impl, state, at) {
   const moved = { ...state, focus: at }
-  const inMenus = at === null ? null : menusRef(impl, state, at.part, at.item)
+  const inMenus = at === null ? null : menusRef(state, at.part, at.item)
   const item = at?.item ?? null
-  if (
-    item === null ||
-    (at?.part ?? '') !== ITEM ||
-    !isButton(impl, state, item) ||
-    item === navigation.active(state.navigation)
-  ) {
+  if (item === null || (at?.part ?? '') !== ITEM || item === navigation.active(state.navigation)) {
     return toMenu(impl, moved, { part: inMenus, type: 'focused' }, [])
   }
   const [navigated, made] = w.navigate(w, impl, { ...moved, waiting: [] }, { item, type: 'toItem' }, [])
@@ -582,7 +573,7 @@ function stepped(w, impl, state, input) {
       return toMenu(impl, told, { collection: { ...state.menu.collection, menus }, type: 'collection' }, [])
     }
     case 'pointer': {
-      const at = menusRef(impl, state, input.part, input.item)
+      const at = menusRef(state, input.part, input.item)
       return toMenu(
         impl,
         state,
@@ -671,6 +662,7 @@ function menuParamsOf(params, collection) {
     collection,
     direction: params.direction,
     label: null,
+    namespace: MENUS,
     pause: params.pause,
   }
 }
@@ -706,7 +698,7 @@ function viewOf(impl, state, params) {
     const named = Object.hasOwn(ids, key) ? (ids[key] ?? null) : null
     const controls = disclosure ? named : null
     /** @type {Ref | null} */
-    const menuRef = own ? { item: null, part: 'menu' } : null
+    const menuRef = own ? { item: null, part: `${MENUS}menu` } : null
     return {
       ...part(ITEM, 'item', item),
       aria: {
@@ -736,7 +728,7 @@ function viewOf(impl, state, params) {
     tool === null
       ? []
       : menus.root.content.flatMap((one) =>
-          'part' in one && one.part.id !== MENUS_TRIGGER ? [{ part: toolMenuPart(one.part, tool) }] : [],
+          'part' in one && one.part.id !== `${MENUS}${MENUS_TRIGGER}` ? [{ part: toolMenuPart(one.part, tool) }] : [],
         )
   /** @type {Part} */
   const root = {
@@ -837,4 +829,4 @@ function toolbar(implementations) {
   }
 }
 
-export { toolbar }
+export { toolMenuItems, toolbar }

@@ -2261,6 +2261,7 @@ const MENU_RUNS = {
       args: [{ ...menuParams({ defaultItems: ['f', 'e'] }, false), direction: 'rtl', label: 'Menus' }],
       reader: 'view',
     },
+    { args: [{ ...menuParams({ defaultItems: ['f', 'e'] }, true), namespace: 'inner-' }], reader: 'view' },
   ],
 }
 
@@ -2338,7 +2339,7 @@ const TOOLBAR_RUNS = {
     const id = 1 + pick.int(last + 2)
     const collection = LETTERS.filter(() => pick.chance(80))
     const item = pick.pick([null, 'gone', ...LETTERS, ...MENU_ITEMS])
-    const part = pick.pick([null, 'item', 'menu', 'trigger'])
+    const part = pick.pick([null, 'item', 'menus-item', 'menus-menu', 'menus-trigger', 'menus-', 'menu'])
     return [
       ...TOOLBAR_COMMANDS.map((command) => ({
         command,
@@ -2348,7 +2349,9 @@ const TOOLBAR_RUNS = {
         type: 'command',
       })),
       {
-        part: pick.chance(30) ? null : { item: pick.pick([...LETTERS, ...MENU_ITEMS]), part: 'item' },
+        part: pick.chance(30)
+          ? null
+          : { item: pick.pick([...LETTERS, ...MENU_ITEMS]), part: pick.pick(['item', 'menus-item', 'menus-trigger']) },
         type: 'focused',
       },
       { item, part, phase: pick.pick(['down', 'up']), type: 'pointer' },

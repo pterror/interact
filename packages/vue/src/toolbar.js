@@ -42,9 +42,10 @@ const ready = /* @__PURE__ */ readyWidget({
  * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
  * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
  * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
- * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
- * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
- * the root by ARIA's element reflection (the DOM platform's).
+ * an item activated the `action` event. The menus' items have labels and are disabled apart from the buttons
+ * (`menuItemLabels`, `disabledMenuItems`): a menu item and a button are told apart whatever their identities. Drawn
+ * in a shadow root, a disclosure button reaches an element of the id outside the root by ARIA's element reflection
+ * (the DOM platform's).
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
@@ -66,6 +67,8 @@ const Toolbar = /* @__PURE__ */ readyComponent(ready, 'Toolbar', {
   itemKinds: null,
   itemGroups: null,
   groupLabels: null,
+  menuItemLabels: null,
+  disabledMenuItems: null,
   checked: null,
   defaultChecked: null,
   pause: null,
@@ -90,9 +93,10 @@ const Toolbar = /* @__PURE__ */ readyComponent(ready, 'Toolbar', {
  * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
  * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
  * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
- * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
- * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
- * the root by ARIA's element reflection (the DOM platform's).
+ * an item activated the `action` event. The menus' items have labels and are disabled apart from the buttons
+ * (`menuItemLabels`, `disabledMenuItems`): a menu item and a button are told apart whatever their identities. Drawn
+ * in a shadow root, a disclosure button reaches an element of the id outside the root by ARIA's element reflection
+ * (the DOM platform's).
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

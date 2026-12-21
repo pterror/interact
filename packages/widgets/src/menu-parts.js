@@ -129,6 +129,7 @@ function menuParams(props, bar) {
     collection: indexedMenus(itemsOf(props), props),
     direction: props.direction ?? 'ltr',
     label: props.label ?? null,
+    namespace: '',
     pause: props.pause ?? PAUSE,
   }
 }

@@ -968,7 +968,8 @@ describe.each(BROWSERS)('the toolbar element (%s)', (engine) => {
             defaultItems: ['bold', 'find', 'insert'],
             disclosures: ['find'],
             itemKinds: { wrap: 'checkbox' },
-            itemLabels: { bold: 'Bold', find: 'Find', image: 'Image', insert: 'Insert', link: 'Link', wrap: 'Wrap' },
+            itemLabels: { bold: 'Bold', find: 'Find', insert: 'Insert' },
+            menuItemLabels: { image: 'Image', link: 'Link', wrap: 'Wrap' },
             submenus: { insert: ['image', 'link', 'wrap'] },
             toggles: ['bold'],
           })

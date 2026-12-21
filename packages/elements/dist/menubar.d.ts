@@ -116,6 +116,7 @@ declare const ready: Readonly<{
                 label: string | null;
                 direction: 'ltr' | 'rtl';
                 pause: number;
+                namespace: string;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -423,6 +424,7 @@ declare const ready: Readonly<{
                 label: string | null;
                 direction: 'ltr' | 'rtl';
                 pause: number;
+                namespace: string;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -928,6 +930,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -943,6 +946,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>) => import("@pterror/interact-widgets/menu-parts").Input) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: Readonly<{
@@ -1180,6 +1184,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -1487,6 +1492,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1866,6 +1872,7 @@ declare const ready: Readonly<{
         label: string | null;
         direction: 'ltr' | 'rtl';
         pause: number;
+        namespace: string;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1886,6 +1893,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2193,6 +2201,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2572,6 +2581,7 @@ declare const ready: Readonly<{
         label: string | null;
         direction: 'ltr' | 'rtl';
         pause: number;
+        namespace: string;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -2602,6 +2612,7 @@ declare const ready: Readonly<{
             label: string | null;
             direction: 'ltr' | 'rtl';
             pause: number;
+            namespace: string;
         }>) => void;
         stop: () => void;
     }>;

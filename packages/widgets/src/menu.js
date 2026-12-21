@@ -77,7 +77,8 @@ import { taken } from './routes.js'
 /**
  * What menus start from: the app's collection; the items checked; whether they are a menubar (or a menu button); the
  * accessible name of the menubar, or of the menu button where its content gives none; the writing direction; and how
- * long typed text is kept for typeahead (ms)
+ * long typed text is kept for typeahead (ms); and the namespace of the parts' ids and the collections they draw, a
+ * prefix that puts them apart from another widget's that draws the menus inside it (empty: none)
  * @template C
  * @typedef {Readonly<{
  *   collection: C,
@@ -86,6 +87,7 @@ import { taken } from './routes.js'
  *   label: string | null,
  *   direction: 'ltr' | 'rtl',
  *   pause: number,
+ *   namespace: string,
  * }>} MenuParams
  */
 
@@ -838,12 +840,13 @@ function isOpen(state) {
  * @param {ItemId} item - The item
  * @param {ItemId | null} active - The active item of its menu (`null` where none is)
  * @param {i32} tabindex - Its tabindex: a menubar's roving one, `-1` in a menu
+ * @param {string} space - The namespace of the parts' ids
  * @returns {Part} Its part
  */
-function itemOf(impl, state, item, active, tabindex) {
+function itemOf(impl, state, item, active, tabindex, space) {
   const kind = impl.kind(state.collection, item)
   if (kind === 'separator') {
-    return { ...part(ITEM, 'separator', item), role: 'separator', states: { separator: true } }
+    return { ...part(`${space}${ITEM}`, 'separator', item), role: 'separator', states: { separator: true } }
   }
   const disabled = impl.disabled(state.collection, item)
   const submenu = impl.submenu(state.collection, item)
@@ -851,14 +854,14 @@ function itemOf(impl, state, item, active, tabindex) {
   const toggles = kind === 'checkbox' || kind === 'radio'
   const checked = toggles && selection.isSelected(state.selection, item)
   return {
-    ...part(ITEM, 'item', item),
+    ...part(`${space}${ITEM}`, 'item', item),
     aria: {
       checked: toggles ? checked : null,
       disabled: disabled ? true : null,
       expanded: submenu ? expanded : null,
       haspopup: submenu ? 'menu' : null,
     },
-    content: [{ collection: ITEMS, item }],
+    content: [{ collection: `${space}${ITEMS}`, item }],
     role: kind === 'checkbox' ? 'menuitemcheckbox' : kind === 'radio' ? 'menuitemradio' : 'menuitem',
     states: { active: item === active, checked, disabled, expanded, submenu },
     tabindex,
@@ -872,12 +875,13 @@ function itemOf(impl, state, item, active, tabindex) {
  * @param {MenuState<C, L>} state - The state
  * @param {string} group - The group
  * @param {readonly Part[]} parts - Its items' parts
+ * @param {string} space - The namespace of the parts' ids
  * @returns {Readonly<{ part: Part }>} The group's part, as content
  */
-function groupOf(impl, state, group, parts) {
+function groupOf(impl, state, group, parts, space) {
   return {
     part: {
-      ...part(GROUP, 'group', group),
+      ...part(`${space}${GROUP}`, 'group', group),
       aria: { label: impl.groupLabel(state.collection, group) },
       content: parts.map((one) => ({ part: one })),
       role: 'group',
@@ -905,9 +909,10 @@ function drawnGroup(impl, state, item) {
  * @param {readonly string[]} groups - The group each item is drawn in (empty: none)
  * @param {readonly Part[]} parts - Each item's part
  * @param {i53} at - The rank
+ * @param {string} space - The namespace of the parts' ids
  * @returns {readonly Readonly<{ part: Part }>[]} What the content holds for it
  */
-function pieceAt(impl, state, groups, parts, at) {
+function pieceAt(impl, state, groups, parts, at, space) {
   const group = groups[at] ?? ''
   const drawn = parts[at]
   if (group === '') {
@@ -917,7 +922,7 @@ function pieceAt(impl, state, groups, parts, at) {
     return []
   }
   const after = groups.slice(at).findIndex((one) => one !== group)
-  return [groupOf(impl, state, group, parts.slice(at, after === -1 ? parts.length : at + after))]
+  return [groupOf(impl, state, group, parts.slice(at, after === -1 ? parts.length : at + after), space)]
 }
 
 /**
@@ -929,12 +934,13 @@ function pieceAt(impl, state, groups, parts, at) {
  * @param {ItemId | null} active - The menu's active item (`null` where none is)
  * @param {boolean} bar - Whether the menu is the menubar
  * @param {ItemId | null} stop - The menubar's item in the tab sequence
+ * @param {string} space - The namespace of the parts' ids
  * @returns {readonly Readonly<{ part: Part }>[]} The content
  */
-function grouped(impl, state, items, active, bar, stop) {
+function grouped(impl, state, items, active, bar, stop, space) {
   const groups = items.map((item) => drawnGroup(impl, state, item))
-  const parts = items.map((item) => itemOf(impl, state, item, active, bar ? rovingTabindex(stop, item) : -1))
-  return parts.flatMap((_part, /** @type {i53} */ at) => pieceAt(impl, state, groups, parts, at))
+  const parts = items.map((item) => itemOf(impl, state, item, active, bar ? rovingTabindex(stop, item) : -1, space))
+  return parts.flatMap((_part, /** @type {i53} */ at) => pieceAt(impl, state, groups, parts, at, space))
 }
 
 /**
@@ -951,13 +957,15 @@ function menuOf(impl, state, parent, level, params) {
   const deepest = level === depthOf(state)
   const active = deepest ? navigation.active(state.navigation) : null
   const items = itemsOf(impl, impl.level(state.collection, parent))
-  const anchor = parent === null ? TRIGGER_REF : { item: parent, part: ITEM }
+  const space = params.namespace
+  /** @type {Ref} */
+  const anchor = { item: parent, part: `${space}${parent === null ? TRIGGER : ITEM}` }
   const below = parent === null || (state.bar && level === 1)
   return {
     part: {
-      ...part(MENU, 'menu', parent),
+      ...part(`${space}${MENU}`, 'menu', parent),
       aria: { labelledby: anchor },
-      content: grouped(impl, state, items, active, false, null),
+      content: grouped(impl, state, items, active, false, null, space),
       hidden: parent === null && !state.open,
       popup: below
         ? { anchor, fallbacks: ['block-start'], modal: false, side: 'block-end' }
@@ -980,6 +988,7 @@ function menuOf(impl, state, parent, level, params) {
  * @returns {View} The view
  */
 function viewOf(impl, state, params) {
+  const space = params.namespace
   const depth = depthOf(state)
   const active = navigation.active(state.navigation)
   const top = itemsOf(impl, impl.level(state.collection, null))
@@ -991,15 +1000,20 @@ function viewOf(impl, state, params) {
   /** @type {Part} */
   const head = state.bar
     ? {
-        ...part(BAR, 'menubar', null),
+        ...part(`${space}${BAR}`, 'menubar', null),
         aria: { label: params.label },
-        content: grouped(impl, state, top, depth === 0 ? active : null, true, stop),
+        content: grouped(impl, state, top, depth === 0 ? active : null, true, stop, space),
         role: 'menubar',
         states: { rtl: params.direction === 'rtl', typing: depth === 0 && typing(state) },
       }
     : {
-        ...part(TRIGGER, 'trigger', null),
-        aria: { controls: { item: null, part: MENU }, expanded: state.open, haspopup: 'menu', label: params.label },
+        ...part(`${space}${TRIGGER}`, 'trigger', null),
+        aria: {
+          controls: { item: null, part: `${space}${MENU}` },
+          expanded: state.open,
+          haspopup: 'menu',
+          label: params.label,
+        },
         content: [{ slot: 'default' }],
         role: 'button',
         states: { open: state.open },
@@ -1010,11 +1024,16 @@ function viewOf(impl, state, params) {
   const own = state.bar ? [] : [menuOf(impl, state, null, 0, params)]
   const menus = [...own, ...submenus]
   /** @type {Part} */
-  const root = { ...part(ROOT, 'menus', null), content: [{ part: head }, ...menus], states: { open: isOpen(state) } }
+  const root = {
+    ...part(`${space}${ROOT}`, 'menus', null),
+    content: [{ part: head }, ...menus],
+    states: { open: isOpen(state) },
+  }
   const shownActive = depth === -1 ? null : active
   /** @type {Ref | null} */
-  const reveal = shownActive === null || depth === 0 ? null : { item: shownActive, part: ITEM }
-  return { focus: rovingFocus(shownActive, ITEM, state.focus), reveal, root }
+  const reveal = shownActive === null || depth === 0 ? null : { item: shownActive, part: `${space}${ITEM}` }
+  const focus = rovingFocus(shownActive, ITEM, state.focus)
+  return { focus: focus === null ? null : { item: focus.item, part: `${space}${focus.part}` }, reveal, root }
 }
 
 /**
@@ -1052,4 +1071,4 @@ function menu(implementations) {
   }
 }
 
-export { menu, init as menuInit, isOpen as menuOpen, step as menuStep, viewOf as menuView }
+export { ITEMS as menuCollection, menu, init as menuInit, isOpen as menuOpen, step as menuStep, viewOf as menuView }

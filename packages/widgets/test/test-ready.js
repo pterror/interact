@@ -646,12 +646,13 @@ const READY_CASES = [
         disclosures: ['find'],
         id: 't',
         itemKinds: { wrap: 'checkbox' },
-        itemLabels: { bold: 'Bold', find: 'Find', image: 'Image', insert: 'Insert', link: 'Link', wrap: 'Wrap' },
+        itemLabels: { bold: 'Bold', find: 'Find', insert: 'Insert' },
         label: 'Format',
+        menuItemLabels: { bold: 'Bold text', image: 'Image', link: 'Link', wrap: 'Wrap' },
         onAction: (/** @type {unknown} */ effect) => told.push(effect),
         onCheckedChange: (/** @type {unknown} */ value) => told.push(value),
         onExpandedChange: (/** @type {unknown} */ value) => told.push(value),
-        submenus: { insert: ['image', 'link', 'wrap'] },
+        submenus: { insert: ['image', 'link', 'bold', 'wrap'] },
       })
       const root = format.drawn.getRootNode()
       /** @returns {Element | null} The element with focus */
@@ -678,6 +679,12 @@ const READY_CASES = [
       expect(buttons()[2]?.getAttribute('aria-expanded')).toBe('true')
       expect(shown.getAttribute('aria-labelledby')).toBe(buttons()[2]?.id ?? null)
       expect(shownText(focused() ?? shown)).toBe('Image')
+      expect(all(format, '[role="menu"] [role^="menuitem"]').map((item) => shownText(item))).toEqual([
+        'Image',
+        'Link',
+        'Bold text',
+        'Wrap',
+      ])
       await press(format, 'ArrowUp')
       expect(focused()?.getAttribute('role')).toBe('menuitemcheckbox')
       await press(format, ' ')

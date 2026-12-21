@@ -13,9 +13,10 @@
  * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
  * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
  * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
- * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
- * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
- * the root by ARIA's element reflection (the DOM platform's).
+ * an item activated the `action` event. The menus' items have labels and are disabled apart from the buttons
+ * (`menuItemLabels`, `disabledMenuItems`): a menu item and a button are told apart whatever their identities. Drawn
+ * in a shadow root, a disclosure button reaches an element of the id outside the root by ARIA's element reflection
+ * (the DOM platform's).
  *
  * React draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
  */
@@ -47,6 +48,10 @@ declare const Toolbar: (props: Readonly<{
     groupLabels?: Readonly<{
         [group: string]: string;
     }> | undefined;
+    menuItemLabels?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     pause?: number | undefined;
@@ -116,9 +121,10 @@ declare const Toolbar: (props: Readonly<{
  * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
  * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
  * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
- * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
- * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
- * the root by ARIA's element reflection (the DOM platform's).
+ * an item activated the `action` event. The menus' items have labels and are disabled apart from the buttons
+ * (`menuItemLabels`, `disabledMenuItems`): a menu item and a button are told apart whatever their identities. Drawn
+ * in a shadow root, a disclosure button reaches an element of the id outside the root by ARIA's element reflection
+ * (the DOM platform's).
  *
  * Headless: the app draws each part of `view` with its own markup, spreading `propsOf(part)` on it, and the live region
  * after the parts, spreading `liveRegion`.
@@ -151,6 +157,10 @@ declare const useToolbar: (props: import("./ready.js").ReadyProps<Readonly<{
     groupLabels?: Readonly<{
         [group: string]: string;
     }> | undefined;
+    menuItemLabels?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
     pause?: number | undefined;

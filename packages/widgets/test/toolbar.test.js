@@ -357,17 +357,17 @@ describe('the toolbar', () => {
     const shown = parts().find((one) => one.role === 'menu')
     expect(shown?.popup?.anchor).toEqual({ item: 'insert', part: 'item' })
     expect(partsIn(shown).map((one) => [one.id, one.role, one.item])).toEqual([
-      ['item', 'menuitem', 'image'],
-      ['item', 'menuitem', 'link'],
-      ['item', 'menuitem', 'table'],
+      ['menus-item', 'menuitem', 'image'],
+      ['menus-item', 'menuitem', 'link'],
+      ['menus-item', 'menuitem', 'table'],
     ])
-    expect(insert()?.aria).toMatchObject({ controls: { item: null, part: 'menu' }, expanded: true })
-    expect(run.view().focus).toEqual({ item: 'image', part: 'item' })
+    expect(insert()?.aria).toMatchObject({ controls: { item: null, part: 'menus-menu' }, expanded: true })
+    expect(run.view().focus).toEqual({ item: 'image', part: 'menus-item' })
     run.key('ArrowDown')
-    expect(run.view().focus).toEqual({ item: 'link', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'link', part: 'menus-item' })
     run.key('ArrowUp')
     run.key('ArrowUp')
-    expect(run.view().focus).toEqual({ item: 'table', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'table', part: 'menus-item' })
     run.key('Escape')
     expect(parts().some((one) => one.role === 'menu' && !one.hidden)).toBe(false)
     expect(run.view().focus).toEqual({ item: 'insert', part: 'item' })
@@ -379,10 +379,10 @@ describe('the toolbar', () => {
     run.key('End')
     run.key('ArrowLeft')
     run.key('ArrowDown')
-    expect(run.view().focus).toEqual({ item: 'image', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'image', part: 'menus-item' })
     run.key('Escape')
     run.key('ArrowUp')
-    expect(run.view().focus).toEqual({ item: 'table', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'table', part: 'menus-item' })
   })
 
   test('down the page, Down and Up move past a menu button, and Space opens it', () => {
@@ -394,7 +394,7 @@ describe('the toolbar', () => {
     run.key('ArrowDown')
     expect(focusedIn(run.view())).toBe('view')
     run.key(' ')
-    expect(run.view().focus).toEqual({ item: 'wrap', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'wrap', part: 'menus-item' })
   })
 
   test('an item activated is the `action` event and closes the menu; a checkbox item toggles, told as `checked`', () => {
@@ -425,19 +425,19 @@ describe('the toolbar', () => {
     run.key('End')
     run.key('Enter')
     run.key('z')
-    expect(run.view().focus).toEqual({ item: 'zoom', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'zoom', part: 'menus-item' })
     run.key('ArrowRight')
-    expect(run.view().focus).toEqual({ item: 'zoomIn', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'zoomIn', part: 'menus-item' })
     expect(partsIn(run.view().root).filter((one) => one.role === 'menu')).toHaveLength(2)
     run.key('ArrowLeft')
-    expect(run.view().focus).toEqual({ item: 'zoom', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'zoom', part: 'menus-item' })
   })
 
   test('a press on a menu button opens its menu and another closes it; a press on another menu button opens that one', () => {
     const run = started(withMore())
     run.press('insert')
     expect(indexedToolbarShown(run)).toBe('insert')
-    run.click('item', 'table')
+    run.click('menus-item', 'table')
     expect(run.effects).toEqual([{ item: 'table', type: 'action' }])
     run.press('insert')
     run.press('insert')
@@ -445,7 +445,7 @@ describe('the toolbar', () => {
     run.press('insert')
     run.press('view')
     expect(indexedToolbarShown(run)).toBe('view')
-    expect(run.view().focus).toEqual({ item: 'wrap', part: 'item' })
+    expect(run.view().focus).toEqual({ item: 'wrap', part: 'menus-item' })
   })
 
   test('a press outside, or focus leaving, closes the menu', () => {
@@ -456,6 +456,29 @@ describe('the toolbar', () => {
     run.press('insert')
     run.focus(null)
     expect(indexedToolbarShown(run)).toBe(null)
+  })
+
+  test('a menu item may share a button’s identity: each is its own part, drawn from its own collection', () => {
+    const menus = indexedMenus([], { submenus: { insert: ['bold', 'link'] } })
+    const run = started(withMore({ menus }))
+    run.press('insert')
+    /** @type {() => readonly Part[]} */
+    const parts = () => partsIn(run.view().root)
+    const shown = parts().find((one) => one.role === 'menu')
+    const [held] = partsIn(shown)
+    expect(held).toMatchObject({ content: [{ collection: 'menus-items', item: 'bold' }], id: 'menus-item' })
+    expect(parts().find((one) => one.item === 'bold')).toMatchObject({
+      content: [{ collection: 'items', item: 'bold' }],
+      id: 'item',
+    })
+    expect(run.view().focus).toEqual({ item: 'bold', part: 'menus-item' })
+    run.focus('bold')
+    expect(indexedToolbarShown(run)).toBe(null)
+    expect(focusedIn(run.view())).toBe('bold')
+    run.press('insert')
+    run.click('menus-item', 'bold')
+    expect(run.effects).toEqual([{ item: 'bold', type: 'action' }])
+    expect(parts().find((one) => one.id === 'item' && one.item === 'bold')?.aria['pressed']).toBe(false)
   })
 
   test('C2: step, view and readers are pure', () => {
@@ -486,7 +509,7 @@ describe('the toolbar', () => {
           'menuPick',
           'menuType',
         ])
-        const parts = [null, { item: pick(draw, tools), part: 'item' }, { item: pick(draw, items), part: 'item' }]
+        const parts = [null, { item: pick(draw, tools), part: 'item' }, { item: pick(draw, items), part: 'menus-item' }]
         const values = /** @type {const} */ (['selection', 'expanded', 'checked'])
         const inputs = /** @type {readonly ToolbarInput<IndexedItems, IndexedMenu>[]} */ ([
           {

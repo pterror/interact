@@ -13,16 +13,17 @@
  * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
  * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
  * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
- * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
- * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
- * the root by ARIA's element reflection (the DOM platform's).
+ * an item activated the `action` event. The menus' items have labels and are disabled apart from the buttons
+ * (`menuItemLabels`, `disabledMenuItems`): a menu item and a button are told apart whatever their identities. Drawn
+ * in a shadow root, a disclosure button reaches an element of the id outside the root by ARIA's element reflection
+ * (the DOM platform's).
  */
 
 import { indexedToolbarImplementations } from './indexed-toolbar.js'
 import { indexedMenus } from './menu-parts.js'
 import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { toolbarMessages } from './toolbar-messages.js'
-import { toolbar } from './toolbar.js'
+import { toolbar, toolMenuItems } from './toolbar.js'
 
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
@@ -40,7 +41,8 @@ import { toolbar } from './toolbar.js'
  * `pressed` those pressed (`defaultPressed` where the component keeps them); `disclosures` the disclosure buttons,
  * `expanded` those showing what they control (`defaultExpanded` where the component keeps them), and `controls` the id
  * of the element each controls; `submenus` the items of the menu each menu button, or menu item, opens, with
- * `itemKinds`, `itemGroups` and `groupLabels` as the menus have them, and `checked` their items checked
+ * `itemKinds`, `itemGroups` and `groupLabels` as the menus have them, `menuItemLabels` and `disabledMenuItems` as
+ * the buttons' labels and those disabled are, and `checked` their items checked
  * (`defaultChecked` where the component keeps them); `pause` how long the menus' typeahead keeps typed text (ms);
  * `vertical` whether it runs down the page; `direction` its writing direction; `label` its accessible name, if it has
  * no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor question
@@ -61,6 +63,8 @@ import { toolbar } from './toolbar.js'
  *   itemKinds?: Readonly<{ [item: string]: MenuItemKind }> | undefined,
  *   itemGroups?: Readonly<{ [item: string]: string }> | undefined,
  *   groupLabels?: Readonly<{ [group: string]: string }> | undefined,
+ *   menuItemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledMenuItems?: readonly ItemId[] | undefined,
  *   checked?: readonly ItemId[] | undefined,
  *   defaultChecked?: readonly ItemId[] | undefined,
  *   pause?: number | undefined,
@@ -125,11 +129,11 @@ function paramsOf(props) {
     expanded: expandedOf(props),
     label: props.label ?? null,
     menus: indexedMenus([], {
-      disabledItems: props.disabledItems,
+      disabledItems: props.disabledMenuItems,
       groupLabels: props.groupLabels,
       itemGroups: props.itemGroups,
       itemKinds: props.itemKinds,
-      itemLabels: props.itemLabels,
+      itemLabels: props.menuItemLabels,
       submenus: props.submenus,
     }),
     pause: props.pause ?? PAUSE,
@@ -337,11 +341,23 @@ function wired(implementations) {
   return toolbar(implementations)
 }
 
+/**
+ * @param {ToolbarProps} props - The props
+ * @param {ItemId} item - A button, or a menu item
+ * @param {string} collection - The collection it is drawn from: the buttons, or the menus' items
+ * @returns {string} Its label
+ */
+function toolLabel(props, item, collection) {
+  return collection === toolMenuItems
+    ? optionLabel({ itemLabels: props.menuItemLabels }, item)
+    : optionLabel(props, item)
+}
+
 /** The toolbar as a ready component */
 const toolbarComponent = {
   collection: 'items',
   implementations: indexedToolbarImplementations,
-  itemLabel: optionLabel,
+  itemLabel: toolLabel,
   messages: toolbarMessages,
   params: paramsOf,
   paramsChanged: paramsInput,
