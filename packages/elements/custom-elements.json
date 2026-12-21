@@ -5355,6 +5355,22 @@
               }
             },
             {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "SelectProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "SelectProps['groupLabels']"
+              }
+            },
+            {
               "description": "The bound value `value` now; a change to it is a `valuechange` event",
               "kind": "field",
               "name": "value",

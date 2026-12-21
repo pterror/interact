@@ -24,7 +24,15 @@ const MANY = Array.from({ length: 25 }, (_, at) => `o${String(at)}`)
  * @returns {SelectParams<IndexedItems>} A select of the options (the fruit, when not given)
  */
 function paramsOf(value, options = FRUIT) {
-  return { collection: indexItems(options), count: options.length, disabled: false, label: 'Fruit', pause: 500, value }
+  return {
+    collection: indexItems(options),
+    count: options.length,
+    disabled: false,
+    groupLabels: {},
+    label: 'Fruit',
+    pause: 500,
+    value,
+  }
 }
 
 /**

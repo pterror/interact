@@ -26,7 +26,8 @@ const PAUSE = 500
 /**
  * The select's props as a component. `items` are the options, in order (`defaultItems` where the component keeps them
  * itself), `itemLabels` their labels by their identities' text (what typeahead matches and an option is drawn as by
- * default; an option without one is labelled by that text), and `disabledItems` those that can't be chosen; `value`
+ * default; an option without one is labelled by that text), `disabledItems` those that can't be chosen, and
+ * `itemGroups` each option's group and `groupLabels` each group's label (listbox-groups.js; options.js); `value`
  * the option chosen (`defaultValue` where the component keeps it); `label` its accessible name, if it has no visible
  * label; `pause` how long typed text is kept for typeahead (ms, 500 when not given); `disabled` whether the whole
  * select is; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor question leave
@@ -36,6 +37,8 @@ const PAUSE = 500
  *   defaultItems?: readonly ItemId[] | undefined,
  *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
  *   disabledItems?: readonly ItemId[] | undefined,
+ *   itemGroups?: Readonly<{ [item: string]: string }> | undefined,
+ *   groupLabels?: Readonly<{ [group: string]: string }> | undefined,
  *   value?: ItemId | null | undefined,
  *   defaultValue?: ItemId | null | undefined,
  *   label?: string | null | undefined,
@@ -82,6 +85,7 @@ function paramsOf(props) {
     collection: indexedOptions(items, props),
     count: items.length,
     disabled: props.disabled ?? false,
+    groupLabels: props.groupLabels ?? {},
     label: props.label ?? null,
     pause: props.pause ?? PAUSE,
     value: valueOf(props),

@@ -39,6 +39,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'defaultItems',
     'itemLabels',
     'disabledItems',
+    'itemGroups',
+    'groupLabels',
     'value',
     'defaultValue',
     'label',
@@ -105,6 +107,26 @@ function selectElement() {
     /** @param {SelectProps['disabledItems']} value - Its `disabledItems` */
     set disabledItems(value) {
       this[WRITE]('disabledItems', value)
+    }
+
+    /** @returns {SelectProps['itemGroups']} Its `itemGroups` */
+    get itemGroups() {
+      return this[READ]('itemGroups')
+    }
+
+    /** @param {SelectProps['itemGroups']} value - Its `itemGroups` */
+    set itemGroups(value) {
+      this[WRITE]('itemGroups', value)
+    }
+
+    /** @returns {SelectProps['groupLabels']} Its `groupLabels` */
+    get groupLabels() {
+      return this[READ]('groupLabels')
+    }
+
+    /** @param {SelectProps['groupLabels']} value - Its `groupLabels` */
+    set groupLabels(value) {
+      this[WRITE]('groupLabels', value)
     }
 
     /** @returns {SelectProps['value']} Its `value` */

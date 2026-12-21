@@ -41,6 +41,8 @@ const Select = /* @__PURE__ */ readyComponent(ready, 'Select', {
   defaultItems: null,
   itemLabels: null,
   disabledItems: null,
+  itemGroups: null,
+  groupLabels: null,
   value: null,
   defaultValue: null,
   label: null,

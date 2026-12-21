@@ -7,6 +7,7 @@ import { rows } from '@pterror/interact-behavior/rows'
 import { indexedCombobox } from '../src/indexed-combobox.js'
 import { indexedFullListbox } from '../src/indexed-full-listbox.js'
 import { indexedListbox } from '../src/indexed-listbox.js'
+import { indexedSelect } from '../src/indexed-select.js'
 import { groupRuns, groupedExtent, groupedPlace, groupedRanksIn } from '../src/listbox-groups.js'
 
 /** @import { Content, ItemId, Part, View } from '@pterror/interact-behavior/view' */
@@ -172,5 +173,29 @@ describe('option groups', () => {
     expect(shape(view.root)).toEqual(['any', { Citrus: ['lemon', 'lime'] }, { berry: ['cherry', 'currant'] }])
     expect(view.root.aria['activedescendant']).toEqual({ item: /** @type {ItemId} */ ('lemon'), part: 'option' })
     expect(named(view.root, 'header')[0]?.geometry).toBeNull()
+  })
+
+  test('the select draws groups in its listbox; arrows go on across them and the trigger shows the option alone', () => {
+    const params = {
+      collection,
+      count: OPTIONS.length,
+      disabled: false,
+      groupLabels: LABELS,
+      label: 'Fruit',
+      pause: 500,
+      value: 'lime',
+    }
+    const [closed] = indexedSelect.init(params)
+    const [open] = indexedSelect.step(closed, { command: 'open', item: null, now: 0, text: '', type: 'command' })
+    const [moved] = indexedSelect.step(open, { command: 'next', item: null, now: 0, text: '', type: 'command' })
+    const view = indexedSelect.view(moved, params)
+    const [trigger, list] = partsIn(view.root.content)
+    expect(list && shape(list)).toEqual(['any', { Citrus: ['lemon', 'lime'] }, { berry: ['cherry', 'currant'] }])
+    expect(trigger?.aria['activedescendant']).toEqual({ item: /** @type {ItemId} */ ('cherry'), part: 'option' })
+    expect(trigger?.content).toEqual([{ collection: 'options', item: 'lime' }])
+    expect(list && named(list, 'group').map((group) => group.aria['labelledby'])).toEqual([
+      { item: 1, part: 'header' },
+      { item: 2, part: 'header' },
+    ])
   })
 })

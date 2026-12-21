@@ -18,6 +18,12 @@ declare const Select: import("vue").DefineSetupFnComponent<import("./ready.js").
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
@@ -57,6 +63,12 @@ declare const useSelect: (props: () => import("./ready.js").ReadyProps<Readonly<
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
     value?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     defaultValue?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;

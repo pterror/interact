@@ -20,6 +20,7 @@ import { typeahead } from '@pterror/interact-behavior/typeahead'
 import { part } from '@pterror/interact-behavior/view'
 
 import { drain } from './listbox-commands.js'
+import { groupPart, groupPieces, groupRuns } from './listbox-groups.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
 import { toTypeahead, typeaheadReady, typeaheadReply, typing } from './listbox-typeahead.js'
@@ -28,7 +29,7 @@ import { taken } from './routes.js'
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
 /** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
-/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { ListboxImplementations } from './listbox.js' */
@@ -50,8 +51,9 @@ import { taken } from './routes.js'
 
 /**
  * What a select starts from: the app's collection and how many options it has, the option chosen (`null`: none), its
- * accessible name, if it has no visible one, how long typed text is kept for typeahead (ms), and whether it is
- * disabled (as an HTML select is: out of the tab sequence, and nothing opens it or changes its value)
+ * accessible name, if it has no visible one, how long typed text is kept for typeahead (ms), whether it is disabled
+ * (as an HTML select is: out of the tab sequence, and nothing opens it or changes its value), and each option group's
+ * label, by the group (listbox-groups.js; a group without one is labelled by its name)
  * @template C
  * @typedef {Readonly<{
  *   collection: C,
@@ -60,6 +62,7 @@ import { taken } from './routes.js'
  *   label: string | null,
  *   pause: number,
  *   disabled: boolean,
+ *   groupLabels: Readonly<Record<string, string>>,
  * }>} SelectParams
  */
 
@@ -496,13 +499,31 @@ function optionOf(impl, state, item, rank) {
 }
 
 /**
- * The view: the trigger, which has focus, shows the option chosen (or the app's default slot, while none is) and
- * names the active option while the listbox is open; and the listbox in a popup below it (above, where it doesn't
- * fit), holding every option
+ * The options, each run of a group's in a group under its header (listbox-groups.js). None is windowed, so a run holds
+ * every option of it
  * @template C
  * @param {SelectImplementations<C>} impl - The implementations
  * @param {SelectState<C>} state - The state
- * @param {SelectParams<C>} params - What it started from: its label
+ * @param {readonly ItemId[]} items - Every option, in order
+ * @param {Readonly<Record<string, string>>} labels - Each group's label
+ * @returns {readonly Content[]} Their parts
+ */
+function optionParts(impl, state, items, labels) {
+  const placed = items.map((item, /** @type {i53} */ rank) => ({ item, rank }))
+  return groupPieces(groupRuns(impl, state.shown, items), placed, labels).flatMap((piece) => {
+    const options = piece.placed.map((one) => ({ part: optionOf(impl, state, one.item, one.rank) }))
+    return piece.group === '' ? options : [{ part: groupPart(piece, null, options) }]
+  })
+}
+
+/**
+ * The view: the trigger, which has focus, shows the option chosen (or the app's default slot, while none is) and
+ * names the active option while the listbox is open; and the listbox in a popup below it (above, where it doesn't
+ * fit), holding every option, each run of a group's in a group under its header
+ * @template C
+ * @param {SelectImplementations<C>} impl - The implementations
+ * @param {SelectState<C>} state - The state
+ * @param {SelectParams<C>} params - What it started from: its label and its groups' labels
  * @returns {View} The view
  */
 function viewOf(impl, state, params) {
@@ -534,7 +555,7 @@ function viewOf(impl, state, params) {
   const list = {
     ...part(LISTBOX, 'listbox', null),
     aria: { label: params.label, labelledby: OUTSIDE.labelledby },
-    content: items.map((item, /** @type {i53} */ rank) => ({ part: optionOf(impl, state, item, rank) })),
+    content: optionParts(impl, state, items, params.groupLabels),
     hidden: !state.open,
     popup: { anchor: triggerRef, fallbacks: ['block-start'], modal: false, side: 'block-end' },
     role: 'listbox',
