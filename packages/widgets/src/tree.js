@@ -36,6 +36,7 @@ import { windowing } from '@pterror/interact-behavior/windowing'
 import { ACTIONS, actionsCell } from './actions-cell.js'
 import {
   heldMenuMove,
+  heldMenuOffered,
   heldMenuOpen,
   heldMenuParams,
   heldMenuReply,
@@ -849,22 +850,50 @@ function cellsOf(state) {
 
 /**
  * @template C, L, M, N
+ * @param {TreeImplementations<C, L, M, N>} impl - The implementations
+ * @param {TreeState<C, L, M, N>} state - The state
+ * @param {ItemId | null} item - A node
+ * @returns {i32} How many cells its row has: one per column, and the actions cell after them where the treegrid offers
+ *   actions and the node's menu has items
+ */
+function cellsIn(impl, state, item) {
+  const offered = item !== null && cellsOf(state) > state.columns.length && heldMenuOffered(impl.menu, state, item)
+  return offered ? (state.columns.length + 1) | 0 : state.columns.length | 0
+}
+
+/**
+ * The active node's cell (-1: its row). A move keeps the cell as it goes to another row, so the cell kept may be an
+ * actions cell that row hasn't; then it is the row's last
+ * @template C, L, M, N
+ * @param {TreeImplementations<C, L, M, N>} impl - The implementations
+ * @param {TreeState<C, L, M, N>} state - The state
+ * @returns {i32} The cell
+ */
+function cellAt(impl, state) {
+  return Math.min(state.cell, cellsIn(impl, state, navigation.active(state.navigation)) - 1) | 0
+}
+
+/**
+ * @template C, L, M, N
+ * @param {TreeImplementations<C, L, M, N>} impl - The implementations
  * @param {TreeState<C, L, M, N>} state - The state
  * @returns {boolean} Whether focus is on the active node's actions cell
  */
-function onActions(state) {
-  return state.cell === state.columns.length && cellsOf(state) > state.columns.length
+function onActions(impl, state) {
+  return state.columns.length > 0 && cellAt(impl, state) === state.columns.length
 }
 
 /**
  * Focus goes to one of the active node's cells, or its row (-1)
  * @template C, L, M, N
+ * @param {TreeImplementations<C, L, M, N>} impl - The implementations
  * @param {TreeState<C, L, M, N>} state - The state
  * @param {number} cell - The cell, which it keeps to the row's
  * @returns {Result<TreeState<C, L, M, N>, TreeEffect>} The state after
  */
-function toCell(state, cell) {
-  return [{ ...state, cell: Math.max(-1, Math.min(cell, cellsOf(state) - 1)) | 0 }, []]
+function toCell(impl, state, cell) {
+  const cells = cellsIn(impl, state, navigation.active(state.navigation))
+  return [{ ...state, cell: Math.max(-1, Math.min(cell, cells - 1)) | 0 }, []]
 }
 
 /**
@@ -930,7 +959,7 @@ function timedCommand(w, impl, state, input) {
     case 'first':
     case 'last': {
       if (onCell(state)) {
-        return toCell(state, input.command === 'first' ? 0 : cellsOf(state) - 1)
+        return toCell(impl, state, input.command === 'first' ? 0 : cellsOf(state) - 1)
       }
       return w.navigate(w, impl, state, { edge: input.command === 'first' ? 1 : -1, type: 'edge' }, [])
     }
@@ -944,13 +973,13 @@ function timedCommand(w, impl, state, input) {
     }
     case 'open': {
       if (row !== null && onCell(state)) {
-        return toCell(state, state.cell + 1)
+        return toCell(impl, state, cellAt(impl, state) + 1)
       }
       if (row !== null && row.branch && !row.open) {
         return flipped(w, impl, state, row)
       }
       if (row !== null && state.columns.length > 0) {
-        return toCell(state, 0)
+        return toCell(impl, state, 0)
       }
       if (row === null || !row.branch) {
         return [state, []]
@@ -965,7 +994,7 @@ function timedCommand(w, impl, state, input) {
         return [state, []]
       }
       if (onCell(state)) {
-        return toCell(state, state.cell - 1)
+        return toCell(impl, state, cellAt(impl, state) - 1)
       }
       if (row.branch && row.open) {
         return flipped(w, impl, state, row)
@@ -976,10 +1005,10 @@ function timedCommand(w, impl, state, input) {
       if (row === null) {
         return [state, []]
       }
-      if (onActions(state)) {
+      if (onActions(impl, state)) {
         return row.disabled ? [state, []] : openHeldMenu(impl.menu, PLACE, state, row.item, 'press', [])
       }
-      const column = onCell(state) ? (state.columns[state.cell] ?? null) : null
+      const column = onCell(state) ? (state.columns[cellAt(impl, state)] ?? null) : null
       if (column !== null) {
         return row.disabled ? [state, []] : [state, [{ column, item: row.item, type: 'action' }]]
       }
@@ -1016,7 +1045,7 @@ function timedCommand(w, impl, state, input) {
       return toggled(moved, input.item, made)
     }
     case 'pickActions': {
-      if (input.item === null || cellsOf(state) === state.columns.length) {
+      if (input.item === null || cellsIn(impl, state, input.item) === state.columns.length) {
         return [state, []]
       }
       const cell = state.columns.length | 0
@@ -1374,9 +1403,10 @@ function stepped(w, impl, state, input) {
         { collection: { menus: params.menus, owner: state.menu.collection.owner }, type: 'collection' },
         [],
       )
-      // Actions cells gone take the menu button with them
+      // An actions cell gone takes the menu button with it
+      const owner = heldMenuShown(menus)
       const [celled, held] =
-        cellsOf(told) === told.columns.length && heldMenuOpen(menus)
+        owner !== null && cellsIn(impl, menus, owner) === told.columns.length
           ? toHeldMenus(impl.menu, PLACE, menus, { part: null, type: 'focused' }, made)
           : [menus, made]
       const columned = { ...celled, cell: Math.min(state.cell, cellsOf(celled) - 1) | 0 }
@@ -1693,6 +1723,7 @@ function itemOf(impl, state, placed, origin, popups) {
       ]
     : []
   const grid = state.columns.length > 0
+  const cell = cellAt(impl, state)
   /** @type {readonly Content[]} */
   const cells = state.columns.map((name, /** @type {i32} */ at) => ({
     part: {
@@ -1700,16 +1731,16 @@ function itemOf(impl, state, placed, origin, popups) {
       aria: { colindex: at + 1 },
       content: [...(at === 0 ? toggle : []), { collection: name, item }],
       role: 'gridcell',
-      states: { active: active && state.cell === at, column: name },
+      states: { active: active && cell === at, column: name },
     },
   }))
   /** @type {readonly Content[]} */
   const actions =
-    cellsOf(state) > state.columns.length
+    cellsIn(impl, state, item) > state.columns.length
       ? [
           {
             part: actionsCell({
-              active: active && onActions(state),
+              active: active && cell === state.columns.length,
               column: (state.columns.length + 1) | 0,
               disabled,
               item,
@@ -1816,8 +1847,8 @@ function viewOf(impl, state, params) {
   const shown = current !== null && placed.some((one) => one.item === current)
   const grid = state.columns.length > 0
   const headed = state.runs.length > 0
-  const column = onCell(state) ? (state.columns[state.cell] ?? null) : null
-  const cellPart = onActions(state) ? ACTIONS : column === null ? null : `${CELL}${column}`
+  const column = onCell(state) ? (state.columns[cellAt(impl, state)] ?? null) : null
+  const cellPart = onActions(impl, state) ? ACTIONS : column === null ? null : `${CELL}${column}`
   /** @type {Ref | null} */
   const activeRef = shown ? { item: current, part: cellPart ?? (grid ? ROW : ITEM) } : null
   const menus = heldMenuView(impl.menu, state, PLACE, menuParamsOf(params, state.menu.collection))

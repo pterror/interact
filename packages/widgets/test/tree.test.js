@@ -45,13 +45,20 @@ const FOOD = {
 }
 
 /**
- * Each node's menu: a checkbox item and a submenu for the fruit, one item for the grain
+ * Each node's menu: a checkbox item and a submenu for the fruit, one item for the grain, the vegetables and the pea,
+ * nothing for the rest
  * @type {IndexedMenu}
  */
 const FOOD_MENUS = indexedMenus([], {
   itemKinds: { favorite: 'checkbox' },
   itemLabels: { eat: 'Eat', favorite: 'Favorite', peel: 'Peel', share: 'Share', slice: 'Slice' },
-  submenus: { fruit: ['favorite', 'peel', 'share'], grain: ['eat'], share: ['slice'] },
+  submenus: {
+    fruit: ['favorite', 'peel', 'share'],
+    grain: ['eat'],
+    pea: ['eat'],
+    share: ['slice'],
+    vegetables: ['eat'],
+  },
 })
 
 /**
@@ -1002,21 +1009,31 @@ describe('the treegrid', () => {
       before,
       false,
     ])
-    // A node with no menu items opens none
-    it.press('actions', 'carrot')
-    expect([focusIn(it.view()), actionsOf('carrot')?.aria['expanded'], it.view().focus]).toEqual([
-      'carrot actions',
-      false,
-      { item: null, part: 'tree' },
-    ])
+    // A node with no menu items has no actions cell: a move keeping the column there is on its last, and Right stops
+    expect(actionsOf('carrot')).toBeUndefined()
+    it.key('ArrowUp')
+    expect(focusIn(it.view())).toBe('carrot cell-name')
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('carrot cell-name')
     // A node whose menu is shown gone from the rows closes it
     it.send({ params: { ...params, menus: indexedMenus([], { submenus: { carrot: ['eat'] } }) }, type: 'params' })
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('carrot actions')
     it.key('Enter')
     expect(it.view().focus).toEqual({ item: 'eat', part: 'menus-item' })
     it.send({ items: [], type: 'expanded' })
-    expect([it.view().focus, focusIn(it.view())]).toEqual([{ item: null, part: 'tree' }, 'vegetables actions'])
+    expect([it.view().focus, focusIn(it.view())]).toEqual([{ item: null, part: 'tree' }, 'vegetables cell-name'])
     it.send({ items: ['vegetables'], type: 'expanded' })
     expect(actionsOf('carrot')?.aria['expanded']).toBe(false)
+    it.send({ params, type: 'params' })
+    // The menu shown going empty takes its actions cell and closes
+    it.press('actions', 'grain')
+    it.send({ params: { ...params, menus: indexedMenus([], { submenus: { fruit: ['eat'] } }) }, type: 'params' })
+    expect([actionsOf('grain'), focusIn(it.view()), it.view().focus]).toEqual([
+      undefined,
+      'grain cell-name',
+      { item: null, part: 'tree' },
+    ])
     it.send({ params, type: 'params' })
     // Actions cells gone close the menu one held
     it.press('actions', 'fruit')

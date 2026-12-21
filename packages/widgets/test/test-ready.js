@@ -819,7 +819,7 @@ const READY_CASES = [
         onAction: (/** @type {unknown} */ effect) => told.push(effect),
         onMenuAction: (/** @type {unknown} */ effect) => told.push(effect),
         onSelectedChange: (/** @type {unknown} */ value) => told.push(value),
-        submenus: { c: ['rename', 'pin'] },
+        submenus: { a: ['rename'], c: ['rename', 'pin'] },
       })
       const root = letters.drawn.getRootNode()
       /** @returns {Element | null} The element with focus */
@@ -833,7 +833,7 @@ const READY_CASES = [
         all(letters, '[role="row"]').map(
           (row) => all(letters, '[role="gridcell"]').filter((c) => row.contains(c)).length,
         ),
-      ).toEqual([4, 2])
+      ).toEqual([3, 2])
       const active = () => {
         const id = grid.getAttribute('aria-activedescendant')
         const cell = all(letters, '[role="gridcell"]').find((found) => found.id === id) ?? null
@@ -843,12 +843,22 @@ const READY_CASES = [
       expect(active()).toBe('Alpha')
       /** @type {string[]} */
       const path = []
-      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'End', 'Home']) {
+      // b's menu has no items, so it has no actions cell, and the moves pass it by
+      for (const key of [
+        'ArrowRight',
+        'ArrowRight',
+        'ArrowRight',
+        'ArrowRight',
+        'ArrowUp',
+        'ArrowLeft',
+        'End',
+        'Home',
+      ]) {
         // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
         await press(letters, key)
         path.push(active())
       }
-      expect(path).toEqual(['More…', 'Bravo', 'Charlie', 'More…', 'More…', 'More…', 'Alpha'])
+      expect(path).toEqual(['More…', 'Bravo', 'Charlie', 'More…', 'More…', 'Alpha', 'Bravo', 'Alpha'])
       await press(letters, 'Enter')
       expect(told).toEqual([{ item: 'a', type: 'action' }])
       await press(letters, ' ')
@@ -1006,10 +1016,8 @@ const READY_CASES = [
       const grid = one(files, '[role="treegrid"]')
       expect(grid.getAttribute('aria-colcount')).toBe('2')
       const menus = all(files, '[role="gridcell"][aria-haspopup="menu"]')
-      expect(menus.map((cell) => [shownText(cell), cell.getAttribute('aria-expanded')])).toEqual([
-        ['More', 'false'],
-        ['More', 'false'],
-      ])
+      // readme's menu has no items, so its row has no actions cell
+      expect(menus.map((cell) => [shownText(cell), cell.getAttribute('aria-expanded')])).toEqual([['More', 'false']])
       await focus(files, grid)
       await press(files, 'ArrowRight')
       await press(files, 'ArrowRight')

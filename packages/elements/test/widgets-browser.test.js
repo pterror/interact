@@ -1883,7 +1883,10 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
             disabledItems: ['c'],
             itemLabels: { a: 'Alpha', b: 'Bravo', c: 'Charlie', d: 'Delta', e: 'Echo', k: 'Kilo' },
             menuItemLabels: { rename: 'Rename' },
-            submenus: { k: ['rename'] },
+            // Every item's menu has an item but f's, which has no actions cell
+            submenus: Object.fromEntries(
+              ['a', 'b', 'c', 'd', 'e', 'g', 'h', 'i', 'j', 'k'].map((id) => [id, ['rename']]),
+            ),
           })
           for (const type of ['action', 'menuAction']) {
             letters.addEventListener(type, (event) => {
@@ -1946,15 +1949,19 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
       await page.locator('interact-grid').locator('[role="gridcell"][aria-haspopup="menu"]').first().click()
       const selected = await page.locator('interact-grid').locator('[aria-selected="true"]').allTextContents()
       const rows = await page.locator('interact-grid').locator('[role="row"]').count()
+      const cells = await page.locator('interact-grid').locator('[role="gridcell"]').count()
+      // The press opened the menu of the cell pressed; Shift+Tab in an open menu would close it and stay in the grid
+      await page.keyboard.press('Escape')
       await page.keyboard.press('Shift+Tab')
       await page.keyboard.press('Tab')
       const back = await where()
       const problems = await audit(page, 'interact-grid')
       const told = await page.evaluate(() => document.body.dataset['told'] ?? '')
-      return { back, closed, menu, path, problems, rows, selected, told }
+      return { back, cells, closed, menu, path, problems, rows, selected, told }
     })
     expect(seen).toEqual({
       back: 'More@4',
+      cells: 21,
       closed: 'More@2',
       menu: 'menuitem Rename',
       path: ['Alpha@1', 'More@2', 'Bravo@3', 'Delta@3', 'More@2', 'More@4', 'Charlie@1', 'More@2', 'More@2', 'Kilo@1'],

@@ -102,6 +102,19 @@ function heldMenuOpen(state) {
 }
 
 /**
+ * Whether an item has a menu button: its menu has items, as a `menu` holds at least one, so a button that would open
+ * nothing isn't drawn
+ * @template M, L
+ * @param {MenuImplementations<HeldMenus<M>, L>} impl - The menus' implementations
+ * @param {HeldMenuParts<M, L>} state - The state
+ * @param {ItemId} owner - The item
+ * @returns {boolean} Whether its menu has items
+ */
+function heldMenuOffered(impl, state, owner) {
+  return impl.size(impl.level({ menus: state.menu.collection.menus, owner }, null)) > 0
+}
+
+/**
  * @template M, L
  * @param {HeldMenuParts<M, L>} state - The state
  * @returns {ItemId | null} The item whose menu is shown, if one is
@@ -300,6 +313,7 @@ export {
   MENUS,
   heldMenuItems,
   heldMenuMove,
+  heldMenuOffered,
   heldMenuOpen,
   heldMenuParams,
   heldMenuReply,

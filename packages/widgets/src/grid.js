@@ -1,7 +1,7 @@
 /**
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids), composed by
  * hand from behavior's modules: the app's items in rows of `columns` each, each item a cell, with an actions cell
- * after it where the grid offers actions: a menu button whose menu is the menus' own (held-menus.js), the item's
+ * after it where the grid offers actions and the item's menu has items: a menu button whose menu is the menus' own (held-menus.js), the item's
  * submenu of the app's menus, shown in a popup against the cell. Navigation moves the active item,
  * the grid keeps which of its cells is active, typeahead finds an item by its label, range selection keeps the items
  * selected (one at most, or any number) as intervals in an optimistic value, and windowing draws only the rows near
@@ -25,6 +25,7 @@ import { windowing } from '@pterror/interact-behavior/windowing'
 import { ACTIONS, actionsCell } from './actions-cell.js'
 import {
   heldMenuMove,
+  heldMenuOffered,
   heldMenuOpen,
   heldMenuParams,
   heldMenuReply,
@@ -311,10 +312,34 @@ const PLACE = { home: ROOT, owned: true, owner: ACTIONS }
 /**
  * @template C, M, L
  * @param {GridState<C, M, L>} state - The state
- * @returns {i32} How many cells each item has
+ * @returns {i32} How many cells an item has at most, which the columns count by
  */
 function cellsOf(state) {
   return state.actions === null ? 1 : 2
+}
+
+/**
+ * @template C, M, L
+ * @param {GridImplementations<C, M, L>} impl - The implementations
+ * @param {GridState<C, M, L>} state - The state
+ * @param {ItemId | null} item - An item
+ * @returns {i32} How many cells it has: its own, and its actions cell where the grid offers actions and its menu has
+ *   items
+ */
+function cellsIn(impl, state, item) {
+  return item !== null && state.actions !== null && heldMenuOffered(impl.menu, state, item) ? 2 : 1
+}
+
+/**
+ * The active item's cell. A move names the cell it lands on before it is known which item it lands on, so the cell
+ * kept may be an actions cell the item lands on hasn't; then it is the item's own
+ * @template C, M, L
+ * @param {GridImplementations<C, M, L>} impl - The implementations
+ * @param {GridState<C, M, L>} state - The state
+ * @returns {i32} The active item's cell: 0 its own, 1 its actions
+ */
+function cellAt(impl, state) {
+  return Math.min(state.cell, cellsIn(impl, state, navigation.active(state.navigation)) - 1) | 0
 }
 
 /**
@@ -447,18 +472,21 @@ function pageRows(state, forward) {
 }
 
 /**
- * Where a move from the item at `rank` goes, over the grid's ranks
+ * Where a move from the item at `rank` goes, over the grid's ranks; a move onto another item's last cell names the
+ * last an item can have, which is its own where it has no actions cell (cellAt)
  * @template C, M, L
+ * @param {GridImplementations<C, M, L>} impl - The implementations
  * @param {GridState<C, M, L>} state - The state
  * @param {GridCommand} command - The move
  * @param {i53} rank - The active item's rank
  * @returns {Target | null} Where it goes, or `null` where it stays put
  */
-function targetFrom(state, command, rank) {
+function targetFrom(impl, state, command, rank) {
   const columns = columnsOf(state.layout)
   const last = state.count - 1
-  const cells = cellsOf(state)
-  const { cell } = state
+  const cells = cellsIn(impl, state, navigation.active(state.navigation))
+  const lastCell = (cellsOf(state) - 1) | 0
+  const cell = cellAt(impl, state)
   const column = rank % columns
   const lastRow = Math.floor(last / columns)
   switch (command) {
@@ -472,7 +500,7 @@ function targetFrom(state, command, rank) {
       if (cell > 0) {
         return { by: 0, cell: cell - 1, edge: 0 }
       }
-      return rank > 0 ? { by: -1, cell: (cells - 1) | 0, edge: 0 } : null
+      return rank > 0 ? { by: -1, cell: lastCell, edge: 0 } : null
     }
     case 'down': {
       if (rank + columns <= last) {
@@ -487,7 +515,7 @@ function targetFrom(state, command, rank) {
       return { by: -column | 0, cell: 0, edge: 0 }
     }
     case 'rowEnd': {
-      return { by: Math.min(columns - 1 - column, last - rank) | 0, cell: (cells - 1) | 0, edge: 0 }
+      return { by: Math.min(columns - 1 - column, last - rank) | 0, cell: lastCell, edge: 0 }
     }
     case 'pageNext':
     case 'pagePrevious': {
@@ -498,7 +526,7 @@ function targetFrom(state, command, rank) {
       return { by: 0, cell: 0, edge: 1 }
     }
     case 'last': {
-      return { by: 0, cell: (cells - 1) | 0, edge: -1 }
+      return { by: 0, cell: lastCell, edge: -1 }
     }
     case 'extendNext':
     case 'extendPrevious':
@@ -568,7 +596,7 @@ function moved(w, impl, state, command) {
   const move = moveOf(command)
   const active = navigation.active(state.navigation)
   const rank = active === null ? null : windowing.rankOf(state.windowing, active)
-  const target = rank === null || state.count === 0 ? targetFromNone(state, move) : targetFrom(state, move, rank)
+  const target = rank === null || state.count === 0 ? targetFromNone(state, move) : targetFrom(impl, state, move, rank)
   if (target === null) {
     return [state, []]
   }
@@ -638,8 +666,8 @@ function picked(w, impl, state, item) {
 }
 
 /**
- * Opens an item's menu, or closes it, as its actions cell's button would; a disabled item's doesn't open, nor one of a
- * grid with no actions cells
+ * Opens an item's menu, or closes it, as its actions cell's button would; a disabled item's doesn't open, nor one of an
+ * item with no actions cell
  * @template C, M, L
  * @param {GridImplementations<C, M, L>} impl - The implementations
  * @param {GridState<C, M, L>} state - The state
@@ -648,7 +676,7 @@ function picked(w, impl, state, item) {
  * @returns {Result<GridState<C, M, L>, GridEffect>} The state after
  */
 function actionsOf(impl, state, item, out) {
-  if (item === null || state.actions === null || impl.disabled(state.shown, item)) {
+  if (item === null || cellsIn(impl, state, item) === 1 || impl.disabled(state.shown, item)) {
     return [state, out]
   }
   return openHeldMenu(impl.menu, PLACE, state, item, 'press', out)
@@ -695,7 +723,7 @@ function commanded(w, impl, state, input) {
       if (active === null) {
         return [state, []]
       }
-      if (state.cell > 0) {
+      if (cellAt(impl, state) > 0) {
         return actionsOf(impl, state, active, [])
       }
       return impl.disabled(state.shown, active) ? [state, []] : [state, [{ item: active, type: 'action' }]]
@@ -728,7 +756,7 @@ function commanded(w, impl, state, input) {
       return state.multiple ? extendToActive(impl, next, made) : toggled(impl, next, input.item, made)
     }
     case 'pickActions': {
-      if (input.item === null || state.actions === null) {
+      if (input.item === null || cellsIn(impl, state, input.item) === 1) {
         return [state, []]
       }
       const [next, made] = w.navigate(w, impl, { ...state, cell: 1 }, { item: input.item, type: 'toItem' }, [])
@@ -961,9 +989,10 @@ function stepped(w, impl, state, input) {
         { collection: { menus: params.menus, owner: own.owner }, type: 'collection' },
         [],
       )
-      // Actions cells gone take the menu button with them
+      // An actions cell gone takes the menu button with it
+      const owner = heldMenuShown(menus)
       const [next, held] =
-        params.actions === null && heldMenuOpen(menus)
+        owner !== null && cellsIn(impl, menus, owner) === 1
           ? toHeldMenus(impl.menu, PLACE, menus, { part: null, type: 'focused' }, made)
           : [menus, made]
       const layout = laidFor({ ...next, layout: params.layout })
@@ -1131,7 +1160,8 @@ function failed(state) {
 }
 
 /**
- * An item's own cell, and its actions cell where the grid offers actions
+ * An item's own cell, and its actions cell where it has one (cellsIn). Columns count every item as having one where
+ * the grid offers actions, so a cell's `aria-colindex` doesn't depend on its neighbors' menus
  * @template C, M, L
  * @param {GridImplementations<C, M, L>} impl - The implementations
  * @param {GridState<C, M, L>} state - The state
@@ -1144,22 +1174,22 @@ function cellsFor(impl, state, placed, popups) {
   const active = item === navigation.active(state.navigation)
   const disabled = impl.disabled(state.shown, item)
   const selected = rangeSelection.isSelected(state.selection, item)
-  const cells = cellsOf(state)
-  const column = (rank % columnsOf(state.layout)) * cells + 1
+  const column = (rank % columnsOf(state.layout)) * cellsOf(state) + 1
+  const cell = cellAt(impl, state)
   /** @type {Part} */
   const own = {
     ...part(CELL, 'cell', item),
     aria: { colindex: column, disabled: disabled ? true : null, selected },
     content: [{ collection: ITEMS, item }],
     role: 'gridcell',
-    states: { active: active && state.cell === 0, disabled, selected },
+    states: { active: active && cell === 0, disabled, selected },
   }
-  if (state.actions === null) {
+  if (cellsIn(impl, state, item) === 1 || state.actions === null) {
     return [{ part: own }]
   }
   const open = heldMenuShown(state) === item
   const actions = actionsCell({
-    active: active && state.cell === 1,
+    active: active && cell === 1,
     column: (column + 1) | 0,
     disabled,
     item,
@@ -1232,7 +1262,7 @@ function viewOf(impl, state, params) {
   const current = navigation.active(state.navigation)
   const shown = current !== null && windowing.drawn(state.windowing).some((one) => one.item === current)
   /** @type {Ref | null} */
-  const activeRef = shown ? { item: current, part: state.cell > 0 ? ACTIONS : CELL } : null
+  const activeRef = shown ? { item: current, part: cellAt(impl, state) > 0 ? ACTIONS : CELL } : null
   const columns = columnsOf(state.layout)
   const menus = heldMenuView(impl.menu, state, PLACE, menuParamsOf(params, state.menu.collection))
   /** @type {Part} */
@@ -1271,15 +1301,6 @@ function viewOf(impl, state, params) {
  */
 function activeItem(state) {
   return navigation.active(state.navigation)
-}
-
-/**
- * @template C, M, L
- * @param {GridState<C, M, L>} state - The state
- * @returns {i32} The active item's cell: 0 its own, 1 its actions
- */
-function activeCell(state) {
-  return state.cell
 }
 
 /**
@@ -1366,7 +1387,7 @@ function menuShown(state) {
 function grid(implementations) {
   return {
     active: activeItem,
-    cell: activeCell,
+    cell: (state) => cellAt(implementations, state),
     checked: checkedItems,
     drawn: drawnItems,
     failed,

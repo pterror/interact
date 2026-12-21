@@ -531,10 +531,14 @@ down, as a native menu button's does, so a release over an item activates it and
 A `grid` may own only rows and row groups, so the menu shown is held by its cell, which may hold anything; a popup is a
 layer against its anchor wherever the view holds it, so input in it isn't the anchor's (`run-with-bindings.js`): a press
 in the menu is no press on the cell. While the menu shows, the grid's own moves do nothing, focus being in the menu, but
-a press on an actions cell, which closes the menu on its own cell and opens another's. An item with no menu items opens
-none, as a `menu` holds at least one item. Enter on an item's own cell activates it (`action`) and selects nothing, in a
-grid selecting one at most too (the owner); Space toggles it; Ctrl with A selects every item where any number can be. A
-disabled item stays focusable and is neither selected, activated nor has its menu opened.
+a press on an actions cell, which closes the menu on its own cell and opens another's. An item with no menu items has no
+actions cell (the owner): a `menu` holds at least one item, so a menu button there would be `aria-haspopup` on a cell
+that opens nothing. Columns still count an actions cell for every item, so a cell's `aria-colindex` doesn't depend on
+its neighbors' menus; a move whose cell an item lacks (Left from the next item, End, Down keeping the column) lands on
+the item's own cell, the widget keeping the cell it asked for, not the one it shows, only until the item is known. The
+menu shown going empty takes its cell and closes. Enter on an item's own cell activates it (`action`) and selects
+nothing, in a grid selecting one at most too (the owner); Space toggles it; Ctrl with A selects every item where any
+number can be. A disabled item stays focusable and is neither selected, activated nor has its menu opened.
 
 **Selecting in the ready grid.** The selection is the full listbox's range selection (case 2,
 `listbox-range-selection.js`): intervals between items, so selecting all of a windowed grid is one interval, its Compare
@@ -743,14 +747,15 @@ header text) it has a header row of `columnheader`s first (the owner), in a `hea
 group after it. The header row takes the layout's first row, as a group's header takes the row before its options' (case
 6), and the widget places the header row in that row and `body` over the rows after it, the rows measured from `body`;
 so the pixels in view are the treegrid's, the header row's among them. The header row is `aria-rowindex` 1 and takes no
-focus. With `actions`, each row ends in an actions cell after its columns, the layout grid's (case 9; `actions-cell.js`,
-one cell model for both): a menu button cell whose activation opens the node's menu, the held menus' as the layout
-grid's are, `aria-expanded` while it shows; its column header holds the header text after the columns', or else the
-cells' text, as a column header with no name fails an audit. Enter on a branch, its node or row, opens or closes it; the
-APG lets a parent's default action be activation instead, so `branchAction: 'activate'` makes Enter there tell the app
-as on any other node (`action`), Right and Left still opening and closing it. Columns after the first draw nothing where
-the app draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once,
-that nothing read: the design reads each branch a page at a time, so it is gone.
+focus. With `actions`, each row whose node's menu has items ends in an actions cell after its columns, the layout grid's
+(case 9; `actions-cell.js`, one cell model for both, and a move onto an actions cell a row lacks lands on its last
+column): a menu button cell whose activation opens the node's menu, the held menus' as the layout grid's are,
+`aria-expanded` while it shows; its column header holds the header text after the columns', or else the cells' text, as
+a column header with no name fails an audit. Enter on a branch, its node or row, opens or closes it; the APG lets a
+parent's default action be activation instead, so `branchAction: 'activate'` makes Enter there tell the app as on any
+other node (`action`), Right and Left still opening and closing it. Columns after the first draw nothing where the app
+draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once, that
+nothing read: the design reads each branch a page at a time, so it is gone.
 
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 

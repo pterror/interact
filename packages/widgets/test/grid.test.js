@@ -35,13 +35,22 @@ function indexed(items, disabled = []) {
 }
 
 /**
- * Each letter's menu: a checkbox item and a submenu for the first two, nothing for the rest
+ * Each letter's menu: a checkbox item and a submenu for the first two, one item for the rest but charlie, which has
+ * none
  * @type {IndexedMenu}
  */
 const LETTER_MENUS = indexedMenus([], {
   itemKinds: { pin: 'checkbox' },
   itemLabels: { copy: 'Copy', link: 'Link', pin: 'Pin', rename: 'Rename', share: 'Share' },
-  submenus: { alpha: ['rename', 'pin', 'share'], bravo: ['rename', 'share'], share: ['copy', 'link'] },
+  submenus: {
+    alpha: ['rename', 'pin', 'share'],
+    bravo: ['rename', 'share'],
+    delta: ['rename'],
+    echo: ['rename'],
+    foxtrot: ['rename'],
+    golf: ['rename'],
+    share: ['copy', 'link'],
+  },
 })
 
 /**
@@ -262,7 +271,7 @@ describe('the grid', () => {
     expect(root.tabindex).toBe(0)
     expect(root.aria).toMatchObject({ colcount: 6, label: 'Letters', multiselectable: false, rowcount: 3 })
     expect(it.rows().map((row) => [row.aria['rowindex'], row.content.length])).toEqual([
-      [1, 6],
+      [1, 5],
       [2, 6],
       [3, 2],
     ])
@@ -281,8 +290,8 @@ describe('the grid', () => {
     const it = started(paramsOf())
     expect(
       it.keys(['ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']),
-    ).toEqual(['alpha', 'alpha+', 'bravo', 'bravo+', 'charlie', 'charlie+', 'delta'])
-    expect(it.keys(['ArrowLeft', 'ArrowLeft'])).toEqual(['charlie+', 'charlie'])
+    ).toEqual(['alpha', 'alpha+', 'bravo', 'bravo+', 'charlie', 'delta', 'delta+'])
+    expect(it.keys(['ArrowLeft', 'ArrowLeft', 'ArrowLeft'])).toEqual(['delta', 'charlie', 'bravo+'])
     it.key('End', true)
     expect(it.keys(['ArrowRight', 'ArrowLeft'])).toEqual(['golf+', 'golf'])
   })
@@ -316,7 +325,7 @@ describe('the grid', () => {
     )
     it.key('ArrowRight')
     it.key('ArrowRight')
-    expect(it.keys(['PageDown', 'PageDown', 'PageDown', 'PageUp'])).toEqual(['n41', 'n81', 'n91', 'n51'])
+    expect(it.keys(['PageDown', 'PageDown', 'PageDown', 'PageUp'])).toEqual(['n42', 'n82', 'n92', 'n52'])
   })
 
   test('typed text moves to the next item whose label starts with it, onto its own cell', () => {
@@ -488,12 +497,28 @@ describe('the grid', () => {
     ])
   })
 
-  test('an item with no menu items opens none; a disabled one doesn’t open its menu', () => {
+  test('an item with no menu items has no actions cell, and the moves pass it by; a disabled one doesn’t open its menu', () => {
     const it = started(paramsOf({ collection: indexed(LETTERS, ['bravo']) }))
+    expect(it.cells().flatMap((one) => (one.item === 'charlie' ? [one.id] : []))).toEqual(['cell'])
     it.press('actions', 'charlie')
-    expect([activeIn(it.view()), it.menuShown()]).toEqual(['charlie+', null])
+    expect([activeIn(it.view()), it.menuShown()]).toEqual(['alpha', null])
+    it.key('End')
+    expect([activeIn(it.view()), it.key('Enter'), it.menuShown()]).toEqual(['charlie', 'charlie', null])
+    expect(it.keys(['ArrowDown', 'ArrowRight', 'ArrowUp'])).toEqual(['foxtrot', 'foxtrot+', 'charlie'])
     it.press('actions', 'bravo')
     expect([activeIn(it.view()), it.menuShown()]).toEqual(['bravo+', null])
+  })
+
+  test('the menu shown going empty takes its actions cell and closes', () => {
+    const it = started(paramsOf())
+    it.press('actions', 'delta')
+    const menus = indexedMenus([], { itemLabels: { rename: 'Rename' }, submenus: { alpha: ['rename'] } })
+    it.send({ params: paramsOf({ menus }), type: 'params' })
+    expect([it.menuShown(), it.view().focus, activeIn(it.view())]).toEqual([
+      null,
+      { item: null, part: 'grid' },
+      'delta',
+    ])
   })
 
   test('the item whose menu is shown removed, or the actions cells gone, closes the menu', () => {
