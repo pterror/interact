@@ -2504,6 +2504,7 @@ const TREE_COMMANDS = [
   'type',
   'cancel',
   'retry',
+  'pickActions',
 ]
 
 /**
@@ -2525,13 +2526,17 @@ function treeItems(pick) {
 }
 
 /**
- * The tree's parameters at random
+ * The tree's parameters at random: a tree or a treegrid, with or without headers and actions cells, Enter toggling
+ * or activating a branch
  * @param {Random} pick - Choices
  * @returns {Readonly<Record<string, unknown>>} The parameters
  */
 function treeParams(pick) {
   const nodes = ['a', 'b', 'c', 'd', 3, 'toString']
   return {
+    actions: pick.chance(50) ? 'More' : null,
+    actionsOpen: pick.pick([null, ...nodes]),
+    branchAction: pick.pick(['toggle', 'activate']),
     active: pick.pick([null, ...nodes]),
     collection: treeItems(pick),
     columnHeaders: pick.pick([[], ['Name'], ['Name', 'Size', 'More']]),
