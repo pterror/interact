@@ -1499,6 +1499,53 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
     })
     expect(seen).toEqual({ headers: ['Name', 'Size'], pressed: '2', problems: [], under: true })
   }, 30_000)
+
+  test('with actions, ends each row in a menu button cell that asks for the node’s actions, and passes an audit', async () => {
+    const seen = await withPage({ body: TREEGRID, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const files = document.querySelector('interact-tree')
+        if (files !== null) {
+          Object.assign(files, {
+            actions: 'More',
+            columnHeaders: ['Name'],
+            columns: ['name'],
+            defaultItems: ['docs', 'readme'],
+          })
+          files.addEventListener('actions', (event) => {
+            /** @type {unknown} */
+            const detail = event instanceof CustomEvent ? event.detail : null
+            document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''}${JSON.stringify(detail)};`
+          })
+        }
+        const { defineTree } = await import('../src/tree.js')
+        defineTree()
+      })
+      const grid = page.locator('interact-tree').locator('[role="treegrid"]')
+      await grid.waitFor()
+      const menus = grid.locator('[role="gridcell"][aria-haspopup="menu"]')
+      await page.locator('#before').focus()
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Enter')
+      await menus.nth(1).click()
+      const problems = await audit(page, 'interact-tree')
+      return {
+        cells: await menus.allTextContents(),
+        colcount: await grid.getAttribute('aria-colcount'),
+        expanded: await menus.first().getAttribute('aria-expanded'),
+        problems,
+        told: await page.evaluate(() => document.body.dataset['told'] ?? ''),
+      }
+    })
+    expect(seen).toEqual({
+      cells: ['More', 'More'],
+      colcount: '2',
+      expanded: 'false',
+      problems: [],
+      told: '{"item":"docs","type":"actions"};{"item":"readme","type":"actions"};',
+    })
+  }, 30_000)
 })
 
 /** A feed in its own shadow root, scrolling in a box, each article holding a button, between a button and a field */

@@ -68,6 +68,8 @@ declare const ready: Readonly<{
                 label: string | null;
                 columns: readonly string[];
                 columnHeaders: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -251,6 +253,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -437,6 +441,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, input: import("@pterror/interact-widgets/tree").TreeInput<Readonly<{
@@ -629,6 +635,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -815,6 +823,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>, params: Readonly<{
@@ -839,6 +849,8 @@ declare const ready: Readonly<{
                 label: string | null;
                 columns: readonly string[];
                 columnHeaders: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1027,6 +1039,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
@@ -1213,6 +1227,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly Readonly<{
@@ -1402,6 +1418,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -1588,6 +1606,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => string | null;
@@ -1774,6 +1794,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -1960,6 +1982,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -2146,6 +2170,8 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 }>;
                 columns: readonly string[];
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 cell: import("@pterror/interact-widgets/tree").i32;
                 pressed: import("@pterror/interact-widgets/tree").i32;
             }>) => boolean;
@@ -2218,6 +2244,8 @@ declare const ready: Readonly<{
             pause?: number | undefined;
             columns?: readonly string[] | undefined;
             columnHeaders?: readonly string[] | undefined;
+            actions?: string | null | undefined;
+            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2243,6 +2271,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -2266,6 +2296,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => import("@pterror/interact-widgets/tree-component").Input) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: Readonly<{
@@ -2292,6 +2324,8 @@ declare const ready: Readonly<{
             pause?: number | undefined;
             columns?: readonly string[] | undefined;
             columnHeaders?: readonly string[] | undefined;
+            actions?: string | null | undefined;
+            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2326,6 +2360,8 @@ declare const ready: Readonly<{
             pause?: number | undefined;
             columns?: readonly string[] | undefined;
             columnHeaders?: readonly string[] | undefined;
+            actions?: string | null | undefined;
+            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2354,6 +2390,8 @@ declare const ready: Readonly<{
             pause?: number | undefined;
             columns?: readonly string[] | undefined;
             columnHeaders?: readonly string[] | undefined;
+            actions?: string | null | undefined;
+            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2430,6 +2468,8 @@ declare const ready: Readonly<{
                 pause?: number | undefined;
                 columns?: readonly string[] | undefined;
                 columnHeaders?: readonly string[] | undefined;
+                actions?: string | null | undefined;
+                actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                     height: number;
                 }>>> | undefined;
@@ -2463,6 +2503,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2646,6 +2688,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -2832,6 +2876,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, input: import("@pterror/interact-widgets/tree").TreeInput<Readonly<{
@@ -3024,6 +3070,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -3210,6 +3258,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, params: Readonly<{
@@ -3234,6 +3284,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3422,6 +3474,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
@@ -3608,6 +3662,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly Readonly<{
@@ -3797,6 +3853,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -3983,6 +4041,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => string | null;
@@ -4169,6 +4229,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -4355,6 +4417,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -4541,6 +4605,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => boolean;
@@ -4566,6 +4632,8 @@ declare const ready: Readonly<{
         label: string | null;
         columns: readonly string[];
         columnHeaders: readonly string[];
+        actions: string | null;
+        actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4594,6 +4662,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -4777,6 +4847,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -4963,6 +5035,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, input: import("@pterror/interact-widgets/tree").TreeInput<Readonly<{
@@ -5155,6 +5229,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, import("@pterror/interact-widgets/tree").TreeEffect>;
@@ -5341,6 +5417,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>, params: Readonly<{
@@ -5365,6 +5443,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5553,6 +5633,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
@@ -5739,6 +5821,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly Readonly<{
@@ -5928,6 +6012,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -6114,6 +6200,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => string | null;
@@ -6300,6 +6388,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -6486,6 +6576,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
@@ -6672,6 +6764,8 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
             }>;
             columns: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             cell: import("@pterror/interact-widgets/tree").i32;
             pressed: import("@pterror/interact-widgets/tree").i32;
         }>) => boolean;
@@ -6697,6 +6791,8 @@ declare const ready: Readonly<{
         label: string | null;
         columns: readonly string[];
         columnHeaders: readonly string[];
+        actions: string | null;
+        actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -6735,6 +6831,8 @@ declare const ready: Readonly<{
             label: string | null;
             columns: readonly string[];
             columnHeaders: readonly string[];
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
         }>) => void;
         stop: () => void;
     }>;
@@ -6756,7 +6854,9 @@ export type TreeElement = ElementOf<typeof ready>;
  * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
- * (`action`, with `column`).
+ * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
+ * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
+ * anchored to that cell, and `actionsOpen` names the node whose actions are open.
  *
  * As a custom element (`<interact-tree>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `selected` and `expanded` hold the value now, and a change to one is a cancelable

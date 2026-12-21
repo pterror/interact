@@ -2448,10 +2448,6 @@
               "name": "cell"
             },
             {
-              "description": "The gridcell `actions`, one per item",
-              "name": "actions"
-            },
-            {
               "description": "The row `row`, one per item",
               "name": "row"
             },
@@ -2464,20 +2460,16 @@
               "name": "grid"
             },
             {
-              "description": "A part in state `active` (`cell`, `actions`), beside its own name",
+              "description": "A part in state `active` (`cell`), beside its own name",
               "name": "active"
             },
             {
-              "description": "A part in state `disabled` (`cell`, `actions`), beside its own name",
+              "description": "A part in state `disabled` (`cell`), beside its own name",
               "name": "disabled"
             },
             {
               "description": "A part in state `selected` (`cell`), beside its own name",
               "name": "selected"
-            },
-            {
-              "description": "A part in state `expanded` (`actions`), beside its own name",
-              "name": "expanded"
             },
             {
               "description": "A part in state `failed` (`grid`), beside its own name",
@@ -8339,6 +8331,14 @@
               }
             },
             {
+              "description": "The widget's `actions`",
+              "fieldName": "actions",
+              "name": "actions",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -8356,12 +8356,12 @@
               "name": "cell"
             },
             {
-              "description": "The row `header`",
-              "name": "header"
-            },
-            {
               "description": "The columnheader `columnheader`",
               "name": "columnheader"
+            },
+            {
+              "description": "The row `header`",
+              "name": "header"
             },
             {
               "description": "The none `sizer`",
@@ -8423,7 +8423,7 @@
             }
           ],
           "customElement": true,
-          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.\n\nWith `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of\ncells, one per column, each drawn by the host from the collection the column names (by default the first column as\nthe node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch\nfrom its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column\n(`action`, with `column`).",
+          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node). A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.\n\nWith `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of\ncells, one per column, each drawn by the host from the collection the column names (by default the first column as\nthe node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch\nfrom its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column\n(`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:\nEnter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens\nanchored to that cell, and `actionsOpen` names the node whose actions are open.",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -8606,6 +8606,23 @@
               "name": "columnHeaders",
               "type": {
                 "text": "TreeProps['columnHeaders']"
+              }
+            },
+            {
+              "description": "The widget's `actions`",
+              "kind": "field",
+              "name": "actions",
+              "type": {
+                "text": "TreeProps['actions']"
+              },
+              "attribute": "actions"
+            },
+            {
+              "description": "The widget's `actionsOpen`",
+              "kind": "field",
+              "name": "actionsOpen",
+              "type": {
+                "text": "TreeProps['actionsOpen']"
               }
             },
             {

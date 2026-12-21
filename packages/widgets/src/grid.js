@@ -20,6 +20,7 @@ import { part } from '@pterror/interact-behavior/view'
 import { visibleRanks } from '@pterror/interact-behavior/visible-ranks'
 import { windowing } from '@pterror/interact-behavior/windowing'
 
+import { ACTIONS, actionsAsked, actionsCell } from './actions-cell.js'
 import { drain } from './listbox-commands.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
@@ -234,8 +235,6 @@ const ROOT = 'grid'
 const ROW = 'row'
 /** The id of an item's own cell */
 const CELL = 'cell'
-/** The id of an item's actions cell */
-const ACTIONS = 'actions'
 /** The collection the host draws items' content from */
 const ITEMS = 'items'
 
@@ -444,10 +443,10 @@ function toggled(impl, state, item, out) {
  * @returns {Result<GridState<C>, GridEffect>} The state after
  */
 function actionsOf(impl, state, item, out) {
-  if (item === null || state.actions === null || impl.disabled(state.shown, item)) {
+  if (item === null || state.actions === null) {
     return [state, out]
   }
-  return [state, [...out, { item, type: 'actions' }]]
+  return [state, [...out, ...actionsAsked(item, impl.disabled(state.shown, item))]]
 }
 
 /**
@@ -833,15 +832,14 @@ function cellsFor(impl, state, placed) {
   if (state.actions === null) {
     return [{ part: own }]
   }
-  const open = state.actionsOpen === item
-  /** @type {Part} */
-  const actions = {
-    ...part(ACTIONS, 'actions', item),
-    aria: { colindex: column + 1, disabled: disabled ? true : null, expanded: open, haspopup: 'menu' },
-    content: [{ text: state.actions }],
-    role: 'gridcell',
-    states: { active: active && state.cell === 1, disabled, expanded: open },
-  }
+  const actions = actionsCell({
+    active: active && state.cell === 1,
+    column: column + 1,
+    disabled,
+    item,
+    label: state.actions,
+    open: state.actionsOpen === item,
+  })
   return [{ part: own }, { part: actions }]
 }
 

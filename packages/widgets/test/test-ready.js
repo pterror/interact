@@ -948,6 +948,34 @@ const READY_CASES = [
     widget: 'tree',
   },
   {
+    name: 'the treegrid with actions ends each row in a menu button cell, and Enter on it asks for the node’s actions',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const files = await start({
+        actions: 'More',
+        columns: ['name'],
+        defaultItems: ['docs', 'readme'],
+        id: 'ta',
+        label: 'Files',
+        onActions: (/** @type {unknown} */ effect) => told.push(effect),
+      })
+      const grid = one(files, '[role="treegrid"]')
+      expect(grid.getAttribute('aria-colcount')).toBe('2')
+      const menus = all(files, '[role="gridcell"][aria-haspopup="menu"]')
+      expect(menus.map((cell) => [shownText(cell), cell.getAttribute('aria-expanded')])).toEqual([
+        ['More', 'false'],
+        ['More', 'false'],
+      ])
+      await focus(files, grid)
+      await press(files, 'ArrowRight')
+      await press(files, 'ArrowRight')
+      await press(files, 'Enter')
+      expect(told).toEqual([{ item: 'docs', type: 'actions' }])
+    },
+    widget: 'tree',
+  },
+  {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

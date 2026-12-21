@@ -42,7 +42,9 @@ const ready = /* @__PURE__ */ readyWidget({
  * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
- * (`action`, with `column`).
+ * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
+ * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
+ * anchored to that cell, and `actionsOpen` names the node whose actions are open.
  *
  * Solid draws it (Solid 1.8+): each part as the element the DOM renderer would draw, so a server renders what the
  * client hydrates.
@@ -64,7 +66,9 @@ const Tree = /* @__PURE__ */ readyComponent(adapter, ready)
  * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
- * (`action`, with `column`).
+ * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
+ * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
+ * anchored to that cell, and `actionsOpen` names the node whose actions are open.
  *
  * Headless (Solid 1.8+): the app draws each part of `view()` with its own markup, spreading `propsOf(part)` on it
  * (which follows that part as the view changes), and the live region after the parts, spreading `liveRegion`.

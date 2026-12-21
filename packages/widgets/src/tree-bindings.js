@@ -2,7 +2,7 @@
  * The tree's default bindings, as data: the keyboard table of the WAI-ARIA APG tree view pattern
  * (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/#keyboardinteraction, the recommended selection model, where
  * moving the active node doesn't select), and the pointer. Its scopes are the tree's part names: the tree, and a
- * branch's toggle. Where the APG leaves a choice open:
+ * branch's toggle, and a treegrid's actions cell. Where the APG leaves a choice open:
  *
  * - Space selects or unselects the active node in a tree selecting one at most, too.
  * - Page Up and Page Down move by the nodes in view, as the full listbox's do.
@@ -12,7 +12,7 @@
  * - Escape calls off the moves under way.
  * - A press activates on release (`Click:up`): on a node it makes it active and selects or unselects it, Ctrl (Meta
  *   on a Mac) with it too, and Shift with it selects from the anchor; on a branch's toggle it opens or closes the
- *   branch.
+ *   branch; on an actions cell it makes the node active there and asks for its actions.
  *
  * The multiple-selection keys apply only while the tree is `multiselectable`. Typeahead's come first, so that Space
  * types while text is typed, and `*` is written in the symbols syntax so the key that types it, with Shift or on the
@@ -81,12 +81,21 @@ const treeToggleBindings = {
 }
 
 /**
+ * A treegrid's actions cell's bindings, in its scope
+ * @type {TreeTable}
+ */
+const treeActionsBindings = {
+  bindings: [bind('pickActions', [], ['Click:up'], [])],
+  scope: 'actions',
+}
+
+/**
  * Both tables: what the ready tree is bound by
  * @type {readonly TreeTable[]}
  */
-const treeTables = [treeToggleBindings, treeBindings]
+const treeTables = [treeActionsBindings, treeToggleBindings, treeBindings]
 
 /** The key syntax the tables are written in: `printable` for typeahead, and symbols for `*` */
 const treeSyntax = { aliases: false, printable: true, symbols: true }
 
-export { treeBindings, treeSyntax, treeTables, treeToggleBindings }
+export { treeActionsBindings, treeBindings, treeSyntax, treeTables, treeToggleBindings }

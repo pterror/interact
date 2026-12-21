@@ -13,7 +13,9 @@
  * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
- * (`action`, with `column`).
+ * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
+ * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
+ * anchored to that cell, and `actionsOpen` names the node whose actions are open.
  */
 
 import { indexedTreeImplementations } from './indexed-tree.js'
@@ -38,7 +40,8 @@ import { tree } from './tree.js'
  * measures the tree, and `width` its width until then (in the renderer's units: CSS pixels in the DOM); `overscan` how
  * many screens of nodes are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms);
  * `columns` the collections a treegrid's columns draw, in order (none: a tree), and `columnHeaders` the text of its
- * column headers, by column (none: no header row); `implementations` the implementations to swap for the ready ones (`null` lets a question leave
+ * column headers, by column (none: no header row); `actions` the name of a treegrid's actions cells (none: no actions
+ * cells) and `actionsOpen` the node whose actions the app has open; `implementations` the implementations to swap for the ready ones (`null` lets a question leave
  * the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
@@ -60,6 +63,8 @@ import { tree } from './tree.js'
  *   pause?: number | undefined,
  *   columns?: readonly string[] | undefined,
  *   columnHeaders?: readonly string[] | undefined,
+ *   actions?: string | null | undefined,
+ *   actionsOpen?: ItemId | null | undefined,
  *   implementations?: Partial<TreeImplementations<NestedItems, Readonly<{ height: number }>>> | undefined,
  * }>} TreeProps
  */
@@ -103,6 +108,8 @@ function nestedOf(items, props) {
 function paramsOf(props) {
   const height = props.rowHeight ?? ROW_HEIGHT
   return {
+    actions: props.actions ?? null,
+    actionsOpen: props.actionsOpen ?? null,
     active: props.active ?? null,
     collection: nestedOf(itemsOf(props), props),
     columnHeaders: props.columnHeaders ?? [],

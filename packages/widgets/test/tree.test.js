@@ -48,6 +48,8 @@ const FOOD = {
  */
 function paramsOf(given = {}) {
   return {
+    actions: null,
+    actionsOpen: null,
     active: null,
     collection: FOOD,
     columns: [],
@@ -842,6 +844,54 @@ describe('the treegrid', () => {
     expect([drawn(), it.view().root.content.some((one) => 'part' in one && one.part.name === 'head')]).toEqual([
       ['fruit', 'cherry', 'vegetables'],
       false,
+    ])
+  })
+
+  test('with actions, each row ends in an actions cell, a menu button whose menu the app opens', () => {
+    const params = paramsOf({
+      actions: 'More',
+      active: 'grain',
+      columnHeaders: ['Name'],
+      columns: ['name'],
+      expanded: ['vegetables'],
+    })
+    const it = started(params)
+    const actionsOf = (/** @type {string} */ item) =>
+      partsUnder(it.view().root).find((one) => one.name === 'actions' && one.item === item)
+    expect(it.view().root.aria['colcount']).toBe(2)
+    expect([actionsOf('grain')?.role, actionsOf('grain')?.aria, actionsOf('grain')?.content]).toEqual([
+      'gridcell',
+      { colindex: 2, disabled: null, expanded: false, haspopup: 'menu' },
+      [{ text: 'More' }],
+    ])
+    // The header row has a column header over the actions cells too, named by their text where no header is given
+    const headers = partsUnder(it.view().root).filter((one) => one.role === 'columnheader')
+    expect(headers.map((one) => [one.aria['colindex'], one.content])).toEqual([
+      [1, [{ text: 'Name' }]],
+      [2, [{ text: 'More' }]],
+    ])
+    it.key('ArrowRight')
+    it.key('ArrowRight')
+    expect(focusIn(it.view())).toBe('grain actions')
+    it.key('Enter')
+    expect(it.effects.at(-1)).toEqual({ item: 'grain', type: 'actions' })
+    it.key('Home')
+    expect(focusIn(it.view())).toBe('grain cell-name')
+    it.key('End')
+    expect(focusIn(it.view())).toBe('grain actions')
+    it.press('actions', 'fruit')
+    expect([focusIn(it.view()), it.effects.at(-1)]).toEqual(['fruit actions', { item: 'fruit', type: 'actions' }])
+    // A disabled node's actions aren't asked for
+    const before = it.effects.length
+    it.press('actions', 'pea')
+    expect([focusIn(it.view()), it.effects.length]).toEqual(['pea actions', before])
+    it.send({ params: { ...params, actionsOpen: 'fruit' }, type: 'params' })
+    expect([actionsOf('fruit')?.aria['expanded'], actionsOf('grain')?.aria['expanded']]).toEqual([true, false])
+    it.send({ params: { ...params, actions: null }, type: 'params' })
+    expect([focusIn(it.view()), actionsOf('fruit'), it.view().root.aria['colcount']]).toEqual([
+      'pea cell-name',
+      undefined,
+      1,
     ])
   })
 

@@ -40,6 +40,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     width: 'number',
     overscan: 'number',
     pause: 'number',
+    actions: 'string',
   },
   empty: {},
   props: [
@@ -62,6 +63,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'pause',
     'columns',
     'columnHeaders',
+    'actions',
+    'actionsOpen',
     'implementations',
   ],
   tag: 'interact-tree',
@@ -82,7 +85,9 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * cells, one per column, each drawn by the host from the collection the column names (by default the first column as
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
- * (`action`, with `column`).
+ * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
+ * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
+ * anchored to that cell, and `actionsOpen` names the node whose actions are open.
  *
  * As a custom element (`<interact-tree>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `selected` and `expanded` hold the value now, and a change to one is a cancelable
@@ -281,6 +286,26 @@ function treeElement() {
     /** @param {TreeProps['columnHeaders']} value - Its `columnHeaders` */
     set columnHeaders(value) {
       this[WRITE]('columnHeaders', value)
+    }
+
+    /** @returns {TreeProps['actions']} Its `actions` */
+    get actions() {
+      return this[READ]('actions')
+    }
+
+    /** @param {TreeProps['actions']} value - Its `actions` */
+    set actions(value) {
+      this[WRITE]('actions', value)
+    }
+
+    /** @returns {TreeProps['actionsOpen']} Its `actionsOpen` */
+    get actionsOpen() {
+      return this[READ]('actionsOpen')
+    }
+
+    /** @param {TreeProps['actionsOpen']} value - Its `actionsOpen` */
+    set actionsOpen(value) {
+      this[WRITE]('actionsOpen', value)
     }
 
     /** @returns {TreeProps['implementations']} Its `implementations` */

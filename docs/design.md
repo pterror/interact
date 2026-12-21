@@ -703,9 +703,12 @@ header text) it has a header row of `columnheader`s first (the owner), in a `hea
 group after it. The header row takes the layout's first row, as a group's header takes the row before its options' (case
 6), and the widget places the header row in that row and `body` over the rows after it, the rows measured from `body`;
 so the pixels in view are the treegrid's, the header row's among them. The header row is `aria-rowindex` 1 and takes no
-focus. Columns after the first draw nothing where the app draws nothing (the owner). The tree had a `pages` parameter,
-how many pages a branch's read asks for at once, that nothing read: the design reads each branch a page at a time, so it
-is gone.
+focus. With `actions`, each row ends in an actions cell after its columns, the layout grid's (case 9; `actions-cell.js`,
+one cell model for both): a menu button cell whose activation asks the app for the node's actions (`actions`),
+`aria-expanded` while the app has them open (`actionsOpen`); its column header holds the header text after the columns',
+or else the cells' text, as a column header with no name fails an audit. Columns after the first draw nothing where the
+app draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once, that
+nothing read: the design reads each branch a page at a time, so it is gone.
 
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 
