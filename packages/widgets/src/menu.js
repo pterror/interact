@@ -17,8 +17,8 @@
  * and is `activate` on any other item. `into` opens the active item's submenu, and in a menubar's submenu on an item
  * with none goes on to the menubar's next item, opening its submenu; `out` closes the deepest submenu, and in one of a
  * menubar's goes back to the menubar's previous item, opening its submenu. `close` closes the deepest menu, focus going
- * to the item that opened it (or the button). Focus leaving the widget, or going to the menu button, and a press
- * outside close every menu. Which input makes which command is the bindings' (menu-bindings.js); nothing here names a
+ * to the item that opened it (or the button). A menu button whose menu has no items opens none, as a `menu` holds at
+ * least one item. Focus leaving the widget, or going to the menu button, and a press outside close every menu. Which input makes which command is the bindings' (menu-bindings.js); nothing here names a
  * key.
  */
 
@@ -99,6 +99,11 @@ import { taken } from './routes.js'
  * text for typeahead; `arm` is a key going down that does nothing, kept from the platform
  * @typedef {'next' | 'previous' | 'first' | 'last' | 'openFirst' | 'openLast' | 'press' | 'pick' | 'activate'
  *   | 'toggle' | 'into' | 'out' | 'close' | 'type' | 'arm'} MenuCommand
+ */
+
+/**
+ * The moves of a menu shown, which a menu's table (menu-bindings.js) binds in its scope: not the menu button's
+ * @typedef {Exclude<MenuCommand, 'openFirst' | 'openLast' | 'press' | 'arm'>} MenuShownCommand
  */
 
 /**
@@ -219,6 +224,16 @@ function depthOf(state) {
  */
 function itemsOf(impl, level) {
   return impl.itemsAt(level, 0, impl.size(level))
+}
+
+/**
+ * @template C, L
+ * @param {MenuImplementations<C, L>} impl - The implementations
+ * @param {MenuState<C, L>} state - The state
+ * @returns {boolean} Whether the menu button's menu has no items
+ */
+function buttonEmpty(impl, state) {
+  return impl.size(impl.level(state.collection, null)) === 0
 }
 
 /**
@@ -503,6 +518,9 @@ function commanded(w, impl, state, input) {
     case 'openFirst':
     case 'openLast': {
       const edge = input.command === 'openFirst' ? 1 : -1
+      if (!state.bar && buttonEmpty(impl, state)) {
+        return [state, []]
+      }
       if (!state.bar) {
         const [level, out] = toLevel(w, impl, { ...state, focus: ITEM_FOCUS, open: true, path: [] }, null, [])
         return toNavigation(w, impl, level, { edge, type: 'edge' }, out)
@@ -519,6 +537,9 @@ function commanded(w, impl, state, input) {
       const settled = { ...state, down: null }
       if (state.open || ((state.down?.part ?? '') === TRIGGER && (state.down?.open ?? false))) {
         return closedAll(w, impl, settled, TRIGGER_REF, [])
+      }
+      if (buttonEmpty(impl, state)) {
+        return [settled, []]
       }
       const [level, out] = toLevel(w, impl, { ...settled, focus: ITEM_FOCUS, open: true, path: [] }, null, [])
       return toNavigation(w, impl, level, { edge: 1, type: 'edge' }, out)

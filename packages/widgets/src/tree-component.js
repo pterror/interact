@@ -15,18 +15,26 @@
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
  * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
- * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
- * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+ * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+ * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+ * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+ * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+ * `disabledMenuItems`).
  */
 
+import { heldMenuItems } from './held-menus.js'
 import { indexedTreeImplementations } from './indexed-tree.js'
+import { indexedMenus } from './menu-parts.js'
 import { optionLabel } from './options.js'
 import { treeMessages } from './tree-messages.js'
 import { tree } from './tree.js'
 
+/** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { NestedItems } from '@pterror/interact-behavior/nested-children' */
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
+/** @import { IndexedMenu } from './indexed-menu.js' */
+/** @import { MenuItemKind } from './menu.js' */
 /** @import { Tree, TreeImplementations, TreeInput, TreeParams } from './tree.js' */
 
 /** @typedef {number} i53 */
@@ -39,10 +47,14 @@ import { tree } from './tree.js'
  * (`defaultSelected`), `multiple` whether any number can be; `active` the node active at first; `label` its accessible
  * name, if it has no visible label; `rowHeight` a node's height and `rows` how many are in view until the renderer
  * measures the tree, and `width` its width until then (in the renderer's units: CSS pixels in the DOM); `overscan` how
- * many screens of nodes are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms);
- * `columns` the collections a treegrid's columns draw, in order (none: a tree), and `columnHeaders` the text of its
- * column headers, by column (none: no header row); `actions` the name of a treegrid's actions cells (none: no actions
- * cells) and `actionsOpen` the node whose actions the app has open; `branchAction` what Enter does on a branch (`toggle`,
+ * many screens of nodes are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms), the
+ * menus' too; `columns` the collections a treegrid's columns draw, in order (none: a tree), and `columnHeaders` the
+ * text of its column headers, by column (none: no header row); `actions` the name of a treegrid's actions cells (none:
+ * no actions cells), `submenus` the items of the menu each node's actions cell, or a menu item, opens, with
+ * `itemKinds`, `itemGroups` and `groupLabels` as the menus have them, `menuItemLabels` and `disabledMenuItems` as
+ * the nodes' labels and those disabled are, and `checked` their items checked (`defaultChecked` where the component
+ * keeps them); `direction` the writing direction, which the menus' moves into and out of submenus follow;
+ * `branchAction` what Enter does on a branch (`toggle`,
  * the default, or `activate`); `implementations` the implementations to swap for the ready ones (`null` lets a question leave
  * the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
@@ -66,9 +78,17 @@ import { tree } from './tree.js'
  *   columns?: readonly string[] | undefined,
  *   columnHeaders?: readonly string[] | undefined,
  *   actions?: string | null | undefined,
- *   actionsOpen?: ItemId | null | undefined,
+ *   submenus?: Readonly<{ [item: string]: readonly ItemId[] }> | undefined,
+ *   itemKinds?: Readonly<{ [item: string]: MenuItemKind }> | undefined,
+ *   itemGroups?: Readonly<{ [item: string]: string }> | undefined,
+ *   groupLabels?: Readonly<{ [group: string]: string }> | undefined,
+ *   menuItemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledMenuItems?: readonly ItemId[] | undefined,
+ *   checked?: readonly ItemId[] | undefined,
+ *   defaultChecked?: readonly ItemId[] | undefined,
+ *   direction?: 'ltr' | 'rtl' | undefined,
  *   branchAction?: 'toggle' | 'activate' | undefined,
- *   implementations?: Partial<TreeImplementations<NestedItems, Readonly<{ height: number }>>> | undefined,
+ *   implementations?: Partial<TreeImplementations<NestedItems, Layout, IndexedMenu, IndexedItems>> | undefined,
  * }>} TreeProps
  */
 
@@ -79,8 +99,9 @@ const ROWS = 8
 /** How long typed text is kept for typeahead, in ms */
 const PAUSE = 500
 
-/** @typedef {TreeImplementations<NestedItems, Readonly<{ height: number }>>} Implementations */
-/** @typedef {TreeInput<NestedItems, Readonly<{ height: number }>>} Input */
+/** @typedef {Readonly<{ height: number }>} Layout */
+/** @typedef {TreeImplementations<NestedItems, Layout, IndexedMenu, IndexedItems>} Implementations */
+/** @typedef {TreeInput<NestedItems, Layout, IndexedMenu>} Input */
 
 /**
  * @param {TreeProps} props - The props
@@ -106,22 +127,39 @@ function nestedOf(items, props) {
 
 /**
  * @param {TreeProps} props - The props
- * @returns {TreeParams<NestedItems, Readonly<{ height: number }>>} The tree's parameters
+ * @returns {readonly ItemId[]} The menus' items checked as the component starts with them
+ */
+function checkedOf(props) {
+  return props.checked ?? props.defaultChecked ?? []
+}
+
+/**
+ * @param {TreeProps} props - The props
+ * @returns {TreeParams<NestedItems, Layout, IndexedMenu>} The tree's parameters
  */
 function paramsOf(props) {
   const height = props.rowHeight ?? ROW_HEIGHT
   return {
     actions: props.actions ?? null,
-    actionsOpen: props.actionsOpen ?? null,
     branchAction: props.branchAction ?? 'toggle',
     active: props.active ?? null,
+    checked: checkedOf(props),
     collection: nestedOf(itemsOf(props), props),
     columnHeaders: props.columnHeaders ?? [],
     columns: props.columns ?? [],
+    direction: props.direction ?? 'ltr',
     end: (props.rows ?? ROWS) * height,
     expanded: props.expanded ?? props.defaultExpanded ?? [],
     label: props.label ?? null,
     layout: { height },
+    menus: indexedMenus([], {
+      disabledItems: props.disabledMenuItems,
+      groupLabels: props.groupLabels,
+      itemGroups: props.itemGroups,
+      itemKinds: props.itemKinds,
+      itemLabels: props.menuItemLabels,
+      submenus: props.submenus,
+    }),
     multiple: props.multiple ?? false,
     overscan: props.overscan ?? 1,
     pause: props.pause ?? PAUSE,
@@ -132,7 +170,7 @@ function paramsOf(props) {
 }
 
 /**
- * @param {TreeParams<NestedItems, Readonly<{ height: number }>>} params - New parameters
+ * @param {TreeParams<NestedItems, Layout, IndexedMenu>} params - New parameters
  * @returns {Input} The tree told them
  */
 function paramsInput(params) {
@@ -141,7 +179,7 @@ function paramsInput(params) {
 
 /**
  * @param {unknown} effect - An effect the tree made
- * @param {'selection' | 'expanded'} value - A value
+ * @param {'selection' | 'expanded' | 'checked'} value - A value
  * @returns {boolean} Whether it is a change to that value
  */
 function isChangeTo(effect, value) {
@@ -172,6 +210,40 @@ function isSelectedChange(effect) {
  */
 function isExpandedChange(effect) {
   return isChangeTo(effect, 'expanded')
+}
+
+/**
+ * @param {unknown} effect - An effect the tree made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the menus' items checked
+ */
+function isCheckedChange(effect) {
+  return isChangeTo(effect, 'checked')
+}
+
+/**
+ * @param {Implementations} implementations - The implementations the tree is wired with
+ * @param {readonly ItemId[]} value - The menus' items checked
+ * @param {SetOp} op - A change to them
+ * @returns {readonly ItemId[]} Those checked after it
+ */
+function applyChecked(implementations, value, op) {
+  return implementations.menu.applySelection(value, op)
+}
+
+/**
+ * @param {readonly ItemId[]} value - The menus' items checked, as the app has them
+ * @returns {Input} The tree told them
+ */
+function checkedInput(value) {
+  return { items: value, type: 'checked' }
+}
+
+/**
+ * @param {TreeProps} props - The props
+ * @returns {readonly ItemId[] | undefined} The menus' items checked as the app gives them, if it does
+ */
+function checkedRead(props) {
+  return props.checked
 }
 
 /**
@@ -245,7 +317,7 @@ function expandedInput(value) {
 }
 
 /**
- * @param {'selection' | 'expanded'} value - A value
+ * @param {'selection' | 'expanded' | 'checked'} value - A value
  * @returns {(id: i53, confirmed: boolean) => Input} The tree told a change to it was confirmed or refused
  */
 function settledOf(value) {
@@ -304,18 +376,22 @@ function expandedRead(props) {
 
 /**
  * @param {TreeProps} props - The props
- * @param {ItemId} item - A node
- * @param {string} collection - The collection it is drawn from: the tree's, or a treegrid column's
- * @returns {string} Its text where the host draws none: its label in the tree and a treegrid's first column
+ * @param {ItemId} item - A node, or a menu item
+ * @param {string} collection - The collection it is drawn from: the tree's, a treegrid column's, or the menus' items
+ * @returns {string} Its text where the host draws none: its label in the tree and a treegrid's first column, and a
+ *   menu item's label
  */
 function nodeText(props, item, collection) {
+  if (collection === heldMenuItems) {
+    return optionLabel({ itemLabels: props.menuItemLabels }, item)
+  }
   const first = props.columns?.[0] ?? 'items'
   return collection === 'items' || collection === first ? optionLabel(props, item) : ''
 }
 
 /**
  * @param {Implementations} implementations - The implementations
- * @returns {Tree<NestedItems, Readonly<{ height: number }>>} The tree wired with them
+ * @returns {Tree<NestedItems, Layout, IndexedMenu, IndexedItems>} The tree wired with them
  */
 function wired(implementations) {
   return tree(implementations)
@@ -358,6 +434,15 @@ const treeComponent = {
       isChange: isExpandedChange,
       read: expandedRead,
       settled: settledOf('expanded'),
+    },
+    checked: {
+      apply: applyChecked,
+      change: 'checked',
+      initial: checkedOf,
+      input: checkedInput,
+      isChange: isCheckedChange,
+      read: checkedRead,
+      settled: settledOf('checked'),
     },
   },
   widget: wired,

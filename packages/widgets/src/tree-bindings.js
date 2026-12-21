@@ -12,16 +12,20 @@
  * - Escape calls off the moves under way.
  * - A press activates on release (`Click:up`): on a node it makes it active and selects or unselects it, Ctrl (Meta
  *   on a Mac) with it too, and Shift with it selects from the anchor; on a branch's toggle it opens or closes the
- *   branch. A press on an actions cell makes the node active there and asks for its actions as it goes down (`Click`),
- *   so the release that ends it lands in the open menu rather than closing it, as the layout grid's does.
+ *   branch. A press on an actions cell makes the node active there and opens its menu as it goes down (`Click`), as
+ *   the layout grid's does: the release that ends it over a menu item activates the item, and anywhere else leaves
+ *   the menu open.
  *
  * The multiple-selection keys apply only while the tree is `multiselectable`. Typeahead's come first, so that Space
  * types while text is typed, and `*` is written in the symbols syntax so the key that types it, with Shift or on the
  * keypad, opens the siblings rather than typing.
  *
- * The app uses the tables as they are, rebinds them through `rebinding` (by each binding's id), or replaces them.
+ * A menu an actions cell shows is bound by the menu's own table, its commands renamed the tree's
+ * (held-menu-bindings.js). The app uses the tables as they are, rebinds them through `rebinding` (by each binding's
+ * id), or replaces them.
  */
 
+import { heldMenuBindings } from './held-menu-bindings.js'
 import { bind } from './listbox-bindings.js'
 import { listboxTypeaheadBindings } from './listbox-typeahead-bindings.js'
 
@@ -91,10 +95,10 @@ const treeActionsBindings = {
 }
 
 /**
- * Both tables: what the ready tree is bound by
+ * The tables the ready tree is bound by: its own, and a treegrid's menus'
  * @type {readonly TreeTable[]}
  */
-const treeTables = [treeActionsBindings, treeToggleBindings, treeBindings]
+const treeTables = [heldMenuBindings, treeActionsBindings, treeToggleBindings, treeBindings]
 
 /** The key syntax the tables are written in: `printable` for typeahead, and symbols for `*` */
 const treeSyntax = { aliases: false, printable: true, symbols: true }

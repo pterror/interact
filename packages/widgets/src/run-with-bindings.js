@@ -4,7 +4,9 @@
  * also goes to the widget as it is, for its gestures, before the bindings see it, and the renderer's facts (focus
  * moved, a part scrolled or measured) go to the widget alone. Where an input happened is read from the view: the parts
  * from the one that has focus (keys, pads) or was hit (the pointer, the wheel) outward, each a scope named by the
- * part's name, with the states that hold on it as its conditions, and whether it is a shown modal popup.
+ * part's name, with the states that hold on it as its conditions, and whether it is a shown modal popup. A popup is a
+ * layer against its anchor wherever the view holds it: outward from a popup, its anchor and the parts between them
+ * aren't scopes of input in it, so a press in a menu an actions cell holds isn't a press on the cell.
  *
  * Nothing here imports a renderer or the bindings: the app passes the bindings engine and its tables, hands this the
  * renderer's input, and carries out what comes back (views, and effects the widget makes for the renderer or the app).
@@ -228,13 +230,31 @@ function pathTo(root, ref) {
 }
 
 /**
+ * The parts outward from one, without those a popup among them is placed against: its anchor, if it holds the popup,
+ * and the parts between them
+ * @param {readonly Part[]} parts - The parts from one outward
+ * @returns {readonly Part[]} Those input there happens in
+ */
+function beside(parts) {
+  const at = parts.findIndex((one) => !one.hidden && (one.popup?.anchor ?? null) !== null)
+  const popup = parts[at]
+  const anchor = popup?.popup?.anchor ?? null
+  if (popup === undefined || anchor === null) {
+    return parts
+  }
+  const outer = parts.slice(at + 1)
+  const held = outer.findIndex((one) => one.id === anchor.part && one.item === anchor.item)
+  return [...parts.slice(0, at + 1), ...beside(held === -1 ? outer : outer.slice(held + 1))]
+}
+
+/**
  * Where an input at a part happened, read from the view
  * @param {View | null} view - The view drawn
  * @param {Ref | null} ref - The part, if any
  * @returns {Where} The scopes from it outward, and whether text is typed there
  */
 function whereOf(view, ref) {
-  const parts = view === null || ref === null ? [] : pathTo(view.root, ref)
+  const parts = beside(view === null || ref === null ? [] : pathTo(view.root, ref))
   return {
     path: parts.map((one) => ({
       conditions: Object.keys(one.states).filter((name) => {

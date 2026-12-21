@@ -12,18 +12,16 @@
  * - On a menu button of a toolbar across the page (its `onMenu` state), Down and Up open its menu on its first or last
  *   item, as the APG's menu button has them; down the page they move, and Enter and Space open it.
  *
- * A menu a menu button shows is bound by the menu's own table (menu-bindings.js), its commands renamed the toolbar's
- * (`menuNext` for `next`, and so on), in the menu's scope.
+ * A menu a menu button shows is bound by the menu's own table, its commands renamed the toolbar's (held-menu-bindings.js).
  *
  * The app uses the tables as they are, rebinds them through `rebinding` (by each binding's id), or replaces them.
  */
 
+import { heldMenuBindings } from './held-menu-bindings.js'
 import { bind } from './listbox-bindings.js'
-import { menuBindings } from './menu-bindings.js'
 
 /** @import { ToolbarCommand } from './toolbar.js' */
 /** @import { ListboxBinding } from './listbox-bindings.js' */
-/** @import { MenuCommand } from './menu.js' */
 
 /**
  * @param {string} id - The binding's id
@@ -61,35 +59,10 @@ const toolbarBindings = {
 }
 
 /**
- * The toolbar's command each of the menu's names
- * @type {Readonly<Record<MenuCommand, ToolbarCommand>>}
- */
-const MENU_COMMANDS = {
-  activate: 'menuActivate',
-  arm: 'arm',
-  close: 'menuClose',
-  first: 'menuFirst',
-  into: 'menuInto',
-  last: 'menuLast',
-  next: 'menuNext',
-  openFirst: 'openFirst',
-  openLast: 'openLast',
-  out: 'menuOut',
-  pick: 'menuPick',
-  press: 'press',
-  previous: 'menuPrevious',
-  toggle: 'menuToggle',
-  type: 'menuType',
-}
-
-/**
  * The menu's bindings, in the menu's scope, their commands the toolbar's
  * @type {Readonly<{ bindings: readonly ListboxBinding<ToolbarCommand>[], scope: string }>}
  */
-const toolbarMenuBindings = {
-  bindings: menuBindings.bindings.map((binding) => ({ ...binding, command: MENU_COMMANDS[binding.command] })),
-  scope: menuBindings.scope,
-}
+const toolbarMenuBindings = heldMenuBindings
 
 /**
  * Both tables: what the ready toolbar is bound by

@@ -222,6 +222,17 @@ describe('the menu button', () => {
     expect(menusIn(run.view())).toHaveLength(0)
   })
 
+  test('a button whose menu has no items opens none, by key or press', () => {
+    for (const pressed of ['Enter', ' ', 'ArrowDown', 'ArrowUp']) {
+      const run = onButton({ ...ACTIONS, defaultItems: [] })
+      run.key(pressed)
+      expect([menusIn(run.view()), partIn(run.view(), 'trigger', null)?.aria['expanded']]).toEqual([[], false])
+    }
+    const run = onButton({ ...ACTIONS, defaultItems: [] })
+    run.press('trigger', null)
+    expect([menusIn(run.view()), run.view().focus]).toEqual([[], TRIGGER])
+  })
+
   test('the items have their roles and states: checkbox and radio items aria-checked, a submenu’s item aria-haspopup', () => {
     const run = onButton({ ...ACTIONS, defaultChecked: ['italic', 'left'] })
     run.key('Enter')

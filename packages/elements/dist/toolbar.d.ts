@@ -184,7 +184,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -323,7 +323,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -477,7 +477,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -616,7 +616,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -789,7 +789,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -928,7 +928,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -1067,7 +1067,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -1206,7 +1206,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -1345,7 +1345,7 @@ declare const ready: Readonly<{
                             groups: Readonly<Record<string, string>>;
                             groupLabels: Readonly<Record<string, string>>;
                         }>;
-                        tool: import("@pterror/interact-behavior/view").ItemId | null;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
                     }>;
                     path: readonly import("@pterror/interact-behavior/view").ItemId[];
                     open: boolean;
@@ -1846,7 +1846,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -1985,7 +1985,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -2139,7 +2139,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -2278,7 +2278,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -2451,7 +2451,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -2590,7 +2590,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -2729,7 +2729,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -2868,7 +2868,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3007,7 +3007,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3212,7 +3212,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3351,7 +3351,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3505,7 +3505,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3644,7 +3644,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3817,7 +3817,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -3956,7 +3956,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -4095,7 +4095,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -4234,7 +4234,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;
@@ -4373,7 +4373,7 @@ declare const ready: Readonly<{
                         groups: Readonly<Record<string, string>>;
                         groupLabels: Readonly<Record<string, string>>;
                     }>;
-                    tool: import("@pterror/interact-behavior/view").ItemId | null;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
                 }>;
                 path: readonly import("@pterror/interact-behavior/view").ItemId[];
                 open: boolean;

@@ -15,26 +15,27 @@
 import { bind } from './listbox-bindings.js'
 import { listboxTypeaheadBindings } from './listbox-typeahead-bindings.js'
 
-/** @import { MenuCommand } from './menu.js' */
+/** @import { MenuCommand, MenuShownCommand } from './menu.js' */
 /** @import { ListboxBinding } from './listbox-bindings.js' */
 
 /** @typedef {Readonly<{ scope: string, bindings: readonly ListboxBinding<MenuCommand>[] }>} MenuTable */
 
 /**
  * @param {string} id - The binding's id
- * @param {MenuCommand} command - Its command
+ * @param {MenuShownCommand} command - Its command
  * @param {readonly string[]} keys - Its keys
  * @param {readonly string[]} when - The conditions that must hold
  * @param {readonly string[]} unless - The conditions that must not
- * @returns {ListboxBinding<MenuCommand>} The binding
+ * @returns {ListboxBinding<MenuShownCommand>} The binding
  */
 function bindIn(id, command, keys, when, unless) {
   return { ...bind(command, keys, [], []), id, unless, when }
 }
 
 /**
- * A menu's bindings, in the scope of its part
- * @type {MenuTable}
+ * A menu's bindings, in the scope of its part: only the moves of a menu shown, which a widget holding menus renames
+ * its own (held-menu-bindings.js)
+ * @type {Readonly<{ scope: string, bindings: readonly ListboxBinding<MenuShownCommand>[] }>}
  */
 const menuBindings = {
   bindings: [

@@ -88,6 +88,124 @@ declare const ready: Readonly<{
                 }>;
             }>;
             applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
+            menu: Readonly<{
+                level: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, parent: import("@pterror/interact-behavior/view").ItemId | null) => Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                size: (level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>) => import("@pterror/interact-widgets/menu").i53;
+                itemsAt: (level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, from: import("@pterror/interact-widgets/menu").i53, to: import("@pterror/interact-widgets/menu").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+                neighbor: ((level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/menu").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+                find: ((level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+                kind: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/menu").MenuItemKind;
+                disabled: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+                submenu: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+                group: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => string | null;
+                groupLabel: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, group: string) => string | null;
+                applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
         }>) => Readonly<{
             init: (params: Readonly<{
                 collection: Readonly<{
@@ -119,7 +237,16 @@ declare const ready: Readonly<{
                 overscan: import("@pterror/interact-widgets/grid").i53;
                 pause: number;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                direction: 'ltr' | 'rtl';
                 label: string | null;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
@@ -207,7 +334,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -221,6 +347,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>, import("@pterror/interact-widgets/grid").GridEffect>;
             step: (state: Readonly<{
@@ -309,7 +510,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -324,6 +524,81 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
+                }>;
             }>, input: import("@pterror/interact-widgets/grid").GridInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -333,6 +608,13 @@ declare const ready: Readonly<{
                 ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
             }>>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -419,7 +701,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -433,6 +714,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>, import("@pterror/interact-widgets/grid").GridEffect>;
             view: (state: Readonly<{
@@ -521,7 +877,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -535,6 +890,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>, params: Readonly<{
                 collection: Readonly<{
@@ -566,7 +996,16 @@ declare const ready: Readonly<{
                 overscan: import("@pterror/interact-widgets/grid").i53;
                 pause: number;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                direction: 'ltr' | 'rtl';
                 label: string | null;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
@@ -659,7 +1098,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -673,6 +1111,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             cell: (state: Readonly<{
@@ -761,7 +1274,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -775,6 +1287,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>) => import("@pterror/interact-widgets/grid").i32;
             drawn: (state: Readonly<{
@@ -863,7 +1450,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -877,6 +1463,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>) => readonly Readonly<{
                 item: import("@pterror/interact-behavior/windowing").ItemId;
@@ -968,7 +1629,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -982,6 +1642,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>) => string | null;
             isSelected: (state: Readonly<{
@@ -1070,7 +1805,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -1084,6 +1818,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean | null;
             selection: (state: Readonly<{
@@ -1172,7 +1981,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -1186,6 +1994,81 @@ declare const ready: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
                 }>;
             }>) => readonly Readonly<{
                 selected: boolean;
@@ -1278,7 +2161,6 @@ declare const ready: Readonly<{
                 width: number;
                 cell: import("@pterror/interact-widgets/grid").i32;
                 actions: string | null;
-                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
                 now: number;
@@ -1293,7 +2175,434 @@ declare const ready: Readonly<{
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                     drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
+                }>;
             }>) => boolean;
+            checked: (state: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                ranks: Readonly<{
+                    start: number;
+                    end: number;
+                    count: import("@pterror/interact-behavior/visible-ranks").i53;
+                    ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                    asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                    last: import("@pterror/interact-behavior/visible-ranks").i53;
+                    failed: string | null;
+                }>;
+                windowing: Readonly<{
+                    overscan: import("@pterror/interact-behavior/windowing").i53;
+                    wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                    asked: import("@pterror/interact-behavior/windowing").i53;
+                    held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                    tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                    drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    last: import("@pterror/interact-behavior/windowing").i53;
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
+                }>;
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                runs: readonly never[];
+                count: import("@pterror/interact-widgets/grid").i53;
+                layout: Readonly<{
+                    height: number;
+                    columns: import("@pterror/interact-behavior/grid-rows").i53;
+                }>;
+                columnWidth: number;
+                start: number;
+                end: number;
+                width: number;
+                cell: import("@pterror/interact-widgets/grid").i32;
+                actions: string | null;
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                now: number;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/grid").i53;
+                told: Readonly<{
+                    tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
+                }>;
+            }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            menuShown: (state: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                ranks: Readonly<{
+                    start: number;
+                    end: number;
+                    count: import("@pterror/interact-behavior/visible-ranks").i53;
+                    ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                    asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                    last: import("@pterror/interact-behavior/visible-ranks").i53;
+                    failed: string | null;
+                }>;
+                windowing: Readonly<{
+                    overscan: import("@pterror/interact-behavior/windowing").i53;
+                    wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                    asked: import("@pterror/interact-behavior/windowing").i53;
+                    held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                    tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                    drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    last: import("@pterror/interact-behavior/windowing").i53;
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
+                }>;
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                runs: readonly never[];
+                count: import("@pterror/interact-widgets/grid").i53;
+                layout: Readonly<{
+                    height: number;
+                    columns: import("@pterror/interact-behavior/grid-rows").i53;
+                }>;
+                columnWidth: number;
+                start: number;
+                end: number;
+                width: number;
+                cell: import("@pterror/interact-widgets/grid").i32;
+                actions: string | null;
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                now: number;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/grid").i53;
+                told: Readonly<{
+                    tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+                menu: Readonly<{
+                    navigation: Readonly<{
+                        active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                        asked: import("@pterror/interact-behavior/navigation").i53;
+                        last: import("@pterror/interact-behavior/navigation").i53;
+                        queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                        failed: string | null;
+                    }>;
+                    selection: Readonly<{
+                        multiple: boolean;
+                        selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                        mixed: boolean;
+                    }>;
+                    chosen: Readonly<{
+                        changes: readonly Readonly<{
+                            id: import("@pterror/interact-behavior/optimistic").i53;
+                            op: Readonly<{
+                                type: 'add' | 'remove' | 'replace';
+                                items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                            }>;
+                        }>[];
+                        last: import("@pterror/interact-behavior/optimistic").i53;
+                    }>;
+                    shown: Readonly<{
+                        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                        labels: readonly string[];
+                        texts: readonly string[];
+                        disabled: readonly boolean[];
+                        groups: readonly string[];
+                        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                        unique: boolean;
+                        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                    }>;
+                    count: import("@pterror/interact-widgets/menu").i53;
+                    selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                    focus: import("@pterror/interact-behavior/view").Ref | null;
+                    routes: readonly Readonly<{
+                        id: import("@pterror/interact-widgets/routes").i53;
+                        module: string;
+                        inner: import("@pterror/interact-widgets/routes").i53;
+                    }>[];
+                    last: import("@pterror/interact-widgets/menu").i53;
+                    typeahead: Readonly<{
+                        pause: number;
+                        prefix: string;
+                        until: number;
+                        asked: import("@pterror/interact-behavior/typeahead").i53;
+                        last: import("@pterror/interact-behavior/typeahead").i53;
+                        found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                        failed: string | null;
+                    }>;
+                    now: number;
+                    collection: Readonly<{
+                        menus: Readonly<{
+                            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                            disabled: Readonly<Record<string, boolean>>;
+                            groups: Readonly<Record<string, string>>;
+                            groupLabels: Readonly<Record<string, string>>;
+                        }>;
+                        owner: import("@pterror/interact-behavior/view").ItemId | null;
+                    }>;
+                    path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    open: boolean;
+                    bar: boolean;
+                    reopen: import("@pterror/interact-widgets/menu").i32;
+                    down: Readonly<{
+                        part: string;
+                        item: import("@pterror/interact-behavior/view").ItemId | null;
+                        open: boolean;
+                    }> | null;
+                }>;
+            }>) => import("@pterror/interact-behavior/view").ItemId | null;
         }>;
         implementations: Readonly<{
             neighbor: ((collection: Readonly<{
@@ -1381,6 +2690,124 @@ declare const ready: Readonly<{
                 }>;
             }>;
             applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
+            menu: Readonly<{
+                level: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, parent: import("@pterror/interact-behavior/view").ItemId | null) => Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                size: (level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>) => import("@pterror/interact-widgets/menu").i53;
+                itemsAt: (level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, from: import("@pterror/interact-widgets/menu").i53, to: import("@pterror/interact-widgets/menu").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+                neighbor: ((level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/menu").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+                find: ((level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+                kind: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/menu").MenuItemKind;
+                disabled: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+                submenu: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+                group: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => string | null;
+                groupLabel: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, group: string) => string | null;
+                applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
         }>;
         params: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
@@ -1402,8 +2829,26 @@ declare const ready: Readonly<{
             overscan?: number | undefined;
             pause?: number | undefined;
             actions?: string | null | undefined;
-            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            submenus?: Readonly<{
+                [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }> | undefined;
+            itemKinds?: Readonly<{
+                [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+            }> | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            menuItemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => Readonly<{
             collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1434,7 +2879,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>;
         paramsChanged?: ((params: Readonly<{
@@ -1467,7 +2921,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>) => import("@pterror/interact-widgets/grid-component").Input) | undefined;
         slots?: readonly string[] | undefined;
@@ -1491,8 +2954,26 @@ declare const ready: Readonly<{
             overscan?: number | undefined;
             pause?: number | undefined;
             actions?: string | null | undefined;
-            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            submenus?: Readonly<{
+                [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }> | undefined;
+            itemKinds?: Readonly<{
+                [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+            }> | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            menuItemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, item: import("@pterror/interact-behavior/view").ItemId, collection: string) => string) | undefined;
     }> & Readonly<{
         messages: import("@pterror/interact-dom/messages").Messages;
@@ -1520,8 +3001,26 @@ declare const ready: Readonly<{
             overscan?: number | undefined;
             pause?: number | undefined;
             actions?: string | null | undefined;
-            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            submenus?: Readonly<{
+                [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }> | undefined;
+            itemKinds?: Readonly<{
+                [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+            }> | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            menuItemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>) => unknown;
         start: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
@@ -1543,8 +3042,26 @@ declare const ready: Readonly<{
             overscan?: number | undefined;
             pause?: number | undefined;
             actions?: string | null | undefined;
-            actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
-            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+            submenus?: Readonly<{
+                [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }> | undefined;
+            itemKinds?: Readonly<{
+                [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+            }> | undefined;
+            itemGroups?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            groupLabels?: Readonly<{
+                [group: string]: string;
+            }> | undefined;
+            menuItemLabels?: Readonly<{
+                [item: string]: string;
+            }> | undefined;
+            disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            direction?: 'ltr' | 'rtl' | undefined;
+            implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
         }>, implementations: Readonly<{
             neighbor: ((collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1631,6 +3148,124 @@ declare const ready: Readonly<{
                 }>;
             }>;
             applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
+            menu: Readonly<{
+                level: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, parent: import("@pterror/interact-behavior/view").ItemId | null) => Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                size: (level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>) => import("@pterror/interact-widgets/menu").i53;
+                itemsAt: (level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, from: import("@pterror/interact-widgets/menu").i53, to: import("@pterror/interact-widgets/menu").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+                neighbor: ((level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/menu").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+                find: ((level: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+                kind: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/menu").MenuItemKind;
+                disabled: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+                submenu: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+                group: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, item: import("@pterror/interact-behavior/view").ItemId) => string | null;
+                groupLabel: (collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>, group: string) => string | null;
+                applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/grid-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
@@ -1657,8 +3292,26 @@ declare const ready: Readonly<{
                 overscan?: number | undefined;
                 pause?: number | undefined;
                 actions?: string | null | undefined;
-                actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
-                implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
+                submenus?: Readonly<{
+                    [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }> | undefined;
+                itemKinds?: Readonly<{
+                    [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+                }> | undefined;
+                itemGroups?: Readonly<{
+                    [item: string]: string;
+                }> | undefined;
+                groupLabels?: Readonly<{
+                    [group: string]: string;
+                }> | undefined;
+                menuItemLabels?: Readonly<{
+                    [item: string]: string;
+                }> | undefined;
+                disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                direction?: 'ltr' | 'rtl' | undefined;
+                implementations?: Partial<import("@pterror/interact-widgets/grid").GridImplementations<import("@pterror/interact-behavior/indexed-items").IndexedItems, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
             }>) => void;
         }>;
     }>[];
@@ -1697,7 +3350,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
@@ -1785,7 +3447,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -1799,6 +3460,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         step: (state: Readonly<{
@@ -1887,7 +3623,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -1902,6 +3637,81 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
         }>, input: import("@pterror/interact-widgets/grid").GridInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -1911,6 +3721,13 @@ declare const ready: Readonly<{
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, Readonly<{
+            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+            disabled: Readonly<Record<string, boolean>>;
+            groups: Readonly<Record<string, string>>;
+            groupLabels: Readonly<Record<string, string>>;
         }>>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -1997,7 +3814,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2011,6 +3827,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         view: (state: Readonly<{
@@ -2099,7 +3990,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2113,6 +4003,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, params: Readonly<{
             collection: Readonly<{
@@ -2144,7 +4109,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
@@ -2237,7 +4211,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2251,6 +4224,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         cell: (state: Readonly<{
@@ -2339,7 +4387,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2353,6 +4400,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => import("@pterror/interact-widgets/grid").i32;
         drawn: (state: Readonly<{
@@ -2441,7 +4563,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2455,6 +4576,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => readonly Readonly<{
             item: import("@pterror/interact-behavior/windowing").ItemId;
@@ -2546,7 +4742,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2560,6 +4755,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => string | null;
         isSelected: (state: Readonly<{
@@ -2648,7 +4918,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2662,6 +4931,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean | null;
         selection: (state: Readonly<{
@@ -2750,7 +5094,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2764,6 +5107,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => readonly Readonly<{
             selected: boolean;
@@ -2856,7 +5274,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -2871,7 +5288,434 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
         }>) => boolean;
+        checked: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            typeahead: Readonly<{
+                pause: number;
+                prefix: string;
+                until: number;
+                asked: import("@pterror/interact-behavior/typeahead").i53;
+                last: import("@pterror/interact-behavior/typeahead").i53;
+                found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                failed: string | null;
+            }>;
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
+            }>;
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            runs: readonly never[];
+            count: import("@pterror/interact-widgets/grid").i53;
+            layout: Readonly<{
+                height: number;
+                columns: import("@pterror/interact-behavior/grid-rows").i53;
+            }>;
+            columnWidth: number;
+            start: number;
+            end: number;
+            width: number;
+            cell: import("@pterror/interact-widgets/grid").i32;
+            actions: string | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            now: number;
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/grid").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
+        }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        menuShown: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            typeahead: Readonly<{
+                pause: number;
+                prefix: string;
+                until: number;
+                asked: import("@pterror/interact-behavior/typeahead").i53;
+                last: import("@pterror/interact-behavior/typeahead").i53;
+                found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                failed: string | null;
+            }>;
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
+            }>;
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            runs: readonly never[];
+            count: import("@pterror/interact-widgets/grid").i53;
+            layout: Readonly<{
+                height: number;
+                columns: import("@pterror/interact-behavior/grid-rows").i53;
+            }>;
+            columnWidth: number;
+            start: number;
+            end: number;
+            width: number;
+            cell: import("@pterror/interact-widgets/grid").i32;
+            actions: string | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            now: number;
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/grid").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -2902,7 +5746,16 @@ declare const ready: Readonly<{
         overscan: import("@pterror/interact-widgets/grid").i53;
         pause: number;
         actions: string | null;
-        actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+        menus: Readonly<{
+            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+            disabled: Readonly<Record<string, boolean>>;
+            groups: Readonly<Record<string, string>>;
+            groupLabels: Readonly<Record<string, string>>;
+        }>;
+        checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+        direction: 'ltr' | 'rtl';
         label: string | null;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
@@ -2940,7 +5793,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
@@ -3028,7 +5890,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3042,6 +5903,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         step: (state: Readonly<{
@@ -3130,7 +6066,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3145,6 +6080,81 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
         }>, input: import("@pterror/interact-widgets/grid").GridInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -3154,6 +6164,13 @@ declare const ready: Readonly<{
             ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, Readonly<{
+            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+            disabled: Readonly<Record<string, boolean>>;
+            groups: Readonly<Record<string, string>>;
+            groupLabels: Readonly<Record<string, string>>;
         }>>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -3240,7 +6257,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3254,6 +6270,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         view: (state: Readonly<{
@@ -3342,7 +6433,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3356,6 +6446,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, params: Readonly<{
             collection: Readonly<{
@@ -3387,7 +6552,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
@@ -3480,7 +6654,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3494,6 +6667,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         cell: (state: Readonly<{
@@ -3582,7 +6830,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3596,6 +6843,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => import("@pterror/interact-widgets/grid").i32;
         drawn: (state: Readonly<{
@@ -3684,7 +7006,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3698,6 +7019,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => readonly Readonly<{
             item: import("@pterror/interact-behavior/windowing").ItemId;
@@ -3789,7 +7185,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3803,6 +7198,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => string | null;
         isSelected: (state: Readonly<{
@@ -3891,7 +7361,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -3905,6 +7374,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean | null;
         selection: (state: Readonly<{
@@ -3993,7 +7537,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -4007,6 +7550,81 @@ declare const ready: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
             }>;
         }>) => readonly Readonly<{
             selected: boolean;
@@ -4099,7 +7717,6 @@ declare const ready: Readonly<{
             width: number;
             cell: import("@pterror/interact-widgets/grid").i32;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
             now: number;
@@ -4114,7 +7731,434 @@ declare const ready: Readonly<{
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
                 drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
         }>) => boolean;
+        checked: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            typeahead: Readonly<{
+                pause: number;
+                prefix: string;
+                until: number;
+                asked: import("@pterror/interact-behavior/typeahead").i53;
+                last: import("@pterror/interact-behavior/typeahead").i53;
+                found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                failed: string | null;
+            }>;
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
+            }>;
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            runs: readonly never[];
+            count: import("@pterror/interact-widgets/grid").i53;
+            layout: Readonly<{
+                height: number;
+                columns: import("@pterror/interact-behavior/grid-rows").i53;
+            }>;
+            columnWidth: number;
+            start: number;
+            end: number;
+            width: number;
+            cell: import("@pterror/interact-widgets/grid").i32;
+            actions: string | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            now: number;
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/grid").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
+        }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        menuShown: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            typeahead: Readonly<{
+                pause: number;
+                prefix: string;
+                until: number;
+                asked: import("@pterror/interact-behavior/typeahead").i53;
+                last: import("@pterror/interact-behavior/typeahead").i53;
+                found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                failed: string | null;
+            }>;
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
+            }>;
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            runs: readonly never[];
+            count: import("@pterror/interact-widgets/grid").i53;
+            layout: Readonly<{
+                height: number;
+                columns: import("@pterror/interact-behavior/grid-rows").i53;
+            }>;
+            columnWidth: number;
+            start: number;
+            end: number;
+            width: number;
+            cell: import("@pterror/interact-widgets/grid").i32;
+            actions: string | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            now: number;
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/grid").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+            menu: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    multiple: boolean;
+                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
+                    mixed: boolean;
+                }>;
+                chosen: Readonly<{
+                    changes: readonly Readonly<{
+                        id: import("@pterror/interact-behavior/optimistic").i53;
+                        op: Readonly<{
+                            type: 'add' | 'remove' | 'replace';
+                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
+                        }>;
+                    }>[];
+                    last: import("@pterror/interact-behavior/optimistic").i53;
+                }>;
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                count: import("@pterror/interact-widgets/menu").i53;
+                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/menu").MenuCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/menu").i53;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                now: number;
+                collection: Readonly<{
+                    menus: Readonly<{
+                        menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                        opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                        kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                        disabled: Readonly<Record<string, boolean>>;
+                        groups: Readonly<Record<string, string>>;
+                        groupLabels: Readonly<Record<string, string>>;
+                    }>;
+                    owner: import("@pterror/interact-behavior/view").ItemId | null;
+                }>;
+                path: readonly import("@pterror/interact-behavior/view").ItemId[];
+                open: boolean;
+                bar: boolean;
+                reopen: import("@pterror/interact-widgets/menu").i32;
+                down: Readonly<{
+                    part: string;
+                    item: import("@pterror/interact-behavior/view").ItemId | null;
+                    open: boolean;
+                }> | null;
+            }>;
+        }>) => import("@pterror/interact-behavior/view").ItemId | null;
     }>, params: Readonly<{
         collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -4145,7 +8189,16 @@ declare const ready: Readonly<{
         overscan: import("@pterror/interact-widgets/grid").i53;
         pause: number;
         actions: string | null;
-        actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+        menus: Readonly<{
+            menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+            opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+            kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+            disabled: Readonly<Record<string, boolean>>;
+            groups: Readonly<Record<string, string>>;
+            groupLabels: Readonly<Record<string, string>>;
+        }>;
+        checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+        direction: 'ltr' | 'rtl';
         label: string | null;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
@@ -4193,7 +8246,16 @@ declare const ready: Readonly<{
             overscan: import("@pterror/interact-widgets/grid").i53;
             pause: number;
             actions: string | null;
-            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            checked: readonly import("@pterror/interact-behavior/view").ItemId[];
+            direction: 'ltr' | 'rtl';
             label: string | null;
         }>) => void;
         stop: () => void;
@@ -4210,16 +8272,18 @@ export type GridElement = ElementOf<typeof ready>;
  * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
  * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
  * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
- * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
- * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
- * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
- * changes the items.
+ * own: Enter or a press on it opens the item's menu against the cell, the items `submenus` gives the item (any of
+ * which may open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or
+ * `defaultChecked`) as the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the
+ * grid's item, its `action` the menu's). The menus' items have labels and are disabled apart from the grid's
+ * (`menuItemLabels`, `disabledMenuItems`). A disabled item (`disabledItems`) stays focusable and can't be selected,
+ * activated or have its menu opened. The grid never changes the items.
  *
  * As a custom element (`<interact-grid>`): each prop is a property, and those an attribute can give an attribute too,
- * in kebab case. `items` and `selected` hold the value now, and a change to one is a cancelable `itemschange` or
- * `selectedchange` event (`detail.value` the value after it), which the property takes unless the event is canceled. It
- * draws in a shadow root of its own, or into itself with the `light` attribute; server HTML (`gridHTML`) is hydrated
- * where it draws.
+ * in kebab case. `checked` and `items` and `selected` hold the value now, and a change to one is a cancelable
+ * `checkedchange` or `itemschange` or `selectedchange` event (`detail.value` the value after it), which the property
+ * takes unless the event is canceled. It draws in a shadow root of its own, or into itself with the `light` attribute;
+ * server HTML (`gridHTML`) is hydrated where it draws.
  * @returns {new () => GridElement} The element's class, made anew each call, for the app to define
  */
 declare function gridElement(): new () => GridElement;

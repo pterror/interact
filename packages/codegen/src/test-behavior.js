@@ -2289,6 +2289,43 @@ function toolbarMenus(pick) {
   })
 }
 
+/** The moves of a menu shown that a widget holding menus gives (held-menus.js) */
+const HELD_MENU_COMMANDS = [
+  'menuNext',
+  'menuPrevious',
+  'menuFirst',
+  'menuLast',
+  'menuPick',
+  'menuActivate',
+  'menuToggle',
+  'menuInto',
+  'menuOut',
+  'menuClose',
+  'menuType',
+]
+
+/**
+ * Menus a grid's or a tree's items open from their actions cells, some empty or missing, keyed by identities a
+ * dictionary could confuse, some shared with the menu items'
+ * @param {Random} pick - Choices
+ * @returns {unknown} The menus, indexed
+ */
+function ownerMenus(pick) {
+  /** @type {(items: readonly string[]) => readonly string[]} */
+  const some = (items) => items.filter(() => pick.chance(80))
+  return indexedMenus([], {
+    ...menuProps(pick),
+    submenus: {
+      3: some(['n', 'r']),
+      a: some(['u', 'x', 'k', 'l', 'm']),
+      b: some(['n', 'o', 'r']),
+      d: [],
+      r: some(['a', 'b']),
+      toString: some(['c', 'e']),
+    },
+  })
+}
+
 /** Every command of the toolbar */
 const TOOLBAR_COMMANDS = [
   'next',
@@ -2515,6 +2552,7 @@ const TREE_COMMANDS = [
   'cancel',
   'retry',
   'pickActions',
+  ...HELD_MENU_COMMANDS,
 ]
 
 /**
@@ -2545,16 +2583,18 @@ function treeParams(pick) {
   const nodes = ['a', 'b', 'c', 'd', 3, 'toString']
   return {
     actions: pick.chance(50) ? 'More' : null,
-    actionsOpen: pick.pick([null, ...nodes]),
     branchAction: pick.pick(['toggle', 'activate']),
     active: pick.pick([null, ...nodes]),
+    checked: MENU_ITEMS.filter(() => pick.chance(20)),
     collection: treeItems(pick),
     columnHeaders: pick.pick([[], ['Name'], ['Name', 'Size', 'More']]),
     columns: pick.pick([[], ['name'], ['name', 'size', 'more']]),
+    direction: pick.pick(['ltr', 'rtl']),
     end: 6,
     expanded: nodes.filter(() => pick.chance(40)),
     label: 'Food',
     layout: { height: 2 },
+    menus: ownerMenus(pick),
     multiple: pick.chance(50),
     overscan: 1,
     pause: 500,
@@ -2574,8 +2614,9 @@ const TREE_RUNS = {
     const nodes = [null, 'a', 'b', 'c', 'd', 3, 'toString', 'gone']
     const opened = isRecord(state) ? count(state['opened'], 'last') : 0
     const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
-    const id = 1 + pick.int(Math.max(opened, chosen) + 1)
-    const value = pick.pick(['selection', 'expanded'])
+    const checked = isRecord(state) && isRecord(state['menu']) ? count(state['menu']['chosen'], 'last') : 0
+    const id = 1 + pick.int(Math.max(opened, chosen, checked) + 1)
+    const value = pick.pick(['selection', 'expanded', 'checked'])
     return [
       ...TREE_COMMANDS.map((command) => ({
         command,
@@ -2587,6 +2628,16 @@ const TREE_RUNS = {
       { collection: treeItems(pick), type: 'collection' },
       { items: nodes.filter((one) => one !== null && pick.chance(30)), type: 'expanded' },
       { items: nodes.filter((one) => one !== null && pick.chance(20)), type: 'selected' },
+      { items: MENU_ITEMS.filter(() => pick.chance(20)), type: 'checked' },
+      {
+        part: pick.chance(30)
+          ? null
+          : {
+              item: pick.pick([null, ...nodes, ...MENU_ITEMS]),
+              part: pick.pick(['tree', 'row', 'actions', 'menus-item', 'menus-trigger']),
+            },
+        type: 'focused',
+      },
       { id, type: 'confirmed', value },
       { id, type: 'rejected', value },
       { byPerson: true, item: null, part: 'tree', type: 'scrolled', x: 0, y: pick.int(10) },
@@ -2594,7 +2645,19 @@ const TREE_RUNS = {
       {
         button: 0,
         item: pick.pick(nodes),
-        part: pick.pick(['row', 'treeitem', 'toggle', 'cell-name', 'cell-size', 'cell-more', 'cell-gone']),
+        part: pick.pick([
+          null,
+          'row',
+          'treeitem',
+          'toggle',
+          'cell-name',
+          'cell-size',
+          'cell-more',
+          'cell-gone',
+          'actions',
+          'menus-item',
+          'menus-menu',
+        ]),
         phase: pick.pick(['down', 'up']),
         pointer: 1,
         type: 'pointer',
@@ -2608,7 +2671,7 @@ const TREE_RUNS = {
   },
   params: treeParams,
   reads: () => [
-    ...plainReads(['active', 'selected', 'expanded', 'shown', 'drawn', 'failed', 'typing']),
+    ...plainReads(['active', 'selected', 'expanded', 'shown', 'drawn', 'failed', 'typing', 'checked', 'menuShown']),
     { args: [{ ...treeParams(random(5)), label: 'Tree' }], reader: 'view' },
   ],
 }
@@ -2658,6 +2721,7 @@ const GRID_COMMANDS = [
   'selectAll',
   'type',
   'cancel',
+  ...HELD_MENU_COMMANDS,
 ]
 
 /**
@@ -2669,14 +2733,16 @@ function gridParams(pick) {
   const collection = LETTERS.filter(() => pick.chance(80))
   return {
     actions: pick.chance(50) ? 'More' : null,
-    actionsOpen: pick.pick([null, ...LETTERS]),
     active: null,
+    checked: MENU_ITEMS.filter(() => pick.chance(20)),
     collection,
     columnWidth: pick.chance(30) ? 3 : 0,
     count: collection.length,
+    direction: pick.pick(['ltr', 'rtl']),
     end: 3 + pick.int(10),
     label: 'Letters',
     layout: { columns: 1 + pick.int(4), height: 2 },
+    menus: ownerMenus(pick),
     multiple: pick.chance(50),
     overscan: pick.int(2),
     pause: 500,
@@ -2694,17 +2760,40 @@ function gridParams(pick) {
 const GRID_RUNS = {
   inputs: (pick, state) => {
     const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
-    const id = 1 + pick.int(chosen + 1)
+    const checked = isRecord(state) && isRecord(state['menu']) ? count(state['menu']['chosen'], 'last') : 0
+    const id = 1 + pick.int(Math.max(chosen, checked) + 1)
     const collection = LETTERS.filter(() => pick.chance(80))
+    const item = pick.pick([null, 'gone', ...LETTERS, ...MENU_ITEMS])
     return [
       ...GRID_COMMANDS.map((command) => ({
         command,
-        item: pick.pick([null, 'gone', ...LETTERS]),
+        item,
         now: pick.int(2000),
-        text: pick.pick(['a', 'b', 'c', ' ']),
+        text: pick.pick(['a', 'b', 'c', 'u', ' ']),
         type: 'command',
       })),
-      { part: pick.chance(30) ? null : { item: null, part: 'grid' }, type: 'focused' },
+      {
+        part: pick.chance(30)
+          ? null
+          : pick.pick([
+              { item: null, part: 'grid' },
+              { item, part: pick.pick(['cell', 'actions', 'menus-item', 'menus-trigger']) },
+            ]),
+        type: 'focused',
+      },
+      {
+        button: 0,
+        item,
+        part: pick.pick([null, 'cell', 'actions', 'menus-item', 'menus-menu', 'grid']),
+        phase: pick.pick(['down', 'up']),
+        pointer: 1,
+        type: 'pointer',
+        x: 0,
+        y: 0,
+      },
+      { items: MENU_ITEMS.filter(() => pick.chance(20)), type: 'checked' },
+      { id, type: 'confirmed', value: 'checked' },
+      { id, type: 'rejected', value: 'checked' },
       { collection, count: collection.length, removals: removalsFrom(state, collection), type: 'collection' },
       {
         intervals: [{ from: pick.pick(LETTERS), selected: pick.chance(80), to: pick.pick(LETTERS) }],
@@ -2721,7 +2810,7 @@ const GRID_RUNS = {
   },
   params: gridParams,
   reads: () => [
-    ...plainReads(['active', 'cell', 'selection', 'drawn', 'failed', 'typing']),
+    ...plainReads(['active', 'cell', 'selection', 'drawn', 'failed', 'typing', 'checked', 'menuShown']),
     ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' })),
     { args: [{ ...gridParams(random(7)), label: 'Grid' }], reader: 'view' },
   ],

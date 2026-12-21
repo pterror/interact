@@ -17,8 +17,11 @@
    * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
    * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
    * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
-   * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
-   * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+   * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+   * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+   * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+   * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+   * `disabledMenuItems`).
    *
    * Svelte draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
    * Each bound value is a bindable prop (`bind:items`), and `on<Value>Change` is told each change.
@@ -35,6 +38,8 @@
   export let selected = undefined
   /** @type {import('../ready.js').PropsOf<typeof ready>['expanded']} */
   export let expanded = undefined
+  /** @type {import('../ready.js').PropsOf<typeof ready>['checked']} */
+  export let checked = undefined
 
   /** @type {(prop: string, written: unknown) => void} */
   const write = (prop, written) => {
@@ -44,8 +49,10 @@
       selected = written
     } else if (prop === 'expanded') {
       expanded = written
+    } else if (prop === 'checked') {
+      checked = written
     }
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, items, selected, expanded }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, items, selected, expanded, checked }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>

@@ -1500,7 +1500,7 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
     expect(seen).toEqual({ headers: ['Name', 'Size'], pressed: '2', problems: [], under: true })
   }, 30_000)
 
-  test('with actions, ends each row in a menu button cell that asks for the node’s actions, and passes an audit', async () => {
+  test('with actions, ends each row in a menu button cell that opens the node’s menu, and passes an audit', async () => {
     const seen = await withPage({ body: TREEGRID, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {
         const files = document.querySelector('interact-tree')
@@ -1510,8 +1510,10 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
             columnHeaders: ['Name'],
             columns: ['name'],
             defaultItems: ['docs', 'readme'],
+            menuItemLabels: { open: 'Open', remove: 'Remove' },
+            submenus: { docs: ['open', 'remove'], readme: ['open'] },
           })
-          files.addEventListener('actions', (event) => {
+          files.addEventListener('menuAction', (event) => {
             /** @type {unknown} */
             const detail = event instanceof CustomEvent ? event.detail : null
             document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''}${JSON.stringify(detail)};`
@@ -1527,13 +1529,24 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
       await page.keyboard.press('Tab')
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('ArrowRight')
+      const cells = await menus.allTextContents()
       await page.keyboard.press('Enter')
-      await menus.nth(1).click()
+      const shown = page.locator('interact-tree').locator('[role="menu"]:visible')
+      const opened = { expanded: await menus.first().getAttribute('aria-expanded'), menus: await shown.count() }
       const problems = await audit(page, 'interact-tree')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await mouseTo(page, menus.nth(1))
+      await page.mouse.down()
+      await page.mouse.up()
+      const pressed = { expanded: await menus.nth(1).getAttribute('aria-expanded'), menus: await shown.count() }
+      await page.locator('interact-tree').locator('[role="menuitem"]', { hasText: 'Open' }).click()
       return {
-        cells: await menus.allTextContents(),
+        cells,
         colcount: await grid.getAttribute('aria-colcount'),
         expanded: await menus.first().getAttribute('aria-expanded'),
+        opened,
+        pressed,
         problems,
         told: await page.evaluate(() => document.body.dataset['told'] ?? ''),
       }
@@ -1542,8 +1555,10 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
       cells: ['More', 'More'],
       colcount: '2',
       expanded: 'false',
+      opened: { expanded: 'true', menus: 1 },
+      pressed: { expanded: 'true', menus: 1 },
       problems: [],
-      told: '{"item":"docs","type":"actions"};{"item":"readme","type":"actions"};',
+      told: '{"action":"remove","item":"docs","type":"menuAction"};{"action":"open","item":"readme","type":"menuAction"};',
     })
   }, 30_000)
 
@@ -1831,6 +1846,20 @@ describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engi
   }, 30_000)
 })
 
+/**
+ * Moves the mouse to the middle of an element
+ * @param {import('playwright-core').Page} page - The page
+ * @param {import('playwright-core').Locator} at - The element
+ * @returns {Promise<void>}
+ */
+async function mouseTo(page, at) {
+  const box = await at.boundingBox()
+  if (box === null) {
+    throw new Error('not drawn')
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 2 })
+}
+
 /** A grid in its own shadow root, scrolling in a box, between a button to Tab from and a field to Tab to */
 const GRID = `<style>
   interact-grid::part(grid) { position: relative; overflow: auto; block-size: 96px; inline-size: 300px; }
@@ -1844,7 +1873,7 @@ const GRID = `<style>
 describe.each(BROWSERS)('the grid element (%s)', (engine) => {
   const moduleUrl = import.meta.url
 
-  test('is one stop in the tab order, moves among its cells in two dimensions, asks for actions, and passes an audit', async () => {
+  test('is one stop in the tab order, moves among its cells in two dimensions, opens a menu, and passes an audit', async () => {
     const seen = await withPage({ body: GRID, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {
         const letters = document.querySelector('interact-grid')
@@ -1853,8 +1882,10 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
             defaultItems: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'],
             disabledItems: ['c'],
             itemLabels: { a: 'Alpha', b: 'Bravo', c: 'Charlie', d: 'Delta', e: 'Echo', k: 'Kilo' },
+            menuItemLabels: { rename: 'Rename' },
+            submenus: { k: ['rename'] },
           })
-          for (const type of ['action', 'actions']) {
+          for (const type of ['action', 'menuAction']) {
             letters.addEventListener(type, (event) => {
               /** @type {unknown} */
               const detail = event instanceof CustomEvent ? event.detail : null
@@ -1901,6 +1932,12 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
       }
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('Enter')
+      const menu = await page.evaluate(() => {
+        const inner = document.activeElement?.shadowRoot?.activeElement ?? null
+        return `${inner?.getAttribute('role') ?? ''} ${inner?.textContent ?? ''}`
+      })
+      await page.keyboard.press('Escape')
+      const closed = await where()
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('Enter')
       // Longer than typeahead's pause: a space typed sooner after `k` is in the prefix typed
@@ -1914,15 +1951,101 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
       const back = await where()
       const problems = await audit(page, 'interact-grid')
       const told = await page.evaluate(() => document.body.dataset['told'] ?? '')
-      return { back, path, problems, rows, selected, told }
+      return { back, closed, menu, path, problems, rows, selected, told }
     })
     expect(seen).toEqual({
       back: 'More@4',
+      closed: 'More@2',
+      menu: 'menuitem Rename',
       path: ['Alpha@1', 'More@2', 'Bravo@3', 'Delta@3', 'More@2', 'More@4', 'Charlie@1', 'More@2', 'More@2', 'Kilo@1'],
       problems: [],
       rows: 6,
       selected: ['Kilo'],
-      told: '{"item":"k","type":"actions"};{"item":"k","type":"action"};{"item":"b","type":"actions"};',
+      told: '{"item":"k","type":"action"};',
+    })
+  }, 30_000)
+
+  test('an actions cell opens its menu on press: a release over an item activates it, on the cell keeps it; and passes an audit', async () => {
+    const seen = await withPage({ body: GRID, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const letters = document.querySelector('interact-grid')
+        if (letters !== null) {
+          Object.assign(letters, {
+            defaultItems: ['a', 'b', 'c'],
+            itemKinds: { pin: 'checkbox' },
+            itemLabels: { a: 'Alpha', b: 'Bravo', c: 'Charlie' },
+            menuItemLabels: { copy: 'Copy', link: 'Link', pin: 'Pin', rename: 'Rename', share: 'Share' },
+            submenus: { a: ['rename', 'pin'], b: ['rename', 'share'], share: ['copy', 'link'] },
+          })
+          for (const type of ['menuAction', 'checkedchange']) {
+            letters.addEventListener(type, (event) => {
+              /** @type {unknown} */
+              const detail = event instanceof CustomEvent ? event.detail : null
+              document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''}${JSON.stringify(detail)};`
+            })
+          }
+        }
+        const { defineGrid } = await import('../src/grid.js')
+        defineGrid()
+      })
+      const letters = page.locator('interact-grid')
+      await letters.locator('[role="grid"]').waitFor()
+      const cells = letters.locator('[role="gridcell"][aria-haspopup="menu"]')
+      const menus = letters.locator('[role="menu"]:visible')
+      const item = (/** @type {string} */ name) => letters.locator('[role^="menuitem"]', { hasText: name })
+      /** @returns {Promise<string>} What has focus in the grid's shadow root: its role and text */
+      const focused = () =>
+        page.evaluate(() => {
+          const inner = document.querySelector('interact-grid')?.shadowRoot?.activeElement ?? null
+          const role = inner?.getAttribute('role') ?? ''
+          return role.startsWith('menuitem') ? `${role} ${inner?.textContent ?? ''}` : role
+        })
+      await mouseTo(page, cells.nth(0))
+      await page.mouse.down()
+      const onDown = { focus: await focused(), menus: await menus.count() }
+      await page.mouse.up()
+      const onUp = { expanded: await cells.nth(0).getAttribute('aria-expanded'), menus: await menus.count() }
+      const problems = await audit(page, 'interact-grid')
+      await item('Pin').click()
+      const pinned = { focus: await focused(), menus: await menus.count() }
+      // A press goes down on b's actions cell and comes up over an item of the menu it opened
+      await mouseTo(page, cells.nth(1))
+      await page.mouse.down()
+      await mouseTo(page, item('Rename'))
+      await page.mouse.up()
+      const released = { focus: await focused(), menus: await menus.count() }
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowRight')
+      const submenu = { focus: await focused(), menus: await menus.count() }
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      const escaped = { focus: await focused(), menus: await menus.count() }
+      await cells.nth(1).click()
+      await page.locator('#after').click()
+      const outside = await menus.count()
+      return {
+        escaped,
+        onDown,
+        onUp,
+        outside,
+        pinned,
+        problems,
+        released,
+        submenu,
+        told: await page.evaluate(() => document.body.dataset['told'] ?? ''),
+      }
+    })
+    expect(seen).toEqual({
+      escaped: { focus: 'grid', menus: 0 },
+      onDown: { focus: 'menuitem Rename', menus: 1 },
+      onUp: { expanded: 'true', menus: 1 },
+      outside: 0,
+      pinned: { focus: 'grid', menus: 0 },
+      problems: [],
+      released: { focus: 'grid', menus: 0 },
+      submenu: { focus: 'menuitem Copy', menus: 2 },
+      told: '{"change":{},"value":["pin"]};{"action":"rename","item":"b","type":"menuAction"};',
     })
   }, 30_000)
 

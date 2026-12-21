@@ -11,11 +11,9 @@
  * Two more kinds of tool. A disclosure button shows and hides an element of the app's, which it names by its id
  * (`aria-controls`): the ones expanded are a set held optimistically as the pressed ones are, told as changes to
  * `expanded`. A tool that opens a submenu of the menus' collection is a menu button: its menu is the menus' own
- * (menu.js) in a popup against it, with their moves, submenus, checkbox and radio items and typeahead, the items
- * checked a set the app settles (`checked`), and an item activated the `action` effect. The menus' parts are drawn
- * under a namespace of their own (`menus-`: their ids, and the collection their items are drawn from), their button
- * as the tool: a menu item and a button are different parts whatever their identities, and a reference from the
- * platform says by its id alone whose part it is.
+ * (menu.js), held as held-menus.js holds them, in a popup against it, with their moves, submenus, checkbox and radio
+ * items and typeahead, the items checked a set the app settles (`checked`), and an item activated the `action`
+ * effect.
  *
  * Which input makes which command is the bindings' (toolbar-bindings.js); nothing here names a key.
  */
@@ -26,18 +24,31 @@ import { rovingFocus, rovingStop, rovingTabindex } from '@pterror/interact-behav
 import { selection } from '@pterror/interact-behavior/selection'
 import { part } from '@pterror/interact-behavior/view'
 
+import {
+  MENUS,
+  heldMenuMove,
+  heldMenuOpen,
+  heldMenuParams,
+  heldMenuReply,
+  heldMenuShown,
+  heldMenuView,
+  heldMenusRef,
+  openHeldMenu,
+  toHeldMenus,
+} from './held-menus.js'
 import { drain } from './listbox-commands.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
 import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
-import { menuCollection, menuInit, menuOpen, menuStep, menuView } from './menu.js'
+import { menuInit } from './menu.js'
 import { taken } from './routes.js'
 
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
-/** @import { CheckedChangeEffect, MenuCommand, MenuImplementations, MenuInput, MenuParams, MenuState } from './menu.js' */
+/** @import { HeldMenuCommand, HeldMenuEffect, HeldMenus, HeldPlace } from './held-menus.js' */
+/** @import { MenuImplementations, MenuParams, MenuState } from './menu.js' */
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
 /** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
-/** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
+/** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { CommandInput } from './listbox-commands.js' */
 /** @import { SelectionChangeEffect } from './listbox-selection.js' */
 /** @import { ListboxImplementations } from './listbox.js' */
@@ -47,18 +58,11 @@ import { taken } from './routes.js'
 /** @typedef {number} i53 */
 
 /**
- * The menus a toolbar's menu buttons open, as the menus see them: the menus' collection `M`, and the tool whose menu is
- * the first (`null`: none yet)
- * @template M
- * @typedef {Readonly<{ menus: M, tool: ItemId | null }>} ToolMenus
- */
-
-/**
  * The implementations a toolbar over buttons `C` and menus `M` (each menu a collection `L`) is wired with: the
  * listbox's over the buttons (listbox.js), and the menus' over the menus (menu.js), whose first menu is the one the tool
  * opens
  * @template C, M, L
- * @typedef {ListboxImplementations<C> & Readonly<{ menu: MenuImplementations<ToolMenus<M>, L> }>} ToolbarImplementations
+ * @typedef {ListboxImplementations<C> & Readonly<{ menu: MenuImplementations<HeldMenus<M>, L> }>} ToolbarImplementations
  */
 
 /**
@@ -87,18 +91,12 @@ import { taken } from './routes.js'
  */
 
 /**
- * A move of a menu shown, which goes to the menus as the move it names (MENU_MOVES)
- * @typedef {'menuNext' | 'menuPrevious' | 'menuFirst' | 'menuLast' | 'menuPick' | 'menuActivate' | 'menuToggle'
- *   | 'menuInto' | 'menuOut' | 'menuClose' | 'menuType'} ToolbarMenuCommand
- */
-
-/**
  * The toolbar's moves, which bindings give it: `next`, `previous`, `first` and `last` move to a button; `press`
  * presses the button active (a menu button opens its menu or closes it), and `pick` the command's button, making it
  * active; `openFirst` and `openLast` open the active menu button's menu on its first or last item; `arm` is a key
  * going down that a press completes as it comes up, and does nothing; and the moves of a menu shown
  * @typedef {'next' | 'previous' | 'first' | 'last' | 'press' | 'pick' | 'arm' | 'openFirst' | 'openLast'
- *   | ToolbarMenuCommand} ToolbarCommand
+ *   | HeldMenuCommand} ToolbarCommand
  */
 
 /**
@@ -135,9 +133,8 @@ import { taken } from './routes.js'
  * @typedef {NavigationEffect
  *   | SelectionChangeEffect
  *   | ToolChangeEffect
- *   | CheckedChangeEffect
+ *   | HeldMenuEffect
  *   | Readonly<{ type: 'press', item: ItemId }>
- *   | Readonly<{ type: 'action', item: ItemId }>
  *   | TypeaheadOut} ToolbarEffect
  */
 
@@ -162,7 +159,7 @@ import { taken } from './routes.js'
  *   expansion: SelectionState,
  *   opened: OptimisticState<SetOp>,
  *   expanded: readonly ItemId[],
- *   menu: MenuState<ToolMenus<M>, L>,
+ *   menu: MenuState<HeldMenus<M>, L>,
  * }>} ToolbarState
  */
 
@@ -193,38 +190,11 @@ const TOOLBAR = 'toolbar'
 const ITEM = 'item'
 /** The collection the host draws buttons' content from */
 const ITEMS = 'items'
-/** The namespace of the menus' parts' ids and collections: none of the toolbar's own starts with it */
-const MENUS = 'menus-'
-/** The menus' button: the toolbar draws the tool in its place */
-const MENUS_TRIGGER = 'trigger'
-/** The collection the host draws the menus' items' content from */
-const toolMenuItems = `${MENUS}${menuCollection}`
-
 /**
- * The menus' move each of the toolbar's menu moves names
- * @type {Readonly<Record<string, MenuCommand>>}
+ * The toolbar's menu buttons are its buttons, which take focus back from their menus themselves
+ * @type {HeldPlace}
  */
-const MENU_MOVES = {
-  menuActivate: 'activate',
-  menuClose: 'close',
-  menuFirst: 'first',
-  menuInto: 'into',
-  menuLast: 'last',
-  menuNext: 'next',
-  menuOut: 'out',
-  menuPick: 'pick',
-  menuPrevious: 'previous',
-  menuToggle: 'toggle',
-  menuType: 'type',
-}
-
-/**
- * @param {ToolbarCommand} command - A command
- * @returns {MenuCommand | null} The menus' move it names, if it is one of theirs
- */
-function menuMove(command) {
-  return Object.hasOwn(MENU_MOVES, command) ? (MENU_MOVES[command] ?? null) : null
-}
+const PLACE = { home: null, owned: false, owner: ITEM }
 
 /**
  * @template C, M, L
@@ -235,105 +205,6 @@ function menuMove(command) {
  */
 function opensMenu(impl, state, item) {
   return item !== null && impl.menu.submenu(state.menu.collection, item)
-}
-
-/**
- * A part the platform names, as the menus name it: a part of theirs, by the namespace of their parts' ids, and the
- * tool whose menu is shown as their button
- * @template C, M, L
- * @param {ToolbarState<C, M, L>} state - The state
- * @param {string | null} id - The part's id
- * @param {ItemId | null} item - Its item
- * @returns {Ref | null} The part as the menus name it, if it is theirs
- */
-function menusRef(state, id, item) {
-  if (id === null) {
-    return null
-  }
-  if (id.startsWith(MENUS)) {
-    return { item, part: id.slice(MENUS.length) }
-  }
-  return id === ITEM && item !== null && item === state.menu.collection.tool
-    ? { item: null, part: MENUS_TRIGGER }
-    : null
-}
-
-/**
- * A reference of the menus' as the toolbar draws it: their button is the tool
- * @param {Ref} ref - A part of the menus'
- * @param {ItemId | null} tool - The tool whose menu is shown
- * @returns {Ref} The part as the toolbar draws it
- */
-function toolbarRef(ref, tool) {
-  return ref.part === `${MENUS}${MENUS_TRIGGER}` ? { item: tool, part: ITEM } : ref
-}
-
-/**
- * The menus' first menu as the toolbar draws it: named by the tool, and against it
- * @param {Part} held - A menu
- * @param {ItemId | null} tool - The tool whose menu is shown
- * @returns {Part} It, the first named by the tool and placed against it
- */
-function toolMenuPart(held, tool) {
-  const { popup } = held
-  if (held.item !== null || popup === null) {
-    return held
-  }
-  /** @type {Ref} */
-  const own = { item: tool, part: ITEM }
-  return { ...held, aria: { ...held.aria, labelledby: own }, popup: { ...popup, anchor: own } }
-}
-
-/**
- * @param {Reply<ItemId | null>} reply - A reply
- * @returns {i53} The question it replies to
- */
-function repliedTo(reply) {
-  if ('answer' in reply) {
-    return reply.answer
-  }
-  return 'failed' in reply ? reply.failed : reply.ended
-}
-
-/**
- * Hands the menus an input. What they make leaves the toolbar as they make it: their questions and the toolbar's
- * share one count of ids (the menus count on from the toolbar's last, and the toolbar from theirs), so a reply goes to
- * whichever has a route for it; their changes are to `checked`, apart from the toolbar's. Focus they give back to
- * their button goes to the tool
- * @template C, M, L
- * @param {ToolbarImplementations<C, M, L>} impl - The implementations
- * @param {ToolbarState<C, M, L>} state - The state
- * @param {MenuInput<ToolMenus<M>>} input - The input
- * @param {readonly ToolbarEffect[]} out - Effects so far
- * @returns {Result<ToolbarState<C, M, L>, ToolbarEffect>} The state after
- */
-function toMenu(impl, state, input, out) {
-  const [menu, made] = menuStep(impl.menu, { ...state.menu, last: state.last }, input)
-  const tool = menu.collection.tool
-  const closing = menuOpen(state.menu) && !menuOpen(menu)
-  const home = closing && (menu.focus?.part ?? '') === MENUS_TRIGGER
-  const next = { ...state, focus: home ? { item: tool, part: ITEM } : state.focus, last: menu.last, menu }
-  return made.length === 0 ? [next, out] : [next, [...out, ...made]]
-}
-
-/**
- * Opens a menu button's menu, or closes it, as its own button would: by `move`, the menus' button the tool
- * @template C, M, L
- * @param {ToolbarImplementations<C, M, L>} impl - The implementations
- * @param {ToolbarState<C, M, L>} state - The state
- * @param {ItemId} tool - The menu button
- * @param {MenuCommand} move - `press`, `openFirst` or `openLast`
- * @param {readonly ToolbarEffect[]} out - Effects so far
- * @returns {Result<ToolbarState<C, M, L>, ToolbarEffect>} The state after
- */
-function toolMenu(impl, state, tool, move, out) {
-  const own = state.menu.collection
-  if (own.tool === tool) {
-    return toMenu(impl, state, { command: move, item: null, now: 0, text: '', type: 'command' }, out)
-  }
-  const [closed, made] = toMenu(impl, state, { part: null, type: 'focused' }, out)
-  const [moved, more] = toMenu(impl, closed, { collection: { ...own, tool }, type: 'collection' }, made)
-  return toMenu(impl, moved, { command: move, item: null, now: 0, text: '', type: 'command' }, more)
 }
 
 /**
@@ -396,7 +267,7 @@ function expansionShown(impl, state) {
  *   waits for a move out; the menus' moves are theirs to queue
  */
 function ready(state, input) {
-  if (menuMove(input.command) !== null) {
+  if (heldMenuMove(input.command) !== null) {
     return true
   }
   const moves =
@@ -428,7 +299,7 @@ function pressed(impl, state, item, out) {
     return flipped(state, item, out)
   }
   if (opensMenu(impl, state, item)) {
-    return toolMenu(impl, state, item, 'press', out)
+    return openHeldMenu(impl.menu, PLACE, state, item, 'press', out)
   }
   return [state, [...out, { item, type: 'press' }]]
 }
@@ -467,7 +338,7 @@ function commanded(w, impl, state, input) {
       if (active === null || !opensMenu(impl, state, active) || impl.disabled(state.shown, active)) {
         return [state, []]
       }
-      return toolMenu(impl, state, active, input.command, [])
+      return openHeldMenu(impl.menu, PLACE, state, active, input.command, [])
     }
     case 'arm': {
       return [state, []]
@@ -483,8 +354,10 @@ function commanded(w, impl, state, input) {
     case 'menuPrevious':
     case 'menuToggle':
     case 'menuType': {
-      const move = menuMove(input.command)
-      return move === null || !menuOpen(state.menu) ? [state, []] : toMenu(impl, state, { ...input, command: move }, [])
+      const move = heldMenuMove(input.command)
+      return move === null || !heldMenuOpen(state)
+        ? [state, []]
+        : toHeldMenus(impl.menu, PLACE, state, { ...input, command: move }, [])
     }
     default: {
       return [state, []]
@@ -503,13 +376,13 @@ function commanded(w, impl, state, input) {
  */
 function focused(w, impl, state, at) {
   const moved = { ...state, focus: at }
-  const inMenus = at === null ? null : menusRef(state, at.part, at.item)
+  const inMenus = at === null ? null : heldMenusRef(state, PLACE, at.part, at.item)
   const item = at?.item ?? null
   if (item === null || (at?.part ?? '') !== ITEM || item === navigation.active(state.navigation)) {
-    return toMenu(impl, moved, { part: inMenus, type: 'focused' }, [])
+    return toHeldMenus(impl.menu, PLACE, moved, { part: inMenus, type: 'focused' }, [])
   }
   const [navigated, made] = w.navigate(w, impl, { ...moved, waiting: [] }, { item, type: 'toItem' }, [])
-  return toMenu(impl, navigated, { part: inMenus, type: 'focused' }, made)
+  return toHeldMenus(impl.menu, PLACE, navigated, { part: inMenus, type: 'focused' }, made)
 }
 
 /**
@@ -522,9 +395,8 @@ function focused(w, impl, state, at) {
  */
 function stepped(w, impl, state, input) {
   if ('answer' in input || 'failed' in input || 'ended' in input) {
-    const id = repliedTo(input)
-    if (state.menu.routes.some((one) => one.id === id)) {
-      return toMenu(impl, state, input, [])
+    if (heldMenuReply(state, input)) {
+      return toHeldMenus(impl.menu, PLACE, state, input, [])
     }
     const reply = taken(state, input)
     if (reply === null) {
@@ -553,13 +425,13 @@ function stepped(w, impl, state, input) {
     }
 
     case 'checked': {
-      return toMenu(impl, state, { items: input.items, type: 'selected' }, [])
+      return toHeldMenus(impl.menu, PLACE, state, { items: input.items, type: 'selected' }, [])
     }
     case 'confirmed':
     case 'rejected': {
       const settle = { id: input.id, type: input.type }
       if (input.value === 'checked') {
-        return toMenu(impl, state, { ...settle, value: 'checked' }, [])
+        return toHeldMenus(impl.menu, PLACE, state, { ...settle, value: 'checked' }, [])
       }
       if (input.value === 'expanded') {
         const [opened] = optimistic.step(state.opened, settle)
@@ -570,26 +442,33 @@ function stepped(w, impl, state, input) {
     case 'params': {
       const { disclosures, menus, toggles } = input.params
       const told = { ...state, disclosures, toggles }
-      return toMenu(impl, told, { collection: { ...state.menu.collection, menus }, type: 'collection' }, [])
+      return toHeldMenus(
+        impl.menu,
+        PLACE,
+        told,
+        { collection: { ...state.menu.collection, menus }, type: 'collection' },
+        [],
+      )
     }
     case 'pointer': {
-      const at = menusRef(state, input.part, input.item)
-      return toMenu(
-        impl,
+      const at = heldMenusRef(state, PLACE, input.part, input.item)
+      return toHeldMenus(
+        impl.menu,
+        PLACE,
         state,
         { item: at?.item ?? null, part: at?.part ?? null, phase: input.phase, type: 'pointer' },
         [],
       )
     }
     case 'time': {
-      return toMenu(impl, state, input, [])
+      return toHeldMenus(impl.menu, PLACE, state, input, [])
     }
     case 'edited':
     case 'composing':
     case 'textSelected':
     case 'stop': {
       const [navigated, made] = toNavigation(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
-      return toMenu(impl, navigated, { type: 'stop' }, made)
+      return toHeldMenus(impl.menu, PLACE, navigated, { type: 'stop' }, made)
     }
     case 'scrolled':
     case 'measured': {
@@ -625,7 +504,7 @@ function step(impl, state, input) {
  * @returns {Result<ToolbarState<C, M, L>, ToolbarEffect>} The first state
  */
 function init(impl, params) {
-  const [menu] = menuInit(impl.menu, menuParamsOf(params, { menus: params.menus, tool: null }))
+  const [menu] = menuInit(impl.menu, menuParamsOf(params, { menus: params.menus, owner: null }))
   return [
     {
       chosen: optimistic.init({ last: 0 })[0],
@@ -652,19 +531,11 @@ function init(impl, params) {
 /**
  * @template C, M
  * @param {ToolbarParams<C, M>} params - The toolbar's parameters
- * @param {ToolMenus<M>} collection - The menus, and the tool whose menu is the first
- * @returns {MenuParams<ToolMenus<M>>} The menus' parameters: a menu button's, named by the tool
+ * @param {HeldMenus<M>} collection - The menus, and the tool whose menu is the first
+ * @returns {MenuParams<HeldMenus<M>>} The menus' parameters
  */
 function menuParamsOf(params, collection) {
-  return {
-    bar: false,
-    checked: params.checked,
-    collection,
-    direction: params.direction,
-    label: null,
-    namespace: MENUS,
-    pause: params.pause,
-  }
+  return heldMenuParams(collection, params.checked, params.direction, params.pause)
 }
 
 /**
@@ -682,9 +553,8 @@ function viewOf(impl, state, params) {
   const items = impl.itemsAt(state.shown, 0, state.count)
   const active = navigation.active(state.navigation)
   const stop = rovingStop(items, active, null)
-  const { tool } = state.menu.collection
+  const shownFor = heldMenuShown(state)
   const ids = params.controls
-  const open = menuOpen(state.menu)
   /** @type {readonly Part[]} */
   const buttons = items.map((item) => {
     const toggle = state.toggles.includes(item)
@@ -693,7 +563,7 @@ function viewOf(impl, state, params) {
     const disclosure = state.disclosures.includes(item)
     const shows = disclosure && selection.isSelected(state.expansion, item)
     const menu = opensMenu(impl, state, item)
-    const own = menu && tool === item
+    const own = menu && shownFor === item
     const key = String(item)
     const named = Object.hasOwn(ids, key) ? (ids[key] ?? null) : null
     const controls = disclosure ? named : null
@@ -704,7 +574,7 @@ function viewOf(impl, state, params) {
       aria: {
         controls: menu ? menuRef : controls,
         disabled: disabled ? true : null,
-        expanded: disclosure ? shows : menu ? own && open : null,
+        expanded: disclosure ? shows : menu ? own : null,
         haspopup: menu ? 'menu' : null,
         pressed: toggle ? on : null,
       },
@@ -714,7 +584,7 @@ function viewOf(impl, state, params) {
         active: item === active,
         disclosure,
         disabled,
-        expanded: shows || (own && open),
+        expanded: shows || own,
         menu,
         pressed: on,
         toggle,
@@ -722,19 +592,12 @@ function viewOf(impl, state, params) {
       tabindex: rovingTabindex(stop, item),
     }
   })
-  const menus = menuView(impl.menu, state.menu, menuParamsOf(params, state.menu.collection))
-  /** @type {readonly Content[]} */
-  const popups =
-    tool === null
-      ? []
-      : menus.root.content.flatMap((one) =>
-          'part' in one && one.part.id !== `${MENUS}${MENUS_TRIGGER}` ? [{ part: toolMenuPart(one.part, tool) }] : [],
-        )
+  const menus = heldMenuView(impl.menu, state, PLACE, menuParamsOf(params, state.menu.collection))
   /** @type {Part} */
   const root = {
     ...part(TOOLBAR, 'toolbar', null),
     aria: { label: params.label, orientation: params.vertical ? 'vertical' : 'horizontal' },
-    content: [...buttons.map((button) => ({ part: button })), ...popups],
+    content: [...buttons.map((button) => ({ part: button })), ...menus.popups],
     role: 'toolbar',
     states: {
       onMenu: opensMenu(impl, state, stop),
@@ -742,10 +605,7 @@ function viewOf(impl, state, params) {
       vertical: params.vertical,
     },
   }
-  const inMenu = open && menus.focus !== null ? toolbarRef(menus.focus, tool) : null
-  /** @type {Ref | null} */
-  const revealed = open && menus.reveal !== null ? toolbarRef(menus.reveal, tool) : null
-  return { focus: inMenu ?? rovingFocus(stop, ITEM, state.focus), reveal: revealed, root }
+  return { focus: menus.focus ?? rovingFocus(stop, ITEM, state.focus), reveal: menus.reveal, root }
 }
 
 /**
@@ -787,7 +647,7 @@ function checkedItems(state) {
  * @returns {ItemId | null} The menu button whose menu is shown, if one is
  */
 function menuShown(state) {
-  return menuOpen(state.menu) ? state.menu.collection.tool : null
+  return heldMenuShown(state)
 }
 
 /**
@@ -829,4 +689,4 @@ function toolbar(implementations) {
   }
 }
 
-export { toolMenuItems, toolbar }
+export { toolbar }

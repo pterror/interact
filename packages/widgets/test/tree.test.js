@@ -5,6 +5,7 @@ import { bindings, defaultTiming } from '@pterror/interact-bindings/bindings'
 import { checkPure } from '../../behavior/test/test-purity.js'
 import { below, pick } from '../../behavior/test/test-random.js'
 import { indexedTree, indexedTreeImplementations } from '../src/indexed-tree.js'
+import { indexedMenus } from '../src/menu-parts.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
 import { treeSyntax, treeTables } from '../src/tree-bindings.js'
 import { tree } from '../src/tree.js'
@@ -12,6 +13,7 @@ import { tree } from '../src/tree.js'
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { NestedItems } from '@pterror/interact-behavior/nested-children' */
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
+/** @import { IndexedMenu } from '../src/indexed-menu.js' */
 /** @import { TreeInput, TreeParams } from '../src/tree.js' */
 
 /** @typedef {Readonly<{ height: number }>} Layout */
@@ -43,21 +45,34 @@ const FOOD = {
 }
 
 /**
- * @param {Partial<TreeParams<NestedItems, Layout>>} given - What differs from the defaults
- * @returns {TreeParams<NestedItems, Layout>} The parameters: the food tree, nothing open or selected, 20 rows in view
+ * Each node's menu: a checkbox item and a submenu for the fruit, one item for the grain
+ * @type {IndexedMenu}
+ */
+const FOOD_MENUS = indexedMenus([], {
+  itemKinds: { favorite: 'checkbox' },
+  itemLabels: { eat: 'Eat', favorite: 'Favorite', peel: 'Peel', share: 'Share', slice: 'Slice' },
+  submenus: { fruit: ['favorite', 'peel', 'share'], grain: ['eat'], share: ['slice'] },
+})
+
+/**
+ * @param {Partial<TreeParams<NestedItems, Layout, IndexedMenu>>} given - What differs from the defaults
+ * @returns {TreeParams<NestedItems, Layout, IndexedMenu>} The parameters: the food tree, nothing open or selected, 20
+ *   rows in view
  */
 function paramsOf(given = {}) {
   return {
     actions: null,
-    actionsOpen: null,
     branchAction: 'toggle',
     active: null,
+    checked: [],
     collection: FOOD,
     columns: [],
+    direction: 'ltr',
     end: 20 * 32,
     expanded: [],
     label: 'Food',
     layout: { height: 32 },
+    menus: FOOD_MENUS,
     multiple: false,
     columnHeaders: [],
     overscan: 1,
@@ -108,17 +123,40 @@ function activeIn(source) {
 }
 
 /**
+ * @param {string} part - The part a pointer is over
+ * @param {ItemId} item - Its item
+ * @param {Readonly<{ shift?: boolean, ctrl?: boolean }>} mods - The modifiers held
+ * @returns {Readonly<{ alt: boolean, button: number, ctrl: boolean, item: ItemId, kind: string, meta: boolean,
+ *   now: number, part: string, shift: boolean }>} A mouse's input there, but for its phase
+ */
+function pointerAt(part, item, mods) {
+  return {
+    alt: false,
+    button: 0,
+    ctrl: mods.ctrl ?? false,
+    item,
+    kind: 'mouse',
+    meta: false,
+    now: 0,
+    part,
+    shift: mods.shift ?? false,
+  }
+}
+
+/**
  * A tree run with its bindings, focus on the tree
- * @param {TreeParams<NestedItems, Layout>} params - The parameters
+ * @param {TreeParams<NestedItems, Layout, IndexedMenu>} params - The parameters
  * @param {typeof indexedTree} widget - The tree, wired
- * @param {Readonly<{ [question: string]: Implementation<TreeInput<NestedItems, Layout>> }>} implementations - The host's
+ * @param {Readonly<{ [question: string]: Implementation<TreeInput<NestedItems, Layout, IndexedMenu>> }>} implementations - The host's
  *   implementations
  * @returns {Readonly<{
  *   view: () => View,
  *   effects: unknown[],
  *   key: (pressed: string, mods?: Readonly<{ shift?: boolean, ctrl?: boolean }>) => void,
  *   press: (part: string, item: ItemId, mods?: Readonly<{ shift?: boolean, ctrl?: boolean }>) => void,
- *   send: (input: TreeInput<NestedItems, Layout>) => void,
+ *   down: (part: string, item: ItemId) => void,
+ *   up: (part: string, item: ItemId) => void,
+ *   send: (input: TreeInput<NestedItems, Layout, IndexedMenu>) => void,
  *   active: () => ItemId | null,
  *   at: (now: number) => void,
  *   shown: () => readonly ItemId[],
@@ -178,20 +216,15 @@ function started(params, widget = indexedTree, implementations = {}) {
       send(pressed, 'keyDown', mods)
       send(pressed, 'keyUp', mods)
     },
+    down: (part, item) => {
+      run.input({ ...pointerAt(part, item, {}), phase: 'down', pointer: 1, type: 'pointer', x: 0, y: 0 })
+    },
     press: (part, item, mods = {}) => {
-      const base = {
-        alt: false,
-        button: 0,
-        ctrl: mods.ctrl ?? false,
-        item,
-        kind: 'mouse',
-        meta: false,
-        now: 0,
-        part,
-        shift: mods.shift ?? false,
-      }
-      run.input({ ...base, phase: 'down', pointer: 1, type: 'pointer', x: 0, y: 0 })
-      run.input({ ...base, phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 0 })
+      run.input({ ...pointerAt(part, item, mods), phase: 'down', pointer: 1, type: 'pointer', x: 0, y: 0 })
+      run.input({ ...pointerAt(part, item, mods), phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 0 })
+    },
+    up: (part, item) => {
+      run.input({ ...pointerAt(part, item, {}), phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 0 })
     },
     selected: () =>
       nodesIn(view()).flatMap((one) => (one.aria['selected'] === true && one.item !== null ? [one.item] : [])),
@@ -525,7 +558,7 @@ describe('children read by the host, a page at a time', () => {
   test('a branch being read is busy, its siblings’ count unknown until its last page is read; a late page shows', () => {
     /** @type {Readonly<{ id: number, branch: unknown }>[]} */
     const out = []
-    /** @type {((input: TreeInput<NestedItems, Layout>) => void)[]} */
+    /** @type {((input: TreeInput<NestedItems, Layout, IndexedMenu>) => void)[]} */
     const replies = []
     const it = started(paramsOf({ active: 'a', expanded: ['a'] }), host, {
       children: (question, reply) => {
@@ -574,8 +607,15 @@ describe('children read by the host, a page at a time', () => {
 
 describe('the tree’s steps', () => {
   test('are pure', () => {
-    const params = paramsOf({ columns: ['name', 'kind'], expanded: ['fruit'], multiple: true })
+    const params = paramsOf({ actions: 'More', columns: ['name', 'kind'], expanded: ['fruit'], multiple: true })
     const commands = /** @type {const} */ ([
+      'pickActions',
+      'menuNext',
+      'menuInto',
+      'menuToggle',
+      'menuActivate',
+      'menuClose',
+      'menuType',
       'next',
       'previous',
       'first',
@@ -596,11 +636,11 @@ describe('the tree’s steps', () => {
       'type',
       'cancel',
     ])
-    const items = ['fruit', 'apple', 'banana', 'yellow', 'pea', 'grain', null]
+    const items = ['fruit', 'apple', 'banana', 'yellow', 'pea', 'grain', 'favorite', 'share', null]
     checkPure(
       indexedTree,
       () => indexedTree.init(params),
-      /** @type {(draw: () => number) => TreeInput<NestedItems, Layout>} */
+      /** @type {(draw: () => number) => TreeInput<NestedItems, Layout, IndexedMenu>} */
       (draw) =>
         below(draw, 6) === 0
           ? {
@@ -617,6 +657,8 @@ describe('the tree’s steps', () => {
       (state) => ({
         active: indexedTree.active(state),
         expanded: indexedTree.expanded(state),
+        checked: indexedTree.checked(state),
+        menuShown: indexedTree.menuShown(state),
         selected: indexedTree.selected(state),
         shown: indexedTree.shown(state),
         view: indexedTree.view(state, params),
@@ -879,7 +921,7 @@ describe('the treegrid', () => {
     ])
   })
 
-  test('with actions, each row ends in an actions cell, a menu button whose menu the app opens', () => {
+  test('with actions, each row ends in an actions cell, a menu button whose menu opens against it', () => {
     const params = paramsOf({
       actions: 'More',
       active: 'grain',
@@ -893,7 +935,7 @@ describe('the treegrid', () => {
     expect(it.view().root.aria['colcount']).toBe(2)
     expect([actionsOf('grain')?.role, actionsOf('grain')?.aria, actionsOf('grain')?.content]).toEqual([
       'gridcell',
-      { colindex: 2, disabled: null, expanded: false, haspopup: 'menu' },
+      { colindex: 2, controls: null, disabled: null, expanded: false, haspopup: 'menu' },
       [{ text: 'More' }],
     ])
     // The header row has a column header over the actions cells too, named by their text where no header is given
@@ -906,24 +948,84 @@ describe('the treegrid', () => {
     it.key('ArrowRight')
     expect(focusIn(it.view())).toBe('grain actions')
     it.key('Enter')
-    expect(it.effects.at(-1)).toEqual({ item: 'grain', type: 'actions' })
+    // The menu is held by the actions cell, as a treegrid owns only rows, and takes focus on its first item
+    const menuOf = (/** @type {string} */ item) => actionsOf(item)?.content.find((one) => 'part' in one)
+    expect(menuOf('grain')).toMatchObject({
+      part: { popup: { anchor: { item: 'grain', part: 'actions' } }, role: 'menu' },
+    })
+    expect([actionsOf('grain')?.aria['expanded'], actionsOf('grain')?.aria['controls']]).toEqual([
+      true,
+      { item: null, part: 'menus-menu' },
+    ])
+    expect(it.view().focus).toEqual({ item: 'eat', part: 'menus-item' })
+    // The tree's keys do nothing while the menu is shown; Escape closes it, back on the actions cell
+    it.key('Home')
+    expect(it.view().focus).toEqual({ item: 'eat', part: 'menus-item' })
+    it.key('Escape')
+    expect([actionsOf('grain')?.aria['expanded'], it.view().focus]).toEqual([false, { item: null, part: 'tree' }])
+    expect(focusIn(it.view())).toBe('grain actions')
     it.key('Home')
     expect(focusIn(it.view())).toBe('grain cell-name')
     it.key('End')
     expect(focusIn(it.view())).toBe('grain actions')
+    // A press opens the node's menu as it goes down; a release on the cell leaves it open
     it.press('actions', 'fruit')
-    expect([focusIn(it.view()), it.effects.at(-1)]).toEqual(['fruit actions', { item: 'fruit', type: 'actions' }])
-    // A disabled node's actions aren't asked for
+    expect([focusIn(it.view()), actionsOf('fruit')?.aria['expanded'], it.view().focus]).toEqual([
+      'fruit actions',
+      true,
+      { item: 'favorite', part: 'menus-item' },
+    ])
+    // Space toggles a checkbox item, told as a change to the items checked, and the menu stays
+    it.key(' ')
+    expect(it.effects.at(-1)).toEqual({
+      id: 1,
+      op: { items: ['favorite'], type: 'add' },
+      type: 'change',
+      value: 'checked',
+    })
+    it.key('ArrowDown')
+    it.key('Enter')
+    expect(it.effects.at(-1)).toEqual({ action: 'peel', item: 'fruit', type: 'menuAction' })
+    expect([actionsOf('fruit')?.aria['expanded'], it.view().focus]).toEqual([false, { item: null, part: 'tree' }])
+    // A release over an item of the menu the press opened activates it
+    it.down('actions', 'grain')
+    it.up('menus-item', 'eat')
+    expect([it.effects.at(-1), actionsOf('grain')?.aria['expanded']]).toEqual([
+      { action: 'eat', item: 'grain', type: 'menuAction' },
+      false,
+    ])
+    // A disabled node's menu doesn't open
     const before = it.effects.length
     it.press('actions', 'pea')
-    expect([focusIn(it.view()), it.effects.length]).toEqual(['pea actions', before])
-    it.send({ params: { ...params, actionsOpen: 'fruit' }, type: 'params' })
-    expect([actionsOf('fruit')?.aria['expanded'], actionsOf('grain')?.aria['expanded']]).toEqual([true, false])
+    expect([focusIn(it.view()), it.effects.length, actionsOf('pea')?.aria['expanded']]).toEqual([
+      'pea actions',
+      before,
+      false,
+    ])
+    // A node with no menu items opens none
+    it.press('actions', 'carrot')
+    expect([focusIn(it.view()), actionsOf('carrot')?.aria['expanded'], it.view().focus]).toEqual([
+      'carrot actions',
+      false,
+      { item: null, part: 'tree' },
+    ])
+    // A node whose menu is shown gone from the rows closes it
+    it.send({ params: { ...params, menus: indexedMenus([], { submenus: { carrot: ['eat'] } }) }, type: 'params' })
+    it.key('Enter')
+    expect(it.view().focus).toEqual({ item: 'eat', part: 'menus-item' })
+    it.send({ items: [], type: 'expanded' })
+    expect([it.view().focus, focusIn(it.view())]).toEqual([{ item: null, part: 'tree' }, 'vegetables actions'])
+    it.send({ items: ['vegetables'], type: 'expanded' })
+    expect(actionsOf('carrot')?.aria['expanded']).toBe(false)
+    it.send({ params, type: 'params' })
+    // Actions cells gone close the menu one held
+    it.press('actions', 'fruit')
     it.send({ params: { ...params, actions: null }, type: 'params' })
-    expect([focusIn(it.view()), actionsOf('fruit'), it.view().root.aria['colcount']]).toEqual([
-      'pea cell-name',
+    expect([focusIn(it.view()), actionsOf('fruit'), it.view().root.aria['colcount'], it.view().focus]).toEqual([
+      'fruit cell-name',
       undefined,
       1,
+      { item: null, part: 'tree' },
     ])
   })
 

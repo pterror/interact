@@ -5,7 +5,7 @@
  *
  * - Right and Left run on across rows, from a row's last cell to the next row's first and back.
  * - Page Down and Page Up move by the rows in view, as the full listbox's do.
- * - Space selects or unselects the active item; Enter activates it, or, on its actions cell, opens its actions.
+ * - Space selects or unselects the active item; Enter activates it, or, on its actions cell, opens its menu.
  * - Shift with an arrow, Home or End (Ctrl with Shift and Home or End: the grid's first or last item) moves as it does
  *   alone and selects from the anchor (the item last toggled) to the item it lands on, as the listbox's range
  *   selection does.
@@ -15,14 +15,16 @@
  *   first selection starts and an empty selection ends. Ctrl (Meta on a Mac) with a press, or a long touch
  *   (`Touch:hold`), always selects or unselects it, which starts the mode on a touch screen; Shift with a press selects
  *   from the anchor to it. A long touch's release does nothing more, as it comes before the press in the table.
- * - A press on an item's actions cell opens its actions as it goes down (`Click`), so the release that ends it lands
- *   in the open menu rather than closing it.
+ * - A press on an item's actions cell opens its menu as it goes down (`Click`), as a native menu button's does: the
+ *   release that ends it over a menu item activates the item, and anywhere else leaves the menu open.
  *
  * Ctrl with A selects all only while the grid is `multiselectable`. Typeahead's come first, so that Space types while
- * text is typed. The app uses the tables as they are, rebinds them through `rebinding` (by each binding's id), or
- * replaces them.
+ * text is typed. A menu an actions cell shows is bound by the menu's own table, its commands renamed the grid's
+ * (held-menu-bindings.js). The app uses the tables as they are, rebinds them through `rebinding` (by each binding's
+ * id), or replaces them.
  */
 
+import { heldMenuBindings } from './held-menu-bindings.js'
 import { bind } from './listbox-bindings.js'
 import { listboxTypeaheadBindings } from './listbox-typeahead-bindings.js'
 
@@ -77,10 +79,10 @@ const gridActionsBindings = {
 }
 
 /**
- * Both tables: what the ready grid is bound by
+ * The tables the ready grid is bound by: its own, and its menus'
  * @type {readonly GridTable[]}
  */
-const gridTables = [gridActionsBindings, gridBindings]
+const gridTables = [heldMenuBindings, gridActionsBindings, gridBindings]
 
 /** The key syntax the tables are written in: `printable` for typeahead */
 const gridSyntax = { aliases: false, printable: true, symbols: false }

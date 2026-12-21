@@ -15,8 +15,11 @@
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
  * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
- * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
- * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+ * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+ * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+ * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+ * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+ * `disabledMenuItems`).
  *
  * React draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
  */
@@ -45,11 +48,27 @@ declare const Tree: (props: Readonly<{
     columns?: readonly string[] | undefined;
     columnHeaders?: readonly string[] | undefined;
     actions?: string | null | undefined;
-    actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+    submenus?: Readonly<{
+        [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+    }> | undefined;
+    itemKinds?: Readonly<{
+        [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+    }> | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
+    menuItemLabels?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    direction?: 'ltr' | 'rtl' | undefined;
     branchAction?: 'toggle' | 'activate' | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
-        height: number;
-    }>>> | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, import("@pterror/interact-widgets/tree-component").Layout, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }> & Readonly<{
     id?: string | undefined;
     partIds?: Readonly<{
@@ -111,6 +130,124 @@ declare const Tree: (props: Readonly<{
         }>;
         applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
         applyExpansion: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        menu: Readonly<{
+            level: (collection: Readonly<{
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                owner: import("@pterror/interact-behavior/view").ItemId | null;
+            }>, parent: import("@pterror/interact-behavior/view").ItemId | null) => Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            size: (level: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>) => import("@pterror/interact-widgets/menu").i53;
+            itemsAt: (level: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-widgets/menu").i53, to: import("@pterror/interact-widgets/menu").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            neighbor: ((level: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/menu").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            find: ((level: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            kind: (collection: Readonly<{
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                owner: import("@pterror/interact-behavior/view").ItemId | null;
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/menu").MenuItemKind;
+            disabled: (collection: Readonly<{
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                owner: import("@pterror/interact-behavior/view").ItemId | null;
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+            submenu: (collection: Readonly<{
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                owner: import("@pterror/interact-behavior/view").ItemId | null;
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+            group: (collection: Readonly<{
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                owner: import("@pterror/interact-behavior/view").ItemId | null;
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => string | null;
+            groupLabel: (collection: Readonly<{
+                menus: Readonly<{
+                    menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                    opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                    kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                    disabled: Readonly<Record<string, boolean>>;
+                    groups: Readonly<Record<string, string>>;
+                    groupLabels: Readonly<Record<string, string>>;
+                }>;
+                owner: import("@pterror/interact-behavior/view").ItemId | null;
+            }>, group: string) => string | null;
+            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        }>;
     }>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("react").ReactNode) | undefined;
@@ -132,8 +269,11 @@ declare const Tree: (props: Readonly<{
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
  * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
- * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
- * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+ * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+ * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+ * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+ * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+ * `disabledMenuItems`).
  *
  * Headless: the app draws each part of `view` with its own markup, spreading `propsOf(part)` on it, and the live region
  * after the parts, spreading `liveRegion`.
@@ -163,11 +303,27 @@ declare const useTree: (props: import("./ready.js").ReadyProps<Readonly<{
     columns?: readonly string[] | undefined;
     columnHeaders?: readonly string[] | undefined;
     actions?: string | null | undefined;
-    actionsOpen?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
+    submenus?: Readonly<{
+        [item: string]: readonly import("@pterror/interact-behavior/view").ItemId[];
+    }> | undefined;
+    itemKinds?: Readonly<{
+        [item: string]: import("@pterror/interact-widgets/menu").MenuItemKind;
+    }> | undefined;
+    itemGroups?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    groupLabels?: Readonly<{
+        [group: string]: string;
+    }> | undefined;
+    menuItemLabels?: Readonly<{
+        [item: string]: string;
+    }> | undefined;
+    disabledMenuItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    checked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    defaultChecked?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    direction?: 'ltr' | 'rtl' | undefined;
     branchAction?: 'toggle' | 'activate' | undefined;
-    implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
-        height: number;
-    }>>> | undefined;
+    implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, import("@pterror/interact-widgets/tree-component").Layout, import("@pterror/interact-widgets/indexed-menu").IndexedMenu, import("@pterror/interact-behavior/indexed-items").IndexedItems>> | undefined;
 }>, Readonly<{
     children: import("@pterror/interact-behavior/nested-children").Pages<Readonly<{
         collection: Readonly<{
@@ -211,6 +367,124 @@ declare const useTree: (props: import("./ready.js").ReadyProps<Readonly<{
     }>;
     applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
     applyExpansion: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+    menu: Readonly<{
+        level: (collection: Readonly<{
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            owner: import("@pterror/interact-behavior/view").ItemId | null;
+        }>, parent: import("@pterror/interact-behavior/view").ItemId | null) => Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>;
+        size: (level: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>) => import("@pterror/interact-widgets/menu").i53;
+        itemsAt: (level: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, from: import("@pterror/interact-widgets/menu").i53, to: import("@pterror/interact-widgets/menu").i53) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        neighbor: ((level: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, from: import("@pterror/interact-behavior/view").ItemId | null, by: import("@pterror/interact-widgets/menu").i32) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+        find: ((level: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+        kind: (collection: Readonly<{
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            owner: import("@pterror/interact-behavior/view").ItemId | null;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/menu").MenuItemKind;
+        disabled: (collection: Readonly<{
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            owner: import("@pterror/interact-behavior/view").ItemId | null;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+        submenu: (collection: Readonly<{
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            owner: import("@pterror/interact-behavior/view").ItemId | null;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean;
+        group: (collection: Readonly<{
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            owner: import("@pterror/interact-behavior/view").ItemId | null;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => string | null;
+        groupLabel: (collection: Readonly<{
+            menus: Readonly<{
+                menus: readonly import("@pterror/interact-behavior/indexed-items").IndexedItems[];
+                opens: Readonly<Record<string, import("@pterror/interact-widgets/indexed-menu").i53>>;
+                kinds: Readonly<Record<string, import("@pterror/interact-widgets/menu").MenuItemKind>>;
+                disabled: Readonly<Record<string, boolean>>;
+                groups: Readonly<Record<string, string>>;
+                groupLabels: Readonly<Record<string, string>>;
+            }>;
+            owner: import("@pterror/interact-behavior/view").ItemId | null;
+        }>, group: string) => string | null;
+        applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+    }>;
 }>, import("@pterror/interact-widgets/tree-component").Input, Readonly<{
     scope: string;
     bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/tree").TreeCommand>[];

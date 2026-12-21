@@ -2435,6 +2435,14 @@
               }
             },
             {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -2499,8 +2507,15 @@
             }
           ],
           "customElement": true,
-          "description": "The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's\nitems in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view\ndrawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,\nunless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and\nthe component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app\n(`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles\nit, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects\nfrom the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its\nown: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app\nopens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item\n(`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never\nchanges the items.",
+          "description": "The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's\nitems in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view\ndrawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,\nunless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and\nthe component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app\n(`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles\nit, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects\nfrom the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its\nown: Enter or a press on it opens the item's menu against the cell, the items `submenus` gives the item (any of\nwhich may open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or\n`defaultChecked`) as the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the\ngrid's item, its `action` the menu's). The menus' items have labels and are disabled apart from the grid's\n(`menuItemLabels`, `disabledMenuItems`). A disabled item (`disabledItems`) stays focusable and can't be selected,\nactivated or have its menu opened. The grid never changes the items.",
           "events": [
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: GridProps['checked'] }>"
+              }
+            },
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
               "name": "itemschange",
@@ -2665,12 +2680,77 @@
               "attribute": "actions"
             },
             {
-              "description": "The widget's `actionsOpen`",
+              "description": "The widget's `submenus`",
               "kind": "field",
-              "name": "actionsOpen",
+              "name": "submenus",
               "type": {
-                "text": "GridProps['actionsOpen']"
+                "text": "GridProps['submenus']"
               }
+            },
+            {
+              "description": "The widget's `itemKinds`",
+              "kind": "field",
+              "name": "itemKinds",
+              "type": {
+                "text": "GridProps['itemKinds']"
+              }
+            },
+            {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "GridProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "GridProps['groupLabels']"
+              }
+            },
+            {
+              "description": "The widget's `menuItemLabels`",
+              "kind": "field",
+              "name": "menuItemLabels",
+              "type": {
+                "text": "GridProps['menuItemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledMenuItems`",
+              "kind": "field",
+              "name": "disabledMenuItems",
+              "type": {
+                "text": "GridProps['disabledMenuItems']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "GridProps['checked']"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "GridProps['defaultChecked']"
+              }
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "GridProps['direction']"
+              },
+              "attribute": "direction"
             },
             {
               "description": "The widget's `implementations`",
@@ -8339,6 +8419,14 @@
               }
             },
             {
+              "description": "The widget's `direction`",
+              "fieldName": "direction",
+              "name": "direction",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
               "description": "The widget's `branchAction`",
               "fieldName": "branchAction",
               "name": "branch-action",
@@ -8431,7 +8519,7 @@
             }
           ],
           "customElement": true,
-          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node); on a branch it\nopens or closes it, or, with `branchAction` `activate`, tells the app too. A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.\n\nWith `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of\ncells, one per column, each drawn by the host from the collection the column names (by default the first column as\nthe node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch\nfrom its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column\n(`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:\nEnter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens\nanchored to that cell, and `actionsOpen` names the node whose actions are open.",
+          "description": "The tree view of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): nodes in branches, drawn by\nthe host (by default as their labels), only those near the view drawn. `items` is the top level's nodes in order and\n`itemChildren` each branch's children, by its identity's text (a node with an entry is a branch, though it is\nempty); a branch's children read from the host instead (`implementations: { children: null }` and a `children`\nhost implementation) come a page at a time as they come into view. `expanded` is the branches open and `selected`\nthe nodes selected (one at most, unless `multiple`); each is the app's when its prop is given (a change is told to\nthe app, which settles it), and the component's own otherwise, starting from `defaultExpanded` or\n`defaultSelected`. Enter on a node that isn't a branch tells the app (`action`, its `item` the node); on a branch it\nopens or closes it, or, with `branchAction` `activate`, tells the app too. A disabled\nnode (`disabledItems`) stays focusable and can't be selected or activated. The tree never changes the nodes.\n\nWith `columns`, it is the APG's treegrid (https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/): each node a row of\ncells, one per column, each drawn by the host from the collection the column names (by default the first column as\nthe node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch\nfrom its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column\n(`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:\nEnter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may\nopen a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as\nthe menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`\nthe menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,\n`disabledMenuItems`).",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -8452,6 +8540,13 @@
               "name": "expandedchange",
               "type": {
                 "text": "CustomEvent<{ value: TreeProps['expanded'] }>"
+              }
+            },
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: TreeProps['checked'] }>"
               }
             }
           ],
@@ -8626,12 +8721,77 @@
               "attribute": "actions"
             },
             {
-              "description": "The widget's `actionsOpen`",
+              "description": "The widget's `submenus`",
               "kind": "field",
-              "name": "actionsOpen",
+              "name": "submenus",
               "type": {
-                "text": "TreeProps['actionsOpen']"
+                "text": "TreeProps['submenus']"
               }
+            },
+            {
+              "description": "The widget's `itemKinds`",
+              "kind": "field",
+              "name": "itemKinds",
+              "type": {
+                "text": "TreeProps['itemKinds']"
+              }
+            },
+            {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "TreeProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "TreeProps['groupLabels']"
+              }
+            },
+            {
+              "description": "The widget's `menuItemLabels`",
+              "kind": "field",
+              "name": "menuItemLabels",
+              "type": {
+                "text": "TreeProps['menuItemLabels']"
+              }
+            },
+            {
+              "description": "The widget's `disabledMenuItems`",
+              "kind": "field",
+              "name": "disabledMenuItems",
+              "type": {
+                "text": "TreeProps['disabledMenuItems']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "TreeProps['checked']"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "TreeProps['defaultChecked']"
+              }
+            },
+            {
+              "description": "The widget's `direction`",
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "TreeProps['direction']"
+              },
+              "attribute": "direction"
             },
             {
               "description": "The widget's `branchAction`",

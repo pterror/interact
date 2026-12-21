@@ -21,7 +21,11 @@ const ready = /* @__PURE__ */ readyWidget({
     })
     return runWithBindings({ ...host, bindings, bound, params, widget })
   },
-  values: [boundValue('items', gridComponent.values.items), boundValue('selected', gridComponent.values.selected)],
+  values: [
+    boundValue('checked', gridComponent.values.checked),
+    boundValue('items', gridComponent.values.items),
+    boundValue('selected', gridComponent.values.selected),
+  ],
 })
 
 /** @typedef {PropsOf<typeof ready>} GridProps */
@@ -39,6 +43,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     overscan: 'number',
     pause: 'number',
     actions: 'string',
+    direction: 'string',
   },
   empty: {},
   props: [
@@ -59,7 +64,15 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'overscan',
     'pause',
     'actions',
-    'actionsOpen',
+    'submenus',
+    'itemKinds',
+    'itemGroups',
+    'groupLabels',
+    'menuItemLabels',
+    'disabledMenuItems',
+    'checked',
+    'defaultChecked',
+    'direction',
     'implementations',
   ],
   tag: 'interact-grid',
@@ -74,16 +87,18 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
  * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
  * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
- * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
- * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
- * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
- * changes the items.
+ * own: Enter or a press on it opens the item's menu against the cell, the items `submenus` gives the item (any of
+ * which may open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or
+ * `defaultChecked`) as the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the
+ * grid's item, its `action` the menu's). The menus' items have labels and are disabled apart from the grid's
+ * (`menuItemLabels`, `disabledMenuItems`). A disabled item (`disabledItems`) stays focusable and can't be selected,
+ * activated or have its menu opened. The grid never changes the items.
  *
  * As a custom element (`<interact-grid>`): each prop is a property, and those an attribute can give an attribute too,
- * in kebab case. `items` and `selected` hold the value now, and a change to one is a cancelable `itemschange` or
- * `selectedchange` event (`detail.value` the value after it), which the property takes unless the event is canceled. It
- * draws in a shadow root of its own, or into itself with the `light` attribute; server HTML (`gridHTML`) is hydrated
- * where it draws.
+ * in kebab case. `checked` and `items` and `selected` hold the value now, and a change to one is a cancelable
+ * `checkedchange` or `itemschange` or `selectedchange` event (`detail.value` the value after it), which the property
+ * takes unless the event is canceled. It draws in a shadow root of its own, or into itself with the `light` attribute;
+ * server HTML (`gridHTML`) is hydrated where it draws.
  * @returns {new () => GridElement} The element's class, made anew each call, for the app to define
  */
 function gridElement() {
@@ -258,14 +273,94 @@ function gridElement() {
       this[WRITE]('actions', value)
     }
 
-    /** @returns {GridProps['actionsOpen']} Its `actionsOpen` */
-    get actionsOpen() {
-      return this[READ]('actionsOpen')
+    /** @returns {GridProps['submenus']} Its `submenus` */
+    get submenus() {
+      return this[READ]('submenus')
     }
 
-    /** @param {GridProps['actionsOpen']} value - Its `actionsOpen` */
-    set actionsOpen(value) {
-      this[WRITE]('actionsOpen', value)
+    /** @param {GridProps['submenus']} value - Its `submenus` */
+    set submenus(value) {
+      this[WRITE]('submenus', value)
+    }
+
+    /** @returns {GridProps['itemKinds']} Its `itemKinds` */
+    get itemKinds() {
+      return this[READ]('itemKinds')
+    }
+
+    /** @param {GridProps['itemKinds']} value - Its `itemKinds` */
+    set itemKinds(value) {
+      this[WRITE]('itemKinds', value)
+    }
+
+    /** @returns {GridProps['itemGroups']} Its `itemGroups` */
+    get itemGroups() {
+      return this[READ]('itemGroups')
+    }
+
+    /** @param {GridProps['itemGroups']} value - Its `itemGroups` */
+    set itemGroups(value) {
+      this[WRITE]('itemGroups', value)
+    }
+
+    /** @returns {GridProps['groupLabels']} Its `groupLabels` */
+    get groupLabels() {
+      return this[READ]('groupLabels')
+    }
+
+    /** @param {GridProps['groupLabels']} value - Its `groupLabels` */
+    set groupLabels(value) {
+      this[WRITE]('groupLabels', value)
+    }
+
+    /** @returns {GridProps['menuItemLabels']} Its `menuItemLabels` */
+    get menuItemLabels() {
+      return this[READ]('menuItemLabels')
+    }
+
+    /** @param {GridProps['menuItemLabels']} value - Its `menuItemLabels` */
+    set menuItemLabels(value) {
+      this[WRITE]('menuItemLabels', value)
+    }
+
+    /** @returns {GridProps['disabledMenuItems']} Its `disabledMenuItems` */
+    get disabledMenuItems() {
+      return this[READ]('disabledMenuItems')
+    }
+
+    /** @param {GridProps['disabledMenuItems']} value - Its `disabledMenuItems` */
+    set disabledMenuItems(value) {
+      this[WRITE]('disabledMenuItems', value)
+    }
+
+    /** @returns {GridProps['checked']} Its `checked` */
+    get checked() {
+      return this[READ]('checked')
+    }
+
+    /** @param {GridProps['checked']} value - Its `checked` */
+    set checked(value) {
+      this[WRITE]('checked', value)
+    }
+
+    /** @returns {GridProps['defaultChecked']} Its `defaultChecked` */
+    get defaultChecked() {
+      return this[READ]('defaultChecked')
+    }
+
+    /** @param {GridProps['defaultChecked']} value - Its `defaultChecked` */
+    set defaultChecked(value) {
+      this[WRITE]('defaultChecked', value)
+    }
+
+    /** @returns {GridProps['direction']} Its `direction` */
+    get direction() {
+      return this[READ]('direction')
+    }
+
+    /** @param {GridProps['direction']} value - Its `direction` */
+    set direction(value) {
+      this[WRITE]('direction', value)
     }
 
     /** @returns {GridProps['implementations']} Its `implementations` */

@@ -175,7 +175,10 @@ by its id alone whose part it is, and the app labels and disables the menus' ite
 (`menuItemLabels`, `disabledMenuItems`). Space on a checkbox item toggles it as it goes down, and its coming up presses
 no button: a release runs no binding the search comes to after the one that took the press, bound to a release or not
 (bindings.js), so the toolbar's Space-up press, in a scope outside the menu's, doesn't close the menu, which the APG
-keeps open.
+keeps open. The menus a widget holds are one module (`held-menus.js`), the toolbar's and the layout grid's and
+treegrid's actions cells' (case 9): where the widget draws its menu buttons, whether an item activated is the menus' own
+`action` (the toolbar's) or names the item whose menu it is (`menuAction`, the grid's), and which part takes focus back,
+are the widget's (`HeldPlace`); the rest is written once.
 
 ## Case 5: a combobox
 
@@ -519,11 +522,19 @@ items' ranks: Right and Left go cell by cell and run on across rows **(P)**, as 
 and stop at the first and last rows, Down into a shorter last row landing on its last item **(P)**; Home and End go to
 the row's ends, Ctrl with them to the grid's; Page Down and Page Up by the rows in view, at most to the last or first
 row **(P)**. With `actions` (the menu button's name), each item has an actions cell after its own, `aria-haspopup=menu`,
-and Enter or a press on it asks the app for the item's actions (`actions`), which the app opens in its own menu anchored
-to that cell, and tells the grid which item's are open (`actionsOpen`, `aria-expanded`) **(P)**: the menu is a menu
-widget of its own, not built into the grid. Enter on an item's own cell activates it (`action`) and selects nothing, in
-a grid selecting one at most too (the owner); Space toggles it; Ctrl with A selects every item where any number can be.
-A disabled item stays focusable and is neither selected, activated nor has its actions asked for.
+and Enter or a press on it opens the item's menu, the menus' own held in the grid's state as the toolbar holds them
+(case 4, `held-menus.js`), against the cell, `aria-expanded` and `aria-controls` on the cell while it shows; an item
+activated is `menuAction` (the grid's item and the menu's). The app once opened a menu of its own there, told by an
+`actions` effect and `actionsOpen`; that left each app to build the menu's keys, dismissal and focus return, and the
+browser's popover it used took a second press to dismiss and a release to activate. A press opens the menu as it goes
+down, as a native menu button's does, so a release over an item activates it and a release anywhere else leaves it open.
+A `grid` may own only rows and row groups, so the menu shown is held by its cell, which may hold anything; a popup is a
+layer against its anchor wherever the view holds it, so input in it isn't the anchor's (`run-with-bindings.js`): a press
+in the menu is no press on the cell. While the menu shows, the grid's own moves do nothing, focus being in the menu, but
+a press on an actions cell, which closes the menu on its own cell and opens another's. An item with no menu items opens
+none, as a `menu` holds at least one item. Enter on an item's own cell activates it (`action`) and selects nothing, in a
+grid selecting one at most too (the owner); Space toggles it; Ctrl with A selects every item where any number can be. A
+disabled item stays focusable and is neither selected, activated nor has its menu opened.
 
 **Selecting in the ready grid.** The selection is the full listbox's range selection (case 2,
 `listbox-range-selection.js`): intervals between items, so selecting all of a windowed grid is one interval, its Compare
@@ -733,13 +744,13 @@ group after it. The header row takes the layout's first row, as a group's header
 6), and the widget places the header row in that row and `body` over the rows after it, the rows measured from `body`;
 so the pixels in view are the treegrid's, the header row's among them. The header row is `aria-rowindex` 1 and takes no
 focus. With `actions`, each row ends in an actions cell after its columns, the layout grid's (case 9; `actions-cell.js`,
-one cell model for both): a menu button cell whose activation asks the app for the node's actions (`actions`),
-`aria-expanded` while the app has them open (`actionsOpen`); its column header holds the header text after the columns',
-or else the cells' text, as a column header with no name fails an audit. Enter on a branch, its node or row, opens or
-closes it; the APG lets a parent's default action be activation instead, so `branchAction: 'activate'` makes Enter there
-tell the app as on any other node (`action`), Right and Left still opening and closing it. Columns after the first draw
-nothing where the app draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks
-for at once, that nothing read: the design reads each branch a page at a time, so it is gone.
+one cell model for both): a menu button cell whose activation opens the node's menu, the held menus' as the layout
+grid's are, `aria-expanded` while it shows; its column header holds the header text after the columns', or else the
+cells' text, as a column header with no name fails an audit. Enter on a branch, its node or row, opens or closes it; the
+APG lets a parent's default action be activation instead, so `branchAction: 'activate'` makes Enter there tell the app
+as on any other node (`action`), Right and Left still opening and closing it. Columns after the first draw nothing where
+the app draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once,
+that nothing read: the design reads each branch a page at a time, so it is gone.
 
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 

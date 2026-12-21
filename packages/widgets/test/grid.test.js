@@ -8,12 +8,14 @@ import { below, pick } from '../../behavior/test/test-random.js'
 import { gridSyntax, gridTables } from '../src/grid-bindings.js'
 import { grid } from '../src/grid.js'
 import { indexedGrid, indexedGridImplementations } from '../src/indexed-grid.js'
+import { indexedMenus } from '../src/menu-parts.js'
 import { runWithBindings } from '../src/run-with-bindings.js'
 
 /** @import { Implementation } from '@pterror/interact-behavior/host' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { ItemId, Part, View } from '@pterror/interact-behavior/view' */
 /** @import { GridInput, GridParams } from '../src/grid.js' */
+/** @import { IndexedMenu } from '../src/indexed-menu.js' */
 
 const LETTERS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf']
 
@@ -33,20 +35,32 @@ function indexed(items, disabled = []) {
 }
 
 /**
- * @param {Partial<GridParams<IndexedItems>>} given - What differs from the defaults
- * @returns {GridParams<IndexedItems>} Seven letters in rows of three, with actions, 10 rows in view
+ * Each letter's menu: a checkbox item and a submenu for the first two, nothing for the rest
+ * @type {IndexedMenu}
+ */
+const LETTER_MENUS = indexedMenus([], {
+  itemKinds: { pin: 'checkbox' },
+  itemLabels: { copy: 'Copy', link: 'Link', pin: 'Pin', rename: 'Rename', share: 'Share' },
+  submenus: { alpha: ['rename', 'pin', 'share'], bravo: ['rename', 'share'], share: ['copy', 'link'] },
+})
+
+/**
+ * @param {Partial<GridParams<IndexedItems, IndexedMenu>>} given - What differs from the defaults
+ * @returns {GridParams<IndexedItems, IndexedMenu>} Seven letters in rows of three, with actions, 10 rows in view
  */
 function paramsOf(given = {}) {
   return {
     actions: 'More',
-    actionsOpen: null,
     active: null,
+    checked: [],
     collection: indexed(LETTERS),
     columnWidth: 0,
     count: LETTERS.length,
+    direction: 'ltr',
     end: 10 * 32,
     label: 'Letters',
     layout: { columns: 3, height: 32 },
+    menus: LETTER_MENUS,
     multiple: false,
     overscan: 1,
     pause: 500,
@@ -87,9 +101,12 @@ function activeIn(view) {
  *   keys: (pressed: readonly string[]) => readonly string[],
  *   press: (part: string, item: ItemId, how?: Press) => void,
  *   down: (part: string, item: ItemId) => void,
+ *   up: (part: string, item: ItemId) => void,
+ *   menuShown: () => ItemId | null,
+ *   checked: () => readonly ItemId[],
  *   rows: () => readonly Part[],
  *   selected: () => readonly ItemId[],
- *   send: (input: GridInput<IndexedItems>) => void,
+ *   send: (input: GridInput<IndexedItems, IndexedMenu>) => void,
  *   view: () => View,
  * }>} Run
  */
@@ -101,9 +118,9 @@ function activeIn(view) {
 
 /**
  * A grid run with its bindings, focus on the grid
- * @param {GridParams<IndexedItems>} params - The parameters
+ * @param {GridParams<IndexedItems, IndexedMenu>} params - The parameters
  * @param {typeof indexedGrid} widget - The grid, wired
- * @param {Readonly<{ [question: string]: Implementation<GridInput<IndexedItems>> }>} implementations - The host's
+ * @param {Readonly<{ [question: string]: Implementation<GridInput<IndexedItems, IndexedMenu>> }>} implementations - The host's
  *   implementations
  * @returns {Run} The run
  */
@@ -187,6 +204,15 @@ function started(params, widget = indexedGrid, implementations = {}) {
     down: (/** @type {string} */ part, /** @type {ItemId} */ item) => {
       pointer(part, item, {}, 'down')
     },
+    up: (/** @type {string} */ part, /** @type {ItemId} */ item) => {
+      pointer(part, item, {}, 'up')
+    },
+    menuShown: () =>
+      partsUnder(view().root).find((one) => one.id === 'actions' && one.aria['expanded'] === true)?.item ?? null,
+    checked: () =>
+      partsUnder(view().root).flatMap((one) =>
+        one.id === 'menus-item' && one.aria['checked'] === true && one.item !== null ? [one.item] : [],
+      ),
     press: (/** @type {string} */ part, /** @type {ItemId} */ item, how = {}) => {
       pointer(part, item, how, 'down')
       now += how.held ?? 0
@@ -243,7 +269,7 @@ describe('the grid', () => {
     const [first, actions] = it.cells()
     expect(first?.aria).toEqual({ colindex: 1, disabled: null, selected: false })
     expect(first?.content).toEqual([{ collection: 'items', item: 'alpha' }])
-    expect(actions?.aria).toEqual({ colindex: 2, disabled: null, expanded: false, haspopup: 'menu' })
+    expect(actions?.aria).toEqual({ colindex: 2, controls: null, disabled: null, expanded: false, haspopup: 'menu' })
     expect(actions?.content).toEqual([{ text: 'More' }])
   })
 
@@ -299,16 +325,14 @@ describe('the grid', () => {
     expect(it.key('e')).toBe('echo')
   })
 
-  test('Enter activates the item, selecting nothing, and on its actions cell asks the app for its actions', () => {
+  test('Enter activates the item, selecting nothing, and on its actions cell opens its menu', () => {
     const it = started(paramsOf())
     it.key('Enter')
     expect(it.selected()).toEqual([])
     it.key('ArrowRight')
     it.key('Enter')
-    expect(toldOf(it.effects)).toEqual([
-      { item: 'alpha', type: 'action' },
-      { item: 'alpha', type: 'actions' },
-    ])
+    expect(toldOf(it.effects)).toEqual([{ item: 'alpha', type: 'action' }])
+    expect([it.menuShown(), it.view().focus]).toEqual(['alpha', { item: 'rename', part: 'menus-item' }])
   })
 
   test('a press on an item’s cell makes it active and, with nothing selected, activates it', () => {
@@ -319,11 +343,33 @@ describe('the grid', () => {
     expect(toldOf(it.effects)).toEqual([{ item: 'echo', type: 'action' }])
   })
 
-  test('a press on its actions cell asks for them as it goes down, so its release lands in the menu', () => {
+  test('a press on its actions cell opens its menu as it goes down: a release on the cell leaves it, over an item activates it', () => {
     const it = started(paramsOf())
     it.down('actions', 'bravo')
-    expect(activeIn(it.view())).toBe('bravo+')
-    expect(toldOf(it.effects)).toEqual([{ item: 'bravo', type: 'actions' }])
+    expect([activeIn(it.view()), it.menuShown()]).toEqual(['bravo+', 'bravo'])
+    it.up('actions', 'bravo')
+    expect([it.menuShown(), it.view().focus]).toEqual(['bravo', { item: 'rename', part: 'menus-item' }])
+    it.press('actions', 'bravo')
+    expect(it.menuShown()).toBe(null)
+    it.down('actions', 'alpha')
+    it.up('menus-item', 'rename')
+    expect([toldOf(it.effects), it.menuShown()]).toEqual([
+      [{ action: 'rename', item: 'alpha', type: 'menuAction' }],
+      null,
+    ])
+    // A press in the menu the cell holds is the menu's, not the cell's
+    it.press('actions', 'alpha')
+    it.press('menus-item', 'pin')
+    expect([it.effects.at(-1), it.menuShown()]).toEqual([
+      { id: 1, op: { items: ['pin'], type: 'add' }, type: 'change', value: 'checked' },
+      null,
+    ])
+    // A press on another item's actions cell opens that one's menu; one elsewhere closes it
+    it.press('actions', 'alpha')
+    it.press('actions', 'bravo')
+    expect(it.menuShown()).toBe('bravo')
+    it.press('cell', 'echo')
+    expect(it.menuShown()).toBe(null)
   })
 
   test('Ctrl with a press selects the item alone or unselects it, and then a press does so too, until none is selected', () => {
@@ -397,10 +443,72 @@ describe('the grid', () => {
     expect(activeIn(it.view())).toBe('delta')
   })
 
-  test('the actions cell says whether the app has its menu open', () => {
+  test('the actions cell is a menu button holding its menu, which is against it and labelled by it', () => {
     const it = started(paramsOf())
-    it.send({ params: paramsOf({ actionsOpen: 'bravo' }), type: 'params' })
-    expect(it.cells().find((one) => one.id === 'actions' && one.item === 'bravo')?.aria['expanded']).toBe(true)
+    const actions = () => it.cells().find((one) => one.id === 'actions' && one.item === 'bravo')
+    expect(actions()?.aria).toMatchObject({ controls: null, expanded: false, haspopup: 'menu' })
+    it.press('actions', 'bravo')
+    expect(actions()?.aria).toMatchObject({ controls: { item: null, part: 'menus-menu' }, expanded: true })
+    const menu = actions()?.content.find((one) => 'part' in one)
+    expect(menu && 'part' in menu ? [menu.part.role, menu.part.popup?.anchor, menu.part.aria] : null).toEqual([
+      'menu',
+      { item: 'bravo', part: 'actions' },
+      { labelledby: { item: 'bravo', part: 'actions' } },
+    ])
+    expect(partsUnder(it.view().root).filter((one) => one.role === 'menu')).toHaveLength(1)
+  })
+
+  test('in the menu, the arrows, typing, submenus, checkbox items and Escape are the menu’s; the grid’s keys do nothing', () => {
+    const it = started(paramsOf())
+    it.key('ArrowRight')
+    it.key('Enter')
+    it.key('ArrowDown')
+    expect(it.view().focus).toEqual({ item: 'pin', part: 'menus-item' })
+    it.key(' ')
+    expect(it.effects.at(-1)).toEqual({ id: 1, op: { items: ['pin'], type: 'add' }, type: 'change', value: 'checked' })
+    expect(it.checked()).toEqual(['pin'])
+    it.send({ id: 1, type: 'rejected', value: 'checked' })
+    expect(it.checked()).toEqual([])
+    it.send({ items: ['pin'], type: 'checked' })
+    expect(it.checked()).toEqual(['pin'])
+    it.key('s')
+    it.key('ArrowRight')
+    expect(it.view().focus).toEqual({ item: 'copy', part: 'menus-item' })
+    expect(partsUnder(it.view().root).filter((one) => one.role === 'menu')).toHaveLength(2)
+    it.key('ArrowLeft')
+    expect(it.view().focus).toEqual({ item: 'share', part: 'menus-item' })
+    it.key('End', true)
+    it.key('PageDown')
+    expect([activeIn(it.view()), it.selected()]).toEqual(['alpha+', []])
+    it.key('Escape')
+    expect([it.menuShown(), it.view().focus, activeIn(it.view())]).toEqual([
+      null,
+      { item: null, part: 'grid' },
+      'alpha+',
+    ])
+  })
+
+  test('an item with no menu items opens none; a disabled one doesn’t open its menu', () => {
+    const it = started(paramsOf({ collection: indexed(LETTERS, ['bravo']) }))
+    it.press('actions', 'charlie')
+    expect([activeIn(it.view()), it.menuShown()]).toEqual(['charlie+', null])
+    it.press('actions', 'bravo')
+    expect([activeIn(it.view()), it.menuShown()]).toEqual(['bravo+', null])
+  })
+
+  test('the item whose menu is shown removed, or the actions cells gone, closes the menu', () => {
+    const it = started(paramsOf())
+    it.press('actions', 'alpha')
+    it.send({
+      collection: indexed(without(['alpha'])),
+      count: 6,
+      removals: [{ item: 'alpha', next: 'bravo', previous: null }],
+      type: 'collection',
+    })
+    expect([it.menuShown(), it.view().focus]).toEqual([null, { item: null, part: 'grid' }])
+    it.press('actions', 'bravo')
+    it.send({ params: paramsOf({ actions: null, collection: indexed(without(['alpha'])), count: 6 }), type: 'params' })
+    expect([it.menuShown(), it.view().focus]).toEqual([null, { item: null, part: 'grid' }])
   })
 
   test('with no actions, each item is one cell', () => {
@@ -621,15 +729,21 @@ describe('the grid’s modules', () => {
       'togglePick',
       'extendPick',
       'pickActions',
+      'menuNext',
+      'menuInto',
+      'menuToggle',
+      'menuActivate',
+      'menuClose',
+      'menuType',
       'selectAll',
       'type',
       'cancel',
     ])
-    const items = [...LETTERS, null]
+    const items = [...LETTERS, 'pin', 'share', null]
     checkPure(
       indexedGrid,
       () => indexedGrid.init(params),
-      /** @type {(draw: () => number) => GridInput<IndexedItems>} */
+      /** @type {(draw: () => number) => GridInput<IndexedItems, IndexedMenu>} */
       (draw) => ({
         command: pick(draw, commands),
         item: pick(draw, items),
@@ -640,6 +754,8 @@ describe('the grid’s modules', () => {
       (state) => ({
         active: indexedGrid.active(state),
         cell: indexedGrid.cell(state),
+        checked: indexedGrid.checked(state),
+        menuShown: indexedGrid.menuShown(state),
         selection: indexedGrid.selection(state),
         view: indexedGrid.view(state, params),
       }),

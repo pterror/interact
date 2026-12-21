@@ -19,11 +19,12 @@
  * (the DOM platform's).
  */
 
+import { heldMenuItems } from './held-menus.js'
 import { indexedToolbarImplementations } from './indexed-toolbar.js'
 import { indexedMenus } from './menu-parts.js'
 import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { toolbarMessages } from './toolbar-messages.js'
-import { toolbar, toolMenuItems } from './toolbar.js'
+import { toolbar } from './toolbar.js'
 
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
@@ -348,7 +349,7 @@ function wired(implementations) {
  * @returns {string} Its label
  */
 function toolLabel(props, item, collection) {
-  return collection === toolMenuItems
+  return collection === heldMenuItems
     ? optionLabel({ itemLabels: props.menuItemLabels }, item)
     : optionLabel(props, item)
 }

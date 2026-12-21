@@ -23,6 +23,7 @@ const ready = /* @__PURE__ */ readyWidget({
     boundValue('items', treeComponent.values.items),
     boundValue('selected', treeComponent.values.selected),
     boundValue('expanded', treeComponent.values.expanded),
+    boundValue('checked', treeComponent.values.checked),
   ],
 })
 
@@ -43,8 +44,11 @@ const ready = /* @__PURE__ */ readyWidget({
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
  * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
- * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
- * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+ * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+ * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+ * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+ * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+ * `disabledMenuItems`).
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each item the host draws by the `item` slot, given `{ item, collection }`. A bound value is `v-model:<name>`.
@@ -71,7 +75,15 @@ const Tree = /* @__PURE__ */ readyComponent(ready, 'Tree', {
   columns: null,
   columnHeaders: null,
   actions: null,
-  actionsOpen: null,
+  submenus: null,
+  itemKinds: null,
+  itemGroups: null,
+  groupLabels: null,
+  menuItemLabels: null,
+  disabledMenuItems: null,
+  checked: null,
+  defaultChecked: null,
+  direction: null,
   branchAction: null,
   implementations: null,
 })
@@ -93,8 +105,11 @@ const Tree = /* @__PURE__ */ readyComponent(ready, 'Tree', {
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
  * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
- * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
- * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+ * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+ * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+ * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+ * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+ * `disabledMenuItems`).
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

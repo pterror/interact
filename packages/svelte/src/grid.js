@@ -22,7 +22,11 @@ const ready = /* @__PURE__ */ readyWidget({
     })
     return runWithBindings({ ...host, bindings, bound, params, widget })
   },
-  values: [boundValue('items', gridComponent.values.items), boundValue('selected', gridComponent.values.selected)],
+  values: [
+    boundValue('checked', gridComponent.values.checked),
+    boundValue('items', gridComponent.values.items),
+    boundValue('selected', gridComponent.values.selected),
+  ],
 })
 
 /**
@@ -34,10 +38,12 @@ const ready = /* @__PURE__ */ readyWidget({
  * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
  * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
  * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
- * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
- * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
- * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
- * changes the items.
+ * own: Enter or a press on it opens the item's menu against the cell, the items `submenus` gives the item (any of
+ * which may open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or
+ * `defaultChecked`) as the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the
+ * grid's item, its `action` the menu's). The menus' items have labels and are disabled apart from the grid's
+ * (`menuItemLabels`, `disabledMenuItems`). A disabled item (`disabledItems`) stays focusable and can't be selected,
+ * activated or have its menu opened. The grid never changes the items.
  *
  * Headless: made while a component is initialized, from its first props, it is a store of the view; the app draws
  * each part of `view` with its own markup, spreading `attributesOf(part)` on it, and the live region after the parts,

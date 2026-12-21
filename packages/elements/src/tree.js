@@ -25,6 +25,7 @@ const ready = /* @__PURE__ */ readyWidget({
     boundValue('items', treeComponent.values.items),
     boundValue('selected', treeComponent.values.selected),
     boundValue('expanded', treeComponent.values.expanded),
+    boundValue('checked', treeComponent.values.checked),
   ],
 })
 
@@ -41,6 +42,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     overscan: 'number',
     pause: 'number',
     actions: 'string',
+    direction: 'string',
     branchAction: 'string',
   },
   empty: {},
@@ -65,7 +67,15 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'columns',
     'columnHeaders',
     'actions',
-    'actionsOpen',
+    'submenus',
+    'itemKinds',
+    'itemGroups',
+    'groupLabels',
+    'menuItemLabels',
+    'disabledMenuItems',
+    'checked',
+    'defaultChecked',
+    'direction',
     'branchAction',
     'implementations',
   ],
@@ -89,14 +99,17 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * the node's label, the others empty). Right and Left go into and along a row's cells, and open and close a branch
  * from its row; Home and End go to the row's first and last cells; Enter on a cell tells the app its node and column
  * (`action`, with `column`). With `actions`, the name of a menu button, each row has an actions cell after its columns:
- * Enter or a press on it asks the app to open the node's actions (`actions`, its `item` the node), which the app opens
- * anchored to that cell, and `actionsOpen` names the node whose actions are open.
+ * Enter or a press on it opens the node's menu against the cell, the items `submenus` gives the node (any of which may
+ * open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as
+ * the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the node, its `action`
+ * the menu's). The menus' items have labels and are disabled apart from the nodes (`menuItemLabels`,
+ * `disabledMenuItems`).
  *
  * As a custom element (`<interact-tree>`): each prop is a property, and those an attribute can give an attribute too,
- * in kebab case. `items` and `selected` and `expanded` hold the value now, and a change to one is a cancelable
- * `itemschange` or `selectedchange` or `expandedchange` event (`detail.value` the value after it), which the property
- * takes unless the event is canceled. It draws in a shadow root of its own, or into itself with the `light` attribute;
- * server HTML (`treeHTML`) is hydrated where it draws.
+ * in kebab case. `items` and `selected` and `expanded` and `checked` hold the value now, and a change to one is a
+ * cancelable `itemschange` or `selectedchange` or `expandedchange` or `checkedchange` event (`detail.value` the value
+ * after it), which the property takes unless the event is canceled. It draws in a shadow root of its own, or into
+ * itself with the `light` attribute; server HTML (`treeHTML`) is hydrated where it draws.
  * @returns {new () => TreeElement} The element's class, made anew each call, for the app to define
  */
 function treeElement() {
@@ -301,14 +314,94 @@ function treeElement() {
       this[WRITE]('actions', value)
     }
 
-    /** @returns {TreeProps['actionsOpen']} Its `actionsOpen` */
-    get actionsOpen() {
-      return this[READ]('actionsOpen')
+    /** @returns {TreeProps['submenus']} Its `submenus` */
+    get submenus() {
+      return this[READ]('submenus')
     }
 
-    /** @param {TreeProps['actionsOpen']} value - Its `actionsOpen` */
-    set actionsOpen(value) {
-      this[WRITE]('actionsOpen', value)
+    /** @param {TreeProps['submenus']} value - Its `submenus` */
+    set submenus(value) {
+      this[WRITE]('submenus', value)
+    }
+
+    /** @returns {TreeProps['itemKinds']} Its `itemKinds` */
+    get itemKinds() {
+      return this[READ]('itemKinds')
+    }
+
+    /** @param {TreeProps['itemKinds']} value - Its `itemKinds` */
+    set itemKinds(value) {
+      this[WRITE]('itemKinds', value)
+    }
+
+    /** @returns {TreeProps['itemGroups']} Its `itemGroups` */
+    get itemGroups() {
+      return this[READ]('itemGroups')
+    }
+
+    /** @param {TreeProps['itemGroups']} value - Its `itemGroups` */
+    set itemGroups(value) {
+      this[WRITE]('itemGroups', value)
+    }
+
+    /** @returns {TreeProps['groupLabels']} Its `groupLabels` */
+    get groupLabels() {
+      return this[READ]('groupLabels')
+    }
+
+    /** @param {TreeProps['groupLabels']} value - Its `groupLabels` */
+    set groupLabels(value) {
+      this[WRITE]('groupLabels', value)
+    }
+
+    /** @returns {TreeProps['menuItemLabels']} Its `menuItemLabels` */
+    get menuItemLabels() {
+      return this[READ]('menuItemLabels')
+    }
+
+    /** @param {TreeProps['menuItemLabels']} value - Its `menuItemLabels` */
+    set menuItemLabels(value) {
+      this[WRITE]('menuItemLabels', value)
+    }
+
+    /** @returns {TreeProps['disabledMenuItems']} Its `disabledMenuItems` */
+    get disabledMenuItems() {
+      return this[READ]('disabledMenuItems')
+    }
+
+    /** @param {TreeProps['disabledMenuItems']} value - Its `disabledMenuItems` */
+    set disabledMenuItems(value) {
+      this[WRITE]('disabledMenuItems', value)
+    }
+
+    /** @returns {TreeProps['checked']} Its `checked` */
+    get checked() {
+      return this[READ]('checked')
+    }
+
+    /** @param {TreeProps['checked']} value - Its `checked` */
+    set checked(value) {
+      this[WRITE]('checked', value)
+    }
+
+    /** @returns {TreeProps['defaultChecked']} Its `defaultChecked` */
+    get defaultChecked() {
+      return this[READ]('defaultChecked')
+    }
+
+    /** @param {TreeProps['defaultChecked']} value - Its `defaultChecked` */
+    set defaultChecked(value) {
+      this[WRITE]('defaultChecked', value)
+    }
+
+    /** @returns {TreeProps['direction']} Its `direction` */
+    get direction() {
+      return this[READ]('direction')
+    }
+
+    /** @param {TreeProps['direction']} value - Its `direction` */
+    set direction(value) {
+      this[WRITE]('direction', value)
     }
 
     /** @returns {TreeProps['branchAction']} Its `branchAction` */

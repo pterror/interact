@@ -9,13 +9,15 @@
    * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
    * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
    * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
-   * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
-   * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
-   * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
-   * changes the items.
+   * own: Enter or a press on it opens the item's menu against the cell, the items `submenus` gives the item (any of
+   * which may open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or
+   * `defaultChecked`) as the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the
+   * grid's item, its `action` the menu's). The menus' items have labels and are disabled apart from the grid's
+   * (`menuItemLabels`, `disabledMenuItems`). A disabled item (`disabledItems`) stays focusable and can't be selected,
+   * activated or have its menu opened. The grid never changes the items.
    *
    * Svelte draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
-   * Each bound value is a bindable prop (`bind:items`), and `on<Value>Change` is told each change.
+   * Each bound value is a bindable prop (`bind:checked`), and `on<Value>Change` is told each change.
    * The `item` slot draws an item the host draws (given `item` and `collection`), by default as its identity.
    *
    * For Svelte 3 and 4.
@@ -23,6 +25,8 @@
   import { ready } from '../grid.js'
   import Ready from './ready.svelte'
 
+  /** @type {import('../ready.js').PropsOf<typeof ready>['checked']} */
+  export let checked = undefined
   /** @type {import('../ready.js').PropsOf<typeof ready>['items']} */
   export let items = undefined
   /** @type {import('../ready.js').PropsOf<typeof ready>['selected']} */
@@ -30,7 +34,9 @@
 
   /** @type {(prop: string, written: unknown) => void} */
   const write = (prop, written) => {
-    if (prop === 'items') {
+    if (prop === 'checked') {
+      checked = written
+    } else if (prop === 'items') {
       items = written
     } else if (prop === 'selected') {
       selected = written
@@ -38,4 +44,4 @@
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, items, selected }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, checked, items, selected }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>

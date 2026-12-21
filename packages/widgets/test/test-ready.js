@@ -804,7 +804,7 @@ const READY_CASES = [
     widget: 'tree',
   },
   {
-    name: 'the grid moves among its cells in two dimensions, selects and activates an item, and asks for its actions',
+    name: 'the grid moves among its cells in two dimensions, selects and activates an item, and opens its menu',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
@@ -815,10 +815,16 @@ const READY_CASES = [
         id: 'g',
         itemLabels: { a: 'Alpha', b: 'Bravo', c: 'Charlie' },
         label: 'Letters',
+        menuItemLabels: { pin: 'Pin', rename: 'Rename' },
         onAction: (/** @type {unknown} */ effect) => told.push(effect),
-        onActions: (/** @type {unknown} */ effect) => told.push(effect),
+        onMenuAction: (/** @type {unknown} */ effect) => told.push(effect),
         onSelectedChange: (/** @type {unknown} */ value) => told.push(value),
+        submenus: { c: ['rename', 'pin'] },
       })
+      const root = letters.drawn.getRootNode()
+      /** @returns {Element | null} The element with focus */
+      const focused = () =>
+        'activeElement' in root && root.activeElement instanceof Element ? root.activeElement : null
       const grid = one(letters, '[role="grid"]')
       expect(grid.getAttribute('aria-label')).toBe('Letters')
       expect(grid.getAttribute('aria-colcount')).toBe('4')
@@ -851,7 +857,18 @@ const READY_CASES = [
       await press(letters, 'ArrowDown')
       await press(letters, 'ArrowRight')
       await press(letters, 'Enter')
-      expect(told.slice(2)).toEqual([{ item: 'c', type: 'actions' }])
+      const cell = all(letters, '[role="gridcell"][aria-expanded="true"]')
+      const shown = one(letters, '[role="gridcell"] [role="menu"]')
+      expect([cell.length, cell[0]?.getAttribute('aria-controls'), shown.getAttribute('aria-labelledby')]).toEqual([
+        1,
+        shown.id,
+        cell[0]?.id ?? null,
+      ])
+      expect(shownText(focused() ?? shown)).toBe('Rename')
+      await press(letters, 'ArrowDown')
+      await press(letters, 'Enter')
+      expect(told.slice(2)).toEqual([{ action: 'pin', item: 'c', type: 'menuAction' }])
+      expect([all(letters, '[role="menu"]').length, focused()]).toEqual([0, grid])
       await press(letters, 'b')
       expect(active()).toBe('Bravo')
     },
@@ -972,7 +989,7 @@ const READY_CASES = [
     widget: 'tree',
   },
   {
-    name: 'the treegrid with actions ends each row in a menu button cell, and Enter on it asks for the node’s actions',
+    name: 'the treegrid with actions ends each row in a menu button cell, and Enter on it opens the node’s menu',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
@@ -982,7 +999,9 @@ const READY_CASES = [
         defaultItems: ['docs', 'readme'],
         id: 'ta',
         label: 'Files',
-        onActions: (/** @type {unknown} */ effect) => told.push(effect),
+        menuItemLabels: { open: 'Open' },
+        onMenuAction: (/** @type {unknown} */ effect) => told.push(effect),
+        submenus: { docs: ['open'] },
       })
       const grid = one(files, '[role="treegrid"]')
       expect(grid.getAttribute('aria-colcount')).toBe('2')
@@ -995,7 +1014,12 @@ const READY_CASES = [
       await press(files, 'ArrowRight')
       await press(files, 'ArrowRight')
       await press(files, 'Enter')
-      expect(told).toEqual([{ item: 'docs', type: 'actions' }])
+      expect(menus[0]?.getAttribute('aria-expanded')).toBe('true')
+      expect(all(files, '[role="gridcell"] [role="menu"] [role="menuitem"]').map((item) => shownText(item))).toEqual([
+        'Open',
+      ])
+      await press(files, 'Enter')
+      expect(told).toEqual([{ action: 'open', item: 'docs', type: 'menuAction' }])
     },
     widget: 'tree',
   },

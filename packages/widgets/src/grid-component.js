@@ -7,21 +7,28 @@
  * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
  * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
  * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
- * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
- * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
- * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
- * changes the items.
+ * own: Enter or a press on it opens the item's menu against the cell, the items `submenus` gives the item (any of
+ * which may open a submenu of its own), with `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or
+ * `defaultChecked`) as the menus have them (menu-parts.js), an item activated the `menuAction` event (its `item` the
+ * grid's item, its `action` the menu's). The menus' items have labels and are disabled apart from the grid's
+ * (`menuItemLabels`, `disabledMenuItems`). A disabled item (`disabledItems`) stays focusable and can't be selected,
+ * activated or have its menu opened. The grid never changes the items.
  */
 
 import { gridMessages } from './grid-messages.js'
 import { grid } from './grid.js'
+import { heldMenuItems } from './held-menus.js'
 import { indexedGridImplementations } from './indexed-grid.js'
+import { indexedMenus } from './menu-parts.js'
 import { indexedOptions, optionLabel, optionsDepend, removalsBetween } from './options.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
 /** @import { Interval, IntervalOp } from '@pterror/interact-behavior/range-selection' */
+/** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { Grid, GridImplementations, GridInput, GridParams } from './grid.js' */
+/** @import { IndexedMenu } from './indexed-menu.js' */
+/** @import { MenuItemKind } from './menu.js' */
 
 /** @typedef {number} i53 */
 
@@ -33,10 +40,13 @@ import { indexedOptions, optionLabel, optionsDepend, removalsBetween } from './o
  * if it has no visible label; `columns` how many items a row holds, or, with `columnWidth`, as many as the grid's
  * width holds of that width; `rowHeight` a row's height and `rows` how many are in view until the renderer measures
  * the grid, and `width` its width until then (in the renderer's units: CSS pixels in the DOM); `overscan` how many
- * screens of rows are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms);
- * `actions` the name of each item's actions cell (none: no actions cells) and `actionsOpen` the item whose actions the
- * app has open; `implementations` the implementations to swap for the ready ones (`null` lets a question leave the
- * widget, for `hostImplementations` to answer)
+ * screens of rows are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms), the
+ * menus' too; `actions` the name of each item's actions cell (none: no actions cells), `submenus` the items of the
+ * menu each item's actions cell, or a menu item, opens, with `itemKinds`, `itemGroups` and `groupLabels` as the menus
+ * have them, `menuItemLabels` and `disabledMenuItems` as the items' labels and those disabled are, and `checked` their
+ * items checked (`defaultChecked` where the component keeps them); `direction` the writing direction, which the
+ * menus' moves into and out of submenus follow; `implementations` the implementations to swap for the ready ones
+ * (`null` lets a question leave the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
@@ -55,8 +65,16 @@ import { indexedOptions, optionLabel, optionsDepend, removalsBetween } from './o
  *   overscan?: number | undefined,
  *   pause?: number | undefined,
  *   actions?: string | null | undefined,
- *   actionsOpen?: ItemId | null | undefined,
- *   implementations?: Partial<GridImplementations<IndexedItems>> | undefined,
+ *   submenus?: Readonly<{ [item: string]: readonly ItemId[] }> | undefined,
+ *   itemKinds?: Readonly<{ [item: string]: MenuItemKind }> | undefined,
+ *   itemGroups?: Readonly<{ [item: string]: string }> | undefined,
+ *   groupLabels?: Readonly<{ [group: string]: string }> | undefined,
+ *   menuItemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   disabledMenuItems?: readonly ItemId[] | undefined,
+ *   checked?: readonly ItemId[] | undefined,
+ *   defaultChecked?: readonly ItemId[] | undefined,
+ *   direction?: 'ltr' | 'rtl' | undefined,
+ *   implementations?: Partial<GridImplementations<IndexedItems, IndexedMenu, IndexedItems>> | undefined,
  * }>} GridProps
  */
 
@@ -67,8 +85,8 @@ const ROWS = 8
 /** How long typed text is kept for typeahead, in ms */
 const PAUSE = 500
 
-/** @typedef {GridImplementations<IndexedItems>} Implementations */
-/** @typedef {GridInput<IndexedItems>} Input */
+/** @typedef {GridImplementations<IndexedItems, IndexedMenu, IndexedItems>} Implementations */
+/** @typedef {GridInput<IndexedItems, IndexedMenu>} Input */
 
 /**
  * @param {GridProps} props - The props
@@ -80,21 +98,38 @@ function itemsOf(props) {
 
 /**
  * @param {GridProps} props - The props
- * @returns {GridParams<IndexedItems>} The grid's parameters
+ * @returns {readonly ItemId[]} The menus' items checked as the component starts with them
+ */
+function checkedOf(props) {
+  return props.checked ?? props.defaultChecked ?? []
+}
+
+/**
+ * @param {GridProps} props - The props
+ * @returns {GridParams<IndexedItems, IndexedMenu>} The grid's parameters
  */
 function paramsOf(props) {
   const height = props.rowHeight ?? ROW_HEIGHT
   const items = itemsOf(props)
   return {
     actions: props.actions ?? null,
-    actionsOpen: props.actionsOpen ?? null,
     active: props.active ?? null,
+    checked: checkedOf(props),
     collection: indexedOptions(items, props),
     columnWidth: props.columnWidth ?? 0,
     count: items.length,
+    direction: props.direction ?? 'ltr',
     end: (props.rows ?? ROWS) * height,
     label: props.label ?? null,
     layout: { columns: props.columns ?? 1, height },
+    menus: indexedMenus([], {
+      disabledItems: props.disabledMenuItems,
+      groupLabels: props.groupLabels,
+      itemGroups: props.itemGroups,
+      itemKinds: props.itemKinds,
+      itemLabels: props.menuItemLabels,
+      submenus: props.submenus,
+    }),
     multiple: props.multiple ?? false,
     overscan: props.overscan ?? 1,
     pause: props.pause ?? PAUSE,
@@ -105,7 +140,7 @@ function paramsOf(props) {
 }
 
 /**
- * @param {GridParams<IndexedItems>} params - New parameters
+ * @param {GridParams<IndexedItems, IndexedMenu>} params - New parameters
  * @returns {Input} The grid told them
  */
 function paramsInput(params) {
@@ -124,6 +159,24 @@ function isSelectedChange(effect) {
     effect.type === 'change' &&
     'value' in effect &&
     effect.value === 'selection' &&
+    'id' in effect &&
+    typeof effect.id === 'number' &&
+    'op' in effect
+  )
+}
+
+/**
+ * @param {unknown} effect - An effect the grid made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the menus' items checked
+ */
+function isCheckedChange(effect) {
+  return (
+    typeof effect === 'object' &&
+    effect !== null &&
+    'type' in effect &&
+    effect.type === 'change' &&
+    'value' in effect &&
+    effect.value === 'checked' &&
     'id' in effect &&
     typeof effect.id === 'number' &&
     'op' in effect
@@ -155,6 +208,53 @@ function applyItems(_implementations, value) {
  */
 function applySelected(implementations, value, op) {
   return implementations.applySelection(value, op)
+}
+
+/**
+ * @param {Implementations} implementations - The implementations the grid is wired with
+ * @param {readonly ItemId[]} value - The menus' items checked
+ * @param {SetOp} op - A change to them
+ * @returns {readonly ItemId[]} Those checked after it
+ */
+function applyChecked(implementations, value, op) {
+  return implementations.menu.applySelection(value, op)
+}
+
+/**
+ * @param {readonly ItemId[]} value - The menus' items checked, as the app has them
+ * @returns {Input} The grid told them
+ */
+function checkedInput(value) {
+  return { items: value, type: 'checked' }
+}
+
+/**
+ * @param {i53} id - A change to the menus' items checked
+ * @param {boolean} confirmed - Whether the app took it
+ * @returns {Input} The grid told it was confirmed or refused
+ */
+function checkedSettled(id, confirmed) {
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'checked' }
+}
+
+/**
+ * @param {GridProps} props - The props
+ * @returns {readonly ItemId[] | undefined} The menus' items checked as the app gives them, if it does
+ */
+function checkedRead(props) {
+  return props.checked
+}
+
+/**
+ * @param {GridProps} props - The props
+ * @param {ItemId} item - An item, or a menu item
+ * @param {string} collection - The collection it is drawn from: the items, or the menus' items
+ * @returns {string} Its label
+ */
+function gridLabel(props, item, collection) {
+  return collection === heldMenuItems
+    ? optionLabel({ itemLabels: props.menuItemLabels }, item)
+    : optionLabel(props, item)
 }
 
 /**
@@ -225,7 +325,7 @@ function selectedRead(props) {
 
 /**
  * @param {Implementations} implementations - The implementations
- * @returns {Grid<IndexedItems>} The grid wired with them
+ * @returns {Grid<IndexedItems, IndexedMenu, IndexedItems>} The grid wired with them
  */
 function wired(implementations) {
   return grid(implementations)
@@ -235,12 +335,21 @@ function wired(implementations) {
 const gridComponent = {
   collection: 'items',
   implementations: indexedGridImplementations,
-  itemLabel: optionLabel,
+  itemLabel: gridLabel,
   messages: gridMessages,
   params: paramsOf,
   paramsChanged: paramsInput,
   slots: [],
   values: {
+    checked: {
+      apply: applyChecked,
+      change: 'checked',
+      initial: checkedOf,
+      input: checkedInput,
+      isChange: isCheckedChange,
+      read: checkedRead,
+      settled: checkedSettled,
+    },
     items: {
       apply: applyItems,
       change: 'items',
