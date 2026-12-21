@@ -16,7 +16,8 @@
  * - A press runs the first binding that applies, which takes it; its auto-repeat runs again, as the press it repeats.
  * - Release bindings (":up") run as the press comes up, found by what it was looked up by as it went down. A binding
  *   that took the press, or its hold, always gets its release, whatever its conditions or scope say, so a hold can't be
- *   left open; another runs only if it is the first that applies and comes before them all.
+ *   left open; another runs only if it is the first that applies and the search comes to it before all of them, bound to
+ *   a release or not: a key whose press an inner scope took has no release in an outer one.
  * - Hold bindings (":hold") run once a press has lasted `holdDelay`; tap bindings (":tap") when it comes up before.
  *
  * Scopes are searched innermost first, a scope's tables in their order. In a table, a binding to the exact press (its
@@ -801,6 +802,26 @@ function pressDown(state, press) {
 }
 
 /**
+ * @template C
+ * @param {BindingsState<C>} state - The state
+ * @param {readonly string[]} scopes - The scopes searched, innermost first
+ * @param {CompiledBinding<C>} binding - A binding
+ * @param {readonly Ref[]} refs - Other bindings
+ * @returns {boolean} Whether a search of those scopes, a scope's tables in their order, finds it before all of them,
+ *   bound to the press or not
+ */
+function comesBefore(state, scopes, binding, refs) {
+  const order = scopes.flatMap((scope) =>
+    state.tables.filter((table) => table.scope === scope).flatMap((table) => table.bindings.map(refOf)),
+  )
+  const at = order.findIndex((ref) => ref.scope === binding.scope && ref.id === binding.id)
+  return refs.every((ref) => {
+    const other = order.findIndex((one) => one.scope === ref.scope && one.id === ref.id)
+    return other === -1 || at < other
+  })
+}
+
+/**
  * A press coming up: its release bindings, then its tap. Every binding that took the press or its hold runs, if it
  * has a release; another runs only if it comes before them all and applies where the press came up
  * @template C
@@ -826,12 +847,9 @@ function release(state, id, input, where) {
   )
   const open = scopesOf(at)
   const owedScopes = owed.map((ref) => ref.scope).filter((scope) => !open.includes(scope))
-  const leader = firstRunning(after, 'up', down.device, down.query, {
-    open,
-    owed,
-    scopes: [...open, ...owedScopes],
-    where: at,
-  })
+  const scopes = [...open, ...owedScopes]
+  const first = firstRunning(after, 'up', down.device, down.query, { open, owed, scopes, where: at })
+  const leader = first === null || isAmong(first, owed) || !comesBefore(after, scopes, first, owed) ? null : first
   const releasing = owed
     .map((ref) => bindingOf(after, ref))
     .filter((binding) => binding !== null)
@@ -842,7 +860,7 @@ function release(state, id, input, where) {
     )
   const tap = down.timing ? firstThere(after, 'tap', down.device, down.query, at) : null
   const ran = [
-    ...(leader === null || isAmong(leader, owed) ? [] : [commandOf(leader, 'up', input, at)]),
+    ...(leader === null ? [] : [commandOf(leader, 'up', input, at)]),
     ...releasing.map((binding) => commandOf(binding, 'up', input, at)),
     ...(tap === null ? [] : [commandOf(tap, 'tap', input, at)]),
   ]

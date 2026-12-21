@@ -171,7 +171,10 @@ from one another, a reply going to whichever holds its route, and the menus name
 collection their items are drawn from, begin `menus-` (the menus' `namespace` parameter), as none of the toolbar's own
 ids does. So a menu item and a button are different parts whatever their identities, a reference from the platform says
 by its id alone whose part it is, and the app labels and disables the menus' items apart from the buttons
-(`menuItemLabels`, `disabledMenuItems`).
+(`menuItemLabels`, `disabledMenuItems`). Space on a checkbox item toggles it as it goes down, and its coming up presses
+no button: a release runs no binding the search comes to after the one that took the press, bound to a release or not
+(bindings.js), so the toolbar's Space-up press, in a scope outside the menu's, doesn't close the menu, which the APG
+keeps open.
 
 ## Case 5: a combobox
 

@@ -1640,6 +1640,71 @@ local function key_parse_key_query(press, syntax)
 end
 
 ---@param state any The state
+---@param scopes any The scopes searched, innermost first
+---@param binding any A binding
+---@param refs any Other bindings
+local function comes_before(state, scopes, binding, refs)
+  local flat, size = {}, 0
+  for i = 1, #scopes do
+    local scope = scopes[i]
+    local kept, size2 = {}, 0
+    for i2 = 1, #state.tables do
+      local table = state.tables[i2]
+      if table.scope == scope then
+        size2 = size2 + 1
+        kept[size2] = state.tables[i2]
+      end
+    end
+    local flat2, size3 = {}, 0
+    for i3 = 1, #kept do
+      local table2 = kept[i3]
+      local mapped = {}
+      for i4 = 1, #table2.bindings do
+        mapped[i4] = ref_of(table2.bindings[i4], i4 - 1, table2.bindings)
+      end
+      local part2 = mapped
+      for k = 1, #part2 do
+        size3 = size3 + 1
+        flat2[size3] = part2[k]
+      end
+    end
+    local part = flat2
+    for k = 1, #part do
+      size = size + 1
+      flat[size] = part[k]
+    end
+  end
+  local order = flat
+  local found = -1
+  for i5 = 1, #order do
+    local ref = order[i5]
+    if (ref.scope == binding.scope) and (ref.id == binding.id) then
+      found = i5 - 1
+      break
+    end
+  end
+  local at = found
+  local all = true
+  for i6 = 1, #refs do
+    local ref2 = refs[i6]
+    local found2 = -1
+    for i7 = 1, #order do
+      local one = order[i7]
+      if (one.scope == ref2.scope) and (one.id == ref2.id) then
+        found2 = i7 - 1
+        break
+      end
+    end
+    local other = found2
+    if not ((other == (-1)) or (at < other)) then
+      all = false
+      break
+    end
+  end
+  return all
+end
+
+---@param state any The state
 ---@param ref any A binding
 local function binding_of(state, ref)
   local found = nil
@@ -1766,7 +1831,15 @@ local function release(state, id, input, where)
     size4 = size4 + 1
     list2[size4] = owed_scopes[i]
   end
-  local leader = first_running(state, "up", down.device, down.query, { open = open, owed = owed, scopes = list2, where = where })
+  local scopes = list2
+  local first = first_running(state, "up", down.device, down.query, { open = open, owed = owed, scopes = scopes, where = where })
+  local chosen2
+  if ((first == nil) or is_among(first, owed)) or (not comes_before(state, scopes, first, owed)) then
+    chosen2 = nil
+  else
+    chosen2 = first
+  end
+  local leader = chosen2
   local kept4, size5 = {}, 0
   for i5 = 1, #owed do
     local ref3 = owed[i5]
@@ -1795,15 +1868,15 @@ local function release(state, id, input, where)
     end
   end
   local releasing = kept5
-  local chosen2
+  local chosen3
   if down.timing then
-    chosen2 = first_there(state, "tap", down.device, down.query, where)
+    chosen3 = first_there(state, "tap", down.device, down.query, where)
   else
-    chosen2 = nil
+    chosen3 = nil
   end
-  local tap = chosen2
+  local tap = chosen3
   local list4, size7 = {}, 0
-  local list5 = ((leader == nil) or is_among(leader, owed)) and ({}) or ({ command_of(leader, "up", input, where) })
+  local list5 = (leader == nil) and ({}) or ({ command_of(leader, "up", input, where) })
   for i = 1, #list5 do
     size7 = size7 + 1
     list4[size7] = list5[i]
@@ -1823,9 +1896,9 @@ local function release(state, id, input, where)
     list4[size7] = list6[i]
   end
   local ran = list4
-  local chosen3
+  local chosen4
   if (#ran) == 0 then
-    chosen3 = {}
+    chosen4 = {}
   else
     local list7, size8 = {}, 0
     for i = 1, #ran do
@@ -1834,9 +1907,9 @@ local function release(state, id, input, where)
     end
     size8 = size8 + 1
     list7[size8] = consume
-    chosen3 = list7
+    chosen4 = list7
   end
-  return state, chosen3
+  return state, chosen4
 end
 
 --- The name lookups give a pointer's button

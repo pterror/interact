@@ -215,6 +215,19 @@ describe('releases', () => {
     expect(keys.ran).toEqual(['hold:press', 'other:up', 'hold:up'])
   })
 
+  test('gives no outer scope the release of a press an inner one took', () => {
+    const keys = run([
+      { bindings: [bind('press', { keys: ['space:up'] })], scope: 'app' },
+      { bindings: [bind('toggle', { keys: ['space'] })], scope: 'menu' },
+    ])
+    const menu = { path: [scope('menu'), scope('app')], text: false }
+    keys.down(' ', { code: 'Space', where: menu })
+    keys.up(' ', { code: 'Space', where: menu })
+    keys.down(' ', { code: 'Space' })
+    keys.up(' ', { code: 'Space' })
+    expect(keys.ran).toEqual(['toggle:press', 'press:up'])
+  })
+
   test('gives the release only to the ran binding', () => {
     const keys = run([
       {

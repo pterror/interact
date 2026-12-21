@@ -403,6 +403,11 @@ describe('the toolbar', () => {
     run.key('Enter')
     run.key(' ')
     expect(run.effects).toEqual([{ id: 1, op: { items: ['wrap'], type: 'add' }, type: 'change', value: 'checked' }])
+    // Space toggles as it goes down, and its coming up presses no button: the menu stays open
+    expect([run.view().focus, partsIn(run.view().root).some((one) => one.role === 'menu' && !one.hidden)]).toEqual([
+      { item: 'wrap', part: 'menus-item' },
+      true,
+    ])
     const wrap = () =>
       partsIn(partsIn(run.view().root).find((one) => one.role === 'menu')).find((one) => one.item === 'wrap')
     expect(wrap()?.aria['checked']).toBe(true)

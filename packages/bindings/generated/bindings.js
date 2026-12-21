@@ -1731,6 +1731,53 @@ function keyParseKeyQuery(press, syntax) {
 }
 
 /**
+ * `findIndex` of comesBefore's, as a loop
+ */
+function comesBeforeFindIndex(list, binding) {
+  let at = 0
+  while (at < list.length) {
+    const ref = list[at]
+    if (ref.scope === binding.scope && ref.id === binding.id) {
+      return at
+    }
+    at = at + 1
+  }
+  return -1
+}
+
+/**
+ * `findIndex` of comesBefore's, as a loop
+ */
+function comesBeforeFindIndex2(list, ref) {
+  let at = 0
+  while (at < list.length) {
+    const one = list[at]
+    if (one.scope === ref.scope && one.id === ref.id) {
+      return at
+    }
+    at = at + 1
+  }
+  return -1
+}
+
+/**
+ * @param state - The state
+ * @param scopes - The scopes searched, innermost first
+ * @param binding - A binding
+ * @param refs - Other bindings
+ */
+function comesBefore(state, scopes, binding, refs) {
+  const order = scopes.flatMap((scope) =>
+    state.tables.filter((table) => table.scope === scope).flatMap((table2) => table2.bindings.map(refOf)),
+  )
+  const at = comesBeforeFindIndex(order, binding)
+  return refs.every((ref) => {
+    const other = comesBeforeFindIndex2(order, ref)
+    return other === -1 || at < other
+  })
+}
+
+/**
  * `some` of bindingOf's, as a loop
  */
 function bindingOfSome(list, ref) {
@@ -1866,19 +1913,16 @@ function release(state, id, input, where) {
   const owed = took.filter((ref, index) => releaseFindIndex(took, ref) === index)
   const open = scopesOf(where)
   const owedScopes = owed.map((ref2) => ref2.scope).filter((scope) => !open.includes(scope))
-  const leader = firstRunning(state, 'up', down.device, down.query, {
-    open,
-    owed,
-    scopes: [...open, ...owedScopes],
-    where,
-  })
+  const scopes = [...open, ...owedScopes]
+  const first = firstRunning(state, 'up', down.device, down.query, { open, owed, scopes, where })
+  const leader = first === null || isAmong(first, owed) || !comesBefore(state, scopes, first, owed) ? null : first
   const releasing = owed
     .map((ref3) => bindingOf(state, ref3))
     .filter((binding) => binding !== null)
     .filter((binding2) => releaseSome(binding2.loose ? down.query.bare : down.query.exact, binding2, down))
   const tap = down.timing ? firstThere(state, 'tap', down.device, down.query, where) : null
   const ran = [
-    ...(leader === null || isAmong(leader, owed) ? [] : [commandOf(leader, 'up', input, where)]),
+    ...(leader === null ? [] : [commandOf(leader, 'up', input, where)]),
     ...releasing.map((binding3) => commandOf(binding3, 'up', input, where)),
     ...(tap === null ? [] : [commandOf(tap, 'tap', input, where)]),
   ]
