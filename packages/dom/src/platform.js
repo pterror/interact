@@ -541,7 +541,6 @@ function domPlatform(options) {
       kept.part = part
       kept.placed = true
     }
-    reflect(element, part)
     if (part.popup !== null) {
       popups.push(key)
     }
@@ -785,6 +784,11 @@ function domPlatform(options) {
         release(key)
         placed.delete(key)
       }
+    }
+    // Once every part is in its place: an element just made is drawn before what holds it is, and outside the root it
+    // will be in, its reflection would find nothing
+    for (const record of placed.values()) {
+      reflect(record.element, record.part)
     }
     showPopups()
     applyHostStates(view)
