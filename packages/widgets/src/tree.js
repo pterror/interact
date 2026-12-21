@@ -813,7 +813,7 @@ function onCell(state) {
  * @returns {i32} How many cells a row has: one per column, and the actions cell after them where a treegrid has one
  */
 function cellsOf(state) {
-  return state.columns.length > 0 && state.actions !== null ? (state.columns.length + 1) | 0 : state.columns.length
+  return (state.columns.length > 0 && state.actions !== null ? state.columns.length + 1 : state.columns.length) | 0
 }
 
 /**
@@ -987,7 +987,7 @@ function timedCommand(w, impl, state, input) {
       if (input.item === null || cellsOf(state) === state.columns.length) {
         return [state, []]
       }
-      const cell = state.columns.length
+      const cell = state.columns.length | 0
       const [moved, made] = w.navigate(w, impl, { ...state, cell }, { item: input.item, type: 'toItem' }, [])
       const hit = rowOf(moved, input.item)
       return hit === null ? [moved, made] : [moved, [...made, ...actionsAsked(hit.item, hit.disabled)]]

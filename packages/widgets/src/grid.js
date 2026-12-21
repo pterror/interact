@@ -834,7 +834,7 @@ function cellsFor(impl, state, placed) {
   }
   const actions = actionsCell({
     active: active && state.cell === 1,
-    column: column + 1,
+    column: (column + 1) | 0,
     disabled,
     item,
     label: state.actions,
