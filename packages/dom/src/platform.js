@@ -117,6 +117,45 @@ const REFLECTED = [
 ]
 
 /**
+ * @param {ShadowRoot | Document} tree - A tree
+ * @param {string} id - An id
+ * @returns {Element | null} Its element of that id
+ */
+function byId(tree, id) {
+  return tree.querySelector(`#${CSS.escape(id)}`)
+}
+
+/**
+ * Points an element's reference, by ARIA's element reflection, at the elements of the ids it names that its shadow
+ * root lacks, found in the trees the root is drawn in, outward; in the document, or where every id is in the root, the
+ * attribute's own references stand
+ * @param {Element} element - The element
+ * @param {string} property - The reflecting property (`ariaControlsElements`)
+ * @param {string} ids - The ids, space separated
+ * @returns {void}
+ */
+function reflectAcross(element, property, ids) {
+  const root = element.getRootNode()
+  const names = ids.split(' ').filter((id) => id !== '')
+  if (!(root instanceof ShadowRoot) || names.every((id) => byId(root, id) !== null)) {
+    return
+  }
+  const found = names.flatMap((id) => {
+    const own = byId(root, id)
+    if (own !== null) {
+      return [own]
+    }
+    let tree = root.host.getRootNode()
+    while (tree instanceof ShadowRoot && byId(tree, id) === null) {
+      tree = tree.host.getRootNode()
+    }
+    const outer = tree instanceof ShadowRoot || tree instanceof Document ? byId(tree, id) : null
+    return outer === null ? [] : [outer]
+  })
+  Reflect.set(element, property, found)
+}
+
+/**
  * @param {Element} element - An element
  * @returns {boolean} Whether it is a popover shown now
  */
@@ -432,7 +471,9 @@ function domPlatform(options) {
   })
 
   /**
-   * Points a part's references to elements outside the widget that have no id at them, by ARIA's element reflection
+   * Points a part's references to elements outside the widget that have no id at them, by ARIA's element reflection;
+   * and an id the app gives (a string) that names no element of the widget's shadow root at the element of that id
+   * outside the root, which an id reference can't reach across the boundary and reflection can
    * @param {HTMLElement} element - The part's element
    * @param {Part} part - The part
    * @returns {void}
@@ -440,6 +481,10 @@ function domPlatform(options) {
   const reflect = (element, part) => {
     for (const [name, property, many] of REFLECTED) {
       const value = part.aria[String(name)]
+      if (typeof value === 'string' && many === true && String(property) in element) {
+        reflectAcross(element, String(property), value)
+        continue
+      }
       if (
         typeof value !== 'object' ||
         value === null ||

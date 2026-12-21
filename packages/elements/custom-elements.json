@@ -7786,6 +7786,14 @@
         {
           "attributes": [
             {
+              "description": "The widget's `pause`",
+              "fieldName": "pause",
+              "name": "pause",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
               "description": "The widget's `vertical`",
               "fieldName": "vertical",
               "name": "vertical",
@@ -7831,8 +7839,20 @@
               "name": "active"
             },
             {
+              "description": "A part in state `disclosure` (`item`), beside its own name",
+              "name": "disclosure"
+            },
+            {
               "description": "A part in state `disabled` (`item`), beside its own name",
               "name": "disabled"
+            },
+            {
+              "description": "A part in state `expanded` (`item`), beside its own name",
+              "name": "expanded"
+            },
+            {
+              "description": "A part in state `menu` (`item`), beside its own name",
+              "name": "menu"
             },
             {
               "description": "A part in state `pressed` (`item`), beside its own name",
@@ -7841,6 +7861,10 @@
             {
               "description": "A part in state `toggle` (`item`), beside its own name",
               "name": "toggle"
+            },
+            {
+              "description": "A part in state `onMenu` (`toolbar`), beside its own name",
+              "name": "onMenu"
             },
             {
               "description": "A part in state `rtl` (`toolbar`), beside its own name",
@@ -7853,6 +7877,10 @@
           ],
           "cssStates": [
             {
+              "description": "`toolbar` is `onMenu`",
+              "name": "onMenu"
+            },
+            {
               "description": "`toolbar` is `rtl`",
               "name": "rtl"
             },
@@ -7862,8 +7890,22 @@
             }
           ],
           "customElement": true,
-          "description": "The toolbar of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/): a row of the app's buttons,\ndrawn by the host (by default as their labels), one stop in the tab order, the arrows moving among them. `items` is\nthe buttons' identities in order, and `pressed` the toggle buttons pressed; each is the app's when its prop is given,\nand the component's own otherwise, starting from `defaultItems` or `defaultPressed`. `toggles` are the buttons that\nare toggle buttons; a press on one flips it, told to the app, which settles it, and a press on any other is the\n`press` event, its `item` the button. A disabled button (`disabledItems`) stays focusable and does nothing.\n`vertical` runs the toolbar down the page, and `direction` (`ltr` when not given) is the writing direction. The\ntoolbar never changes the buttons.",
+          "description": "The toolbar of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/): a row of the app's buttons,\ndrawn by the host (by default as their labels), one stop in the tab order, the arrows moving among them. `items` is\nthe buttons' identities in order, and `pressed` the toggle buttons pressed; each is the app's when its prop is given,\nand the component's own otherwise, starting from `defaultItems` or `defaultPressed`. `toggles` are the buttons that\nare toggle buttons; a press on one flips it, told to the app, which settles it, and a press on any other is the\n`press` event, its `item` the button. A disabled button (`disabledItems`) stays focusable and does nothing.\n`vertical` runs the toolbar down the page, and `direction` (`ltr` when not given) is the writing direction. The\ntoolbar never changes the buttons.\n\n`disclosures` are disclosure buttons: each shows and hides the app's element whose id `controls` gives by its\nidentity's text, `expanded` (or `defaultExpanded`) those showing theirs, a press flipping one, told as a change the\napp settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its\nmenu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's\n`itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),\nan item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu\nitem's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside\nthe root by ARIA's element reflection (the DOM platform's).",
           "events": [
+            {
+              "description": "`checked` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "checkedchange",
+              "type": {
+                "text": "CustomEvent<{ value: ToolbarProps['checked'] }>"
+              }
+            },
+            {
+              "description": "`expanded` changes: `detail.value` is the value after the change; canceling the event refuses it",
+              "name": "expandedchange",
+              "type": {
+                "text": "CustomEvent<{ value: ToolbarProps['expanded'] }>"
+              }
+            },
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
               "name": "itemschange",
@@ -7936,6 +7978,95 @@
               "type": {
                 "text": "ToolbarProps['defaultPressed']"
               }
+            },
+            {
+              "description": "The widget's `disclosures`",
+              "kind": "field",
+              "name": "disclosures",
+              "type": {
+                "text": "ToolbarProps['disclosures']"
+              }
+            },
+            {
+              "description": "The bound value `expanded` now; a change to it is a `expandedchange` event",
+              "kind": "field",
+              "name": "expanded",
+              "type": {
+                "text": "ToolbarProps['expanded']"
+              }
+            },
+            {
+              "description": "The widget's `defaultExpanded`",
+              "kind": "field",
+              "name": "defaultExpanded",
+              "type": {
+                "text": "ToolbarProps['defaultExpanded']"
+              }
+            },
+            {
+              "description": "The widget's `controls`",
+              "kind": "field",
+              "name": "controls",
+              "type": {
+                "text": "ToolbarProps['controls']"
+              }
+            },
+            {
+              "description": "The widget's `submenus`",
+              "kind": "field",
+              "name": "submenus",
+              "type": {
+                "text": "ToolbarProps['submenus']"
+              }
+            },
+            {
+              "description": "The widget's `itemKinds`",
+              "kind": "field",
+              "name": "itemKinds",
+              "type": {
+                "text": "ToolbarProps['itemKinds']"
+              }
+            },
+            {
+              "description": "The widget's `itemGroups`",
+              "kind": "field",
+              "name": "itemGroups",
+              "type": {
+                "text": "ToolbarProps['itemGroups']"
+              }
+            },
+            {
+              "description": "The widget's `groupLabels`",
+              "kind": "field",
+              "name": "groupLabels",
+              "type": {
+                "text": "ToolbarProps['groupLabels']"
+              }
+            },
+            {
+              "description": "The bound value `checked` now; a change to it is a `checkedchange` event",
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "ToolbarProps['checked']"
+              }
+            },
+            {
+              "description": "The widget's `defaultChecked`",
+              "kind": "field",
+              "name": "defaultChecked",
+              "type": {
+                "text": "ToolbarProps['defaultChecked']"
+              }
+            },
+            {
+              "description": "The widget's `pause`",
+              "kind": "field",
+              "name": "pause",
+              "type": {
+                "text": "ToolbarProps['pause']"
+              },
+              "attribute": "pause"
             },
             {
               "description": "The widget's `vertical`",

@@ -132,4 +132,14 @@ const indexedMenuImplementations = {
 /** Menus over indexed items */
 const indexedMenu = menu(indexedMenuImplementations)
 
-export { indexedMenu, indexedMenuImplementations }
+export {
+  indexedMenu,
+  indexedMenuImplementations,
+  menuDisabled,
+  menuGroup,
+  menuGroupLabel,
+  menuKind,
+  menuLevel,
+  menuOpens,
+  menuSize,
+}

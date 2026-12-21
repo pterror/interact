@@ -31,17 +31,16 @@ import { part } from '@pterror/interact-behavior/view'
 
 import { drain } from './listbox-commands.js'
 import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
-import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
 import { toTypeahead, typeaheadReady, typeaheadReply, typing } from './listbox-typeahead.js'
 import { taken } from './routes.js'
 
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
-/** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
+/** @import { SelectionInput, SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { TypeaheadState } from '@pterror/interact-behavior/typeahead' */
 /** @import { ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { CommandInput } from './listbox-commands.js' */
-/** @import { SelectionChangeEffect } from './listbox-selection.js' */
+
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
 /** @import { Reply, Result, Route } from './routes.js' */
 
@@ -111,7 +110,7 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'pointer', phase: string, part: string | null, item: ItemId | null }>
  *   | Readonly<{ type: 'collection', collection: C }>
  *   | Readonly<{ type: 'selected', items: readonly ItemId[] }>
- *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
+ *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'checked', id: i53 }>
  *   | Readonly<{ type: 'stop' }>
  *   | Reply<ItemId | null>
  *   | Readonly<{ type: 'time', now: number }>
@@ -122,7 +121,7 @@ import { taken } from './routes.js'
 /**
  * What leaves the menus: the questions they let out and their cancels, the changes to the items checked (as a
  * selection), and a plain item's action
- * @typedef {NavigationEffect | SelectionChangeEffect | TypeaheadOut | Readonly<{ type: 'action', item: ItemId }>}
+ * @typedef {NavigationEffect | CheckedChangeEffect | TypeaheadOut | Readonly<{ type: 'action', item: ItemId }>}
  *   MenuEffect
  */
 
@@ -327,6 +326,65 @@ function radiosWith(impl, state, item) {
 }
 
 /**
+ * A change to the items checked, for the app, with its id. It names its value `checked`, not the listbox's
+ * `selection`, so menus a widget holds beside a selection of its own (a toolbar's menu buttons beside its toggle
+ * buttons pressed) tell their changes apart from the widget's
+ * @typedef {Readonly<{ type: 'change', value: 'checked', id: i53, op: SetOp }>} CheckedChangeEffect
+ */
+
+/**
+ * Hands selection an input: each change it makes to the items checked becomes optimistic, and goes to the app
+ * @template C, L
+ * @param {MenuState<C, L>} state - The state
+ * @param {SelectionInput} input - The input
+ * @param {readonly MenuEffect[]} out - Effects so far
+ * @returns {Result<MenuState<C, L>, MenuEffect>} The state after
+ */
+function toChecked(state, input, out) {
+  const [next, effects] = selection.step(state.selection, input)
+  const [chosen, made] = checkedChanges(
+    state.chosen,
+    effects.map((effect) => effect.op),
+    [],
+  )
+  const checked = { ...state, chosen, selection: next }
+  return made.length === 0 ? [checked, out] : [checked, [...out, ...made]]
+}
+
+/**
+ * @param {OptimisticState<SetOp>} chosen - The changes not yet settled
+ * @param {readonly SetOp[]} ops - Changes made
+ * @param {readonly CheckedChangeEffect[]} made - The changes for the app so far
+ * @returns {readonly [OptimisticState<SetOp>, readonly CheckedChangeEffect[]]} The changes not settled after, and every
+ *   change for the app
+ */
+function checkedChanges(chosen, ops, made) {
+  const [op] = ops
+  if (op === undefined) {
+    return [chosen, made]
+  }
+  const [next, changes] = optimistic.step(chosen, { op, type: 'change' })
+  /** @type {readonly CheckedChangeEffect[]} */
+  const changed = changes.map((change) => ({ id: change.id, op: change.op, type: 'change', value: 'checked' }))
+  return checkedChanges(next, ops.slice(1), [...made, ...changed])
+}
+
+/**
+ * The items checked as they show changed (the app's, or a change settled)
+ * @template C, L
+ * @param {MenuImplementations<C, L>} impl - The implementations
+ * @param {MenuState<C, L>} state - The state
+ * @returns {MenuState<C, L>} The state after
+ */
+function checkedShown(impl, state) {
+  const items = optimistic
+    .unsettled(state.chosen)
+    .reduce((value, change) => impl.applySelection(value, change.op), state.selected)
+  const [next] = selection.step(state.selection, { items, type: 'value' })
+  return { ...state, selection: next }
+}
+
+/**
  * Checks or unchecks an item: a checkbox item flips, a radio item not checked is checked and the rest of its group
  * unchecked
  * @template C, L
@@ -338,14 +396,14 @@ function radiosWith(impl, state, item) {
  */
 function checkedOne(impl, state, item, out) {
   if (impl.kind(state.collection, item) === 'checkbox') {
-    return toSelection(state, { item, type: 'toggle' }, out)
+    return toChecked(state, { item, type: 'toggle' }, out)
   }
   if (selection.isSelected(state.selection, item)) {
     return [state, out]
   }
   const peers = radiosWith(impl, state, item)
   const kept = selection.selected(state.selection).filter((one) => !peers.includes(one))
-  return toSelection(state, { items: [...kept, item], type: 'replace' }, out)
+  return toChecked(state, { items: [...kept, item], type: 'replace' }, out)
 }
 
 /**
@@ -626,11 +684,12 @@ function stepped(w, impl, state, input) {
       return [{ ...state, collection: input.collection, count: impl.size(shown), shown }, []]
     }
     case 'selected': {
-      return selectionShown(impl, { ...state, selected: input.items }, [])
+      return [checkedShown(impl, { ...state, selected: input.items }), []]
     }
     case 'confirmed':
     case 'rejected': {
-      return selectionSettled(impl, state, { id: input.id, type: input.type }, [])
+      const [chosen] = optimistic.step(state.chosen, { id: input.id, type: input.type })
+      return [checkedShown(impl, { ...state, chosen }), []]
     }
     case 'stop': {
       const [navigated, out] = toNavigation(w, impl, { ...state, reopen: 0, waiting: [] }, { type: 'stop' }, [])
@@ -993,4 +1052,4 @@ function menu(implementations) {
   }
 }
 
-export { menu }
+export { menu, init as menuInit, isOpen as menuOpen, step as menuStep, viewOf as menuView }

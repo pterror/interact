@@ -6,7 +6,7 @@
  */
 
 import { indexGroupedOptions, indexItems } from '@pterror/interact-behavior/indexed-items'
-import { menuParams } from '@pterror/interact-widgets/menu-parts'
+import { indexedMenus, menuParams } from '@pterror/interact-widgets/menu-parts'
 
 import { canon, LUA_CANON, random, toLua } from './test-data.js'
 
@@ -2237,8 +2237,8 @@ const MENU_RUNS = {
       { item, part: pick.pick([null, 'trigger', 'item']), phase: pick.pick(['down', 'up']), type: 'pointer' },
       { collection: menuParams(menuProps(pick), false).collection, type: 'collection' },
       { items: MENU_ITEMS.filter(() => pick.chance(20)), type: 'selected' },
-      { id, type: 'confirmed', value: 'selection' },
-      { id, type: 'rejected', value: 'selection' },
+      { id, type: 'confirmed', value: 'checked' },
+      { id, type: 'rejected', value: 'checked' },
       { type: 'stop' },
       { now: pick.int(4000), type: 'time' },
       { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...MENU_ITEMS]) },
@@ -2255,47 +2255,124 @@ const MENU_RUNS = {
 }
 
 /**
- * Random runs of a toolbar over a list of letters, as the tabs' are made, some of the letters toggle buttons
+ * The menus a toolbar's letters open, at random: `c`, `e` and `r` menu buttons, their items the menus' runs' items
+ * @param {Random} pick - Choices
+ * @returns {unknown} The menus indexed
+ */
+function toolbarMenus(pick) {
+  /** @type {(items: readonly string[]) => readonly string[]} */
+  const some = (items) => items.filter(() => pick.chance(80))
+  return indexedMenus([], {
+    ...menuProps(pick),
+    submenus: { c: some(['u', 'x', 'k', 'l', 'm']), e: some(['n', 'o', 'r']), r: some(['a', 'b']) },
+  })
+}
+
+/** Every command of the toolbar */
+const TOOLBAR_COMMANDS = [
+  'next',
+  'previous',
+  'first',
+  'last',
+  'press',
+  'pick',
+  'arm',
+  'openFirst',
+  'openLast',
+  'menuNext',
+  'menuPrevious',
+  'menuFirst',
+  'menuLast',
+  'menuPick',
+  'menuActivate',
+  'menuToggle',
+  'menuInto',
+  'menuOut',
+  'menuClose',
+  'menuType',
+]
+
+/**
+ * The toolbar's parameters at random, over letters: some toggle buttons, some disclosure buttons, and menu buttons
+ * @param {Random} pick - Choices
+ * @returns {Record<string, unknown>} The parameters, the collection a list of letters
+ */
+function toolbarParams(pick) {
+  const collection = LETTERS.filter(() => pick.chance(80))
+  return {
+    checked: MENU_ITEMS.filter(() => pick.chance(20)),
+    collection,
+    controls: { a: 'panel-a', b: 'panel-b' },
+    count: collection.length,
+    direction: pick.pick(['ltr', 'rtl']),
+    disclosures: LETTERS.filter(() => pick.chance(30)),
+    expanded: LETTERS.filter(() => pick.chance(20)),
+    label: 'Letters',
+    menus: toolbarMenus(pick),
+    pause: 500,
+    pressed: LETTERS.filter(() => pick.chance(20)),
+    toggles: LETTERS.filter(() => pick.chance(50)),
+    vertical: pick.chance(50),
+  }
+}
+
+/**
+ * Random runs of a toolbar over a list of letters, as the tabs' are made, some of the letters toggle buttons, some
+ * disclosure buttons and some menu buttons: each command on any button or menu item, focus and presses on and off
+ * them, the app's values, settles and replies
  * @type {Inputs}
  */
 const TOOLBAR_RUNS = {
   inputs: (pick, state) => {
-    const chosen = isRecord(state) ? count(state['chosen'], 'last') : 0
-    const id = 1 + pick.int(chosen + 1)
+    const last = isRecord(state) ? Math.max(count(state['chosen'], 'last'), count(state['opened'], 'last')) : 0
+    const id = 1 + pick.int(last + 2)
     const collection = LETTERS.filter(() => pick.chance(80))
+    const item = pick.pick([null, 'gone', ...LETTERS, ...MENU_ITEMS])
+    const part = pick.pick([null, 'item', 'menu', 'trigger'])
     return [
-      ...['next', 'previous', 'first', 'last', 'press', 'pick', 'arm'].map((command) => ({
+      ...TOOLBAR_COMMANDS.map((command) => ({
         command,
-        item: pick.pick([null, 'gone', ...LETTERS]),
-        now: 0,
-        text: '',
+        item,
+        now: pick.int(2000),
+        text: pick.pick(['a', 'u', 'm', ' ']),
         type: 'command',
       })),
-      { part: pick.chance(30) ? null : { item: pick.pick(LETTERS), part: 'item' }, type: 'focused' },
+      {
+        part: pick.chance(30) ? null : { item: pick.pick([...LETTERS, ...MENU_ITEMS]), part: 'item' },
+        type: 'focused',
+      },
+      { item, part, phase: pick.pick(['down', 'up']), type: 'pointer' },
       { collection, count: collection.length, type: 'collection' },
       { items: LETTERS.filter(() => pick.chance(30)), type: 'selected' },
-      { id, type: 'confirmed', value: 'selection' },
-      { id, type: 'rejected', value: 'selection' },
-      { params: { toggles: LETTERS.filter(() => pick.chance(50)) }, type: 'params' },
+      { items: LETTERS.filter(() => pick.chance(30)), type: 'expanded' },
+      { items: MENU_ITEMS.filter(() => pick.chance(20)), type: 'checked' },
+      ...['selection', 'expanded', 'checked'].flatMap((value) => [
+        { id, type: 'confirmed', value },
+        { id, type: 'rejected', value },
+      ]),
+      { params: toolbarParams(pick), type: 'params' },
       { type: 'stop' },
-      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS]) },
+      { now: pick.int(4000), type: 'time' },
+      { answer: 1 + pick.int(3), more: false, value: pick.pick([null, ...LETTERS, ...MENU_ITEMS]) },
     ]
   },
-  params: (pick) => {
-    const collection = LETTERS.filter(() => pick.chance(80))
-    return {
-      collection,
-      count: collection.length,
-      direction: 'ltr',
-      label: 'Letters',
-      pressed: LETTERS.filter(() => pick.chance(20)),
-      toggles: LETTERS.filter(() => pick.chance(50)),
-      vertical: pick.chance(50),
-    }
-  },
+  params: (pick) => toolbarParams(pick),
   reads: () => [
-    ...plainReads(['active', 'pressed']),
-    { args: [{ direction: 'rtl', label: 'Letters', vertical: false }], reader: 'view' },
+    ...plainReads(['active', 'pressed', 'expanded', 'checked', 'menuShown']),
+    {
+      args: [
+        {
+          checked: [],
+          controls: { a: 'panel-a' },
+          direction: 'rtl',
+          label: 'Letters',
+          menus: indexedMenus([], { submenus: { c: ['u', 'x'] } }),
+          pause: 500,
+          vertical: false,
+        },
+      ],
+      reader: 'view',
+    },
   ],
 }
 /** The nodes of the tree modules' runs: identities a dictionary could confuse among them */

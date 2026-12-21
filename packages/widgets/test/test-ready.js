@@ -636,6 +636,64 @@ const READY_CASES = [
     widget: 'toolbar',
   },
   {
+    name: 'the toolbar’s disclosure button shows the app’s element and its menu button opens a menu, its items told as actions',
+    run: async ({ press, start }) => {
+      /** @type {unknown[]} */
+      const told = []
+      const format = await start({
+        controls: { find: 'find-panel' },
+        defaultItems: ['bold', 'find', 'insert'],
+        disclosures: ['find'],
+        id: 't',
+        itemKinds: { wrap: 'checkbox' },
+        itemLabels: { bold: 'Bold', find: 'Find', image: 'Image', insert: 'Insert', link: 'Link', wrap: 'Wrap' },
+        label: 'Format',
+        onAction: (/** @type {unknown} */ effect) => told.push(effect),
+        onCheckedChange: (/** @type {unknown} */ value) => told.push(value),
+        onExpandedChange: (/** @type {unknown} */ value) => told.push(value),
+        submenus: { insert: ['image', 'link', 'wrap'] },
+      })
+      const root = format.drawn.getRootNode()
+      /** @returns {Element | null} The element with focus */
+      const focused = () =>
+        'activeElement' in root && root.activeElement instanceof Element ? root.activeElement : null
+      const buttons = () => all(format, '[role="toolbar"] > button')
+      expect(buttons().map((button) => shownText(button))).toEqual(['Bold', 'Find', 'Insert'])
+      const [, find, insert] = buttons()
+      expect([find?.getAttribute('aria-controls'), find?.getAttribute('aria-expanded')]).toEqual([
+        'find-panel',
+        'false',
+      ])
+      expect([insert?.getAttribute('aria-haspopup'), insert?.getAttribute('aria-expanded')]).toEqual(['menu', 'false'])
+      await focus(format, one(format, 'button'))
+      await press(format, 'ArrowRight')
+      await press(format, 'Enter')
+      expect(told).toEqual([['find']])
+      expect(buttons()[1]?.getAttribute('aria-expanded')).toBe('true')
+      await press(format, 'ArrowRight')
+      await press(format, 'ArrowDown')
+      const shown = one(format, '[role="menu"]')
+      expect(shown.hidden).toBe(false)
+      expect(buttons()[2]?.getAttribute('aria-controls')).toBe(shown.id)
+      expect(buttons()[2]?.getAttribute('aria-expanded')).toBe('true')
+      expect(shown.getAttribute('aria-labelledby')).toBe(buttons()[2]?.id ?? null)
+      expect(shownText(focused() ?? shown)).toBe('Image')
+      await press(format, 'ArrowUp')
+      expect(focused()?.getAttribute('role')).toBe('menuitemcheckbox')
+      await press(format, ' ')
+      expect(told.slice(1)).toEqual([['wrap']])
+      await press(format, 'Escape')
+      expect(one(format, '[role="menu"]').hidden).toBe(true)
+      expect(focused()).toBe(buttons()[2] ?? null)
+      await press(format, 'Enter')
+      await press(format, 'ArrowDown')
+      await press(format, 'Enter')
+      expect(told.slice(2)).toEqual([{ item: 'link', type: 'action' }])
+      expect(focused()).toBe(buttons()[2] ?? null)
+    },
+    widget: 'toolbar',
+  },
+  {
     name: 'the tree opens a branch by Right and moves into it, closes it by Left, and selects and activates a node',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */

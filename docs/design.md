@@ -153,6 +153,23 @@ item mustn't carry) is a small facet in the page; open whether `mark` should tak
 - `side: 'left'` puts the popover beside its anchor on the left, ending where the anchor starts, placed by `right` so
   its width is never needed: a block menu opening beside a handle at the left of its block.
 
+**The ready toolbar's disclosure and menu buttons (`widgets`' `toolbar`, `disclosures`, `submenus`).** Beside its plain
+and toggle buttons, a toolbar holds two more kinds of tool. A disclosure button shows and hides an element of the app's,
+which it names by its id (`controls`, drawn as `aria-controls`); the buttons expanded are a set the app settles, as the
+toggle buttons pressed are (`expanded`, its own change event). An id reference can't cross a shadow root's boundary, so
+where the toolbar is drawn in one (the custom element) and the id names no element of that root, the DOM platform points
+the button at the element of that id outside the root by ARIA's element reflection (`ariaControlsElements`, which leaves
+the attribute empty); every engine the browser tests run takes it, and axe with it. A button that opens a submenu of the
+menus' collection is a menu button, and its menu is the menus' own (`menu`), held in the toolbar's state and stepped by
+it: their moves, submenus, checkbox and radio items, typeahead and dismissal are the menus', their items checked the
+toolbar's `checked`, an item activated the `action` event. Across the page Down and Up open a menu button's menu on its
+first or last item, as the APG's menu button has them; down the page they move, and Enter and Space open it. The menus'
+effects leave the toolbar as the menus make them, which the code generator needs (a widget's effects are threaded
+through the functions that make them, never handled as data): so the menus and the toolbar count their questions' ids on
+from one another, a reply going to whichever holds its route, and the menus name their changes `checked`, apart from the
+`selection` of the toggle buttons pressed. The menus draw their items as `item` parts as the toolbar draws its buttons;
+the two are told apart by identity, so a menu item's identity is never a button's.
+
 ## Case 5: a combobox
 
 DOM focus stays in a text field; the list is a popover. Adds `textValue` (Observable and Set over a field's value). The

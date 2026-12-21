@@ -319,7 +319,7 @@ describe('the menu button', () => {
       run.key(pressed)
     }
     run.key(' ')
-    expect(run.effects).toEqual([{ id: 1, op: { items: ['bold'], type: 'add' }, type: 'change', value: 'selection' }])
+    expect(run.effects).toEqual([{ id: 1, op: { items: ['bold'], type: 'add' }, type: 'change', value: 'checked' }])
     expect(partIn(run.view(), 'item', 'bold')?.aria['checked']).toBe(true)
     expect(menusIn(run.view())).toHaveLength(1)
     run.key(' ')
@@ -350,7 +350,7 @@ describe('the menu button', () => {
       run.key(pressed)
     }
     run.key(' ')
-    run.send({ id: 1, type: 'rejected', value: 'selection' })
+    run.send({ id: 1, type: 'rejected', value: 'checked' })
     expect(partIn(run.view(), 'item', 'bold')?.aria['checked']).toBe(false)
   })
 
@@ -656,7 +656,7 @@ describe('the menus', () => {
           {
             id: 1 + below(draw, 3),
             type: pick(draw, /** @type {const} */ (['confirmed', 'rejected'])),
-            value: 'selection',
+            value: 'checked',
           },
           { type: 'stop' },
         ])

@@ -152,7 +152,7 @@ function isCheckedChange(effect) {
     'type' in effect &&
     effect.type === 'change' &&
     'value' in effect &&
-    effect.value === 'selection' &&
+    effect.value === 'checked' &&
     'id' in effect &&
     typeof effect.id === 'number' &&
     'op' in effect
@@ -209,7 +209,7 @@ function checkedInput(value) {
  * @returns {Input} The menus told it was confirmed or refused
  */
 function checkedSettled(id, confirmed) {
-  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'selection' }
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'checked' }
 }
 
 /**
@@ -250,7 +250,7 @@ function wired(implementations) {
 const MENU_VALUES = {
   checked: {
     apply: applyChecked,
-    change: 'selection',
+    change: 'checked',
     initial: checkedOf,
     input: checkedInput,
     isChange: isCheckedChange,
@@ -270,4 +270,4 @@ const MENU_VALUES = {
 }
 
 export { indexedMenuImplementations as READY_MENU_IMPLEMENTATIONS } from './indexed-menu.js'
-export { MENU_VALUES, menuParams, paramsInput, wired }
+export { MENU_VALUES, indexedMenus, menuParams, paramsInput, wired }

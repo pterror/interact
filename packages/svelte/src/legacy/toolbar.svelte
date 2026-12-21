@@ -10,8 +10,17 @@
    * `vertical` runs the toolbar down the page, and `direction` (`ltr` when not given) is the writing direction. The
    * toolbar never changes the buttons.
    *
+   * `disclosures` are disclosure buttons: each shows and hides the app's element whose id `controls` gives by its
+   * identity's text, `expanded` (or `defaultExpanded`) those showing theirs, a press flipping one, told as a change the
+   * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
+   * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
+   * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
+   * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
+   * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
+   * the root by ARIA's element reflection (the DOM platform's).
+   *
    * Svelte draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates.
-   * Each bound value is a bindable prop (`bind:items`), and `on<Value>Change` is told each change.
+   * Each bound value is a bindable prop (`bind:checked`), and `on<Value>Change` is told each change.
    * The `item` slot draws an item the host draws (given `item` and `collection`), by default as its identity.
    *
    * For Svelte 3 and 4.
@@ -19,6 +28,10 @@
   import { ready } from '../toolbar.js'
   import Ready from './ready.svelte'
 
+  /** @type {import('../ready.js').PropsOf<typeof ready>['checked']} */
+  export let checked = undefined
+  /** @type {import('../ready.js').PropsOf<typeof ready>['expanded']} */
+  export let expanded = undefined
   /** @type {import('../ready.js').PropsOf<typeof ready>['items']} */
   export let items = undefined
   /** @type {import('../ready.js').PropsOf<typeof ready>['pressed']} */
@@ -26,7 +39,11 @@
 
   /** @type {(prop: string, written: unknown) => void} */
   const write = (prop, written) => {
-    if (prop === 'items') {
+    if (prop === 'checked') {
+      checked = written
+    } else if (prop === 'expanded') {
+      expanded = written
+    } else if (prop === 'items') {
       items = written
     } else if (prop === 'pressed') {
       pressed = written
@@ -34,4 +51,4 @@
   }
 </script>
 
-<Ready {ready} props={{ ...$$restProps, items, pressed }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>
+<Ready {ready} props={{ ...$$restProps, checked, expanded, items, pressed }} {write}><svelte:fragment slot="item" let:item let:collection let:label><slot name="item" {item} {collection}>{label}</slot></svelte:fragment></Ready>

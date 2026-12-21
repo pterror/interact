@@ -7,9 +7,19 @@
  * `press` event, its `item` the button. A disabled button (`disabledItems`) stays focusable and does nothing.
  * `vertical` runs the toolbar down the page, and `direction` (`ltr` when not given) is the writing direction. The
  * toolbar never changes the buttons.
+ *
+ * `disclosures` are disclosure buttons: each shows and hides the app's element whose id `controls` gives by its
+ * identity's text, `expanded` (or `defaultExpanded`) those showing theirs, a press flipping one, told as a change the
+ * app settles. A button that is a key of `submenus` is a menu button: a press, or Down or Up across the page, opens its
+ * menu, the items `submenus` gives it (any of which may open a submenu of its own), with the menu button's
+ * `itemKinds`, `itemGroups`, `groupLabels` and `checked` (or `defaultChecked`) as the menus have them (menu-parts.js),
+ * an item activated the `action` event. Buttons and menu items share `itemLabels` and `disabledItems`, and a menu
+ * item's identity is never a button's. Drawn in a shadow root, a disclosure button reaches an element of the id outside
+ * the root by ARIA's element reflection (the DOM platform's).
  */
 
 import { indexedToolbarImplementations } from './indexed-toolbar.js'
+import { indexedMenus } from './menu-parts.js'
 import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 import { toolbarMessages } from './toolbar-messages.js'
 import { toolbar } from './toolbar.js'
@@ -17,8 +27,9 @@ import { toolbar } from './toolbar.js'
 /** @import { SetOp } from '@pterror/interact-behavior/selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
-/** @import { ListboxImplementations } from './listbox.js' */
-/** @import { Toolbar, ToolbarInput, ToolbarParams } from './toolbar.js' */
+/** @import { IndexedMenu } from './indexed-menu.js' */
+/** @import { MenuItemKind } from './menu.js' */
+/** @import { Toolbar, ToolbarImplementations, ToolbarInput, ToolbarParams } from './toolbar.js' */
 
 /** @typedef {number} i53 */
 
@@ -26,10 +37,14 @@ import { toolbar } from './toolbar.js'
  * The toolbar's props as a component. `items` are the buttons, in order (`defaultItems` where the component keeps them
  * itself), `itemLabels` their labels by their identities' text (what a button is drawn as by default; one without a
  * label is labelled by that text), and `disabledItems` those that don't apply now; `toggles` the toggle buttons, and
- * `pressed` those pressed (`defaultPressed` where the component keeps them); `vertical` whether it runs down the page;
- * `direction` its writing direction; `label` its accessible name, if it has no visible label; `implementations` the
- * implementations to swap for the ready ones (`null` lets a Neighbor question leave the widget, for
- * `hostImplementations` to answer)
+ * `pressed` those pressed (`defaultPressed` where the component keeps them); `disclosures` the disclosure buttons,
+ * `expanded` those showing what they control (`defaultExpanded` where the component keeps them), and `controls` the id
+ * of the element each controls; `submenus` the items of the menu each menu button, or menu item, opens, with
+ * `itemKinds`, `itemGroups` and `groupLabels` as the menus have them, and `checked` their items checked
+ * (`defaultChecked` where the component keeps them); `pause` how long the menus' typeahead keeps typed text (ms);
+ * `vertical` whether it runs down the page; `direction` its writing direction; `label` its accessible name, if it has
+ * no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor question
+ * leave the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
@@ -38,15 +53,29 @@ import { toolbar } from './toolbar.js'
  *   toggles?: readonly ItemId[] | undefined,
  *   pressed?: readonly ItemId[] | undefined,
  *   defaultPressed?: readonly ItemId[] | undefined,
+ *   disclosures?: readonly ItemId[] | undefined,
+ *   expanded?: readonly ItemId[] | undefined,
+ *   defaultExpanded?: readonly ItemId[] | undefined,
+ *   controls?: Readonly<{ [item: string]: string }> | undefined,
+ *   submenus?: Readonly<{ [item: string]: readonly ItemId[] }> | undefined,
+ *   itemKinds?: Readonly<{ [item: string]: MenuItemKind }> | undefined,
+ *   itemGroups?: Readonly<{ [item: string]: string }> | undefined,
+ *   groupLabels?: Readonly<{ [group: string]: string }> | undefined,
+ *   checked?: readonly ItemId[] | undefined,
+ *   defaultChecked?: readonly ItemId[] | undefined,
+ *   pause?: number | undefined,
  *   vertical?: boolean | undefined,
  *   direction?: 'ltr' | 'rtl' | undefined,
  *   label?: string | null | undefined,
- *   implementations?: Partial<ListboxImplementations<IndexedItems>> | undefined,
+ *   implementations?: Partial<ToolbarImplementations<IndexedItems, IndexedMenu, IndexedItems>> | undefined,
  * }>} ToolbarProps
  */
 
-/** @typedef {ListboxImplementations<IndexedItems>} Implementations */
-/** @typedef {ToolbarInput<IndexedItems>} Input */
+/** @typedef {ToolbarImplementations<IndexedItems, IndexedMenu, IndexedItems>} Implementations */
+/** @typedef {ToolbarInput<IndexedItems, IndexedMenu>} Input */
+
+/** How long the menus' typeahead keeps typed text (ms), as the menus' components have it */
+const PAUSE = 500
 
 /**
  * @param {ToolbarProps} props - The props
@@ -66,15 +95,44 @@ function pressedOf(props) {
 
 /**
  * @param {ToolbarProps} props - The props
- * @returns {ToolbarParams<IndexedItems>} The toolbar's parameters
+ * @returns {readonly ItemId[]} The disclosure buttons expanded as the component starts with them
+ */
+function expandedOf(props) {
+  return props.expanded ?? props.defaultExpanded ?? []
+}
+
+/**
+ * @param {ToolbarProps} props - The props
+ * @returns {readonly ItemId[]} The menus' items checked as the component starts with them
+ */
+function checkedOf(props) {
+  return props.checked ?? props.defaultChecked ?? []
+}
+
+/**
+ * @param {ToolbarProps} props - The props
+ * @returns {ToolbarParams<IndexedItems, IndexedMenu>} The toolbar's parameters
  */
 function paramsOf(props) {
   const items = itemsOf(props)
   return {
+    checked: checkedOf(props),
     collection: indexedOptions(items, props),
+    controls: props.controls ?? {},
     count: items.length,
     direction: props.direction ?? 'ltr',
+    disclosures: props.disclosures ?? [],
+    expanded: expandedOf(props),
     label: props.label ?? null,
+    menus: indexedMenus([], {
+      disabledItems: props.disabledItems,
+      groupLabels: props.groupLabels,
+      itemGroups: props.itemGroups,
+      itemKinds: props.itemKinds,
+      itemLabels: props.itemLabels,
+      submenus: props.submenus,
+    }),
+    pause: props.pause ?? PAUSE,
     pressed: pressedOf(props),
     toggles: props.toggles ?? [],
     vertical: props.vertical ?? false,
@@ -82,7 +140,7 @@ function paramsOf(props) {
 }
 
 /**
- * @param {ToolbarParams<IndexedItems>} params - New parameters
+ * @param {ToolbarParams<IndexedItems, IndexedMenu>} params - New parameters
  * @returns {Input} The toolbar told them
  */
 function paramsInput(params) {
@@ -91,20 +149,45 @@ function paramsInput(params) {
 
 /**
  * @param {unknown} effect - An effect the toolbar made
- * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the toggle buttons pressed
+ * @param {string} value - The value a change is to
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to that value
  */
-function isPressedChange(effect) {
+function isChangeTo(effect, value) {
   return (
     typeof effect === 'object' &&
     effect !== null &&
     'type' in effect &&
     effect.type === 'change' &&
     'value' in effect &&
-    effect.value === 'selection' &&
+    effect.value === value &&
     'id' in effect &&
     typeof effect.id === 'number' &&
     'op' in effect
   )
+}
+
+/**
+ * @param {unknown} effect - An effect the toolbar made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the toggle buttons pressed
+ */
+function isPressedChange(effect) {
+  return isChangeTo(effect, 'selection')
+}
+
+/**
+ * @param {unknown} effect - An effect the toolbar made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the disclosure buttons expanded
+ */
+function isExpandedChange(effect) {
+  return isChangeTo(effect, 'expanded')
+}
+
+/**
+ * @param {unknown} effect - An effect the toolbar made
+ * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the menus' items checked
+ */
+function isCheckedChange(effect) {
+  return isChangeTo(effect, 'checked')
 }
 
 /**
@@ -135,6 +218,16 @@ function applyPressed(implementations, value, op) {
 }
 
 /**
+ * @param {Implementations} implementations - The implementations the toolbar is wired with
+ * @param {readonly ItemId[]} value - The menus' items checked
+ * @param {SetOp} op - A change to them
+ * @returns {readonly ItemId[]} Those checked after it
+ */
+function applyChecked(implementations, value, op) {
+  return implementations.menu.applySelection(value, op)
+}
+
+/**
  * @param {readonly ItemId[]} value - The buttons, in order, as the app has them
  * @param {ToolbarProps} props - The props: the buttons' labels, and those disabled
  * @returns {Input} The toolbar told them
@@ -161,13 +254,47 @@ function pressedSettled(id, confirmed) {
 }
 
 /**
+ * @param {readonly ItemId[]} value - The disclosure buttons expanded, as the app has them
+ * @returns {Input} The toolbar told them
+ */
+function expandedInput(value) {
+  return { items: value, type: 'expanded' }
+}
+
+/**
+ * @param {i53} id - A change to the disclosure buttons expanded
+ * @param {boolean} confirmed - Whether the app took it
+ * @returns {Input} The toolbar told it was confirmed or refused
+ */
+function expandedSettled(id, confirmed) {
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'expanded' }
+}
+
+/**
+ * @param {readonly ItemId[]} value - The menus' items checked, as the app has them
+ * @returns {Input} The toolbar told them
+ */
+function checkedInput(value) {
+  return { items: value, type: 'checked' }
+}
+
+/**
+ * @param {i53} id - A change to the menus' items checked
+ * @param {boolean} confirmed - Whether the app took it
+ * @returns {Input} The toolbar told it was confirmed or refused
+ */
+function checkedSettled(id, confirmed) {
+  return { id, type: confirmed ? 'confirmed' : 'rejected', value: 'checked' }
+}
+
+/**
  * Never called: the component settles only changes the toolbar tells, and it tells none to the buttons
  * @param {i53} _id - A change to the buttons
  * @param {boolean} _confirmed - Whether the app took it
  * @returns {Input} An input the toolbar takes no notice of
  */
 function itemsSettled(_id, _confirmed) {
-  return { type: 'time' }
+  return { now: 0, type: 'time' }
 }
 
 /**
@@ -187,8 +314,24 @@ function pressedRead(props) {
 }
 
 /**
+ * @param {ToolbarProps} props - The props
+ * @returns {readonly ItemId[] | undefined} The disclosure buttons expanded as the app gives them, if it does
+ */
+function expandedRead(props) {
+  return props.expanded
+}
+
+/**
+ * @param {ToolbarProps} props - The props
+ * @returns {readonly ItemId[] | undefined} The menus' items checked as the app gives them, if it does
+ */
+function checkedRead(props) {
+  return props.checked
+}
+
+/**
  * @param {Implementations} implementations - The implementations
- * @returns {Toolbar<IndexedItems>} The toolbar wired with them
+ * @returns {Toolbar<IndexedItems, IndexedMenu, IndexedItems>} The toolbar wired with them
  */
 function wired(implementations) {
   return toolbar(implementations)
@@ -204,6 +347,24 @@ const toolbarComponent = {
   paramsChanged: paramsInput,
   slots: [],
   values: {
+    checked: {
+      apply: applyChecked,
+      change: 'checked',
+      initial: checkedOf,
+      input: checkedInput,
+      isChange: isCheckedChange,
+      read: checkedRead,
+      settled: checkedSettled,
+    },
+    expanded: {
+      apply: applyPressed,
+      change: 'expanded',
+      initial: expandedOf,
+      input: expandedInput,
+      isChange: isExpandedChange,
+      read: expandedRead,
+      settled: expandedSettled,
+    },
     items: {
       apply: applyItems,
       change: 'items',

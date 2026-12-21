@@ -956,6 +956,110 @@ describe.each(BROWSERS)('the toolbar element (%s)', (engine) => {
       tabindexes: ['-1', '-1', '0'],
     })
   }, 30_000)
+
+  test('a disclosure button names the app’s element and says whether it shows it; a menu button opens a menu by Down, against it', async () => {
+    const body = `${TOOLBAR}<div id="find-panel">Find</div>`
+    const seen = await withPage({ body, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const format = document.querySelector('interact-toolbar')
+        if (format !== null) {
+          Object.assign(format, {
+            controls: { find: 'find-panel' },
+            defaultItems: ['bold', 'find', 'insert'],
+            disclosures: ['find'],
+            itemKinds: { wrap: 'checkbox' },
+            itemLabels: { bold: 'Bold', find: 'Find', image: 'Image', insert: 'Insert', link: 'Link', wrap: 'Wrap' },
+            submenus: { insert: ['image', 'link', 'wrap'] },
+            toggles: ['bold'],
+          })
+          for (const name of ['action', 'expandedchange']) {
+            format.addEventListener(name, (event) => {
+              /** @type {unknown} */
+              const detail = event instanceof CustomEvent ? event.detail : null
+              document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''} ${name}:${JSON.stringify(detail)}`
+            })
+          }
+        }
+        const { defineToolbar } = await import('../src/toolbar.js')
+        defineToolbar()
+      })
+      const buttons = page.locator('interact-toolbar').locator('[role="toolbar"] > button')
+      await buttons.first().waitFor()
+      /** @returns {Promise<string>} The text of the element with focus, inside the toolbar's shadow root or not */
+      const focused = () =>
+        page.evaluate(() => {
+          const outer = document.activeElement
+          return (outer?.shadowRoot?.activeElement ?? outer)?.textContent.trim() ?? ''
+        })
+      /** @returns {Promise<boolean>} Whether a menu is shown in the top layer */
+      const shown = () =>
+        page.evaluate(() =>
+          [...(document.querySelector('interact-toolbar')?.shadowRoot?.querySelectorAll('[role="menu"]') ?? [])].some(
+            (menu) => menu.matches(':popover-open'),
+          ),
+        )
+      const find = buttons.nth(1)
+      const insert = buttons.nth(2)
+      const before = {
+        controls: await find.evaluate((button) => {
+          /** @type {unknown} */
+          const reflected = Reflect.get(button, 'ariaControlsElements')
+          /** @type {readonly unknown[]} */
+          const all = Array.isArray(reflected) ? reflected : []
+          return all.map((one) => (one instanceof Element ? one.id : ''))
+        }),
+        expanded: await find.getAttribute('aria-expanded'),
+        haspopup: await insert.getAttribute('aria-haspopup'),
+      }
+      await page.locator('#before').focus()
+      for (const key of ['Tab', 'ArrowRight', 'Enter']) {
+        // oxlint-disable-next-line no-await-in-loop -- each key lands before the next is pressed
+        await page.keyboard.press(key)
+      }
+      const disclosed = await find.getAttribute('aria-expanded')
+      const closedProblems = await audit(page, 'interact-toolbar')
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowDown')
+      const opened = {
+        expanded: await insert.getAttribute('aria-expanded'),
+        focused: await focused(),
+        shown: await shown(),
+      }
+      const openProblems = await audit(page, 'interact-toolbar')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      const acted = { focused: await focused(), shown: await shown() }
+      await page.keyboard.press('ArrowUp')
+      await page.keyboard.press('Escape')
+      const escaped = { focused: await focused(), shown: await shown() }
+      await insert.click()
+      const clicked = await shown()
+      await page.mouse.click(400, 5)
+      const outside = await shown()
+      return {
+        acted,
+        before,
+        clicked,
+        disclosed,
+        escaped,
+        opened,
+        outside,
+        problems: [...closedProblems, ...openProblems],
+        told: await page.evaluate(() => document.body.dataset['told'] ?? ''),
+      }
+    })
+    expect(seen).toEqual({
+      acted: { focused: 'Insert', shown: false },
+      before: { controls: ['find-panel'], expanded: 'false', haspopup: 'menu' },
+      clicked: true,
+      disclosed: 'true',
+      escaped: { focused: 'Insert', shown: false },
+      opened: { expanded: 'true', focused: 'Image', shown: true },
+      outside: false,
+      problems: [],
+      told: ' expandedchange:{"change":{},"value":["find"]} action:{"item":"link","type":"action"}',
+    })
+  }, 30_000)
 })
 
 /** A popup whose dialog holds two fields, between two buttons to Tab from and to */
