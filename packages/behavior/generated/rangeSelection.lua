@@ -524,10 +524,10 @@ local function can_run(state)
     return false
   end
   local chosen
-  if head.type == "toggle" then
-    chosen = (membership(state.intervals, state, head.item)) ~= nil
-  else
+  if head.type == "extend" then
     chosen = (order_of(state, head.anchor, head.item)) ~= nil
+  else
+    chosen = (membership(state.intervals, state, head.item)) ~= nil
   end
   return chosen
 end
@@ -617,9 +617,14 @@ local function run_first(state, effects)
   copy.knownMerged = list
   copy.knownPlaces = list2
   local rest = copy
-  if head.type == "toggle" then
+  if head.type ~= "extend" then
     local item = head.item
     local selected = (membership(state.intervals, state, item)) == true
+    if (head.type == "choose") and (not selected) then
+      local alone = { { from = item, selected = true, to = item } }
+      rest.extending = nil
+      return changed(rest, alone, { intervals = alone, type = "replace" }, effects)
+    end
     rest.extending = nil
     local list3, size3 = {}, 0
     for i = 1, #state.intervals do
@@ -705,6 +710,11 @@ local function placed(state)
   return once(chosen)
 end
 
+---@param move any A waiting move
+local function anchor_of(move)
+  return (move.type == "extend") and move.anchor or nil
+end
+
 ---@param state any The state
 local function others(state)
   local kept, size = {}, 0
@@ -718,10 +728,10 @@ local function others(state)
   local spanning = kept
   local head = state.queue[1]
   local chosen
-  if (head == nil) or (head.type == "toggle") then
+  if head == nil then
     chosen = nil
   else
-    chosen = head.anchor
+    chosen = anchor_of(head)
   end
   local anchor = chosen
   local kept2, size2 = {}, 0
@@ -1168,7 +1178,7 @@ local function removed(state, removals)
   local kept3 = 0
   for rank = 1, #state_queue do
     local move = state_queue[rank]
-    if (not is_removed(removals, move.item)) and ((move.type == "toggle") or (not is_removed(removals, move.anchor))) then
+    if (not is_removed(removals, move.item)) and ((move.type ~= "extend") or (not is_removed(removals, move.anchor))) then
       kept3 = kept3 + 1
       state_queue[kept3] = move
     end
@@ -1254,7 +1264,7 @@ local function step(state, input, host)
   copy.knownPlaces = list3
   copy.queue = list4
   local fresh = copy
-  if input.type == "toggle" or input.type == "extend" then
+  if input.type == "toggle" or input.type == "choose" or input.type == "extend" then
     local fresh_queue = fresh.queue
     fresh_queue[#fresh_queue + 1] = input
     return settle2(fresh, {}, host)
@@ -1268,6 +1278,8 @@ local function step(state, input, host)
       list5[size6] = list6[i]
     end
     return replaced(fresh, list5, host)
+  elseif input.type == "only" then
+    return replaced(fresh, { { from = input.item, selected = true, to = input.item } }, host)
   elseif input.type == "none" then
     return replaced(fresh, {}, host)
   elseif input.type == "stop" then

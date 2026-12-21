@@ -2,9 +2,9 @@
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids), composed by
  * hand from behavior's modules: the app's items in rows of `columns` each, each item a cell, with an actions cell
  * after it where the grid offers actions (a menu button whose menu the app opens). Navigation moves the active item,
- * the grid keeps which of its cells is active, typeahead finds an item by its label, selection keeps the items
- * selected (one at most, or any number) as an optimistic value, and windowing draws only the rows near the view, each
- * where the layout places it.
+ * the grid keeps which of its cells is active, typeahead finds an item by its label, range selection keeps the items
+ * selected (one at most, or any number) as intervals in an optimistic value, and windowing draws only the rows near
+ * the view, each where the layout places it.
  *
  * Every implementation is a parameter (`grid(implementations)`). A question whose implementation is given is
  * answered inside the step that asks it; one whose implementation is `null` leaves the widget, its answers coming
@@ -14,7 +14,7 @@
 
 import { navigation } from '@pterror/interact-behavior/navigation'
 import { optimistic } from '@pterror/interact-behavior/optimistic'
-import { selection } from '@pterror/interact-behavior/selection'
+import { rangeSelection } from '@pterror/interact-behavior/range-selection'
 import { typeahead } from '@pterror/interact-behavior/typeahead'
 import { part } from '@pterror/interact-behavior/view'
 import { visibleRanks } from '@pterror/interact-behavior/visible-ranks'
@@ -22,8 +22,18 @@ import { windowing } from '@pterror/interact-behavior/windowing'
 
 import { ACTIONS, actionsAsked, actionsCell } from './actions-cell.js'
 import { drain } from './listbox-commands.js'
-import { navigationReady, navigationReply, toNavigation } from './listbox-navigation.js'
-import { selectionSettled, selectionShown, toSelection } from './listbox-selection.js'
+import { navigationReady, navigationReply } from './listbox-navigation.js'
+import {
+  disabledAt,
+  extendToActive,
+  extendingMove,
+  rangeNavigate,
+  rangeSelectionReply,
+  rangeSettled,
+  rangeShown,
+  rangeToggled,
+  toRangeSelection,
+} from './listbox-range-selection.js'
 import { toTypeahead, typeaheadReady, typeaheadReply, typing } from './listbox-typeahead.js'
 import { ranksEffect, ranksReply, toRanks, toWindowing, windowingReply } from './listbox-windowing.js'
 import { taken } from './routes.js'
@@ -32,13 +42,15 @@ import { taken } from './routes.js'
 /** @import { PointerInput } from '@pterror/interact-behavior/drag' */
 /** @import { NavigationEffect, NavigationInput, NavigationState } from '@pterror/interact-behavior/navigation' */
 /** @import { OptimisticState } from '@pterror/interact-behavior/optimistic' */
-/** @import { SelectionState, SetOp } from '@pterror/interact-behavior/selection' */
+/**
+ * @import { Interval, IntervalOp, Placement, RangeSelectionState } from '@pterror/interact-behavior/range-selection'
+ */
 /** @import { TypeaheadState } from '@pterror/interact-behavior/typeahead' */
 /** @import { Content, ItemId, Part, Ref, View } from '@pterror/interact-behavior/view' */
 /** @import { VisibleRanksState } from '@pterror/interact-behavior/visible-ranks' */
 /** @import { ItemsAtValue, LocateValue, Placed, WindowingState } from '@pterror/interact-behavior/windowing' */
 /** @import { CommandInput } from './listbox-commands.js' */
-/** @import { SelectionChangeEffect } from './listbox-selection.js' */
+/** @import { RangeSelectionOut } from './listbox-range-selection.js' */
 /** @import { TypeaheadOut } from './listbox-typeahead.js' */
 /** @import { Layout, Ranks, WindowingOut } from './listbox-windowing.js' */
 /** @import { Reply, Result, Route } from './routes.js' */
@@ -48,23 +60,26 @@ import { taken } from './routes.js'
 
 /**
  * The implementations a grid over a collection `C` is wired with; `null` lets that question leave the widget, for the
- * host to answer. `neighbor`, `find`, `itemsAt` and `locate` answer over the collection as it shows; `disabled` says,
- * in place, whether an item is disabled (it stays focusable, and is neither selected, activated nor offers its
- * actions); `layout` lays the items out in rows; `applySelection` is the `apply` of the selection
+ * host to answer. `neighbor`, `find`, `compare`, `itemsAt` and `locate` answer over the collection as it shows;
+ * `disabled` says, in place, whether an item is disabled (it stays focusable, and is neither selected, activated nor
+ * offers its actions; a range or select-all passes over it where ItemsAt, and for a range Locate, answers in place);
+ * `layout` lays the items out in rows; `applySelection` is the `apply` of the selection
  * @template C
  * @typedef {Readonly<{
  *   neighbor: ((collection: C, from: ItemId | null, by: i32) => ItemId | null) | null,
  *   find: ((collection: C, prefix: string, from: ItemId | null, next: boolean) => ItemId | null) | null,
+ *   compare: ((collection: C, a: ItemId, b: ItemId) => i32 | null) | null,
  *   itemsAt: ((collection: C, from: i53, to: i53) => readonly ItemId[]) | null,
  *   locate: ((collection: C, item: ItemId) => i53 | null) | null,
  *   disabled: (collection: C, item: ItemId) => boolean,
  *   layout: Layout<GridRows>,
- *   applySelection: (items: readonly ItemId[], op: SetOp) => readonly ItemId[],
+ *   applySelection: (intervals: readonly Interval[], op: IntervalOp) => readonly Interval[],
  * }>} GridImplementations
  */
 
 /**
- * What a grid starts from. `collection` and `selected` are the app's values, and `count` how many items there are;
+ * What a grid starts from. `collection` and `selected` (as intervals) are the app's values, and `count` how many items
+ * there are;
  * `active` the item active at first; `multiple` whether any number of items can be selected (one at most otherwise).
  * `layout` is the rows' height and how many items a row holds; `columnWidth`, when above 0, makes that as many as
  * the grid's measured width holds, at least one. `start`, `end` and `width` are the pixels in view along the grid and
@@ -76,7 +91,7 @@ import { taken } from './routes.js'
  * @typedef {Readonly<{
  *   collection: C,
  *   count: i53,
- *   selected: readonly ItemId[],
+ *   selected: readonly Interval[],
  *   active: ItemId | null,
  *   multiple: boolean,
  *   layout: GridRows,
@@ -97,12 +112,16 @@ import { taken } from './routes.js'
  * running on across rows and stopping at the grid's ends; `down` and `up` to the same cell of the item a row on,
  * stopping at the first and last rows (down into a shorter last row: its last item); `rowStart` and `rowEnd` to the
  * first and last cells of the active row; `first` and `last` to the grid's first and last cells; `pageNext` and
- * `pagePrevious` by the rows in view, to the first or last row at most. `toggle` selects or unselects the active
- * item; `activate` on an item's own cell selects it in a grid selecting one at most and tells the app (`action`), and
- * on its actions cell asks the app to open its actions (`actions`); `pick` makes the command's item active, its own
- * cell, and toggles it; `pickActions` makes its actions cell active and asks for its actions; `selectAll` selects
- * every item, where any number can be; `type` types the command's text for typeahead; `cancel` calls off the moves and
- * typing under way.
+ * `pagePrevious` by the rows in view, to the first or last row at most. Each `extend` move moves as the move it names
+ * and, where any number of items can be selected, selects from the anchor (the item last toggled) to the item it
+ * lands on. `toggle` selects or unselects the active item (where one at most can be, selecting it unselects any
+ * other); `activate` on an item's own cell selects it in a grid selecting one at most and tells the app (`action`),
+ * and on its actions cell asks the app to open its actions (`actions`). `pick` makes the command's item active, its
+ * own cell, and toggles it while any item is selected, or else tells the app (`action`); `togglePick` makes it active
+ * and toggles it; `extendPick` makes it active and selects from the anchor to it (toggles it, where one at most can
+ * be selected); `pickActions` makes its actions cell active and asks for its actions; `selectAll` selects every item,
+ * where any number can be; `type` types the command's text for typeahead; `cancel` calls off the moves and typing
+ * under way.
  *
  * Commands take effect in the order they are given, whenever answers come: one that reads the active item waits
  * while a move or a find is out, or while windowing is still locating it, and every command after it waits behind it
@@ -116,9 +135,19 @@ import { taken } from './routes.js'
  *   | 'last'
  *   | 'pageNext'
  *   | 'pagePrevious'
+ *   | 'extendNext'
+ *   | 'extendPrevious'
+ *   | 'extendDown'
+ *   | 'extendUp'
+ *   | 'extendRowStart'
+ *   | 'extendRowEnd'
+ *   | 'extendFirst'
+ *   | 'extendLast'
  *   | 'toggle'
  *   | 'activate'
  *   | 'pick'
+ *   | 'togglePick'
+ *   | 'extendPick'
  *   | 'pickActions'
  *   | 'selectAll'
  *   | 'type'
@@ -126,9 +155,9 @@ import { taken } from './routes.js'
  */
 
 /**
- * What an answer to a question the grid let out holds: a `neighbor`'s or `find`'s item, an `itemsAt`'s items, a
- * `locate`'s rank, a `ranksIn`'s ranks
- * @typedef {ItemId | null | ItemsAtValue | LocateValue | Ranks} AnswerValue
+ * What an answer to a question the grid let out holds: a `neighbor`'s or `find`'s item, a `compare`'s placements, an
+ * `itemsAt`'s items, a `locate`'s rank, a `ranksIn`'s ranks
+ * @typedef {ItemId | null | readonly Placement[] | ItemsAtValue | LocateValue | Ranks} AnswerValue
  */
 
 /**
@@ -143,7 +172,7 @@ import { taken } from './routes.js'
  *   | Readonly<{ type: 'measured', part: string, item: ItemId | null, width: number, height: number }>
  *   | Readonly<{ type: 'time', now: number }>
  *   | Readonly<{ type: 'collection', collection: C, count: i53 }>
- *   | Readonly<{ type: 'selected', items: readonly ItemId[] }>
+ *   | Readonly<{ type: 'selected', intervals: readonly Interval[] }>
  *   | Readonly<{ type: 'confirmed' | 'rejected', value: 'selection', id: i53 }>
  *   | Readonly<{ type: 'params', params: GridParams<C> }>
  *   | Readonly<{ type: 'stop' }>
@@ -158,33 +187,41 @@ import { taken } from './routes.js'
  * @typedef {NavigationEffect
  *   | TypeaheadOut
  *   | WindowingOut
- *   | SelectionChangeEffect
+ *   | RangeSelectionOut
  *   | Readonly<{ type: 'action' | 'actions', item: ItemId }>
  *   | Readonly<{ type: 'announce', message: 'selectedAll', values: Readonly<{ count: i53 }> }>} GridEffect
  */
 
 /**
- * What the parts that follow others were last told: the items windowing tracks, and the ranks in view it draws around
- * @typedef {Readonly<{ tracked: readonly ItemId[], ranks: Ranks }>} Told
+ * What the parts that follow others were last told: the items windowing tracks, the ranks in view it draws around, and
+ * the items whose selection range selection reads
+ * @typedef {Readonly<{ tracked: readonly ItemId[], ranks: Ranks, drawn: readonly ItemId[] }>} Told
  */
 
 /**
  * Each module's state by field: navigation, typeahead, visible ranks and windowing; the selection, its changes not
- * settled and the app's. Then the collection as it shows and how many items it has, the layout's data and the pixels
- * in view, the active item's cell (0: its own, 1: its actions), the parameters that can change, the commands waiting,
- * focus, the time last told, the questions let out, and what the following parts were last told
+ * settled and the app's, whether any number of items can be selected, the anchor of range selection, and for each
+ * navigation move out whether it extends the selection when it lands. Then the collection as it shows and how many
+ * items it has, and the rank the active item had before the collection last changed, while it isn't yet known whether
+ * the collection still has it (`null`: it is known); the layout's data and the pixels in view, the active item's cell
+ * (0: its own, 1: its actions), the parameters that can change, the commands waiting, focus, the time last told, the
+ * questions let out, and what the following parts were last told
  * @template C
  * @typedef {Readonly<{
  *   navigation: NavigationState,
  *   typeahead: TypeaheadState,
  *   ranks: VisibleRanksState,
  *   windowing: WindowingState,
- *   selection: SelectionState,
- *   chosen: OptimisticState<SetOp>,
- *   selected: readonly ItemId[],
+ *   selection: RangeSelectionState,
+ *   chosen: OptimisticState<IntervalOp>,
+ *   selected: readonly Interval[],
+ *   multiple: boolean,
+ *   anchor: ItemId | null,
+ *   follows: readonly boolean[],
  *   shown: C,
  *   runs: readonly never[],
  *   count: i53,
+ *   wasAt: i53 | null,
  *   layout: GridRows,
  *   columnWidth: number,
  *   start: number,
@@ -257,20 +294,78 @@ function columnsOf(layout) {
 
 /**
  * @param {GridCommand} command - A command
+ * @returns {GridCommand} The move it makes: an `extend` move's, or itself
+ */
+function moveOf(command) {
+  switch (command) {
+    case 'extendNext': {
+      return 'next'
+    }
+    case 'extendPrevious': {
+      return 'previous'
+    }
+    case 'extendDown': {
+      return 'down'
+    }
+    case 'extendUp': {
+      return 'up'
+    }
+    case 'extendRowStart': {
+      return 'rowStart'
+    }
+    case 'extendRowEnd': {
+      return 'rowEnd'
+    }
+    case 'extendFirst': {
+      return 'first'
+    }
+    case 'extendLast': {
+      return 'last'
+    }
+    case 'next':
+    case 'previous':
+    case 'down':
+    case 'up':
+    case 'rowStart':
+    case 'rowEnd':
+    case 'first':
+    case 'last':
+    case 'pageNext':
+    case 'pagePrevious':
+    case 'toggle':
+    case 'activate':
+    case 'pick':
+    case 'togglePick':
+    case 'extendPick':
+    case 'pickActions':
+    case 'selectAll':
+    case 'type':
+    case 'cancel': {
+      return command
+    }
+    default: {
+      return command
+    }
+  }
+}
+
+/**
+ * @param {GridCommand} command - A command
  * @returns {boolean} Whether it moves the active item from where it is, and so needs its rank
  */
 function moves(command) {
+  const move = moveOf(command)
   return (
-    command === 'next' ||
-    command === 'previous' ||
-    command === 'down' ||
-    command === 'up' ||
-    command === 'rowStart' ||
-    command === 'rowEnd' ||
-    command === 'pageNext' ||
-    command === 'pagePrevious' ||
-    command === 'first' ||
-    command === 'last'
+    move === 'next' ||
+    move === 'previous' ||
+    move === 'down' ||
+    move === 'up' ||
+    move === 'rowStart' ||
+    move === 'rowEnd' ||
+    move === 'pageNext' ||
+    move === 'pagePrevious' ||
+    move === 'first' ||
+    move === 'last'
   )
 }
 
@@ -361,9 +456,19 @@ function targetFrom(state, command, rank) {
     case 'last': {
       return { by: 0, cell: (cells - 1) | 0, edge: -1 }
     }
+    case 'extendNext':
+    case 'extendPrevious':
+    case 'extendDown':
+    case 'extendUp':
+    case 'extendRowStart':
+    case 'extendRowEnd':
+    case 'extendFirst':
+    case 'extendLast':
     case 'toggle':
     case 'activate':
     case 'pick':
+    case 'togglePick':
+    case 'extendPick':
     case 'pickActions':
     case 'selectAll':
     case 'type':
@@ -395,30 +500,37 @@ function targetFromNone(state, command) {
 }
 
 /**
- * Moves the active item and cell as a command says
+ * Moves the active item and cell as a command says; a move that extends, where any number of items can be selected,
+ * selects from the anchor to the item it lands on
  * @template C
  * @param {GridWiring<C>} w - The wiring
  * @param {GridImplementations<C>} impl - The implementations
  * @param {GridState<C>} state - The state
- * @param {GridCommand} command - The move
+ * @param {GridCommand} command - The move, or a move that extends
  * @returns {Result<GridState<C>, GridEffect>} The state after
  */
 function moved(w, impl, state, command) {
+  const move = moveOf(command)
   const active = navigation.active(state.navigation)
   const rank = active === null ? null : windowing.rankOf(state.windowing, active)
-  const target = rank === null || state.count === 0 ? targetFromNone(state, command) : targetFrom(state, command, rank)
+  const target = rank === null || state.count === 0 ? targetFromNone(state, move) : targetFrom(state, move, rank)
   if (target === null) {
     return [state, []]
   }
   const celled = { ...state, cell: target.cell }
-  if (target.edge !== 0) {
-    return w.navigate(w, impl, celled, { edge: target.edge, type: 'edge' }, [])
+  /** @type {NavigationInput} */
+  const input = target.edge === 0 ? { by: target.by, type: 'by' } : { edge: target.edge, type: 'edge' }
+  if (target.edge === 0 && target.by === 0) {
+    return [celled, []]
   }
-  return target.by === 0 ? [celled, []] : w.navigate(w, impl, celled, { by: target.by, type: 'by' }, [])
+  return command !== move && state.multiple
+    ? extendingMove(w, impl, celled, input)
+    : w.navigate(w, impl, celled, input, [])
 }
 
 /**
- * Selects the item, or unselects it if it is selected; a disabled item is neither
+ * Selects the item, or unselects it if it is selected, and makes it the anchor; where one at most can be selected,
+ * selecting it unselects any other. A disabled item is neither
  * @template C
  * @param {GridImplementations<C>} impl - The implementations
  * @param {GridState<C>} state - The state
@@ -430,7 +542,31 @@ function toggled(impl, state, item, out) {
   if (item === null || impl.disabled(state.shown, item)) {
     return [state, out]
   }
-  return toSelection(state, { item, type: 'toggle' }, out)
+  return state.multiple
+    ? rangeToggled(impl, state, item, out)
+    : toRangeSelection(impl, { ...state, anchor: item }, { item, type: 'choose' }, out)
+}
+
+/**
+ * @template C
+ * @param {GridState<C>} state - The state
+ * @returns {boolean} Whether any item is selected, as the selection shows
+ */
+function anySelected(state) {
+  return rangeSelection.intervals(state.selection).some((one) => one.selected)
+}
+
+/**
+ * Makes an item active, on its own cell
+ * @template C
+ * @param {GridWiring<C>} w - The wiring
+ * @param {GridImplementations<C>} impl - The implementations
+ * @param {GridState<C>} state - The state
+ * @param {ItemId} item - The item
+ * @returns {Result<GridState<C>, GridEffect>} The state after
+ */
+function picked(w, impl, state, item) {
+  return w.navigate(w, impl, { ...state, cell: 0 }, { item, type: 'toItem' }, [])
 }
 
 /**
@@ -469,7 +605,15 @@ function commanded(w, impl, state, input) {
     case 'first':
     case 'last':
     case 'pageNext':
-    case 'pagePrevious': {
+    case 'pagePrevious':
+    case 'extendNext':
+    case 'extendPrevious':
+    case 'extendDown':
+    case 'extendUp':
+    case 'extendRowStart':
+    case 'extendRowEnd':
+    case 'extendFirst':
+    case 'extendLast': {
       return moved(w, impl, state, input.command)
     }
     case 'toggle': {
@@ -487,14 +631,36 @@ function commanded(w, impl, state, input) {
       }
       /** @type {readonly GridEffect[]} */
       const told = [{ item: active, type: 'action' }]
-      return state.selection.multiple ? [state, told] : toSelection(state, { items: [active], type: 'replace' }, told)
+      return state.multiple
+        ? [state, told]
+        : toRangeSelection(impl, { ...state, anchor: active }, { item: active, type: 'only' }, told)
     }
     case 'pick': {
       if (input.item === null) {
         return [state, []]
       }
-      const [next, made] = w.navigate(w, impl, { ...state, cell: 0 }, { item: input.item, type: 'toItem' }, [])
+      const selecting = anySelected(state)
+      const [next, made] = picked(w, impl, state, input.item)
+      if (selecting) {
+        return toggled(impl, next, input.item, made)
+      }
+      return impl.disabled(next.shown, input.item)
+        ? [next, made]
+        : [next, [...made, { item: input.item, type: 'action' }]]
+    }
+    case 'togglePick': {
+      if (input.item === null) {
+        return [state, []]
+      }
+      const [next, made] = picked(w, impl, state, input.item)
       return toggled(impl, next, input.item, made)
+    }
+    case 'extendPick': {
+      if (input.item === null) {
+        return [state, []]
+      }
+      const [next, made] = picked(w, impl, state, input.item)
+      return state.multiple ? extendToActive(impl, next, made) : toggled(impl, next, input.item, made)
     }
     case 'pickActions': {
       if (input.item === null || state.actions === null) {
@@ -504,12 +670,12 @@ function commanded(w, impl, state, input) {
       return actionsOf(impl, next, input.item, made)
     }
     case 'selectAll': {
-      if (!state.selection.multiple || impl.itemsAt === null) {
+      if (!state.multiple) {
         return [state, []]
       }
-      const items = impl.itemsAt(state.shown, 0, state.count).filter((item) => !impl.disabled(state.shown, item))
-      return toSelection(state, { items, type: 'replace' }, [
-        { message: 'selectedAll', type: 'announce', values: { count: items.length } },
+      const except = disabledAt(impl, state.shown, 0, state.count)
+      return toRangeSelection(impl, state, { except, type: 'all' }, [
+        { message: 'selectedAll', type: 'announce', values: { count: state.count - except.length } },
       ])
     }
     case 'type': {
@@ -541,7 +707,7 @@ function commanded(w, impl, state, input) {
  * @returns {Result<GridState<C>, GridEffect>} The state after
  */
 function navigate(w, impl, state, input, out) {
-  return toNavigation(w, impl, state, input, out)
+  return rangeNavigate(w, impl, state, input, out)
 }
 
 /**
@@ -595,6 +761,9 @@ function replied(w, impl, state, input) {
   }
   if (windowingReply(found, reply)) {
     return toWindowing(impl, routed.state, reply, [])
+  }
+  if (rangeSelectionReply(found, reply)) {
+    return toRangeSelection(impl, routed.state, reply, [])
   }
   return [state, []]
 }
@@ -653,29 +822,29 @@ function stepped(w, impl, state, input) {
       return timed.waiting.length > 0 ? [timed, []] : toTypeahead(w, impl, timed, { now: input.now, type: 'time' }, [])
     }
     case 'collection': {
-      const shown = { ...state, count: input.count, shown: input.collection }
+      const active = navigation.active(state.navigation)
+      const wasAt = active === null ? null : windowing.rankOf(state.windowing, active)
+      const shown = { ...state, count: input.count, shown: input.collection, wasAt: wasAt ?? state.wasAt }
       const [ranked, out] = toRanks(impl, shown, { count: input.count, type: 'count' }, [])
       const [changed, more] = toWindowing(impl, ranked, { type: 'changed' }, out)
-      return [changed, more]
+      return toRangeSelection(impl, changed, { type: 'reordered' }, more)
     }
     case 'selected': {
-      return selectionShown(impl, { ...state, selected: input.items }, [])
+      return rangeShown(impl, { ...state, selected: input.intervals }, [])
     }
     case 'confirmed':
     case 'rejected': {
-      return selectionSettled(impl, state, { id: input.id, type: input.type }, [])
+      return rangeSettled(impl, state, { id: input.id, type: input.type }, [])
     }
     case 'params': {
       const { params } = input
-      const multiple = params.multiple === state.selection.multiple
-      const [chosen] = selection.init({ multiple: params.multiple, selected: selection.selected(state.selection) })
       const next = {
         ...state,
         actions: params.actions,
         actionsOpen: params.actionsOpen,
         cell: params.actions === null ? 0 : state.cell,
         columnWidth: params.columnWidth,
-        selection: multiple ? state.selection : chosen,
+        multiple: params.multiple,
       }
       const layout = laidFor({ ...next, layout: params.layout })
       if (layout.columns === state.layout.columns && layout.height === state.layout.height) {
@@ -686,7 +855,8 @@ function stepped(w, impl, state, input) {
     case 'stop': {
       const [navigated, one] = w.navigate(w, impl, { ...state, waiting: [] }, { type: 'stop' }, [])
       const [typed, two] = toTypeahead(w, impl, navigated, { type: 'stop' }, one)
-      return toWindowing(impl, typed, { type: 'stop' }, two)
+      const [selected, three] = toRangeSelection(impl, typed, { type: 'stop' }, two)
+      return toWindowing(impl, selected, { type: 'stop' }, three)
     }
     case 'pointer':
     case 'edited':
@@ -701,15 +871,51 @@ function stepped(w, impl, state, input) {
 }
 
 /**
- * Tells the parts that follow others what changed in what they follow, until nothing more changes: windowing tracks
- * the active item and draws around the ranks in view
+ * The active item once windowing has asked again after a change to the collection: kept if the collection still has
+ * it, and if it doesn't, the item now at its rank (the one after it, or, where it was last, the one before it), as a
+ * composite's focus moves off an item removed
  * @template C
+ * @param {GridWiring<C>} w - The wiring
+ * @param {GridImplementations<C>} impl - The implementations
+ * @param {GridState<C>} state - The state, with the rank the active item had (`wasAt`) and nothing asked
+ * @param {i53} wasAt - That rank
+ * @param {readonly GridEffect[]} out - Effects so far
+ * @returns {Result<GridState<C>, GridEffect>} The state after
+ */
+function keptActive(w, impl, state, wasAt, out) {
+  const settled = { ...state, wasAt: null }
+  const active = navigation.active(state.navigation)
+  if (
+    active === null ||
+    windowing.rankOf(state.windowing, active) !== null ||
+    windowing.failed(state.windowing) !== null
+  ) {
+    return [settled, out]
+  }
+  const rank = Math.min(wasAt, state.count - 1)
+  const there = windowing.drawn(state.windowing).find((one) => one.rank === rank)
+  if (there !== undefined) {
+    return w.navigate(w, impl, settled, { item: there.item, type: 'toItem' }, out)
+  }
+  const [first, made] = w.navigate(w, impl, settled, { edge: 1, type: 'edge' }, out)
+  // Exact: a rank not drawn is reached by navigation's moves of at most 2^31 - 1 items
+  return rank > 0
+    ? w.navigate(w, impl, first, { by: Math.min(rank, 2_147_483_647) | 0, type: 'by' }, made)
+    : [first, made]
+}
+
+/**
+ * Tells the parts that follow others what changed in what they follow, until nothing more changes: windowing tracks
+ * the active item and draws around the ranks in view, range selection reads the items drawn, and the active item
+ * moves off an item the collection no longer has
+ * @template C
+ * @param {GridWiring<C>} w - The wiring
  * @param {GridImplementations<C>} impl - The implementations
  * @param {GridState<C>} state - The state
  * @param {readonly GridEffect[]} out - Effects so far
  * @returns {Result<GridState<C>, GridEffect>} The state after
  */
-function follow(impl, state, out) {
+function follow(w, impl, state, out) {
   const { told } = state
   const active = navigation.active(state.navigation)
   /** @type {readonly ItemId[]} */
@@ -721,12 +927,26 @@ function follow(impl, state, out) {
       { items: tracked, type: 'track' },
       out,
     )
-    return follow(impl, next, made)
+    return follow(w, impl, next, made)
   }
   const ranks = visibleRanks.ranks(state.ranks)
   if (ranks.from !== told.ranks.from || ranks.to !== told.ranks.to) {
     const [next, made] = toWindowing(impl, { ...state, told: { ...told, ranks } }, { ...ranks, type: 'inView' }, out)
-    return follow(impl, next, made)
+    return follow(w, impl, next, made)
+  }
+  const drawn = windowing.drawn(state.windowing).map((one) => one.item)
+  if (drawn.length !== told.drawn.length || drawn.some((item, at) => item !== (told.drawn[at] ?? null))) {
+    const [next, made] = toRangeSelection(
+      impl,
+      { ...state, told: { ...told, drawn } },
+      { items: drawn, type: 'drawn' },
+      out,
+    )
+    return follow(w, impl, next, made)
+  }
+  if (state.wasAt !== null && !windowing.asking(state.windowing)) {
+    const [next, made] = keptActive(w, impl, state, state.wasAt, out)
+    return follow(w, impl, next, made)
   }
   return [state, out]
 }
@@ -745,14 +965,14 @@ function step(impl, state, input) {
   /** @type {GridWiring<C>} */
   const w = WIRING
   const [next, out] = stepped(w, impl, state, input)
-  const [followed, told] = follow(impl, next, out)
+  const [followed, told] = follow(w, impl, next, out)
   const [drained, made] = drain(w, impl, followed, told)
   // Once the commands that waited have all taken effect, typeahead is told the time it was held back from.
   if (next.waiting.length > 0 && drained.waiting.length === 0) {
     const [timed, more] = toTypeahead(w, impl, drained, { now: drained.now, type: 'time' }, made)
-    return follow(impl, timed, more)
+    return follow(w, impl, timed, more)
   }
-  return follow(impl, drained, made)
+  return follow(w, impl, drained, made)
 }
 
 /**
@@ -767,26 +987,30 @@ function init(impl, params) {
   const state = {
     actions: params.actions,
     actionsOpen: params.actionsOpen,
+    anchor: null,
     cell: 0,
     chosen: optimistic.init({ last: 0 })[0],
     columnWidth: params.columnWidth,
     count: params.count,
     end: params.end,
     focus: null,
+    follows: [],
     last: 0,
     layout: params.layout,
+    multiple: params.multiple,
     navigation: navigation.init({ active: params.active })[0],
     now: 0,
     ranks,
     routes: [],
     runs: [],
     selected: params.selected,
-    selection: selection.init({ multiple: params.multiple, selected: params.selected })[0],
+    selection: rangeSelection.init({ intervals: params.selected })[0],
     shown: params.collection,
     start: params.start,
-    told: { ranks: { from: 0, to: 0 }, tracked: [] },
+    told: { drawn: [], ranks: { from: 0, to: 0 }, tracked: [] },
     typeahead: typeahead.init({ pause: params.pause })[0],
     waiting: [],
+    wasAt: null,
     width: params.width,
     windowing: windowing.init({ overscan: params.overscan })[0],
   }
@@ -794,7 +1018,9 @@ function init(impl, params) {
   /** @type {Result<GridState<C>, GridEffect>} */
   const initial = [laid, []]
   const [ranked, out] = asked.reduce((handled, effect) => ranksEffect(impl, handled[0], effect, handled[1]), initial)
-  return follow(impl, ranked, out)
+  /** @type {GridWiring<C>} */
+  const w = WIRING
+  return follow(w, impl, ranked, out)
 }
 
 /**
@@ -818,7 +1044,7 @@ function cellsFor(impl, state, placed) {
   const { item, rank } = placed
   const active = item === navigation.active(state.navigation)
   const disabled = impl.disabled(state.shown, item)
-  const selected = selection.isSelected(state.selection, item)
+  const selected = rangeSelection.isSelected(state.selection, item)
   const cells = cellsOf(state)
   const column = (rank % columnsOf(state.layout)) * cells + 1
   /** @type {Part} */
@@ -920,12 +1146,12 @@ function viewOf(impl, state, params) {
       busy: windowing.asking(state.windowing) ? true : null,
       colcount: columns * cellsOf(state),
       label: params.label,
-      multiselectable: state.selection.multiple,
+      multiselectable: state.multiple,
       rowcount: Math.ceil(state.count / columns),
     },
     content: [{ part: sizer }, ...rowParts(impl, state)],
     role: 'grid',
-    states: { failed: failed(state) !== null, multiselectable: state.selection.multiple, typing: typing(state) },
+    states: { failed: failed(state) !== null, multiselectable: state.multiple, typing: typing(state) },
     tabindex: 0,
   }
   return { focus: state.focus, reveal: activeRef, root }
@@ -952,10 +1178,20 @@ function activeCell(state) {
 /**
  * @template C
  * @param {GridState<C>} state - The state
- * @returns {readonly ItemId[]} The selection as it shows, in the order items joined it
+ * @returns {readonly Interval[]} The selection as it shows, latest interval last
  */
 function selectionOf(state) {
-  return selection.selected(state.selection)
+  return rangeSelection.intervals(state.selection)
+}
+
+/**
+ * @template C
+ * @param {GridState<C>} state - The state
+ * @param {ItemId} item - An item
+ * @returns {boolean | null} Whether it is selected; `null` while the comparisons that tell are missing
+ */
+function isSelected(state, item) {
+  return rangeSelection.isSelected(state.selection, item)
 }
 
 /**
@@ -987,7 +1223,8 @@ function typingNow(state) {
  *   cell: (state: GridState<C>) => i32,
  *   drawn: (state: GridState<C>) => readonly Placed[],
  *   failed: (state: GridState<C>) => string | null,
- *   selection: (state: GridState<C>) => readonly ItemId[],
+ *   isSelected: (state: GridState<C>, item: ItemId) => boolean | null,
+ *   selection: (state: GridState<C>) => readonly Interval[],
  *   typing: (state: GridState<C>) => boolean,
  * }>} Grid
  */
@@ -1006,6 +1243,7 @@ function grid(implementations) {
     drawn: drawnItems,
     failed,
     init: (params) => init(implementations, params),
+    isSelected,
     selection: selectionOf,
     step: (state, input) => step(implementations, state, input),
     typing: typingNow,

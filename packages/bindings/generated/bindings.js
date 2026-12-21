@@ -144,10 +144,11 @@ const mouseParseMOUSE_NAMES = [
   { button: 'scrollleft', name: 'scrollleft' },
   { button: 'scrollright', name: 'scrollright' },
   { button: 'scrollup', name: 'scrollup' },
+  { button: 'touch', name: 'touch' },
 ]
 
 const mouseParseVALID =
-  'Click, RightClick, MiddleClick, BackClick, ForwardClick, ScrollUp, ScrollDown, ScrollLeft, ScrollRight'
+  'Click, RightClick, MiddleClick, BackClick, ForwardClick, Touch, ScrollUp, ScrollDown, ScrollLeft, ScrollRight'
 
 const padParsePAD_ALIASES = [
   { button: 'down', name: 'dpaddown' },
@@ -1938,11 +1939,25 @@ function mouseParseMouseButtonName(button) {
 }
 
 /**
- * @param name - A mouse button or scroll direction, as lookups name it
+ * The names lookups give a pointer's button, the first before the rest: a touch's main button is "touch", then
+ * "click"
+ * @param button - UI Events' `button`
+ * @param kind - The pointer's type, as Pointer Events' `pointerType` names it
+ */
+function mouseParsePointerButtonNames(button, kind) {
+  const name = mouseParseMouseButtonName(button)
+  if (name === '') {
+    return []
+  }
+  return kind === 'touch' && name === 'click' ? ['touch', name] : [name]
+}
+
+/**
+ * @param names - A mouse button or scroll direction, as lookups name it, first the most particular
  * @param mods - The modifiers held
  */
-function mouseQuery(name, mods) {
-  return { bare: [name], exact: [`${modifiersModifierPrefix(mods)}${name}`], mods }
+function mouseQuery(names, mods) {
+  return { bare: names, exact: names.map((name) => `${modifiersModifierPrefix(mods)}${name}`), mods }
 }
 
 /**
@@ -1986,7 +2001,8 @@ function releaseAll(state, downs, input) {
  * @param where - Where it happened
  */
 function pointer(state, input, where) {
-  const name = mouseParseMouseButtonName(input.button)
+  const names = mouseParsePointerButtonNames(input.button, input.kind)
+  const name = names.at(-1) ?? ''
   const id = `mouse:${String(input.pointer)}:${name}`
   const at = { ...where, text: false }
   switch (input.phase) {
@@ -1999,7 +2015,7 @@ function pointer(state, input, where) {
             input,
             now: input.now,
             pointer: input.pointer,
-            query: mouseQuery(name, modifiersOf(input)),
+            query: mouseQuery(names, modifiersOf(input)),
             repeat: false,
             where: at,
           })
@@ -2082,7 +2098,7 @@ function wheel(state, input, where) {
     return [state, []]
   }
   const mods = modifiersOf(input)
-  const query = mouseQuery(direction, mods)
+  const query = mouseQuery([direction], mods)
   const lookup = `${modifiersModifierPrefix(mods)}${direction}`
   const at = { ...where, text: false }
   if (firstThere(state, 'press', 'mouse', query, at) === null) {

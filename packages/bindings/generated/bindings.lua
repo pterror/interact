@@ -342,8 +342,8 @@ local key_parse_digits = "0123456789"
 local key_parse_printable = "printable"
 local key_parse_punctuation = { { code = "quote", typed = "'" }, { code = "comma", typed = "," }, { code = "minus", typed = "-" }, { code = "period", typed = "." }, { code = "slash", typed = "/" }, { code = "semicolon", typed = ";" }, { code = "equal", typed = "=" }, { code = "bracketleft", typed = "[" }, { code = "backslash", typed = "\\" }, { code = "bracketright", typed = "]" }, { code = "backquote", typed = "`" } }
 local key_parse_named_keys = { "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12", "escape", "enter", "tab", "space", "backspace", "delete", "insert", "home", "end", "pageup", "pagedown", "arrowup", "arrowdown", "arrowleft", "arrowright", "bracketleft", "bracketright", "backslash", "semicolon", "quote", "comma", "period", "slash", "backquote", "minus", "equal", "digit0", "digit1", "digit2", "digit3", "digit4", "digit5", "digit6", "digit7", "digit8", "digit9" }
-local mouse_parse_mouse_names = { { button = "back", name = "back" }, { button = "back", name = "backclick" }, { button = "click", name = "click" }, { button = "forward", name = "forward" }, { button = "forward", name = "forwardclick" }, { button = "click", name = "left" }, { button = "click", name = "leftclick" }, { button = "middle", name = "middle" }, { button = "middle", name = "middleclick" }, { button = "right", name = "right" }, { button = "right", name = "rightclick" }, { button = "scrolldown", name = "scrolldown" }, { button = "scrollleft", name = "scrollleft" }, { button = "scrollright", name = "scrollright" }, { button = "scrollup", name = "scrollup" } }
-local mouse_parse_valid = "Click, RightClick, MiddleClick, BackClick, ForwardClick, ScrollUp, ScrollDown, ScrollLeft, ScrollRight"
+local mouse_parse_mouse_names = { { button = "back", name = "back" }, { button = "back", name = "backclick" }, { button = "click", name = "click" }, { button = "forward", name = "forward" }, { button = "forward", name = "forwardclick" }, { button = "click", name = "left" }, { button = "click", name = "leftclick" }, { button = "middle", name = "middle" }, { button = "middle", name = "middleclick" }, { button = "right", name = "right" }, { button = "right", name = "rightclick" }, { button = "scrolldown", name = "scrolldown" }, { button = "scrollleft", name = "scrollleft" }, { button = "scrollright", name = "scrollright" }, { button = "scrollup", name = "scrollup" }, { button = "touch", name = "touch" } }
+local mouse_parse_valid = "Click, RightClick, MiddleClick, BackClick, ForwardClick, Touch, ScrollUp, ScrollDown, ScrollLeft, ScrollRight"
 local pad_parse_pad_aliases = { { button = "down", name = "dpaddown" }, { button = "left", name = "dpadleft" }, { button = "right", name = "dpadright" }, { button = "up", name = "dpadup" }, { button = "b", name = "east" }, { button = "home", name = "guide" }, { button = "lb", name = "l1" }, { button = "lt", name = "l2" }, { button = "ls", name = "l3" }, { button = "start", name = "menu" }, { button = "y", name = "north" }, { button = "rb", name = "r1" }, { button = "rt", name = "r2" }, { button = "rs", name = "r3" }, { button = "back", name = "select" }, { button = "a", name = "south" }, { button = "back", name = "view" }, { button = "x", name = "west" } }
 local pad_parse_pad_buttons = { "a", "b", "x", "y", "lb", "rb", "lt", "rt", "back", "start", "ls", "rs", "up", "down", "left", "right", "home" }
 local consume = { type = "consume" }
@@ -1928,10 +1928,27 @@ local function mouse_parse_mouse_button_name(button)
   return chosen2
 end
 
----@param name any A mouse button or scroll direction, as lookups name it
+--- The names lookups give a pointer's button, the first before the rest: a touch's main button is "touch", then
+--- "click"
+---@param button any UI Events' `button`
+---@param kind any The pointer's type, as Pointer Events' `pointerType` names it
+local function mouse_parse_pointer_button_names(button, kind)
+  local name = mouse_parse_mouse_button_name(button)
+  if name == "" then
+    return {}
+  end
+  return ((kind == "touch") and (name == "click")) and ({ "touch", name }) or ({ name })
+end
+
+---@param names any A mouse button or scroll direction, as lookups name it, first the most particular
 ---@param mods any The modifiers held
-local function mouse_query(name, mods)
-  return { bare = { name }, exact = { modifiers_modifier_prefix(mods) .. name }, mods = mods }
+local function mouse_query(names, mods)
+  local mapped = {}
+  for i = 1, #names do
+    local name = names[i]
+    mapped[i] = modifiers_modifier_prefix(mods) .. name
+  end
+  return { bare = names, exact = mapped, mods = mods }
 end
 
 ---@param input any An input with modifiers
@@ -2008,7 +2025,12 @@ end
 ---@param input any The input
 ---@param where any Where it happened
 local function pointer(state, input, where)
-  local name = mouse_parse_mouse_button_name(input.button)
+  local names = mouse_parse_pointer_button_names(input.button, input.kind)
+  local chosen = (names[#names])
+  if chosen == nil then
+    chosen = ""
+  end
+  local name = chosen
   local id = "mouse:" .. string.format("%d", input.pointer) .. ":" .. name
   local copy = {}
   for k, v in pairs(where) do copy[k] = v end
@@ -2018,7 +2040,7 @@ local function pointer(state, input, where)
     if name == "" then
       return state, {}
     else
-      return press_down(state, { device = "mouse", id = id, input = input, now = input.now, pointer = input.pointer, query = mouse_query(name, modifiers_of(input)), ["repeat"] = false, where = at })
+      return press_down(state, { device = "mouse", id = id, input = input, now = input.now, pointer = input.pointer, query = mouse_query(names, modifiers_of(input)), ["repeat"] = false, where = at })
     end
   elseif input.phase == "up" then
     if name == "" then
@@ -2067,7 +2089,7 @@ local function wheel(state, input, where)
     return state, {}
   end
   local mods = modifiers_of(input)
-  local query = mouse_query(direction, mods)
+  local query = mouse_query({ direction }, mods)
   local lookup = modifiers_modifier_prefix(mods) .. direction
   local copy = {}
   for k, v in pairs(where) do copy[k] = v end

@@ -6,9 +6,17 @@
  * - Right and Left run on across rows, from a row's last cell to the next row's first and back.
  * - Page Down and Page Up move by the rows in view, as the full listbox's do.
  * - Space selects or unselects the active item; Enter activates it, or, on its actions cell, opens its actions.
+ * - Shift with an arrow, Home or End (Ctrl with Shift and Home or End: the grid's first or last item) moves as it does
+ *   alone and selects from the anchor (the item last toggled) to the item it lands on, as the listbox's range
+ *   selection does.
  * - Escape calls off the moves under way.
- * - A press activates on release (`Click:up`): on an item's own cell it makes it active and selects or unselects it,
- *   Ctrl (Meta on a Mac) with it too; on its actions cell it opens its actions.
+ * - A press on an item's own cell acts on release (`Click:up`) and makes the item active: while nothing is selected it
+ *   activates the item, as Enter does, and while anything is, it selects or unselects it, so selecting is a mode a
+ *   first selection starts and an empty selection ends. Ctrl (Meta on a Mac) with a press, or a long touch
+ *   (`Touch:hold`), always selects or unselects it, which starts the mode on a touch screen; Shift with a press selects
+ *   from the anchor to it. A long touch's release does nothing more, as it comes before the press in the table.
+ * - A press on an item's actions cell opens its actions as it goes down (`Click`), so the release that ends it lands
+ *   in the open menu rather than closing it.
  *
  * Ctrl with A selects all only while the grid is `multiselectable`. Typeahead's come first, so that Space types while
  * text is typed. The app uses the tables as they are, rebinds them through `rebinding` (by each binding's id), or
@@ -40,11 +48,21 @@ const gridBindings = {
     bind('last', ['$mod+end'], [], []),
     bind('pageNext', ['pagedown'], [], []),
     bind('pagePrevious', ['pageup'], [], []),
+    bind('extendNext', ['shift+arrowright'], [], []),
+    bind('extendPrevious', ['shift+arrowleft'], [], []),
+    bind('extendDown', ['shift+arrowdown'], [], []),
+    bind('extendUp', ['shift+arrowup'], [], []),
+    bind('extendRowStart', ['shift+home'], [], []),
+    bind('extendRowEnd', ['shift+end'], [], []),
+    bind('extendFirst', ['$mod+shift+home'], [], []),
+    bind('extendLast', ['$mod+shift+end'], [], []),
     bind('toggle', ['space'], [], []),
     bind('activate', ['enter'], [], []),
     bind('selectAll', ['$mod+a'], [], ['multiselectable']),
     bind('cancel', ['escape'], [], []),
-    bind('pick', [], ['Click:up', '$mod+Click:up'], []),
+    bind('togglePick', [], ['$mod+Click:up', 'Touch:hold'], []),
+    bind('extendPick', [], ['shift+Click:up'], []),
+    bind('pick', [], ['Click:up'], []),
   ],
   scope: 'grid',
 }
@@ -54,7 +72,7 @@ const gridBindings = {
  * @type {GridTable}
  */
 const gridActionsBindings = {
-  bindings: [bind('pickActions', [], ['Click:up'], [])],
+  bindings: [bind('pickActions', [], ['Click'], [])],
   scope: 'actions',
 }
 

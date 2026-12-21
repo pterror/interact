@@ -1,10 +1,12 @@
 /**
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's
  * items in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view
- * drawn. `items` is the items' identities in order and `selected` the items selected (one at most, unless
- * `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and the
- * component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
- * (`action`, its `item` the item). With `actions`, the name of a menu button, each item has an actions cell after its
+ * drawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,
+ * unless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and
+ * the component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
+ * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
+ * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
+ * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
  * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
  * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
  * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
@@ -19,8 +21,8 @@ declare const Grid: (props: Readonly<{
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-    selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-    defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+    defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
     multiple?: boolean | undefined;
     active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
@@ -73,6 +75,16 @@ declare const Grid: (props: Readonly<{
             unique: boolean;
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+        compare: ((collection: Readonly<{
+            items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+            labels: readonly string[];
+            texts: readonly string[];
+            disabled: readonly boolean[];
+            groups: readonly string[];
+            ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+            unique: boolean;
+            moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+        }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/grid").i32 | null) | null;
         itemsAt: ((collection: Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
             labels: readonly string[];
@@ -127,7 +139,7 @@ declare const Grid: (props: Readonly<{
                 height: number;
             }>;
         }>;
-        applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
     }>> | undefined;
 }> & Readonly<{
     item?: ((item: import("@pterror/interact-behavior/view").ItemId, collection: string) => import("react").ReactNode) | undefined;
@@ -135,10 +147,12 @@ declare const Grid: (props: Readonly<{
 /**
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's
  * items in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view
- * drawn. `items` is the items' identities in order and `selected` the items selected (one at most, unless
- * `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and the
- * component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
- * (`action`, its `item` the item). With `actions`, the name of a menu button, each item has an actions cell after its
+ * drawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,
+ * unless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and
+ * the component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
+ * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
+ * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
+ * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
  * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
  * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
  * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
@@ -154,8 +168,8 @@ declare const useGrid: (props: import("./ready.js").ReadyProps<Readonly<{
         [item: string]: string;
     }> | undefined;
     disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-    selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-    defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+    selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+    defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
     multiple?: boolean | undefined;
     active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
     label?: string | null | undefined;
@@ -190,6 +204,16 @@ declare const useGrid: (props: import("./ready.js").ReadyProps<Readonly<{
         unique: boolean;
         moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
     }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+    compare: ((collection: Readonly<{
+        items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+        labels: readonly string[];
+        texts: readonly string[];
+        disabled: readonly boolean[];
+        groups: readonly string[];
+        ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+        unique: boolean;
+        moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+    }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/grid").i32 | null) | null;
     itemsAt: ((collection: Readonly<{
         items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
         labels: readonly string[];
@@ -244,7 +268,7 @@ declare const useGrid: (props: import("./ready.js").ReadyProps<Readonly<{
             height: number;
         }>;
     }>;
-    applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+    applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
 }>, import("@pterror/interact-widgets/grid-component").Input, Readonly<{
     scope: string;
     bindings: readonly import("@pterror/interact-widgets/listbox-bindings").ListboxBinding<import("@pterror/interact-widgets/grid").GridCommand>[];

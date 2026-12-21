@@ -23,6 +23,16 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            compare: ((collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/grid").i32 | null) | null;
             itemsAt: ((collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -77,7 +87,7 @@ declare const ready: Readonly<{
                     height: number;
                 }>;
             }>;
-            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
         }>) => Readonly<{
             init: (params: Readonly<{
                 collection: Readonly<{
@@ -91,7 +101,11 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/grid").i53;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
                 active: import("@pterror/interact-behavior/view").ItemId | null;
                 multiple: boolean;
                 layout: Readonly<{
@@ -145,22 +159,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -173,6 +197,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -196,6 +221,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>, import("@pterror/interact-widgets/grid").GridEffect>;
             step: (state: Readonly<{
@@ -236,22 +262,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -264,6 +300,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -287,6 +324,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>, input: import("@pterror/interact-widgets/grid").GridInput<Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -335,22 +373,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -363,6 +411,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -386,6 +435,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>, import("@pterror/interact-widgets/grid").GridEffect>;
             view: (state: Readonly<{
@@ -426,22 +476,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -454,6 +514,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -477,6 +538,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>, params: Readonly<{
                 collection: Readonly<{
@@ -490,7 +552,11 @@ declare const ready: Readonly<{
                     moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
                 }>;
                 count: import("@pterror/interact-widgets/grid").i53;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
                 active: import("@pterror/interact-behavior/view").ItemId | null;
                 multiple: boolean;
                 layout: Readonly<{
@@ -549,22 +615,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -577,6 +653,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -600,6 +677,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>) => import("@pterror/interact-behavior/view").ItemId | null;
             cell: (state: Readonly<{
@@ -640,22 +718,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -668,6 +756,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -691,6 +780,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>) => import("@pterror/interact-widgets/grid").i32;
             drawn: (state: Readonly<{
@@ -731,22 +821,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -759,6 +859,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -782,6 +883,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>) => readonly Readonly<{
                 item: import("@pterror/interact-behavior/windowing").ItemId;
@@ -825,22 +927,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -853,6 +965,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -876,8 +989,112 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>) => string | null;
+            isSelected: (state: Readonly<{
+                navigation: Readonly<{
+                    active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                    asked: import("@pterror/interact-behavior/navigation").i53;
+                    last: import("@pterror/interact-behavior/navigation").i53;
+                    queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                    failed: string | null;
+                }>;
+                typeahead: Readonly<{
+                    pause: number;
+                    prefix: string;
+                    until: number;
+                    asked: import("@pterror/interact-behavior/typeahead").i53;
+                    last: import("@pterror/interact-behavior/typeahead").i53;
+                    found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                    failed: string | null;
+                }>;
+                ranks: Readonly<{
+                    start: number;
+                    end: number;
+                    count: import("@pterror/interact-behavior/visible-ranks").i53;
+                    ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                    asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                    last: import("@pterror/interact-behavior/visible-ranks").i53;
+                    failed: string | null;
+                }>;
+                windowing: Readonly<{
+                    overscan: import("@pterror/interact-behavior/windowing").i53;
+                    wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                    asked: import("@pterror/interact-behavior/windowing").i53;
+                    held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                    tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                    drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                    last: import("@pterror/interact-behavior/windowing").i53;
+                    failed: string | null;
+                }>;
+                selection: Readonly<{
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
+                }>;
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
+                shown: Readonly<{
+                    items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                    labels: readonly string[];
+                    texts: readonly string[];
+                    disabled: readonly boolean[];
+                    groups: readonly string[];
+                    ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                    unique: boolean;
+                    moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+                }>;
+                runs: readonly never[];
+                count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
+                layout: Readonly<{
+                    height: number;
+                    columns: import("@pterror/interact-behavior/grid-rows").i53;
+                }>;
+                columnWidth: number;
+                start: number;
+                end: number;
+                width: number;
+                cell: import("@pterror/interact-widgets/grid").i32;
+                actions: string | null;
+                actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+                waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+                focus: import("@pterror/interact-behavior/view").Ref | null;
+                now: number;
+                routes: readonly Readonly<{
+                    id: import("@pterror/interact-widgets/routes").i53;
+                    module: string;
+                    inner: import("@pterror/interact-widgets/routes").i53;
+                }>[];
+                last: import("@pterror/interact-widgets/grid").i53;
+                told: Readonly<{
+                    tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                    ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+                }>;
+            }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean | null;
             selection: (state: Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -916,22 +1133,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -944,6 +1171,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -967,8 +1195,13 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
-            }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>) => readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             typing: (state: Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -1007,22 +1240,32 @@ declare const ready: Readonly<{
                     failed: string | null;
                 }>;
                 selection: Readonly<{
-                    multiple: boolean;
-                    selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                    mixed: boolean;
+                    intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                    known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownExact: boolean;
+                    knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                    knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                    knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                    asked: import("@pterror/interact-behavior/range-selection").i53;
+                    askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                    last: import("@pterror/interact-behavior/range-selection").i53;
+                    extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                    failed: string | null;
                 }>;
-                chosen: Readonly<{
-                    changes: readonly Readonly<{
-                        id: import("@pterror/interact-behavior/optimistic").i53;
-                        op: Readonly<{
-                            type: 'add' | 'remove' | 'replace';
-                            items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                        }>;
-                    }>[];
-                    last: import("@pterror/interact-behavior/optimistic").i53;
-                }>;
-                selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+                chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+                selected: readonly Readonly<{
+                    selected: boolean;
+                    from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                    to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                }>[];
+                multiple: boolean;
+                anchor: import("@pterror/interact-behavior/view").ItemId | null;
+                follows: readonly boolean[];
                 shown: Readonly<{
                     items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                     labels: readonly string[];
@@ -1035,6 +1278,7 @@ declare const ready: Readonly<{
                 }>;
                 runs: readonly never[];
                 count: import("@pterror/interact-widgets/grid").i53;
+                wasAt: import("@pterror/interact-widgets/grid").i53 | null;
                 layout: Readonly<{
                     height: number;
                     columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1058,6 +1302,7 @@ declare const ready: Readonly<{
                 told: Readonly<{
                     tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                     ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                    drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
                 }>;
             }>) => boolean;
         }>;
@@ -1082,6 +1327,16 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            compare: ((collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/grid").i32 | null) | null;
             itemsAt: ((collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1136,7 +1391,7 @@ declare const ready: Readonly<{
                     height: number;
                 }>;
             }>;
-            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
         }>;
         params: (props: Readonly<{
             items?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
@@ -1145,8 +1400,8 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             multiple?: boolean | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1172,7 +1427,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -1201,7 +1460,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -1226,8 +1489,8 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             multiple?: boolean | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1255,8 +1518,8 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             multiple?: boolean | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1278,8 +1541,8 @@ declare const ready: Readonly<{
                 [item: string]: string;
             }> | undefined;
             disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-            defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+            selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+            defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
             multiple?: boolean | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1314,6 +1577,16 @@ declare const ready: Readonly<{
                 unique: boolean;
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>, prefix: string, from: import("@pterror/interact-behavior/view").ItemId | null, next: boolean) => import("@pterror/interact-behavior/view").ItemId | null) | null;
+            compare: ((collection: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>, a: import("@pterror/interact-behavior/view").ItemId, b: import("@pterror/interact-behavior/view").ItemId) => import("@pterror/interact-widgets/grid").i32 | null) | null;
             itemsAt: ((collection: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1368,7 +1641,7 @@ declare const ready: Readonly<{
                     height: number;
                 }>;
             }>;
-            applySelection: (items: readonly import("@pterror/interact-behavior/view").ItemId[], op: import("@pterror/interact-behavior/selection").SetOp) => readonly import("@pterror/interact-behavior/view").ItemId[];
+            applySelection: (intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[], op: import("@pterror/interact-behavior/range-selection").IntervalOp) => readonly import("@pterror/interact-behavior/range-selection").Interval[];
         }>, out: Readonly<{
             send: (input: import("@pterror/interact-widgets/grid-component").Input) => void;
             changed: (prop: string, value: unknown, change: import("@pterror/interact-dom/component").Change) => void;
@@ -1382,8 +1655,8 @@ declare const ready: Readonly<{
                     [item: string]: string;
                 }> | undefined;
                 disabledItems?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-                selected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
-                defaultSelected?: readonly import("@pterror/interact-behavior/view").ItemId[] | undefined;
+                selected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
+                defaultSelected?: readonly import("@pterror/interact-behavior/range-selection").Interval[] | undefined;
                 multiple?: boolean | undefined;
                 active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 label?: string | null | undefined;
@@ -1417,7 +1690,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -1471,22 +1748,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1499,6 +1786,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1522,6 +1810,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         step: (state: Readonly<{
@@ -1562,22 +1851,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1590,6 +1889,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1613,6 +1913,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, input: import("@pterror/interact-widgets/grid").GridInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -1661,22 +1962,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1689,6 +2000,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1712,6 +2024,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         view: (state: Readonly<{
@@ -1752,22 +2065,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1780,6 +2103,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1803,6 +2127,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, params: Readonly<{
             collection: Readonly<{
@@ -1816,7 +2141,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -1875,22 +2204,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1903,6 +2242,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -1926,6 +2266,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         cell: (state: Readonly<{
@@ -1966,22 +2307,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -1994,6 +2345,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2017,6 +2369,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => import("@pterror/interact-widgets/grid").i32;
         drawn: (state: Readonly<{
@@ -2057,22 +2410,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2085,6 +2448,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2108,6 +2472,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => readonly Readonly<{
             item: import("@pterror/interact-behavior/windowing").ItemId;
@@ -2151,22 +2516,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2179,6 +2554,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2202,8 +2578,112 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => string | null;
+        isSelected: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            typeahead: Readonly<{
+                pause: number;
+                prefix: string;
+                until: number;
+                asked: import("@pterror/interact-behavior/typeahead").i53;
+                last: import("@pterror/interact-behavior/typeahead").i53;
+                found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                failed: string | null;
+            }>;
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
+            }>;
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            runs: readonly never[];
+            count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
+            layout: Readonly<{
+                height: number;
+                columns: import("@pterror/interact-behavior/grid-rows").i53;
+            }>;
+            columnWidth: number;
+            start: number;
+            end: number;
+            width: number;
+            cell: import("@pterror/interact-widgets/grid").i32;
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            now: number;
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/grid").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean | null;
         selection: (state: Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2242,22 +2722,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2270,6 +2760,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2293,8 +2784,13 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
-        }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        }>) => readonly Readonly<{
+            selected: boolean;
+            from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+        }>[];
         typing: (state: Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2333,22 +2829,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2361,6 +2867,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2384,6 +2891,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => boolean;
     }>, params: Readonly<{
@@ -2398,7 +2906,11 @@ declare const ready: Readonly<{
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>;
         count: import("@pterror/interact-widgets/grid").i53;
-        selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+        selected: readonly Readonly<{
+            selected: boolean;
+            from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+        }>[];
         active: import("@pterror/interact-behavior/view").ItemId | null;
         multiple: boolean;
         layout: Readonly<{
@@ -2432,7 +2944,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -2486,22 +3002,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2514,6 +3040,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2537,6 +3064,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         step: (state: Readonly<{
@@ -2577,22 +3105,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2605,6 +3143,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2628,6 +3167,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, input: import("@pterror/interact-widgets/grid").GridInput<Readonly<{
             items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
@@ -2676,22 +3216,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2704,6 +3254,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2727,6 +3278,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, import("@pterror/interact-widgets/grid").GridEffect>;
         view: (state: Readonly<{
@@ -2767,22 +3319,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2795,6 +3357,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2818,6 +3381,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>, params: Readonly<{
             collection: Readonly<{
@@ -2831,7 +3395,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -2890,22 +3458,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -2918,6 +3496,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -2941,6 +3520,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => import("@pterror/interact-behavior/view").ItemId | null;
         cell: (state: Readonly<{
@@ -2981,22 +3561,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -3009,6 +3599,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3032,6 +3623,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => import("@pterror/interact-widgets/grid").i32;
         drawn: (state: Readonly<{
@@ -3072,22 +3664,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -3100,6 +3702,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3123,6 +3726,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => readonly Readonly<{
             item: import("@pterror/interact-behavior/windowing").ItemId;
@@ -3166,22 +3770,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -3194,6 +3808,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3217,8 +3832,112 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => string | null;
+        isSelected: (state: Readonly<{
+            navigation: Readonly<{
+                active: import("@pterror/interact-behavior/navigation").ItemId | null;
+                asked: import("@pterror/interact-behavior/navigation").i53;
+                last: import("@pterror/interact-behavior/navigation").i53;
+                queue: readonly import("@pterror/interact-behavior/navigation").Queued[];
+                failed: string | null;
+            }>;
+            typeahead: Readonly<{
+                pause: number;
+                prefix: string;
+                until: number;
+                asked: import("@pterror/interact-behavior/typeahead").i53;
+                last: import("@pterror/interact-behavior/typeahead").i53;
+                found: import("@pterror/interact-behavior/typeahead").ItemId | null;
+                failed: string | null;
+            }>;
+            ranks: Readonly<{
+                start: number;
+                end: number;
+                count: import("@pterror/interact-behavior/visible-ranks").i53;
+                ranks: import("@pterror/interact-behavior/visible-ranks").Ranks;
+                asked: import("@pterror/interact-behavior/visible-ranks").i53;
+                last: import("@pterror/interact-behavior/visible-ranks").i53;
+                failed: string | null;
+            }>;
+            windowing: Readonly<{
+                overscan: import("@pterror/interact-behavior/windowing").i53;
+                wanted: import("@pterror/interact-behavior/windowing").Ranks;
+                asked: import("@pterror/interact-behavior/windowing").i53;
+                held: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                parts: readonly import("@pterror/interact-behavior/windowing").ItemsAtValue[];
+                tracked: readonly import("@pterror/interact-behavior/windowing").Tracked[];
+                drawn: readonly import("@pterror/interact-behavior/windowing").Placed[];
+                last: import("@pterror/interact-behavior/windowing").i53;
+                failed: string | null;
+            }>;
+            selection: Readonly<{
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
+            }>;
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
+            shown: Readonly<{
+                items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
+                labels: readonly string[];
+                texts: readonly string[];
+                disabled: readonly boolean[];
+                groups: readonly string[];
+                ranks: Readonly<Record<string, import("@pterror/interact-behavior/indexed-items").i53>>;
+                unique: boolean;
+                moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
+            }>;
+            runs: readonly never[];
+            count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
+            layout: Readonly<{
+                height: number;
+                columns: import("@pterror/interact-behavior/grid-rows").i53;
+            }>;
+            columnWidth: number;
+            start: number;
+            end: number;
+            width: number;
+            cell: import("@pterror/interact-widgets/grid").i32;
+            actions: string | null;
+            actionsOpen: import("@pterror/interact-behavior/view").ItemId | null;
+            waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/grid").GridCommand>[];
+            focus: import("@pterror/interact-behavior/view").Ref | null;
+            now: number;
+            routes: readonly Readonly<{
+                id: import("@pterror/interact-widgets/routes").i53;
+                module: string;
+                inner: import("@pterror/interact-widgets/routes").i53;
+            }>[];
+            last: import("@pterror/interact-widgets/grid").i53;
+            told: Readonly<{
+                tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
+                ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
+            }>;
+        }>, item: import("@pterror/interact-behavior/view").ItemId) => boolean | null;
         selection: (state: Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -3257,22 +3976,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -3285,6 +4014,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3308,8 +4038,13 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
-        }>) => readonly import("@pterror/interact-behavior/view").ItemId[];
+        }>) => readonly Readonly<{
+            selected: boolean;
+            from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+        }>[];
         typing: (state: Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -3348,22 +4083,32 @@ declare const ready: Readonly<{
                 failed: string | null;
             }>;
             selection: Readonly<{
-                multiple: boolean;
-                selected: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                members: Readonly<Record<string, import("@pterror/interact-behavior/selection").ItemId | null>>;
-                mixed: boolean;
+                intervals: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                drawn: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                queue: readonly import("@pterror/interact-behavior/range-selection").Waiting[];
+                known: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownExact: boolean;
+                knownMerged: readonly import("@pterror/interact-behavior/range-selection").Placement[];
+                knownAt: Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>;
+                knownPlaces: readonly Readonly<Record<string, import("@pterror/interact-behavior/range-selection").i53>>[];
+                asked: import("@pterror/interact-behavior/range-selection").i53;
+                askedItems: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                askedOthers: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                unanswered: readonly import("@pterror/interact-behavior/range-selection").ItemId[];
+                last: import("@pterror/interact-behavior/range-selection").i53;
+                extending: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                beforeExtending: readonly import("@pterror/interact-behavior/range-selection").Interval[];
+                failed: string | null;
             }>;
-            chosen: Readonly<{
-                changes: readonly Readonly<{
-                    id: import("@pterror/interact-behavior/optimistic").i53;
-                    op: Readonly<{
-                        type: 'add' | 'remove' | 'replace';
-                        items: readonly import("@pterror/interact-behavior/selection").ItemId[];
-                    }>;
-                }>[];
-                last: import("@pterror/interact-behavior/optimistic").i53;
-            }>;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            chosen: import("@pterror/interact-behavior/optimistic").OptimisticState<import("@pterror/interact-behavior/range-selection").IntervalOp>;
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
+            multiple: boolean;
+            anchor: import("@pterror/interact-behavior/view").ItemId | null;
+            follows: readonly boolean[];
             shown: Readonly<{
                 items: readonly import("@pterror/interact-behavior/indexed-items").ItemId[];
                 labels: readonly string[];
@@ -3376,6 +4121,7 @@ declare const ready: Readonly<{
             }>;
             runs: readonly never[];
             count: import("@pterror/interact-widgets/grid").i53;
+            wasAt: import("@pterror/interact-widgets/grid").i53 | null;
             layout: Readonly<{
                 height: number;
                 columns: import("@pterror/interact-behavior/grid-rows").i53;
@@ -3399,6 +4145,7 @@ declare const ready: Readonly<{
             told: Readonly<{
                 tracked: readonly import("@pterror/interact-behavior/view").ItemId[];
                 ranks: import("@pterror/interact-widgets/listbox-windowing").Ranks;
+                drawn: readonly import("@pterror/interact-behavior/view").ItemId[];
             }>;
         }>) => boolean;
     }>, params: Readonly<{
@@ -3413,7 +4160,11 @@ declare const ready: Readonly<{
             moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
         }>;
         count: import("@pterror/interact-widgets/grid").i53;
-        selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+        selected: readonly Readonly<{
+            selected: boolean;
+            from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+        }>[];
         active: import("@pterror/interact-behavior/view").ItemId | null;
         multiple: boolean;
         layout: Readonly<{
@@ -3457,7 +4208,11 @@ declare const ready: Readonly<{
                 moves: readonly import("@pterror/interact-behavior/indexed-items").Move[];
             }>;
             count: import("@pterror/interact-widgets/grid").i53;
-            selected: readonly import("@pterror/interact-behavior/view").ItemId[];
+            selected: readonly Readonly<{
+                selected: boolean;
+                from: import("@pterror/interact-behavior/range-selection").ItemId | null;
+                to: import("@pterror/interact-behavior/range-selection").ItemId | null;
+            }>[];
             active: import("@pterror/interact-behavior/view").ItemId | null;
             multiple: boolean;
             layout: Readonly<{
@@ -3482,10 +4237,12 @@ export type GridElement = ElementOf<typeof ready>;
 /**
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's
  * items in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view
- * drawn. `items` is the items' identities in order and `selected` the items selected (one at most, unless
- * `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and the
- * component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
- * (`action`, its `item` the item). With `actions`, the name of a menu button, each item has an actions cell after its
+ * drawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,
+ * unless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and
+ * the component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
+ * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
+ * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
+ * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
  * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
  * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
  * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never

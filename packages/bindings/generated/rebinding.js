@@ -99,10 +99,11 @@ const mouseParseMOUSE_NAMES = [
   { button: 'scrollleft', name: 'scrollleft' },
   { button: 'scrollright', name: 'scrollright' },
   { button: 'scrollup', name: 'scrollup' },
+  { button: 'touch', name: 'touch' },
 ]
 
 const mouseParseVALID =
-  'Click, RightClick, MiddleClick, BackClick, ForwardClick, ScrollUp, ScrollDown, ScrollLeft, ScrollRight'
+  'Click, RightClick, MiddleClick, BackClick, ForwardClick, Touch, ScrollUp, ScrollDown, ScrollLeft, ScrollRight'
 
 const padParsePAD_ALIASES = [
   { button: 'down', name: 'dpaddown' },

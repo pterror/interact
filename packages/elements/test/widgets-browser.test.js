@@ -1922,4 +1922,61 @@ describe.each(BROWSERS)('the grid element (%s)', (engine) => {
       told: '{"item":"k","type":"actions"};{"item":"k","type":"action"};{"item":"b","type":"actions"};',
     })
   }, 30_000)
+
+  test('activates on a press until something is selected, then toggles; Shift extends, a long touch selects; and passes an audit', async () => {
+    const body = GRID.replace('actions="More"', 'multiple')
+    const seen = await withPage({ body, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const letters = document.querySelector('interact-grid')
+        if (letters !== null) {
+          Object.assign(letters, { defaultItems: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] })
+          letters.addEventListener('action', (event) => {
+            /** @type {unknown} */
+            const detail = event instanceof CustomEvent ? event.detail : null
+            document.body.dataset['told'] = `${document.body.dataset['told'] ?? ''}${JSON.stringify(detail)};`
+          })
+        }
+        const { defineGrid } = await import('../src/grid.js')
+        defineGrid()
+      })
+      const grid = page.locator('interact-grid')
+      await grid.locator('[role="grid"]').waitFor()
+      const cell = (/** @type {string} */ text) => grid.locator('[role="gridcell"]', { hasText: text })
+      const selected = () => grid.locator('[aria-selected="true"]').allTextContents()
+      await cell('b').click()
+      const before = await selected()
+      await cell('d').click({ modifiers: ['ControlOrMeta'] })
+      await cell('e').click()
+      await page.keyboard.press('Shift+ArrowDown')
+      const extended = await selected()
+      /**
+       * @param {'pointerdown' | 'pointerup'} type - Down or up
+       * @returns {Promise<void>} When the touch's event is dispatched on the cell
+       */
+      const touch = (type) =>
+        cell('a').evaluate((element, phase) => {
+          const at = element.getBoundingClientRect()
+          const init = { bubbles: true, button: 0, clientX: at.x + 2, clientY: at.y + 2, composed: true }
+          const buttons = phase === 'pointerdown' ? 1 : 0
+          element.dispatchEvent(
+            new PointerEvent(phase, { ...init, buttons, isPrimary: true, pointerId: 7, pointerType: 'touch' }),
+          )
+        }, type)
+      await touch('pointerdown')
+      // A long touch: longer than the bindings' hold delay
+      await page.waitForTimeout(700)
+      await touch('pointerup')
+      const touched = await selected()
+      const problems = await audit(page, 'interact-grid')
+      const told = await page.evaluate(() => document.body.dataset['told'] ?? '')
+      return { before, extended, problems, told, touched }
+    })
+    expect(seen).toEqual({
+      before: [],
+      extended: ['d', 'e', 'f', 'g'],
+      problems: [],
+      told: '{"item":"b","type":"action"};',
+      touched: ['a', 'd', 'e', 'f', 'g'],
+    })
+  }, 30_000)
 })

@@ -1293,6 +1293,8 @@ const LISTED = {
       return [
         { item: pick.pick(LETTERS), type: 'toggle' },
         { item: pick.pick(LETTERS), type: 'toggle' },
+        { item: pick.pick(LETTERS), type: 'choose' },
+        { item: pick.pick(LETTERS), type: 'only' },
         { anchor: pick.pick(LETTERS), except: [], item: pick.pick(LETTERS), type: 'extend' },
         {
           anchor: pick.pick(LETTERS),
@@ -2615,9 +2617,19 @@ const GRID_COMMANDS = [
   'last',
   'pageNext',
   'pagePrevious',
+  'extendNext',
+  'extendPrevious',
+  'extendDown',
+  'extendUp',
+  'extendRowStart',
+  'extendRowEnd',
+  'extendFirst',
+  'extendLast',
   'toggle',
   'activate',
   'pick',
+  'togglePick',
+  'extendPick',
   'pickActions',
   'selectAll',
   'type',
@@ -2644,7 +2656,7 @@ function gridParams(pick) {
     multiple: pick.chance(50),
     overscan: pick.int(2),
     pause: 500,
-    selected: LETTERS.filter(() => pick.chance(20)),
+    selected: pick.chance(70) ? [] : [{ from: pick.pick(LETTERS), selected: true, to: pick.pick(LETTERS) }],
     start: 0,
     width: 10,
   }
@@ -2670,7 +2682,10 @@ const GRID_RUNS = {
       })),
       { part: pick.chance(30) ? null : { item: null, part: 'grid' }, type: 'focused' },
       { collection, count: collection.length, type: 'collection' },
-      { items: LETTERS.filter(() => pick.chance(30)), type: 'selected' },
+      {
+        intervals: [{ from: pick.pick(LETTERS), selected: pick.chance(80), to: pick.pick(LETTERS) }],
+        type: 'selected',
+      },
       { id, type: 'confirmed', value: 'selection' },
       { id, type: 'rejected', value: 'selection' },
       { byPerson: true, item: null, part: 'grid', type: 'scrolled', x: 0, y: pick.int(10) },
@@ -2683,6 +2698,7 @@ const GRID_RUNS = {
   params: gridParams,
   reads: () => [
     ...plainReads(['active', 'cell', 'selection', 'drawn', 'failed', 'typing']),
+    ...LETTERS.map((item) => ({ args: [item], reader: 'isSelected' })),
     { args: [{ ...gridParams(random(7)), label: 'Grid' }], reader: 'view' },
   ],
 }

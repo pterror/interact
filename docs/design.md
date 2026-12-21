@@ -525,6 +525,22 @@ widget of its own, not built into the grid. Enter on an item's own cell activate
 most, selects it; Space toggles it; Ctrl with A selects every item where any number can be. A disabled item stays
 focusable and is neither selected, activated nor has its actions asked for.
 
+**Selecting in the ready grid.** The selection is the full listbox's range selection (case 2,
+`listbox-range-selection.js`): intervals between items, so selecting all of a windowed grid is one interval, its Compare
+answered in place or later. Shift with an arrow, Home or End moves as the key does alone and selects from the anchor
+(the item last toggled) to where it lands; Shift with a press selects from the anchor to the item pressed. Where one at
+most can be selected, a toggle that selects an item unselects the other (range selection's `choose`), Enter selects it
+alone (`only`), and Shift only moves. Selecting is a mode **(P)**, as on a phone's photo grid: while nothing is
+selected, a press on an item activates it (`action`, as Enter does), and while anything is, a press toggles it, so the
+first selection starts the mode and an empty selection ends it, with no event of its own. Ctrl (Meta on a Mac) with a
+press always toggles, as does a long touch (bindings' `Touch:hold`: a touch presses as `Touch`, then as `Click`), which
+is how a touch screen starts the mode; the long touch's release does nothing more, as its binding comes before the
+press's. A press on an actions cell asks for the actions as it goes down (`Click`), so the release that ends it lands in
+the menu the app opens rather than closing it; the treegrid's actions cell does the same. When the app's collection no
+longer has the active item, the item now at its rank becomes active: the one after it, or the one before it where it was
+last, as a composite's focus moves off a removed item. The APG's row and column selection (Shift or Ctrl with Space)
+isn't bound: a layout grid's rows and columns are where its width puts the items, not a grouping of them **(P)**.
+
 **Changed:** Step began as `after(k)`/`before(k)`. Moving by a row of columns or a page would have been many calls (many
 round trips to a server) and a loop in `move`, so it became `step(k, n)`.
 

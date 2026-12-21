@@ -30,7 +30,7 @@
 import { parseBinding } from './binding-parse.js'
 import { keyQuery } from './key-parse.js'
 import { NO_MODIFIERS, holdsAll, modifierPrefix } from './modifiers.js'
-import { mouseButtonName, wheelDirection } from './mouse-parse.js'
+import { pointerButtonNames, wheelDirection } from './mouse-parse.js'
 import { padButtonName } from './pad-parse.js'
 
 /** @import { Field, Phase } from './binding-parse.js' */
@@ -945,12 +945,12 @@ function modifiersOf(input) {
 }
 
 /**
- * @param {string} name - A mouse button or scroll direction, as lookups name it
+ * @param {readonly string[]} names - A mouse button or scroll direction, as lookups name it, first the most particular
  * @param {Modifiers} mods - The modifiers held
  * @returns {Query} Its lookups
  */
-function mouseQuery(name, mods) {
-  return { bare: [name], exact: [`${modifierPrefix(mods)}${name}`], mods }
+function mouseQuery(names, mods) {
+  return { bare: names, exact: names.map((name) => `${modifierPrefix(mods)}${name}`), mods }
 }
 
 /**
@@ -979,7 +979,8 @@ function keyIdOf(input) {
  * @returns {BindingsResult<C>} The state after, and what ran
  */
 function pointer(state, input, where) {
-  const name = mouseButtonName(input.button)
+  const names = pointerButtonNames(input.button, input.kind)
+  const name = names.at(-1) ?? ''
   const id = `mouse:${String(input.pointer)}:${name}`
   const at = { ...where, text: false }
   switch (input.phase) {
@@ -992,7 +993,7 @@ function pointer(state, input, where) {
             input,
             now: input.now,
             pointer: input.pointer,
-            query: mouseQuery(name, modifiersOf(input)),
+            query: mouseQuery(names, modifiersOf(input)),
             repeat: false,
             where: at,
           })
@@ -1032,7 +1033,7 @@ function wheel(state, input, where) {
     return [state, []]
   }
   const mods = modifiersOf(input)
-  const query = mouseQuery(direction, mods)
+  const query = mouseQuery([direction], mods)
   const lookup = `${modifierPrefix(mods)}${direction}`
   const at = { ...where, text: false }
   if (firstThere(state, 'press', 'mouse', query, at) === null) {

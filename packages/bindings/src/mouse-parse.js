@@ -1,7 +1,8 @@
 /**
  * Mouse bindings as strings: modifiers and one button or scroll direction ("$mod+Click", "MiddleClick", "ScrollUp").
  * Each button has several names; a lookup uses one ("click", "middle", "back", "scrollup"), and so does a pointer or
- * wheel input.
+ * wheel input. "Touch" is the main button of a touch pointer alone ("Touch:hold", a long press), which a touch also
+ * presses as "Click".
  */
 
 import { NO_MODIFIERS, modifierPrefix, parseModifiers } from './modifiers.js'
@@ -28,12 +29,14 @@ const MOUSE_NAMES = [
   { button: 'scrollleft', name: 'scrollleft' },
   { button: 'scrollright', name: 'scrollright' },
   { button: 'scrollup', name: 'scrollup' },
+  { button: 'touch', name: 'touch' },
 ]
 
 /** Buttons by UI Events' `button` number */
 const BY_BUTTON = ['click', 'middle', 'right', 'back', 'forward']
 
-const VALID = 'Click, RightClick, MiddleClick, BackClick, ForwardClick, ScrollUp, ScrollDown, ScrollLeft, ScrollRight'
+const VALID =
+  'Click, RightClick, MiddleClick, BackClick, ForwardClick, Touch, ScrollUp, ScrollDown, ScrollLeft, ScrollRight'
 
 /**
  * @param {string} error - Why a step doesn't parse
@@ -95,6 +98,21 @@ function mouseButtonName(button) {
 }
 
 /**
+ * The names lookups give a pointer's button, the first before the rest: a touch's main button is "touch", then
+ * "click"
+ * @param {number} button - UI Events' `button`
+ * @param {string} kind - The pointer's type, as Pointer Events' `pointerType` names it
+ * @returns {readonly string[]} The names; none for a button no binding names
+ */
+function pointerButtonNames(button, kind) {
+  const name = mouseButtonName(button)
+  if (name === '') {
+    return []
+  }
+  return kind === 'touch' && name === 'click' ? ['touch', name] : [name]
+}
+
+/**
  * The name lookups give a wheel step's direction: vertical if it scrolls so, otherwise horizontal
  * @param {number} dx - How far it scrolls right
  * @param {number} dy - How far it scrolls down
@@ -110,4 +128,4 @@ function wheelDirection(dx, dy) {
   return ''
 }
 
-export { mouseButtonName, mouseButtonOf, mouseParse, wheelDirection }
+export { mouseButtonName, mouseButtonOf, mouseParse, pointerButtonNames, wheelDirection }

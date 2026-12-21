@@ -96,6 +96,7 @@ describe('formatSteps', () => {
     expect(formatSteps('keys', 'k:hold', PC)).toEqual(['K', 'Hold'])
     expect(formatSteps('keys', 'k:tap', PC)).toEqual(['K', 'Tap'])
     expect(formatSteps('mouse', 'MiddleClick:up', PC)).toEqual(['Middle', 'Release'])
+    expect(formatSteps('mouse', 'Touch:hold', PC)).toEqual(['Touch', 'Hold'])
     expect(formatSteps('pad', 'south:up', PC)).toEqual(['A', 'Release'])
   })
 })

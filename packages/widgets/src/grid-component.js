@@ -1,10 +1,12 @@
 /**
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's
  * items in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view
- * drawn. `items` is the items' identities in order and `selected` the items selected (one at most, unless
- * `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and the
- * component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
- * (`action`, its `item` the item). With `actions`, the name of a menu button, each item has an actions cell after its
+ * drawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,
+ * unless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and
+ * the component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
+ * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
+ * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
+ * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
  * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
  * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
  * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
@@ -17,7 +19,7 @@ import { indexedGridImplementations } from './indexed-grid.js'
 import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 
 /** @import { IndexedItems } from '@pterror/interact-behavior/indexed-items' */
-/** @import { SetOp } from '@pterror/interact-behavior/selection' */
+/** @import { Interval, IntervalOp } from '@pterror/interact-behavior/range-selection' */
 /** @import { ItemId } from '@pterror/interact-behavior/view' */
 /** @import { Grid, GridImplementations, GridInput, GridParams } from './grid.js' */
 
@@ -26,8 +28,8 @@ import { indexedOptions, optionLabel, optionsDepend } from './options.js'
 /**
  * The grid's props as a component. `items` are the items, in order (`defaultItems` where the component keeps them
  * itself), `itemLabels` their labels by their identities' text (an item without a label is labelled by that text),
- * and `disabledItems` those that don't apply now; `selected` the items selected (`defaultSelected` where the component
- * keeps them), `multiple` whether any number can be; `active` the item active at first; `label` its accessible name,
+ * and `disabledItems` those that don't apply now; `selected` the selection, as intervals (`defaultSelected` where the
+ * component keeps it), `multiple` whether any number of items can be selected; `active` the item active at first; `label` its accessible name,
  * if it has no visible label; `columns` how many items a row holds, or, with `columnWidth`, as many as the grid's
  * width holds of that width; `rowHeight` a row's height and `rows` how many are in view until the renderer measures
  * the grid, and `width` its width until then (in the renderer's units: CSS pixels in the DOM); `overscan` how many
@@ -40,8 +42,8 @@ import { indexedOptions, optionLabel, optionsDepend } from './options.js'
  *   defaultItems?: readonly ItemId[] | undefined,
  *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
  *   disabledItems?: readonly ItemId[] | undefined,
- *   selected?: readonly ItemId[] | undefined,
- *   defaultSelected?: readonly ItemId[] | undefined,
+ *   selected?: readonly Interval[] | undefined,
+ *   defaultSelected?: readonly Interval[] | undefined,
  *   multiple?: boolean | undefined,
  *   active?: ItemId | null | undefined,
  *   label?: string | null | undefined,
@@ -112,7 +114,7 @@ function paramsInput(params) {
 
 /**
  * @param {unknown} effect - An effect the grid made
- * @returns {effect is Readonly<{ id: i53, op: SetOp }>} Whether it is a change to the items selected
+ * @returns {effect is Readonly<{ id: i53, op: IntervalOp }>} Whether it is a change to the selection
  */
 function isSelectedChange(effect) {
   return (
@@ -147,9 +149,9 @@ function applyItems(_implementations, value) {
 
 /**
  * @param {Implementations} implementations - The implementations the grid is wired with
- * @param {readonly ItemId[]} value - The items selected
- * @param {SetOp} op - A change to them
- * @returns {readonly ItemId[]} Those selected after it
+ * @param {readonly Interval[]} value - The selection
+ * @param {IntervalOp} op - A change to it
+ * @returns {readonly Interval[]} The selection after it
  */
 function applySelected(implementations, value, op) {
   return implementations.applySelection(value, op)
@@ -165,11 +167,11 @@ function itemsInput(value, props) {
 }
 
 /**
- * @param {readonly ItemId[]} value - The items selected, as the app has them
- * @returns {Input} The grid told them
+ * @param {readonly Interval[]} value - The selection, as the app has it
+ * @returns {Input} The grid told it
  */
 function selectedInput(value) {
-  return { items: value, type: 'selected' }
+  return { intervals: value, type: 'selected' }
 }
 
 /**
@@ -193,7 +195,7 @@ function itemsSettled(_id, _confirmed) {
 
 /**
  * @param {GridProps} props - The props
- * @returns {readonly ItemId[]} The items selected as the component starts with them
+ * @returns {readonly Interval[]} The selection as the component starts with it
  */
 function selectedOf(props) {
   return props.selected ?? props.defaultSelected ?? []
@@ -209,7 +211,7 @@ function itemsRead(props) {
 
 /**
  * @param {GridProps} props - The props
- * @returns {readonly ItemId[] | undefined} The items selected as the app gives them, if it does
+ * @returns {readonly Interval[] | undefined} The selection as the app gives it, if it does
  */
 function selectedRead(props) {
   return props.selected

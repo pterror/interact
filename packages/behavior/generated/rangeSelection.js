@@ -326,9 +326,9 @@ function canRun(state) {
   if (head === undefined) {
     return false
   }
-  return head.type === 'toggle'
-    ? membership(state.intervals, state, head.item) !== null
-    : orderOf(state, head.anchor, head.item) !== null
+  return head.type === 'extend'
+    ? orderOf(state, head.anchor, head.item) !== null
+    : membership(state.intervals, state, head.item) !== null
 }
 
 /**
@@ -392,9 +392,14 @@ function runFirst(state, effects) {
     knownMerged: [...state.knownMerged],
     knownPlaces: [...state.knownPlaces],
   }
-  if (head.type === 'toggle') {
+  if (head.type !== 'extend') {
     const { item } = head
     const selected = membership(state.intervals, state, item) === true
+    if (head.type === 'choose' && !selected) {
+      const alone = [{ from: item, selected: true, to: item }]
+      rest.extending = null
+      return changed(rest, alone, { intervals: alone, type: 'replace' }, effects)
+    }
     rest.extending = null
     return changed(
       rest,
@@ -435,12 +440,19 @@ function placed(state) {
 }
 
 /**
+ * @param move - A waiting move
+ */
+function anchorOf(move) {
+  return move.type === 'extend' ? move.anchor : null
+}
+
+/**
  * @param state - The state
  */
 function others(state) {
   const spanning = state.intervals.filter((one) => one.from === null || one.from !== one.to)
   const head = state.queue[0]
-  const anchor = head === undefined || head.type === 'toggle' ? null : head.anchor
+  const anchor = head === undefined ? null : anchorOf(head)
   return once(
     [...spanning.map((one2) => one2.from), ...spanning.map((one3) => one3.to), anchor].filter((one4) => one4 !== null),
   )
@@ -787,7 +799,7 @@ function removed(state, removals) {
   let kept = 0
   for (let rank = 0; rank < stateQueue.length; rank += 1) {
     const move = stateQueue[rank]
-    if (!isRemoved(removals, move.item) && (move.type === 'toggle' || !isRemoved(removals, move.anchor))) {
+    if (!isRemoved(removals, move.item) && (move.type !== 'extend' || !isRemoved(removals, move.anchor))) {
       stateQueue[kept] = stateQueue[rank]
       kept += 1
     }
@@ -845,6 +857,7 @@ function step(state, input, host) {
   }
   switch (input.type) {
     case 'toggle':
+    case 'choose':
     case 'extend': {
       const freshQueue = fresh.queue
       freshQueue.push(input)
@@ -852,6 +865,9 @@ function step(state, input, host) {
     }
     case 'all': {
       return replaced(fresh, [{ from: null, selected: true, to: null }, ...holesFor(fresh, input.except)], host)
+    }
+    case 'only': {
+      return replaced(fresh, [{ from: input.item, selected: true, to: input.item }], host)
     }
     case 'none': {
       return replaced(fresh, [], host)

@@ -15,16 +15,16 @@ const FIELD = { path: [scope('app')], text: true }
 
 /**
  * @param {Readonly<{ pointer?: number, button?: number, phase: 'down' | 'move' | 'up' | 'cancel' | 'lost',
- *   ctrl?: boolean, now?: number }>} fields - The pointer input
+ *   ctrl?: boolean, now?: number, kind?: string }>} fields - The pointer input
  * @returns {DeviceInput} It
  */
-function pointer({ button = 0, ctrl = false, now = 0, phase, pointer: id = 1 }) {
+function pointer({ button = 0, ctrl = false, kind = 'mouse', now = 0, phase, pointer: id = 1 }) {
   return {
     alt: false,
     button,
     ctrl,
     item: null,
-    kind: 'mouse',
+    kind,
     meta: false,
     now,
     part: null,
@@ -551,6 +551,29 @@ describe('the mouse and the wheel', () => {
     expect(keys.ran).toEqual(['pan:press', 'pan:up', 'open:press'])
   })
 
+  test('a touch presses as Touch and then as Click: a long press runs Touch:hold alone, and its release nothing after it', () => {
+    const keys = run(
+      [
+        {
+          bindings: [bind('select', { mouse: ['Touch:hold'] }), bind('pick', { mouse: ['Click:up'] })],
+          scope: 'app',
+        },
+      ],
+      { timing: { holdDelay: 30 } },
+    )
+    keys.send(pointer({ kind: 'touch', phase: 'down' }))
+    keys.send(pointer({ kind: 'touch', now: 10, phase: 'up' }))
+    expect(keys.ran).toEqual(['pick:up'])
+    keys.send(pointer({ kind: 'touch', now: 20, phase: 'down' }))
+    keys.wait(60)
+    keys.send(pointer({ kind: 'touch', now: 70, phase: 'up' }))
+    expect(keys.ran).toEqual(['pick:up', 'select:hold'])
+    keys.send(pointer({ now: 80, phase: 'down' }))
+    keys.wait(200)
+    keys.send(pointer({ now: 200, phase: 'up' }))
+    expect(keys.ran).toEqual(['pick:up', 'select:hold', 'pick:up'])
+  })
+
   test('ends every press of a pointer it loses', () => {
     const keys = run([{ bindings: [bind('pan', { mouse: ['middle', 'middle:up'] })], scope: 'app' }])
     keys.send(pointer({ button: 1, phase: 'down' }))
@@ -613,7 +636,7 @@ describe('tables', () => {
       'Key binding has multiple keys: "a+b" (got: a, b)',
       'Invalid key binding: an empty string',
       'Key binding has no key (only modifiers): "ctrl+"',
-      'Unknown mouse button "wheel" in binding "wheel". Valid: Click, RightClick, MiddleClick, BackClick, ForwardClick, ScrollUp, ScrollDown, ScrollLeft, ScrollRight',
+      'Unknown mouse button "wheel" in binding "wheel". Valid: Click, RightClick, MiddleClick, BackClick, ForwardClick, Touch, ScrollUp, ScrollDown, ScrollLeft, ScrollRight',
       'Unknown gamepad button "z" in binding "z". Valid: a, b, x, y, lb, rb, lt, rt, back, start, ls, rs, up, down, left, right, home',
     ])
   })

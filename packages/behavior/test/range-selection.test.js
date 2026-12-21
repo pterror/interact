@@ -154,6 +154,21 @@ describe('rangeSelection over arrayCompare', () => {
     sendNow(it, inArray, { type: 'none' })
     expect(selectedOf(it.state(), ITEMS)).toEqual([])
   })
+  test('choosing selects an item alone, or unselects it if it is selected; only selects it alone, whatever it was', () => {
+    const it = run([], ITEMS)
+    sendNow(it, inArray, { anchor: 'a', item: 'c', type: 'extend', except: [] })
+    expect(sendNow(it, inArray, { item: 'e', type: 'choose' })).toEqual([
+      { intervals: [{ from: 'e', selected: true, to: 'e' }], type: 'replace' },
+    ])
+    expect(selectedOf(it.state(), ITEMS)).toEqual(['e'])
+    sendNow(it, inArray, { item: 'e', type: 'choose' })
+    expect(selectedOf(it.state(), ITEMS)).toEqual([])
+    sendNow(it, inArray, { item: 'b', type: 'toggle' })
+    sendNow(it, inArray, { item: 'd', type: 'only' })
+    expect(selectedOf(it.state(), ITEMS)).toEqual(['d'])
+    expect(sendNow(it, inArray, { item: 'd', type: 'only' })).toEqual([])
+  })
+
   test('a range and all pass over the items they are told to, leaving those already selected selected', () => {
     const it = run([], ITEMS)
     sendNow(it, inArray, { item: 'd', type: 'toggle' })

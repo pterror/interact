@@ -12,7 +12,8 @@
  * - Escape calls off the moves under way.
  * - A press activates on release (`Click:up`): on a node it makes it active and selects or unselects it, Ctrl (Meta
  *   on a Mac) with it too, and Shift with it selects from the anchor; on a branch's toggle it opens or closes the
- *   branch; on an actions cell it makes the node active there and asks for its actions.
+ *   branch. A press on an actions cell makes the node active there and asks for its actions as it goes down (`Click`),
+ *   so the release that ends it lands in the open menu rather than closing it, as the layout grid's does.
  *
  * The multiple-selection keys apply only while the tree is `multiselectable`. Typeahead's come first, so that Space
  * types while text is typed, and `*` is written in the symbols syntax so the key that types it, with Shift or on the
@@ -85,7 +86,7 @@ const treeToggleBindings = {
  * @type {TreeTable}
  */
 const treeActionsBindings = {
-  bindings: [bind('pickActions', [], ['Click:up'], [])],
+  bindings: [bind('pickActions', [], ['Click'], [])],
   scope: 'actions',
 }
 

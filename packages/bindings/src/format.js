@@ -41,6 +41,7 @@ import { splitBinding } from './split-binding.js'
  *   start: string,
  *   tab: string,
  *   tap: string,
+ *   touch: string,
  * }>} Strings
  */
 
@@ -81,6 +82,7 @@ const englishStrings = {
   start: 'Start',
   tab: 'Tab',
   tap: 'Tap',
+  touch: 'Touch',
 }
 
 /**
@@ -253,6 +255,9 @@ function mouseShown(button, strings) {
     }
     case 'scrollup': {
       return strings.scrollUp
+    }
+    case 'touch': {
+      return strings.touch
     }
     default: {
       return ''

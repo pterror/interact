@@ -44,18 +44,21 @@
 
 /**
  * A move that may wait for comparisons: `toggle` selects `item` if it isn't selected and unselects it if it is;
+ * `choose` is a toggle that, selecting `item`, unselects every other item (a selection of one at most);
  * `extend` selects the items from `anchor` to `item` but those in `except` (the disabled ones among them), over what
  * is selected; extends from the same anchor one after another each replace what the one before added, so a range
  * shrinks as well as grows
- * @typedef {Readonly<{ type: 'toggle', item: ItemId }>
+ * @typedef {Readonly<{ type: 'toggle' | 'choose', item: ItemId }>
  *   | Readonly<{ type: 'extend', anchor: ItemId, item: ItemId, except: readonly ItemId[] }>} Waiting
  */
 
 /**
- * A move: `all` selects every item but those in `except` (the disabled ones) and `none` unselects every item, dropping
- * the moves that wait; `stop` gives up the question out and the moves that wait
+ * A move: `all` selects every item but those in `except` (the disabled ones), `only` selects `item` and no other, and
+ * `none` unselects every item, each dropping the moves that wait; `stop` gives up the question out and the moves that
+ * wait
  * @typedef {Waiting
  *   | Readonly<{ type: 'all', except: readonly ItemId[] }>
+ *   | Readonly<{ type: 'only', item: ItemId }>
  *   | Readonly<{ type: 'none' }>
  *   | Readonly<{ type: 'stop' }>} RangeSelectionMove
  */
@@ -410,6 +413,14 @@ function placed(state) {
 }
 
 /**
+ * @param {Waiting} move - A waiting move
+ * @returns {ItemId | null} The anchor it extends from, if it extends
+ */
+function anchorOf(move) {
+  return move.type === 'extend' ? move.anchor : null
+}
+
+/**
  * @param {RangeSelectionState} state - The state
  * @returns {readonly ItemId[]} The items to place them against: the endpoints of intervals of more than one item, and
  *   the anchor the first waiting move extends from
@@ -417,7 +428,7 @@ function placed(state) {
 function others(state) {
   const spanning = state.intervals.filter((one) => one.from === null || one.from !== one.to)
   const head = state.queue[0]
-  const anchor = head === undefined || head.type === 'toggle' ? null : head.anchor
+  const anchor = head === undefined ? null : anchorOf(head)
   return once(
     [...spanning.map((one) => one.from), ...spanning.map((one) => one.to), anchor].filter((one) => one !== null),
   )
@@ -432,9 +443,9 @@ function canRun(state) {
   if (head === undefined) {
     return false
   }
-  return head.type === 'toggle'
-    ? membership(state.intervals, state, head.item) !== null
-    : orderOf(state, head.anchor, head.item) !== null
+  return head.type === 'extend'
+    ? orderOf(state, head.anchor, head.item) !== null
+    : membership(state.intervals, state, head.item) !== null
 }
 
 /**
@@ -463,9 +474,13 @@ function runFirst(state, effects) {
     return [state, effects]
   }
   const rest = { ...state, queue: state.queue.slice(1) }
-  if (head.type === 'toggle') {
+  if (head.type !== 'extend') {
     const { item } = head
     const selected = membership(state.intervals, state, item) === true
+    if (head.type === 'choose' && !selected) {
+      const alone = [{ from: item, selected: true, to: item }]
+      return changed({ ...rest, extending: null }, alone, { intervals: alone, type: 'replace' }, effects)
+    }
     return changed(
       { ...rest, extending: null },
       trimmed([...state.intervals, { from: item, selected: !selected, to: item }]),
@@ -648,7 +663,7 @@ function removed(state, removals) {
     extending: null,
     intervals: trimmed(state.intervals.filter((one) => !emptied(removals, one)).map((one) => movedIn(removals, one))),
     queue: state.queue.filter(
-      (move) => !isRemoved(removals, move.item) && (move.type === 'toggle' || !isRemoved(removals, move.anchor)),
+      (move) => !isRemoved(removals, move.item) && (move.type !== 'extend' || !isRemoved(removals, move.anchor)),
     ),
   }
 }
@@ -706,11 +721,15 @@ function step(state, input) {
   const fresh = { ...state, unanswered: [] }
   switch (input.type) {
     case 'toggle':
+    case 'choose':
     case 'extend': {
       return settle({ ...fresh, queue: [...fresh.queue, input] }, [])
     }
     case 'all': {
       return replaced(fresh, [{ from: null, selected: true, to: null }, ...holesFor(fresh, input.except)])
+    }
+    case 'only': {
+      return replaced(fresh, [{ from: input.item, selected: true, to: input.item }])
     }
     case 'none': {
       return replaced(fresh, [])

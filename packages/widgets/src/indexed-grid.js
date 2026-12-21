@@ -4,8 +4,9 @@
  * search costs the same however many items there are.
  */
 
-import { applyIndexedSet } from '@pterror/interact-behavior/apply-indexed-set'
+import { applyIntervals } from '@pterror/interact-behavior/apply-intervals'
 import { gridRows } from '@pterror/interact-behavior/grid-rows'
+import { indexedCompare } from '@pterror/interact-behavior/indexed-compare'
 import { indexedDisabled } from '@pterror/interact-behavior/indexed-disabled'
 import { indexedItemsAt } from '@pterror/interact-behavior/indexed-items-at'
 import { indexedLocate } from '@pterror/interact-behavior/indexed-locate'
@@ -22,7 +23,8 @@ import { grid } from './grid.js'
  * @type {GridImplementations<IndexedItems>}
  */
 const indexedGridImplementations = {
-  applySelection: applyIndexedSet,
+  applySelection: applyIntervals,
+  compare: indexedCompare,
   disabled: indexedDisabled,
   find: indexedPrefixFind,
   itemsAt: indexedItemsAt,

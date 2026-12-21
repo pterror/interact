@@ -83,14 +83,20 @@ function activeIn(view) {
  * @typedef {Readonly<{
  *   cells: () => readonly Part[],
  *   effects: unknown[],
- *   key: (pressed: string, ctrl?: boolean) => string,
+ *   key: (pressed: string, ctrl?: boolean, shift?: boolean) => string,
  *   keys: (pressed: readonly string[]) => readonly string[],
- *   press: (part: string, item: ItemId, ctrl?: boolean) => void,
+ *   press: (part: string, item: ItemId, how?: Press) => void,
+ *   down: (part: string, item: ItemId) => void,
  *   rows: () => readonly Part[],
  *   selected: () => readonly ItemId[],
  *   send: (input: GridInput<IndexedItems>) => void,
  *   view: () => View,
  * }>} Run
+ */
+
+/**
+ * How a press is made: with Ctrl or Shift held, by a mouse or a touch, and how long it is held (ms)
+ * @typedef {Readonly<{ ctrl?: boolean, shift?: boolean, kind?: string, held?: number }>} Press
  */
 
 /**
@@ -131,30 +137,60 @@ function started(params, widget = indexedGrid, implementations = {}) {
     return last
   }
   run.input({ part: { item: null, part: 'grid' }, type: 'focused' })
+  let now = 0
   /**
    * @param {string} pressed - The key
    * @param {'keyDown' | 'keyUp'} type - Down or up
    * @param {boolean} ctrl - Whether Ctrl is held
+   * @param {boolean} shift - Whether Shift is held
    */
-  const send = (pressed, type, ctrl) => {
+  const send = (pressed, type, ctrl, shift) => {
     const code = pressed === ' ' ? 'Space' : pressed.length === 1 ? `Key${pressed.toUpperCase()}` : pressed
-    run.input({ alt: false, code, ctrl, key: pressed, meta: false, now: 0, repeat: false, shift: false, type })
+    run.input({ alt: false, code, ctrl, key: pressed, meta: false, now, repeat: false, shift, type })
   }
-  /** @type {(pressed: string, ctrl?: boolean) => string} */
-  const key = (pressed, ctrl = false) => {
-    send(pressed, 'keyDown', ctrl)
-    send(pressed, 'keyUp', ctrl)
+  /** @type {(pressed: string, ctrl?: boolean, shift?: boolean) => string} */
+  const key = (pressed, ctrl = false, shift = false) => {
+    send(pressed, 'keyDown', ctrl, shift)
+    send(pressed, 'keyUp', ctrl, shift)
     return activeIn(view())
+  }
+  /**
+   * @param {string} part - The part pressed
+   * @param {ItemId} item - Its item
+   * @param {Press} how - How
+   * @param {'down' | 'up'} phase - Down or up
+   */
+  const pointer = (part, item, how, phase) => {
+    const { ctrl = false, kind = 'mouse', shift = false } = how
+    run.input({
+      alt: false,
+      button: 0,
+      ctrl,
+      item,
+      kind,
+      meta: false,
+      now,
+      part,
+      phase,
+      pointer: 1,
+      shift,
+      type: 'pointer',
+      x: 0,
+      y: 0,
+    })
   }
   return {
     cells: () => partsUnder(view().root).filter((one) => one.role === 'gridcell'),
     effects,
     key,
     keys: (/** @type {readonly string[]} */ pressed) => pressed.map((one) => key(one)),
-    press: (/** @type {string} */ part, /** @type {ItemId} */ item, ctrl = false) => {
-      const base = { alt: false, button: 0, ctrl, item, kind: 'mouse', meta: false, now: 0, part, shift: false }
-      run.input({ ...base, phase: 'down', pointer: 1, type: 'pointer', x: 0, y: 0 })
-      run.input({ ...base, phase: 'up', pointer: 1, type: 'pointer', x: 0, y: 0 })
+    down: (/** @type {string} */ part, /** @type {ItemId} */ item) => {
+      pointer(part, item, {}, 'down')
+    },
+    press: (/** @type {string} */ part, /** @type {ItemId} */ item, how = {}) => {
+      pointer(part, item, how, 'down')
+      now += how.held ?? 0
+      pointer(part, item, how, 'up')
     },
     rows: () => partsUnder(view().root).filter((one) => one.role === 'row'),
     selected: () =>
@@ -164,6 +200,24 @@ function started(params, widget = indexedGrid, implementations = {}) {
     send: run.send,
     view,
   }
+}
+
+/**
+ * @param {readonly string[]} gone - Letters
+ * @returns {readonly string[]} The others, in order
+ */
+function without(gone) {
+  return LETTERS.filter((one) => !gone.includes(one))
+}
+
+/**
+ * @param {unknown} value - A question's field
+ * @returns {readonly string[]} The letters in it, where it is a list
+ */
+function lettersIn(value) {
+  /** @type {readonly unknown[]} */
+  const list = Array.isArray(value) ? value : []
+  return list.filter((one) => typeof one === 'string')
 }
 
 /**
@@ -257,14 +311,57 @@ describe('the grid', () => {
     ])
   })
 
-  test('a press on an item’s cell makes it active and selects it; a press on its actions cell asks for them', () => {
+  test('a press on an item’s cell makes it active and, with nothing selected, activates it', () => {
     const it = started(paramsOf())
     it.press('cell', 'echo')
     expect(activeIn(it.view())).toBe('echo')
-    expect(it.selected()).toEqual(['echo'])
-    it.press('actions', 'bravo')
+    expect(it.selected()).toEqual([])
+    expect(toldOf(it.effects)).toEqual([{ item: 'echo', type: 'action' }])
+  })
+
+  test('a press on its actions cell asks for them as it goes down, so its release lands in the menu', () => {
+    const it = started(paramsOf())
+    it.down('actions', 'bravo')
     expect(activeIn(it.view())).toBe('bravo+')
-    expect(it.effects.at(-1)).toEqual({ item: 'bravo', type: 'actions' })
+    expect(toldOf(it.effects)).toEqual([{ item: 'bravo', type: 'actions' }])
+  })
+
+  test('Ctrl with a press selects the item alone or unselects it, and then a press does so too, until none is selected', () => {
+    const it = started(paramsOf())
+    it.press('cell', 'echo', { ctrl: true })
+    expect(it.selected()).toEqual(['echo'])
+    it.press('cell', 'bravo')
+    expect(it.selected()).toEqual(['bravo'])
+    it.press('cell', 'bravo')
+    expect(it.selected()).toEqual([])
+    it.press('cell', 'delta')
+    expect(it.selected()).toEqual([])
+    expect(toldOf(it.effects)).toEqual([{ item: 'delta', type: 'action' }])
+  })
+
+  test('a long touch selects the item, its release doing nothing more; a long mouse press is a press', () => {
+    const it = started(paramsOf({ multiple: true }))
+    it.press('cell', 'charlie', { held: 600, kind: 'touch' })
+    expect(it.selected()).toEqual(['charlie'])
+    expect(toldOf(it.effects)).toEqual([])
+    it.press('cell', 'echo', { kind: 'touch' })
+    expect(it.selected()).toEqual(['charlie', 'echo'])
+    it.press('cell', 'echo', { held: 600 })
+    expect(it.selected()).toEqual(['charlie'])
+  })
+
+  test('the active item removed, the item after it is active, or the one before it if it was last', () => {
+    const it = started(paramsOf())
+    it.press('cell', 'charlie')
+    it.send({ collection: indexed(without(['charlie'])), count: 6, type: 'collection' })
+    expect(activeIn(it.view())).toBe('delta')
+    it.send({ collection: indexed(without(['charlie', 'delta', 'echo'])), count: 4, type: 'collection' })
+    expect(activeIn(it.view())).toBe('foxtrot')
+    it.key('End', true)
+    it.send({ collection: indexed(['alpha', 'bravo']), count: 2, type: 'collection' })
+    expect(activeIn(it.view())).toBe('bravo+')
+    it.send({ collection: indexed(['bravo', 'alpha']), count: 2, type: 'collection' })
+    expect(activeIn(it.view())).toBe('bravo+')
   })
 
   test('the actions cell says whether the app has its menu open', () => {
@@ -309,6 +406,30 @@ describe('the grid selecting any number of items', () => {
     expect(it.selected()).toEqual(['alpha', 'delta'])
     it.key('a', true)
     expect(it.selected()).toEqual(LETTERS)
+  })
+
+  test('Shift with an arrow, Home or End selects from the anchor to the item it moves to, as the range grows and shrinks', () => {
+    const it = started(paramsOf({ actions: null, multiple: true }))
+    it.key('ArrowRight')
+    it.key(' ')
+    expect(it.key('ArrowDown', false, true)).toBe('echo')
+    expect(it.selected()).toEqual(['bravo', 'charlie', 'delta', 'echo'])
+    it.key('ArrowLeft', false, true)
+    expect(it.selected()).toEqual(['bravo', 'charlie', 'delta'])
+    it.key('Home', false, true)
+    expect(it.selected()).toEqual(['bravo', 'charlie', 'delta'])
+    it.key('ArrowUp', false, true)
+    expect(it.selected()).toEqual(['alpha', 'bravo'])
+    expect(it.key('End', true, true)).toBe('golf')
+    expect(it.selected()).toEqual(LETTERS.slice(1))
+  })
+
+  test('Shift with a press selects from the anchor to the item pressed', () => {
+    const it = started(paramsOf({ multiple: true }))
+    it.press('cell', 'golf', { ctrl: true })
+    it.press('cell', 'delta', { shift: true })
+    expect(it.selected()).toEqual(['delta', 'echo', 'foxtrot', 'golf'])
+    expect(activeIn(it.view())).toBe('delta')
   })
 
   test('Ctrl with A does nothing selecting one at most', () => {
@@ -358,6 +479,46 @@ describe('the grid over a host answering late', () => {
   })
 })
 
+describe('the grid over a host comparing late', () => {
+  test('a range waits for the comparisons it needs, the items it draws unmarked until they come', () => {
+    /** @type {(() => void)[]} */
+    const answers = []
+    const late = grid({ ...indexedGridImplementations, compare: null })
+    const it = started(paramsOf({ multiple: true }), late, {
+      compare: (question, reply) => {
+        const items = lettersIn(question['items'])
+        const others = lettersIn(question['others'])
+        answers.push(() => {
+          const value = items.map((item) => ({
+            item,
+            orders: others.map((other) => Math.sign(LETTERS.indexOf(item) - LETTERS.indexOf(other))),
+            others,
+          }))
+          reply({ answer: question.id, more: false, value })
+        })
+        return undefined
+      },
+    })
+    it.press('cell', 'bravo', { ctrl: true })
+    it.press('cell', 'echo', { shift: true })
+    while (answers.length > 0) {
+      answers.shift()?.()
+    }
+    expect(it.selected()).toEqual(['bravo', 'charlie', 'delta', 'echo'])
+  })
+})
+
+describe('the grid selecting one at most', () => {
+  test('Shift with an arrow only moves, and Shift with a press selects the item alone', () => {
+    const it = started(paramsOf())
+    it.press('cell', 'alpha', { ctrl: true })
+    expect(it.key('ArrowDown', false, true)).toBe('delta')
+    expect(it.selected()).toEqual(['alpha'])
+    it.press('cell', 'echo', { shift: true })
+    expect(it.selected()).toEqual(['echo'])
+  })
+})
+
 describe('the grid’s modules', () => {
   test('are pure', () => {
     const params = paramsOf({ multiple: true })
@@ -372,9 +533,19 @@ describe('the grid’s modules', () => {
       'last',
       'pageNext',
       'pagePrevious',
+      'extendNext',
+      'extendPrevious',
+      'extendDown',
+      'extendUp',
+      'extendRowStart',
+      'extendRowEnd',
+      'extendFirst',
+      'extendLast',
       'toggle',
       'activate',
       'pick',
+      'togglePick',
+      'extendPick',
       'pickActions',
       'selectAll',
       'type',

@@ -68,10 +68,12 @@ const element = /* @__PURE__ */ readyElement(ready, {
 /**
  * The layout grid of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/grid/, its layout grids): the app's
  * items in rows of `columns`, each drawn by the host (by default as its label) in a cell, only the rows near the view
- * drawn. `items` is the items' identities in order and `selected` the items selected (one at most, unless
- * `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and the
- * component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
- * (`action`, its `item` the item). With `actions`, the name of a menu button, each item has an actions cell after its
+ * drawn. `items` is the items' identities in order and `selected` the selection, as intervals (one item at most,
+ * unless `multiple`); each is the app's when its prop is given (a change is told to the app, which settles it), and
+ * the component's own otherwise, starting from `defaultItems` or `defaultSelected`. Enter on an item tells the app
+ * (`action`, its `item` the item), as a press on it does while nothing is selected; while anything is, a press toggles
+ * it, as Ctrl (Meta on a Mac) with a press or a long touch always does, and Shift with a press or an arrow selects
+ * from the item last toggled. With `actions`, the name of a menu button, each item has an actions cell after its
  * own: Enter or a press on it asks the app to open the item's actions (`actions`, its `item` the item), which the app
  * opens anchored to that cell, and `actionsOpen` names the item whose actions are open. A disabled item
  * (`disabledItems`) stays focusable and can't be selected, activated or have its actions opened. The grid never
