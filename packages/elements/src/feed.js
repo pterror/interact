@@ -29,6 +29,7 @@ const ready = /* @__PURE__ */ readyWidget({
 
 const element = /* @__PURE__ */ readyElement(ready, {
   attributes: {
+    titled: 'boolean',
     pageSize: 'number',
     label: 'string',
     rowHeight: 'number',
@@ -41,6 +42,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'items',
     'defaultItems',
     'itemLabels',
+    'titled',
     'pageSize',
     'active',
     'label',
@@ -57,7 +59,9 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * The feed of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the app's items as articles in a
  * scrolling feed, each drawn by the host (by default as its label) with any controls it holds, read `pageSize` at a time
  * as the last read comes near the view and only those near the view drawn, each as tall as it is measured. `items` is
- * the articles' identities in order and `itemLabels` each one's accessible name; articles read from the host instead
+ * the articles' identities in order and `itemLabels` each one's accessible name; with `titled`, the host draws each
+ * article's title (its drawing of the item in the `titles` collection, by default the label), which names the article
+ * instead. What is in view stays in place as articles above it are measured. Articles read from the host instead
  * (`implementations: { pages: null }` and a `pages` host implementation) come a page at a time. Page Down and Page Up
  * move focus to the next article and the one before, Ctrl with End and Home out of the feed. The feed never changes
  * the items.
@@ -98,6 +102,16 @@ function feedElement() {
     /** @param {FeedProps['itemLabels']} value - Its `itemLabels` */
     set itemLabels(value) {
       this[WRITE]('itemLabels', value)
+    }
+
+    /** @returns {FeedProps['titled']} Its `titled` */
+    get titled() {
+      return this[READ]('titled')
+    }
+
+    /** @param {FeedProps['titled']} value - Its `titled` */
+    set titled(value) {
+      this[WRITE]('titled', value)
     }
 
     /** @returns {FeedProps['pageSize']} Its `pageSize` */

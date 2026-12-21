@@ -6,6 +6,11 @@
  * carries its place (`aria-posinset`) and how many there are (`aria-setsize`, -1 while pages are left to read), and
  * the feed is busy while a page is read.
  *
+ * An article is named by its title, a part inside it holding the host's drawing of the item in the `titles` collection
+ * (`aria-labelledby`), where the app draws titles (`titled`), else by the label it was read with. What is in view
+ * stays in place when articles above it change height or are added or taken away: the first article in view stays
+ * where it was on the screen, the feed scrolled by as far as it moved (a `scrollBy` effect).
+ *
  * Focus is the platform's, not an active descendant: an article is focusable (a roving tabindex: the one active is in
  * the page's tab order), and the controls the host draws inside it take focus themselves. Focus coming into an article,
  * or to a control in it, makes that article active; the feed's moves take focus from the article active to the next
@@ -64,7 +69,8 @@ import { route, taken } from './routes.js'
  * What a feed starts from. `collection` is the app's data its pages are read from in place; `active` the article
  * active at first; `layout` the layout's data; `start`, `end` and `width` the pixels in view along the feed and its
  * width, until the renderer measures them; `overscan` how many screens to draw beyond the view each way. `label` is the
- * feed's accessible name, if it has no visible one
+ * feed's accessible name, if it has no visible one; `titled` whether the host draws each article's title (its drawing
+ * of the item in the `titles` collection), which then names the article
  * @template C, L
  * @typedef {Readonly<{
  *   collection: C,
@@ -75,6 +81,7 @@ import { route, taken } from './routes.js'
  *   width: number,
  *   overscan: i53,
  *   label: string | null,
+ *   titled: boolean,
  * }>} FeedParams
  */
 
@@ -121,8 +128,15 @@ import { route, taken } from './routes.js'
  */
 
 /**
- * What leaves the feed: the questions it lets out and their cancels (ids are the feed's), and focus moved out of it
- * @typedef {WindowingOut | PagesQuestion | Readonly<{ cancel: i53 }> | FocusBesideEffect} FeedEffect
+ * A part to scroll by `x` and `y` (in the renderer's units) once the view after it is drawn, not as a person scrolls:
+ * a renderer's operation. A shift rather than a place, so a person's scrolling under way is kept
+ * @typedef {Readonly<{ type: 'scrollBy', part: Ref, x: number, y: number }>} ScrollByEffect
+ */
+
+/**
+ * What leaves the feed: the questions it lets out and their cancels (ids are the feed's), focus moved out of it, and
+ * the feed scrolled to keep what is in view in place
+ * @typedef {WindowingOut | PagesQuestion | Readonly<{ cancel: i53 }> | FocusBesideEffect | ScrollByEffect} FeedEffect
  */
 
 /**
@@ -165,6 +179,15 @@ const ARTICLE = 'article'
 const ITEMS = 'items'
 /** The part that asks the pages' questions, in the routes */
 const PAGES = 'pages'
+/** The id of an article's title, one drawn per item where the host draws titles */
+const TITLE = 'title'
+/** The collection the host draws articles' titles from */
+const TITLES = 'titles'
+
+/**
+ * The first article in view, and where its place starts
+ * @typedef {Readonly<{ item: ItemId, y: number }>} Anchor
+ */
 
 /**
  * @template C, L
@@ -490,12 +513,50 @@ function follow(impl, state, out) {
  * @template C, L
  * @param {FeedImplementations<C, L>} impl - The implementations
  * @param {FeedState<C, L>} state - The state
+ * @returns {Anchor | null} The first article in view and where its place starts, if one is
+ */
+function anchorOf(impl, state) {
+  const { from } = visibleRanks.ranks(state.ranks)
+  const article = state.articles[from] ?? null
+  return article === null ? null : { item: article.item, y: impl.layout.place(state.layout, from).y }
+}
+
+/**
+ * Keeps the article that was first in view where it was on the screen: where its place moved, the view moves as far
+ * @template C, L
+ * @param {FeedImplementations<C, L>} impl - The implementations
+ * @param {FeedState<C, L>} state - The state after an input
+ * @param {Anchor | null} anchor - The first article in view before it
+ * @param {readonly FeedEffect[]} out - Effects so far
+ * @returns {Result<FeedState<C, L>, FeedEffect>} The state after
+ */
+function anchored(impl, state, anchor, out) {
+  const rank = anchor === null ? -1 : rankOf(state, anchor.item)
+  if (anchor === null || rank === -1) {
+    return [state, out]
+  }
+  const by = impl.layout.place(state.layout, rank).y - anchor.y
+  if (by === 0) {
+    return [state, out]
+  }
+  const view = { ...state, end: state.end + by, start: state.start + by }
+  /** @type {ScrollByEffect} */
+  const scroll = { part: { item: null, part: ROOT }, type: 'scrollBy', x: 0, y: by }
+  return toRanks(impl, view, { end: view.end, start: view.start, type: 'visible' }, [...out, scroll])
+}
+
+/**
+ * @template C, L
+ * @param {FeedImplementations<C, L>} impl - The implementations
+ * @param {FeedState<C, L>} state - The state
  * @param {FeedInput<C, L>} input - An input
  * @returns {Result<FeedState<C, L>, FeedEffect>} The state after, and what leaves the feed
  */
 function step(impl, state, input) {
+  const anchor = anchorOf(impl, state)
   const [next, out] = stepped(impl, state, input)
-  return follow(impl, next, out)
+  const [held, made] = anchored(impl, next, anchor, out)
+  return follow(impl, held, made)
 }
 
 /**
@@ -561,19 +622,23 @@ function stopOf(state) {
  * @param {FeedState<C, L>} state - The state
  * @param {Placed} placed - A drawn article and its rank
  * @param {ItemId | null} stop - The article in the page's tab order
+ * @param {boolean} titled - Whether the host draws its title
  * @returns {Part} Its part
  */
-function articleOf(impl, state, placed, stop) {
+function articleOf(impl, state, placed, stop, titled) {
   const { item, rank } = placed
   const label = (state.articles[rank] ?? null)?.label ?? ''
+  /** @type {Part} */
+  const title = { ...part(TITLE, 'title', item), content: [{ collection: TITLES, item }] }
   return {
     ...part(ARTICLE, 'article', item),
     aria: {
-      label: label === '' ? null : label,
+      label: titled || label === '' ? null : label,
+      labelledby: titled ? { item, part: TITLE } : null,
       posinset: rank + 1,
       setsize: cursorPages.ended(state.pages) ? state.count : -1,
     },
-    content: [{ collection: ITEMS, item }],
+    content: [...(titled ? [{ part: title }] : []), { collection: ITEMS, item }],
     geometry: { rect: impl.layout.place(state.layout, rank), span: null, translate: null },
     role: 'article',
     states: { active: item === state.active },
@@ -589,7 +654,7 @@ function articleOf(impl, state, placed, stop) {
  * @template C, L
  * @param {FeedImplementations<C, L>} impl - The implementations
  * @param {FeedState<C, L>} state - The state
- * @param {FeedParams<C, L>} params - What it started from: its label
+ * @param {FeedParams<C, L>} params - What it started from: its label, and whether the host draws titles
  * @returns {View} The view
  */
 function viewOf(impl, state, params) {
@@ -613,7 +678,7 @@ function viewOf(impl, state, params) {
     },
     content: [
       { part: sizer },
-      ...windowing.drawn(state.windowing).map((one) => ({ part: articleOf(impl, state, one, stop) })),
+      ...windowing.drawn(state.windowing).map((one) => ({ part: articleOf(impl, state, one, stop, params.titled) })),
     ],
     role: 'feed',
     states: { failed: failed(state) !== null, loading: cursorPages.reading(state.pages) },

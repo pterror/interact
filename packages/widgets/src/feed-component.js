@@ -2,7 +2,9 @@
  * The feed of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the app's items as articles in a
  * scrolling feed, each drawn by the host (by default as its label) with any controls it holds, read `pageSize` at a time
  * as the last read comes near the view and only those near the view drawn, each as tall as it is measured. `items` is
- * the articles' identities in order and `itemLabels` each one's accessible name; articles read from the host instead
+ * the articles' identities in order and `itemLabels` each one's accessible name; with `titled`, the host draws each
+ * article's title (its drawing of the item in the `titles` collection, by default the label), which names the article
+ * instead. What is in view stays in place as articles above it are measured. Articles read from the host instead
  * (`implementations: { pages: null }` and a `pages` host implementation) come a page at a time. Page Down and Page Up
  * move focus to the next article and the one before, Ctrl with End and Home out of the feed. The feed never changes
  * the items.
@@ -22,7 +24,8 @@ import { optionLabel } from './options.js'
 /**
  * The feed's props as a component. `items` are the articles, in order (`defaultItems` where the component keeps them
  * itself), `itemLabels` each one's accessible name by its identity's text (none: the host's drawing names it);
- * `pageSize` how many a page read holds; `active` the article active at first; `label` the feed's accessible name, if
+ * `titled` whether the host draws each article's title, which then names it (the `titles` collection, by default
+ * drawn as the label, the article's own drawing then empty by default); `pageSize` how many a page read holds; `active` the article active at first; `label` the feed's accessible name, if
  * it has no visible label; `rowHeight` an article's height until it is measured and `rows` how many are in view until
  * the renderer measures the feed, and `width` its width until then (in the renderer's units: CSS pixels in the DOM);
  * `overscan` how many screens of articles are drawn beyond the view each way; `implementations` the implementations to
@@ -31,6 +34,7 @@ import { optionLabel } from './options.js'
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
  *   itemLabels?: Readonly<{ [item: string]: string }> | undefined,
+ *   titled?: boolean | undefined,
  *   pageSize?: number | undefined,
  *   active?: ItemId | null | undefined,
  *   label?: string | null | undefined,
@@ -87,8 +91,19 @@ function paramsOf(props) {
     layout: { estimate: height, measured: [] },
     overscan: props.overscan ?? 1,
     start: 0,
+    titled: props.titled ?? false,
     width: props.width ?? 0,
   }
+}
+
+/**
+ * @param {FeedProps} props - The props
+ * @param {ItemId} item - An article
+ * @param {string} collection - What of it is drawn: its title, or the article
+ * @returns {string} The text it is drawn as when the host draws none: the label, in its title where it has one
+ */
+function articleText(props, item, collection) {
+  return collection === 'titles' || props.titled !== true ? optionLabel(props, item) : ''
 }
 
 /**
@@ -163,7 +178,7 @@ function wired(implementations) {
 const feedComponent = {
   collection: 'items',
   implementations: arrayFeedImplementations,
-  itemLabel: optionLabel,
+  itemLabel: articleText,
   messages: {},
   params: paramsOf,
   paramsChanged: paramsInput,

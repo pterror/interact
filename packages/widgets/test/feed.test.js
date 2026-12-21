@@ -41,6 +41,7 @@ function paramsOf(given = {}) {
     layout: { estimate: 100, measured: [] },
     overscan: 0,
     start: 0,
+    titled: false,
     width: 400,
     ...given,
   }
@@ -151,6 +152,37 @@ describe('the feed', () => {
       ['a2', 3, 3, 'Post 2', -1],
     ])
     expect(articlesIn(view)[0]?.content).toEqual([{ collection: 'items', item: 'a0' }])
+  })
+
+  test('an article the host draws a title in is named by its title, not its label', () => {
+    const params = paramsOf({ collection: { items: articles(2), size: 5 }, titled: true })
+    const [state] = arrayFeed.init(params)
+    const [first] = articlesIn(arrayFeed.view(state, params))
+    expect([first?.aria['label'], first?.aria['labelledby']]).toEqual([null, { item: 'a0', part: 'title' }])
+    expect(first?.content.map((one) => ('part' in one ? [one.part.id, one.part.item, one.part.content] : one))).toEqual(
+      [['title', 'a0', [{ collection: 'titles', item: 'a0' }]], { collection: 'items', item: 'a0' }],
+    )
+  })
+
+  test('articles above the view measured taller or shorter scroll the feed as far, so what is in view stays', () => {
+    const it = started(paramsOf())
+    it.input({ byPerson: true, item: null, part: 'feed', type: 'scrolled', x: 0, y: 250 })
+    it.input({ height: 160, item: 'a0', part: 'article', type: 'measured', width: 400 })
+    it.input({ height: 80, item: 'a1', part: 'article', type: 'measured', width: 400 })
+    // a2 is first in view, from 200 px; a2 itself measured moves nothing above it
+    it.input({ height: 130, item: 'a2', part: 'article', type: 'measured', width: 400 })
+    expect(it.effects).toEqual([
+      { part: { item: null, part: 'feed' }, type: 'scrollBy', x: 0, y: 60 },
+      { part: { item: null, part: 'feed' }, type: 'scrollBy', x: 0, y: -20 },
+    ])
+    expect(articlesIn(it.view()).find((one) => one.item === 'a2')?.geometry?.rect?.y).toBe(240)
+  })
+
+  test('articles the app adds above the view scroll the feed as far as they reach', () => {
+    const it = started(paramsOf({ collection: { items: articles(5), size: 5 } }))
+    it.input({ byPerson: true, item: null, part: 'feed', type: 'scrolled', x: 0, y: 150 })
+    it.send({ collection: { items: [{ item: 'new', label: 'New' }, ...articles(5)], size: 5 }, type: 'collection' })
+    expect(it.effects).toEqual([{ part: { item: null, part: 'feed' }, type: 'scrollBy', x: 0, y: 100 }])
   })
 
   test('reads a page at a time, the count unknown until the last, as the last article read comes into view', () => {

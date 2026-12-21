@@ -362,15 +362,22 @@ removed, Delete asks it to remove the tab in the tab order (the APG's optional k
 a press on removes that tab. The control is `aria-hidden` and takes no focus: a tab may hold no interactive content
 (axe's `nested-interactive`), and a tablist may own only tabs, so assistive technology removes a tab by Delete, which
 the tab doesn't announce **(P)**. Closing a tab other than the one in the tab order leaves focus where it is; closing
-the tab selected selects the one after it (before it, for the last). Where the app lets tabs be reordered, Alt with the
-arrow keys along the tablist moves the tab in the tab order by a place, and Alt with Home and End to an end **(P)**: the
-APG has no keys for it, and these are the full listbox's turned to the tablist's direction; Alt with Left and Right is
-also history in some browsers, whose shortcut a headless browser test can't show held back. A tab pressed and dragged
-onto another takes its place, after it if it was after it, and the release activates nothing **(P)**: no tab moves aside
-while dragging, and no gap is measured, since the tabs have no layout of their own (the drag's states, `dragging` on the
-tablist and `dragged` and `over` on the tabs, are the app's to draw). Each move is a change to the order, held
+the tab selected selects the one after it (before it, for the last). The control's content is the app's: the host's
+drawing of the tab in the `closes` collection where the app draws it (`closeContent`), else an empty `close-icon` part
+the app's styles draw, so no text of the widget's own (a `×`) is in the tab. Where the app lets tabs be reordered,
+Ctrl+Shift with Page Down and Page Up moves the tab in the tab order a place towards the end and the start, and
+Ctrl+Shift with End and Home to an end (the owner: as Firefox and VS Code move tabs; Alt with the arrows is the
+browser's back and forward). They name places in the order, so they are the same down the page and right to left. A tab
+pressed and dragged follows the pointer along the tablist, once it has gone 4 px; it lands past each tab whose middle
+its leading edge has passed, and the tabs it passes move aside by its length to show where it lands (the owner), each
+tab's length as the renderer measures it. The drag is decided by how far the pointer has gone, not by the tab under it,
+which moves aside. Where nothing is measured (a renderer that doesn't measure), a tab dragged lands on the tab it is
+over and nothing moves aside. The release activates nothing; the drag's states, `dragging` on the tablist and `dragged`
+and `over` on the tabs, and how fast tabs slide, are the app's to draw. Each move is a change to the order, held
 optimistically until the app settles it, as the full listbox's (listbox-order.js), and announced (`moved`). The tab in
-the tab order is the one active, or, while none is, the one selected; moves and Delete take it, as focus is on it.
+the tab order is the one active, or, while none is, the one selected; moves and Delete take it, as focus is on it. While
+the app has chosen no tab, the one selected is the tab that was first, kept by its identity as tabs are reordered (the
+owner): selection never moves without a change the app is told of.
 
 ## Case 8: long lists, drawn only partly (windowing)
 
@@ -448,10 +455,17 @@ active descendant, because the host's controls inside an article take focus them
 tabindex, focus coming into an article or a control in it makes that article active, Page Down and Page Up move focus to
 the next article and the one before (Page Down from the last read waits for the next page **(P)**), and Ctrl with End
 and Home move it out of the feed, to what takes focus after it or before it (`focusBeside`, a renderer operation). An
-article's accessible name is its label where the app gives one **(P)**; the APG's `aria-labelledby` to a title inside it
-would need the app's content to name its title. Articles windowed out of the DOM can't be reached by Tab, only by Page
-Down and Page Up **(P)**. The DOM renderer reports measurements in the frame after it hears of them: redrawing for a
-measurement can resize or add parts no deeper than those measured, which ResizeObserver reports as an error.
+article is named by its title, as the APG has it (`aria-labelledby`): where the app draws titles (`titled`), each
+article holds a `title` part, the host's drawing of the item in the `titles` collection, so the app's content names its
+title by where it draws it rather than by an id it would have to know; elsewhere the article is named by its label
+(`itemLabels`). What is in view stays where it is as articles above it are measured taller or shorter, or the app adds
+or removes them: the first article in view keeps its place on the screen, the feed asking the renderer to scroll by as
+far as that article's place moved (`scrollBy`, a renderer operation carried out once the view after it is drawn, so the
+content it scrolls into is there). It is a shift rather than a place because a person may be scrolling meanwhile.
+Articles windowed out of the DOM can't be reached by Tab, only by Page Down and Page Up, and Page Down from the last
+read waits for the next page (the owner). The DOM renderer reports measurements in the frame after it hears of them:
+redrawing for a measurement can resize or add parts no deeper than those measured, which ResizeObserver reports as an
+error.
 
 ## Case 9: a grid of cards
 
@@ -654,7 +668,12 @@ Down, Up and the pages keep the column; Home and End go to the first and last ro
 a cell; Ctrl with Home and End (`firstRow`, `lastRow`) go to the first and last rows, keeping the column. Enter on a
 cell tells the app the node and the column (`action` with `column`) **(P)**, so the app opens what the cell offers, a
 menu anchored to the cell among them; a press on a cell focuses it. Rows carry `aria-rowindex` and the treegrid
-`aria-colcount` and `aria-rowcount` (-1 while the top level has pages left to read). It has no column headers **(P)**.
+`aria-colcount` and `aria-rowcount` (-1 while the top level has pages left to read). With `columnHeaders` (each column's
+header text) it has a header row of `columnheader`s first (the owner), in a `head` row group, the rows in a `body` row
+group after it, which the layout places them in (the app positions `body`, as it does the treegrid for a tree without
+headers); the header row is `aria-rowindex` 1 and takes no focus. Columns after the first draw nothing where the app
+draws nothing (the owner). The tree had a `pages` parameter, how many pages a branch's read asks for at once, that
+nothing read: the design reads each branch a page at a time, so it is gone.
 
 ## Case 12: freeform canvases, docks, nesting and boxes (the UI base)
 

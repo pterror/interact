@@ -7,8 +7,10 @@
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
  * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
- * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
- * a tab dragged onto another takes its place: a change to `items` the app settles.
+ * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
+ * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
+ * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
  */
 
 import { applyOrder } from '@pterror/interact-behavior/apply-order'
@@ -29,8 +31,9 @@ import { tabs } from './tabs.js'
 /**
  * The tabs' props as a component. `items` are the tabs, in order (`defaultItems` where the component keeps them
  * itself); `value` the tab selected (`defaultValue` where the component keeps it); `vertical` whether the tablist runs
- * down the page; `label` the tablist's accessible name, if it has no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a Neighbor
- * question leave the widget, for `hostImplementations` to answer)
+ * down the page; `closeContent` whether the host draws each close control's content; `label` the tablist's accessible
+ * name, if it has no visible label; `implementations` the implementations to swap for the ready ones (`null` lets a
+ * Neighbor question leave the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
  *   defaultItems?: readonly ItemId[] | undefined,
@@ -43,6 +46,7 @@ import { tabs } from './tabs.js'
  *   manual?: boolean | undefined,
  *   removable?: boolean | undefined,
  *   reorderable?: boolean | undefined,
+ *   closeContent?: boolean | undefined,
  *   label?: string | null | undefined,
  *   implementations?: Partial<TabsImplementations<IndexedItems>> | undefined,
  * }>} TabsProps
@@ -74,6 +78,7 @@ function valueOf(props) {
 function paramsOf(props) {
   const items = itemsOf(props)
   return {
+    closeContent: props.closeContent ?? false,
     collection: indexedOptions(items, props),
     count: items.length,
     direction: props.direction ?? 'ltr',
@@ -209,6 +214,16 @@ function valueRead(props) {
 }
 
 /**
+ * @param {TabsProps} props - The props
+ * @param {ItemId} item - A tab
+ * @param {string} collection - What of it is drawn: the tab, or its close control's content
+ * @returns {string} The text it is drawn as when the host draws none: the tab's label, and nothing in its close control
+ */
+function tabText(props, item, collection) {
+  return collection === 'closes' ? '' : optionLabel(props, item)
+}
+
+/**
  * @param {Implementations} implementations - The implementations
  * @returns {Tabs<IndexedItems>} The tabs wired with them
  */
@@ -220,7 +235,7 @@ function wired(implementations) {
 const tabsComponent = {
   collection: 'tabs',
   implementations: indexedTabsImplementations,
-  itemLabel: optionLabel,
+  itemLabel: tabText,
   messages: tabsMessages,
   params: paramsOf,
   paramsChanged: paramsInput,

@@ -31,8 +31,10 @@ const ready = /* @__PURE__ */ readyWidget({
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
  * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
- * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
- * a tab dragged onto another takes its place: a change to `items` the app settles.
+ * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
+ * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
+ * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
  *
  * Vue draws it: each part as the element the DOM renderer would draw, so a server renders what the client hydrates;
  * each item the host draws by the `item` slot, given `{ item, collection }`, and each slot of the view by
@@ -51,6 +53,7 @@ const Tabs = /* @__PURE__ */ readyComponent(ready, 'Tabs', {
   manual: { default: undefined, type: Boolean },
   removable: { default: undefined, type: Boolean },
   reorderable: { default: undefined, type: Boolean },
+  closeContent: { default: undefined, type: Boolean },
   label: null,
   implementations: null,
 })
@@ -64,8 +67,10 @@ const Tabs = /* @__PURE__ */ readyComponent(ready, 'Tabs', {
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
  * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
- * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
- * a tab dragged onto another takes its place: a change to `items` the app settles.
+ * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
+ * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
+ * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
  *
  * Headless: called in the app's setup with a getter giving its props, `onUpdate:<name>` hearing a
  * bound value's changes; the app draws each part of `view` with its own markup, binding `propsOf(part)` on it, and the

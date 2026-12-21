@@ -294,6 +294,8 @@ function domPlatform(options) {
   const refs = new WeakMap()
   /** @type {Map<Element, Readonly<{ x: number, y: number }>>} */
   const revealedTo = new Map()
+  /** @type {ScrollBy[]} The scrolls asked for, each carried out once the view after it is drawn */
+  const scrolls = []
   /** @type {DomInput[]} */
   const queued = []
   /** @type {string[]} */
@@ -669,6 +671,26 @@ function domPlatform(options) {
   }
 
   /**
+   * Scrolls each part a widget asked to since the view before, by as far as it asked, noting where that scrolled it
+   * to, so the scrolling isn't taken for a person's. After the view is drawn: content it adds may be what the scroll
+   * reaches into
+   * @returns {void}
+   */
+  const applyScrolls = () => {
+    for (const { part, x, y } of scrolls.splice(0)) {
+      const element = elementOf(part)
+      if (element === null) {
+        continue
+      }
+      const was = { x: element.scrollLeft, y: element.scrollTop }
+      element.scrollBy({ behavior: 'instant', left: x, top: y })
+      if (was.x !== element.scrollLeft || was.y !== element.scrollTop) {
+        revealedTo.set(element, { x: element.scrollLeft, y: element.scrollTop })
+      }
+    }
+  }
+
+  /**
    * Keeps the shadow root host's custom states the states that hold on the parts drawn once
    * @param {View} view - The view
    * @returns {void}
@@ -724,6 +746,7 @@ function domPlatform(options) {
     applyFocus(view)
     applyFields()
     applyReveal(view)
+    applyScrolls()
     for (const record of placed.values()) {
       record.appeared = false
     }
@@ -772,6 +795,10 @@ function domPlatform(options) {
         source.effect(effect)
         return true
       }
+      if (isScrollBy(effect)) {
+        scrolls.push(effect)
+        return true
+      }
       if (
         typeof effect !== 'object' ||
         effect === null ||
@@ -809,6 +836,32 @@ function domPlatform(options) {
       }
     },
   }
+}
+
+/**
+ * A widget's ask to scroll a part by `x` and `y` CSS pixels, not as a person scrolls
+ * @typedef {Readonly<{ type: 'scrollBy', part: Ref, x: number, y: number }>} ScrollBy
+ */
+
+/**
+ * @param {unknown} effect - An effect
+ * @returns {effect is ScrollBy} Whether it asks to scroll a part
+ */
+function isScrollBy(effect) {
+  if (typeof effect !== 'object' || effect === null || !('type' in effect) || effect.type !== 'scrollBy') {
+    return false
+  }
+  const part = 'part' in effect ? effect.part : null
+  return (
+    'x' in effect &&
+    typeof effect.x === 'number' &&
+    'y' in effect &&
+    typeof effect.y === 'number' &&
+    typeof part === 'object' &&
+    part !== null &&
+    'part' in part &&
+    typeof part.part === 'string'
+  )
 }
 
 /**

@@ -2120,13 +2120,27 @@ const TABS_RUNS = {
         part: pick.pick([null, 'tab', 'close']),
         phase: pick.pick(['down', 'move', 'move', 'up', 'cancel', 'lost']),
         shift: false,
-        x: 0,
-        y: 0,
+        x: pick.int(200) - 100,
+        y: pick.int(200) - 100,
         pointer: 1 + pick.int(2),
         type: 'pointer',
       },
       {
-        params: { label: 'Letters', manual: pick.chance(50), reorderable: pick.chance(70), vertical: false },
+        height: 1 + pick.int(40),
+        item: pick.pick([null, 'gone', ...LETTERS]),
+        part: pick.pick(['tab', 'tablist']),
+        type: 'measured',
+        width: 1 + pick.int(40),
+      },
+      {
+        params: {
+          closeContent: pick.chance(50),
+          direction: pick.pick(['ltr', 'rtl']),
+          label: 'Letters',
+          manual: pick.chance(50),
+          reorderable: pick.chance(70),
+          vertical: pick.chance(30),
+        },
         type: 'params',
       },
       { type: 'stop' },
@@ -2138,6 +2152,7 @@ const TABS_RUNS = {
     return {
       collection,
       count: collection.length,
+      direction: pick.pick(['ltr', 'rtl']),
       label: 'Letters',
       manual: pick.chance(30),
       removable: pick.chance(50),
@@ -2150,6 +2165,7 @@ const TABS_RUNS = {
     ...plainReads(['active', 'value']),
     { args: [{ label: 'Letters', vertical: false }], reader: 'view' },
     { args: [{ label: 'Letters', removable: true, reorderable: true, vertical: true }], reader: 'view' },
+    { args: [{ closeContent: true, label: 'Letters', removable: true, vertical: false }], reader: 'view' },
   ],
 }
 
@@ -2428,6 +2444,7 @@ function treeParams(pick) {
   return {
     active: pick.pick([null, ...nodes]),
     collection: treeItems(pick),
+    columnHeaders: pick.pick([[], ['Name'], ['Name', 'Size', 'More']]),
     columns: pick.pick([[], ['name'], ['name', 'size', 'more']]),
     end: 6,
     expanded: nodes.filter(() => pick.chance(40)),
@@ -2435,7 +2452,6 @@ function treeParams(pick) {
     layout: { height: 2 },
     multiple: pick.chance(50),
     overscan: 1,
-    pages: 1,
     pause: 500,
     selected: nodes.filter(() => pick.chance(20)),
     start: 0,
@@ -2603,6 +2619,7 @@ function feedParams(pick) {
     layout: { estimate: 2, measured: [] },
     overscan: pick.int(2),
     start: 0,
+    titled: pick.chance(50),
     width: 10,
   }
 }

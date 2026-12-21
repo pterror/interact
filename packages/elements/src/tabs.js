@@ -34,6 +34,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     manual: 'boolean',
     removable: 'boolean',
     reorderable: 'boolean',
+    closeContent: 'boolean',
     label: 'string',
   },
   empty: {},
@@ -49,6 +50,7 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'manual',
     'removable',
     'reorderable',
+    'closeContent',
     'label',
     'implementations',
   ],
@@ -64,8 +66,10 @@ const element = /* @__PURE__ */ readyElement(ready, {
  * direction. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A
  * tab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active
  * (the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab
- * themselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and
- * a tab dragged onto another takes its place: a change to `items` the app settles.
+ * themselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with
+ * `closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page
+ * Down and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged
+ * lands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.
  *
  * As a custom element (`<interact-tabs>`): each prop is a property, and those an attribute can give an attribute too,
  * in kebab case. `items` and `value` hold the value now, and a change to one is a cancelable `itemschange` or
@@ -184,6 +188,16 @@ function tabsElement() {
     /** @param {TabsProps['reorderable']} value - Its `reorderable` */
     set reorderable(value) {
       this[WRITE]('reorderable', value)
+    }
+
+    /** @returns {TabsProps['closeContent']} Its `closeContent` */
+    get closeContent() {
+      return this[READ]('closeContent')
+    }
+
+    /** @param {TabsProps['closeContent']} value - Its `closeContent` */
+    set closeContent(value) {
+      this[WRITE]('closeContent', value)
     }
 
     /** @returns {TabsProps['label']} Its `label` */

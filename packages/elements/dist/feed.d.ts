@@ -70,6 +70,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/feed").i53;
                 label: string | null;
+                titled: boolean;
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 ranks: Readonly<{
                     start: number;
@@ -471,6 +472,7 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/feed").i53;
                 label: string | null;
+                titled: boolean;
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1006,6 +1008,7 @@ declare const ready: Readonly<{
             itemLabels?: Readonly<{
                 [item: string]: string;
             }> | undefined;
+            titled?: boolean | undefined;
             pageSize?: number | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1032,6 +1035,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -1051,6 +1055,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>) => import("@pterror/interact-widgets/feed-component").Input) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: Readonly<{
@@ -1059,6 +1064,7 @@ declare const ready: Readonly<{
             itemLabels?: Readonly<{
                 [item: string]: string;
             }> | undefined;
+            titled?: boolean | undefined;
             pageSize?: number | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1080,6 +1086,7 @@ declare const ready: Readonly<{
             itemLabels?: Readonly<{
                 [item: string]: string;
             }> | undefined;
+            titled?: boolean | undefined;
             pageSize?: number | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1095,6 +1102,7 @@ declare const ready: Readonly<{
             itemLabels?: Readonly<{
                 [item: string]: string;
             }> | undefined;
+            titled?: boolean | undefined;
             pageSize?: number | undefined;
             active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
             label?: string | null | undefined;
@@ -1164,6 +1172,7 @@ declare const ready: Readonly<{
                 itemLabels?: Readonly<{
                     [item: string]: string;
                 }> | undefined;
+                titled?: boolean | undefined;
                 pageSize?: number | undefined;
                 active?: import("@pterror/interact-behavior/view").ItemId | null | undefined;
                 label?: string | null | undefined;
@@ -1198,6 +1207,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             ranks: Readonly<{
                 start: number;
@@ -1599,6 +1609,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2095,6 +2106,7 @@ declare const ready: Readonly<{
         width: number;
         overscan: import("@pterror/interact-widgets/feed").i53;
         label: string | null;
+        titled: boolean;
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2119,6 +2131,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             ranks: Readonly<{
                 start: number;
@@ -2520,6 +2533,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3016,6 +3030,7 @@ declare const ready: Readonly<{
         width: number;
         overscan: import("@pterror/interact-widgets/feed").i53;
         label: string | null;
+        titled: boolean;
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -3050,6 +3065,7 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/feed").i53;
             label: string | null;
+            titled: boolean;
         }>) => void;
         stop: () => void;
     }>;
@@ -3060,7 +3076,9 @@ export type FeedElement = ElementOf<typeof ready>;
  * The feed of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the app's items as articles in a
  * scrolling feed, each drawn by the host (by default as its label) with any controls it holds, read `pageSize` at a time
  * as the last read comes near the view and only those near the view drawn, each as tall as it is measured. `items` is
- * the articles' identities in order and `itemLabels` each one's accessible name; articles read from the host instead
+ * the articles' identities in order and `itemLabels` each one's accessible name; with `titled`, the host draws each
+ * article's title (its drawing of the item in the `titles` collection, by default the label), which names the article
+ * instead. What is in view stays in place as articles above it are measured. Articles read from the host instead
  * (`implementations: { pages: null }` and a `pages` host implementation) come a page at a time. Page Down and Page Up
  * move focus to the next article and the one before, Ctrl with End and Home out of the feed. The feed never changes
  * the items.

@@ -56,8 +56,8 @@ function paramsOf(given = {}) {
     label: 'Food',
     layout: { height: 32 },
     multiple: false,
+    columnHeaders: [],
     overscan: 1,
-    pages: 1,
     pause: 500,
     selected: [],
     start: 0,
@@ -798,6 +798,27 @@ describe('the treegrid', () => {
     expect(focusIn(it.view())).toBe('vegetables row')
     it.press('toggle', 'fruit')
     expect([focusIn(it.view()), rowsIn(it.view()).length]).toEqual(['vegetables row', 6])
+  })
+
+  test('with column headers, a header row of columnheaders comes first, the rows in a row group after it', () => {
+    const params = paramsOf({ columnHeaders: ['Name', 'Kind'], columns, expanded: ['fruit'] })
+    const [state] = indexedTree.init(params)
+    const view = indexedTree.view(state, params)
+    const [head, body] = view.root.content.flatMap((one) => ('part' in one ? [one.part] : []))
+    expect([head?.role, body?.role, view.root.aria['rowcount']]).toEqual(['rowgroup', 'rowgroup', 7])
+    const [header] = (head?.content ?? []).flatMap((one) => ('part' in one ? [one.part] : []))
+    expect([header?.role, header?.aria['rowindex']]).toEqual(['row', 1])
+    expect(
+      (header?.content ?? []).map((one) =>
+        'part' in one ? [one.part.role, one.part.aria['colindex'], one.part.content] : one,
+      ),
+    ).toEqual([
+      ['columnheader', 1, [{ text: 'Name' }]],
+      ['columnheader', 2, [{ text: 'Kind' }]],
+      ['columnheader', 3, []],
+    ])
+    const rows = (body?.content ?? []).flatMap((one) => ('part' in one && one.part.role === 'row' ? [one.part] : []))
+    expect(rows.map((one) => one.aria['rowindex'])).toEqual([2, 3, 4, 5, 6, 7])
   })
 
   test('columns changed keep focus on a cell that is still there', () => {

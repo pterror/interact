@@ -90,9 +90,10 @@ import { route, taken } from './routes.js'
  * `expanded` the app's nodes selected and open; `active` the node active at first; `multiple` whether any number of
  * nodes can be selected (one at most otherwise). `layout` is the layout's data; `start`, `end` and `width` the pixels
  * in view along the tree and its width, until the renderer measures them; `overscan` how many screens to draw beyond
- * the view each way; `pause` how long typed text is kept (on the clock of the inputs' `now`); `pages` how many pages a
- * read of a branch asks for at once. `label` is the tree's accessible name, if it has no visible one. `columns` names
- * the collection each column's cells draw the nodes from, in order: with none it is a tree, with any a treegrid
+ * the view each way; `pause` how long typed text is kept (on the clock of the inputs' `now`). `label` is the tree's
+ * accessible name, if it has no visible one. `columns` names the collection each column's cells draw the nodes from,
+ * in order: with none it is a tree, with any a treegrid; `columnHeaders` a treegrid's column headers' text, by column
+ * (none: it has no header row)
  * @template C, L
  * @typedef {Readonly<{
  *   collection: C,
@@ -106,9 +107,9 @@ import { route, taken } from './routes.js'
  *   width: number,
  *   overscan: i53,
  *   pause: number,
- *   pages: i53,
  *   label: string | null,
  *   columns: readonly string[],
+ *   columnHeaders: readonly string[],
  * }>} TreeParams
  */
 
@@ -294,7 +295,6 @@ import { route, taken } from './routes.js'
  *   end: number,
  *   width: number,
  *   multiple: boolean,
- *   pages: i53,
  *   anchor: ItemId | null,
  *   waiting: readonly CommandInput<TreeCommand>[],
  *   focus: Ref | null,
@@ -337,6 +337,8 @@ const ITEM = 'treeitem'
 const ROW = 'row'
 /** What a treegrid's cell's id starts with, its column's name following */
 const CELL = 'cell-'
+/** The prefix of a treegrid's column headers' ids, before the column's collection */
+const HEADER = 'header-'
 /** The collection the host draws nodes' content from */
 const ITEMS = 'items'
 /** The parts that ask collapse's and the branches' readings' questions, in the routes */
@@ -1239,11 +1241,11 @@ function stepped(w, impl, state, input) {
       const laid = sameColumns(params.columns, state.columns)
         ? state
         : { ...state, cell: Math.min(state.cell, params.columns.length - 1) | 0, columns: params.columns }
-      if (params.multiple === state.multiple && params.pages === state.pages) {
+      if (params.multiple === state.multiple) {
         return [laid, []]
       }
       const [chosen] = selection.init({ multiple: params.multiple, selected: selection.selected(state.selection) })
-      return [{ ...laid, multiple: params.multiple, pages: params.pages, selection: chosen }, []]
+      return [{ ...laid, multiple: params.multiple, selection: chosen }, []]
     }
     case 'stop': {
       return stopAll(w, impl, state)
@@ -1411,7 +1413,6 @@ function init(impl, params) {
     navigation: navigation.init({ active: params.active })[0],
     now: 0,
     opened: optimistic.init({ last: 0 })[0],
-    pages: params.pages,
     ranks,
     reading: [],
     routes: [],
@@ -1484,9 +1485,10 @@ function readingOf(state, branch) {
  * @param {TreeImplementations<C, L>} impl - The implementations
  * @param {TreeState<C, L>} state - The state
  * @param {Placed} placed - A drawn node and its rank
+ * @param {boolean} headed - Whether a header row comes before the rows
  * @returns {Part} Its part
  */
-function itemOf(impl, state, placed) {
+function itemOf(impl, state, placed, headed) {
   const { item, rank } = placed
   const row = state.rows[rank] ?? null
   const branch = row?.branch ?? false
@@ -1526,7 +1528,7 @@ function itemOf(impl, state, placed) {
       expanded: branch ? open : null,
       level: row === null ? 1 : row.level,
       posinset: row === null ? rank + 1 : row.posinset,
-      rowindex: grid ? rank + 1 : null,
+      rowindex: grid ? rank + (headed ? 2 : 1) : null,
       selected: state.multiple || chosen ? chosen : null,
       setsize: row === null ? state.count : row.setsize,
     },
@@ -1546,12 +1548,40 @@ function itemOf(impl, state, placed) {
 }
 
 /**
+ * A treegrid's header row: a column header per column, holding its text
+ * @param {readonly string[]} columns - The columns
+ * @param {readonly string[]} headers - The headers' text, by column
+ * @returns {Part} The row
+ */
+function headerRowOf(columns, headers) {
+  return {
+    ...part('header', 'header', null),
+    aria: { rowindex: 1 },
+    content: columns.map((name, /** @type {i32} */ at) => {
+      const text = headers[at] ?? ''
+      return {
+        part: {
+          ...part(`${HEADER}${name}`, 'columnheader', null),
+          aria: { colindex: at + 1 },
+          content: text === '' ? [] : [{ text }],
+          role: 'columnheader',
+          states: { column: name },
+        },
+      }
+    }),
+    role: 'row',
+  }
+}
+
+/**
  * The view: the tree, which has focus while it is focused and names the active node as its active descendant, holding
- * a part as tall as every node shown together and the nodes drawn, each where the layout places it
+ * a part as tall as every node shown together and the nodes drawn, each where the layout places it. A treegrid with
+ * column headers holds two row groups instead: its header row (`head`), and the rows with the part as tall as them
+ * (`body`), which the rows are placed in
  * @template C, L
  * @param {TreeImplementations<C, L>} impl - The implementations
  * @param {TreeState<C, L>} state - The state
- * @param {TreeParams<C, L>} params - What it started from: its label
+ * @param {TreeParams<C, L>} params - What it started from: its label, and a treegrid's column headers
  * @returns {View} The view
  */
 function viewOf(impl, state, params) {
@@ -1559,6 +1589,7 @@ function viewOf(impl, state, params) {
   const placed = windowing.drawn(state.windowing)
   const shown = current !== null && placed.some((one) => one.item === current)
   const grid = state.columns.length > 0
+  const headed = grid && params.columnHeaders.length > 0
   const column = onCell(state) ? (state.columns[state.cell] ?? null) : null
   /** @type {Ref | null} */
   const activeRef = shown ? { item: current, part: column === null ? (grid ? ROW : ITEM) : `${CELL}${column}` } : null
@@ -1572,6 +1603,16 @@ function viewOf(impl, state, params) {
     },
     role: 'none',
   }
+  /** @type {readonly Content[]} */
+  const rows = [{ part: sizer }, ...placed.map((one) => ({ part: itemOf(impl, state, one, headed) }))]
+  /** @type {Part} */
+  const head = {
+    ...part('head', 'head', null),
+    content: [{ part: headerRowOf(state.columns, params.columnHeaders) }],
+    role: 'rowgroup',
+  }
+  /** @type {Part} */
+  const body = { ...part('body', 'body', null), content: rows, role: 'rowgroup' }
   /** @type {Part} */
   const root = {
     ...part(ROOT, 'tree', null),
@@ -1581,9 +1622,9 @@ function viewOf(impl, state, params) {
       colcount: grid ? state.columns.length : null,
       label: params.label,
       multiselectable: state.multiple ? true : null,
-      rowcount: grid ? (cursorPages.ended(state.top) ? state.count : -1) : null,
+      rowcount: grid ? (cursorPages.ended(state.top) ? state.count + (headed ? 1 : 0) : -1) : null,
     },
-    content: [{ part: sizer }, ...placed.map((one) => ({ part: itemOf(impl, state, one) }))],
+    content: headed ? [{ part: head }, { part: body }] : rows,
     role: grid ? 'treegrid' : 'tree',
     states: {
       failed: failed(state) !== null,

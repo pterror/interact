@@ -37,8 +37,8 @@ import { tree } from './tree.js'
  * name, if it has no visible label; `rowHeight` a node's height and `rows` how many are in view until the renderer
  * measures the tree, and `width` its width until then (in the renderer's units: CSS pixels in the DOM); `overscan` how
  * many screens of nodes are drawn beyond the view each way; `pause` how long typed text is kept for typeahead (ms);
- * `pages` how many pages a branch's read asks for at once; `columns` the collections a treegrid's columns draw, in
- * order (none: a tree); `implementations` the implementations to swap for the ready ones (`null` lets a question leave
+ * `columns` the collections a treegrid's columns draw, in order (none: a tree), and `columnHeaders` the text of its
+ * column headers, by column (none: no header row); `implementations` the implementations to swap for the ready ones (`null` lets a question leave
  * the widget, for `hostImplementations` to answer)
  * @typedef {Readonly<{
  *   items?: readonly ItemId[] | undefined,
@@ -58,8 +58,8 @@ import { tree } from './tree.js'
  *   width?: number | undefined,
  *   overscan?: number | undefined,
  *   pause?: number | undefined,
- *   pages?: number | undefined,
  *   columns?: readonly string[] | undefined,
+ *   columnHeaders?: readonly string[] | undefined,
  *   implementations?: Partial<TreeImplementations<NestedItems, Readonly<{ height: number }>>> | undefined,
  * }>} TreeProps
  */
@@ -105,6 +105,7 @@ function paramsOf(props) {
   return {
     active: props.active ?? null,
     collection: nestedOf(itemsOf(props), props),
+    columnHeaders: props.columnHeaders ?? [],
     columns: props.columns ?? [],
     end: (props.rows ?? ROWS) * height,
     expanded: props.expanded ?? props.defaultExpanded ?? [],
@@ -112,7 +113,6 @@ function paramsOf(props) {
     layout: { height },
     multiple: props.multiple ?? false,
     overscan: props.overscan ?? 1,
-    pages: props.pages ?? 1,
     pause: props.pause ?? PAUSE,
     selected: props.selected ?? props.defaultSelected ?? [],
     start: 0,

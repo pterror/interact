@@ -1526,6 +1526,14 @@
         {
           "attributes": [
             {
+              "description": "The widget's `titled`",
+              "fieldName": "titled",
+              "name": "titled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
               "description": "The widget's `pageSize`",
               "fieldName": "pageSize",
               "name": "page-size",
@@ -1583,6 +1591,10 @@
           ],
           "cssParts": [
             {
+              "description": "The part `title`, one per item",
+              "name": "title"
+            },
+            {
               "description": "The article `article`, one per item",
               "name": "article"
             },
@@ -1618,7 +1630,7 @@
             }
           ],
           "customElement": true,
-          "description": "The feed of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the app's items as articles in a\nscrolling feed, each drawn by the host (by default as its label) with any controls it holds, read `pageSize` at a time\nas the last read comes near the view and only those near the view drawn, each as tall as it is measured. `items` is\nthe articles' identities in order and `itemLabels` each one's accessible name; articles read from the host instead\n(`implementations: { pages: null }` and a `pages` host implementation) come a page at a time. Page Down and Page Up\nmove focus to the next article and the one before, Ctrl with End and Home out of the feed. The feed never changes\nthe items.",
+          "description": "The feed of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/feed/): the app's items as articles in a\nscrolling feed, each drawn by the host (by default as its label) with any controls it holds, read `pageSize` at a time\nas the last read comes near the view and only those near the view drawn, each as tall as it is measured. `items` is\nthe articles' identities in order and `itemLabels` each one's accessible name; with `titled`, the host draws each\narticle's title (its drawing of the item in the `titles` collection, by default the label), which names the article\ninstead. What is in view stays in place as articles above it are measured. Articles read from the host instead\n(`implementations: { pages: null }` and a `pages` host implementation) come a page at a time. Page Down and Page Up\nmove focus to the next article and the one before, Ctrl with End and Home out of the feed. The feed never changes\nthe items.",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -1653,6 +1665,15 @@
               "type": {
                 "text": "FeedProps['itemLabels']"
               }
+            },
+            {
+              "description": "The widget's `titled`",
+              "kind": "field",
+              "name": "titled",
+              "type": {
+                "text": "FeedProps['titled']"
+              },
+              "attribute": "titled"
             },
             {
               "description": "The widget's `pageSize`",
@@ -6698,6 +6719,14 @@
               }
             },
             {
+              "description": "The widget's `closeContent`",
+              "fieldName": "closeContent",
+              "name": "close-content",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
               "description": "The widget's `label`",
               "fieldName": "label",
               "name": "label",
@@ -6715,12 +6744,16 @@
           ],
           "cssParts": [
             {
-              "description": "The tab `tab`, one per item",
-              "name": "tab"
+              "description": "The part `close-icon`, one per item",
+              "name": "close-icon"
             },
             {
               "description": "The part `close`, one per item",
               "name": "close"
+            },
+            {
+              "description": "The tab `tab`, one per item",
+              "name": "tab"
             },
             {
               "description": "The tablist `tablist`",
@@ -6798,7 +6831,7 @@
             }
           ],
           "customElement": true,
-          "description": "The tabs of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), with automatic activation: a tablist\nof the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for\nthe tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each\nis the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or\n`defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing\ndirection. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A\ntab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active\n(the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab\nthemselves. With `reorderable`, Alt with the arrow keys along the tablist, or Home and End, moves the tab active, and\na tab dragged onto another takes its place: a change to `items` the app settles.",
+          "description": "The tabs of the WAI-ARIA APG (https://www.w3.org/WAI/ARIA/apg/patterns/tabs/), with automatic activation: a tablist\nof the app's tabs, drawn by the host (by default as their identities), and one panel holding the app's children for\nthe tab selected. `items` is the tabs' identities in order, and `value` the tab selected (`null`: the first); each\nis the app's when its prop is given, and the component's own otherwise, starting from `defaultItems` or\n`defaultValue`. `vertical` runs the tablist down the page, and `direction` (`ltr` when not given) is the writing\ndirection. `manual` selects a tab only when it is activated (Enter, Space, a press), not as focus lands on it. A\ntab selected is told to the app, which settles it. With `removable`, Delete asks the app to remove the tab active\n(the `remove` event, its `item` the tab), as does a press on the tab's close control; the tabs never remove a tab\nthemselves. The close control holds an empty `close-icon` part for the app's styles to draw, or, with\n`closeContent`, the host's drawing of the tab in the `closes` collection. With `reorderable`, Ctrl+Shift with Page\nDown and Page Up moves the tab active a place along the tablist, and with End and Home to an end, and a tab dragged\nlands where it is let go, the tabs it passes moving aside: a change to `items` the app settles.",
           "events": [
             {
               "description": "`items` changes: `detail.value` is the value after the change; canceling the event refuses it",
@@ -6909,6 +6942,15 @@
                 "text": "TabsProps['reorderable']"
               },
               "attribute": "reorderable"
+            },
+            {
+              "description": "The widget's `closeContent`",
+              "kind": "field",
+              "name": "closeContent",
+              "type": {
+                "text": "TabsProps['closeContent']"
+              },
+              "attribute": "close-content"
             },
             {
               "description": "The widget's `label`",
@@ -8150,14 +8192,6 @@
               }
             },
             {
-              "description": "The widget's `pages`",
-              "fieldName": "pages",
-              "name": "pages",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
               "description": "Draws into the element itself (light DOM) rather than a shadow root; read when it starts",
               "name": "light",
               "type": {
@@ -8175,8 +8209,24 @@
               "name": "cell"
             },
             {
+              "description": "The row `header`",
+              "name": "header"
+            },
+            {
+              "description": "The columnheader `columnheader`",
+              "name": "columnheader"
+            },
+            {
               "description": "The none `sizer`",
               "name": "sizer"
+            },
+            {
+              "description": "The rowgroup `head`",
+              "name": "head"
+            },
+            {
+              "description": "The rowgroup `body`",
+              "name": "body"
             },
             {
               "description": "The part `tree`",
@@ -8191,7 +8241,7 @@
               "name": "active"
             },
             {
-              "description": "A part in state `column` (`cell`), beside its own name",
+              "description": "A part in state `column` (`cell`, `columnheader`), beside its own name",
               "name": "column"
             },
             {
@@ -8208,6 +8258,10 @@
             }
           ],
           "cssStates": [
+            {
+              "description": "`columnheader` is `column`",
+              "name": "column"
+            },
             {
               "description": "`tree` is `failed`",
               "name": "failed"
@@ -8392,20 +8446,19 @@
               "attribute": "pause"
             },
             {
-              "description": "The widget's `pages`",
-              "kind": "field",
-              "name": "pages",
-              "type": {
-                "text": "TreeProps['pages']"
-              },
-              "attribute": "pages"
-            },
-            {
               "description": "The widget's `columns`",
               "kind": "field",
               "name": "columns",
               "type": {
                 "text": "TreeProps['columns']"
+              }
+            },
+            {
+              "description": "The widget's `columnHeaders`",
+              "kind": "field",
+              "name": "columnHeaders",
+              "type": {
+                "text": "TreeProps['columnHeaders']"
               }
             },
             {

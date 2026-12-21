@@ -37,11 +37,16 @@ import { expect } from 'bun:test'
 
 /**
  * What a case is given: mounting its widget (each mounted widget is unmounted after the case; `detached`, in a
- * document of its own, then moved into the page's), and pressing a key on what has focus, with Alt held if `alt`
+ * document of its own, then moved into the page's), and pressing a key on what has focus, with the modifiers `held`
  * @typedef {Readonly<{
  *   start: (props: ReadyProps, detached?: boolean) => Promise<MountedReady>,
- *   press: (mounted: MountedReady, key: string, alt?: boolean) => Promise<void>,
+ *   press: (mounted: MountedReady, key: string, held?: Modifiers) => Promise<void>,
  * }>} CaseTools
+ */
+
+/**
+ * Modifiers held with a key
+ * @typedef {Readonly<{ alt?: boolean, ctrl?: boolean, shift?: boolean }>} Modifiers
  */
 
 /**
@@ -562,7 +567,7 @@ const READY_CASES = [
     widget: 'tabs',
   },
   {
-    name: 'the tabs hold close controls, ask to remove a tab by Delete, and move the tab active by Alt with the arrows',
+    name: 'the tabs hold textless close controls, ask to remove a tab by Delete, and move the tab active by Ctrl+Shift',
     run: async ({ press, start }) => {
       /** @type {unknown[]} */
       const told = []
@@ -579,19 +584,19 @@ const READY_CASES = [
       })
       const closes = all(settings, '[role="tab"] [aria-hidden]')
       expect(closes.map((close) => [close.getAttribute('aria-hidden'), shownText(close)])).toEqual([
-        ['true', '×'],
-        ['true', '×'],
-        ['true', '×'],
+        ['true', ''],
+        ['true', ''],
+        ['true', ''],
       ])
       await focus(settings, one(settings, '[role="tab"][aria-selected="true"]'))
-      await press(settings, 'ArrowRight', true)
+      await press(settings, 'PageDown', { ctrl: true, shift: true })
       expect(told).toEqual([['general', 'about', 'privacy']])
       const tabs = all(settings, '[role="tab"]')
       expect(tabs.map((tab) => tab.getAttribute('aria-posinset'))).toEqual(['1', '2', '3'])
       expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true'])
       const root = settings.drawn.getRootNode()
       expect('activeElement' in root ? root.activeElement : null).toBe(tabs[2])
-      await press(settings, 'Home', true)
+      await press(settings, 'Home', { ctrl: true, shift: true })
       await press(settings, 'Delete')
       expect(told.slice(1)).toEqual([['privacy', 'general', 'about'], { item: 'privacy', type: 'remove' }])
     },
@@ -827,6 +832,55 @@ const READY_CASES = [
       expect(articles().map((article) => article.getAttribute('tabindex'))).toEqual(['-1', '0', '-1'])
     },
     widget: 'feed',
+  },
+  {
+    name: 'a titled feed names each article by the title the host draws in it',
+    run: async ({ start }) => {
+      const news = await start({
+        defaultItems: ['a', 'b'],
+        id: 'ft',
+        item: (/** @type {unknown} */ item, /** @type {unknown} */ collection) =>
+          collection === 'titles' ? `Title ${String(item)}` : `Body ${String(item)}`,
+        itemLabels: { a: 'First', b: 'Second' },
+        label: 'News',
+        rowHeight: 40,
+        rows: 10,
+        titled: true,
+      })
+      // A Svelte 4 test can't fill the item slot, which draws its default: the label as the title, the body empty
+      const titles = news.slotted ? ['Title a', 'Title b'] : ['First', 'Second']
+      expect(
+        all(news, '[role="article"]').map((article) => {
+          const by = article.getAttribute('aria-labelledby') ?? ''
+          const title = all(news, '[id]').find((held) => held.id === by) ?? null
+          return [article.getAttribute('aria-label'), title === null ? null : shownText(title), article.contains(title)]
+        }),
+      ).toEqual(titles.map((title) => [null, title, true]))
+    },
+    widget: 'feed',
+  },
+  {
+    name: 'the treegrid with column headers draws a header row of columnheaders before its rows',
+    run: async ({ start }) => {
+      const files = await start({
+        columnHeaders: ['Name', 'Size'],
+        columns: ['name', 'size'],
+        defaultItems: ['docs', 'readme'],
+        id: 'th',
+        label: 'Files',
+      })
+      const grid = one(files, '[role="treegrid"]')
+      expect(grid.getAttribute('aria-rowcount')).toBe('3')
+      const rows = all(files, '[role="row"]')
+      expect(rows.map((row) => row.getAttribute('aria-rowindex'))).toEqual(['1', '2', '3'])
+      expect(
+        all(files, '[role="columnheader"]').map((header) => [shownText(header), rows[0]?.contains(header)]),
+      ).toEqual([
+        ['Name', true],
+        ['Size', true],
+      ])
+    },
+    widget: 'tree',
   },
   {
     name: 'the select opens its listbox on the option chosen, and tells the app the one chosen next',
@@ -1515,7 +1569,7 @@ async function runCase(mount, ready) {
   const mounted = []
   /** @type {CaseTools} */
   const tools = {
-    press: async (widget, key, alt = false) => {
+    press: async (widget, key, held = {}) => {
       const root = widget.drawn.getRootNode()
       /** @type {unknown} */
       const focused = 'activeElement' in root ? root.activeElement : null
@@ -1523,12 +1577,14 @@ async function runCase(mount, ready) {
         throw new TypeError('nothing has focus')
       }
       const init = {
-        altKey: alt,
+        altKey: held.alt ?? false,
         bubbles: true,
         cancelable: true,
         code: key === ' ' ? 'Space' : key,
         composed: true,
+        ctrlKey: held.ctrl ?? false,
         key,
+        shiftKey: held.shift ?? false,
       }
       focused.dispatchEvent(new KeyboardEvent('keydown', init))
       focused.dispatchEvent(new KeyboardEvent('keyup', init))

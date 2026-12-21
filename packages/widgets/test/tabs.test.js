@@ -16,6 +16,9 @@ import { tabsNeighbor } from '../src/tabs-neighbor.js'
 
 const PAGES = ['general', 'privacy', 'about']
 
+/** Where a pointer is when a test doesn't say */
+const ORIGIN = { x: 0, y: 0 }
+
 /**
  * @param {ItemId | null} value - The tab selected
  * @param {boolean} vertical - Whether the tablist runs down the page
@@ -29,6 +32,7 @@ function paramsOf(value, vertical, more = {}) {
     direction: 'ltr',
     label: 'Settings',
     manual: false,
+    closeContent: false,
     removable: false,
     reorderable: false,
     value,
@@ -53,9 +57,14 @@ function partsIn(holder) {
  * @returns {Readonly<{
  *   view: () => View,
  *   effects: unknown[],
- *   key: (pressed: string, alt?: boolean) => void,
+ *   key: (pressed: string, held?: boolean) => void,
  *   press: (item: ItemId, part?: string) => void,
- *   point: (phase: 'down' | 'move' | 'up' | 'cancel', item: ItemId | null, part?: string | null) => void,
+ *   point: (
+ *     phase: 'down' | 'move' | 'up' | 'cancel',
+ *     item: ItemId | null,
+ *     part?: string | null,
+ *     at?: Readonly<{ x: number, y: number }>,
+ *   ) => void,
  *   input: (input: TabsInput<IndexedItems>) => void,
  * }>} The run
  */
@@ -81,23 +90,30 @@ function started(value, vertical, more = {}) {
     widget: indexedTabs,
   })
   run.input({ part: { item: value ?? 'general', part: 'tab' }, type: 'focused' })
-  /** @type {(pressed: string, alt?: boolean) => void} */
-  const key = (pressed, alt = false) => {
+  /** @type {(pressed: string, held?: boolean) => void} */
+  const key = (pressed, held = false) => {
     const base = {
-      alt,
+      alt: false,
       code: pressed === ' ' ? 'Space' : pressed,
-      ctrl: false,
+      ctrl: held,
       key: pressed,
       meta: false,
       now: 0,
       repeat: false,
-      shift: false,
+      shift: held,
     }
     run.input({ ...base, type: 'keyDown' })
     run.input({ ...base, type: 'keyUp' })
   }
-  /** @type {(phase: 'down' | 'move' | 'up' | 'cancel', item: ItemId | null, part?: string | null) => void} */
-  const point = (phase, item, part = 'tab') => {
+  /**
+   * @type {(
+   *   phase: 'down' | 'move' | 'up' | 'cancel',
+   *   item: ItemId | null,
+   *   part?: string | null,
+   *   at?: Readonly<{ x: number, y: number }>,
+   * ) => void}
+   */
+  const point = (phase, item, part = 'tab', at = ORIGIN) => {
     run.input({
       alt: false,
       button: 0,
@@ -111,8 +127,7 @@ function started(value, vertical, more = {}) {
       pointer: 1,
       shift: false,
       type: 'pointer',
-      x: 0,
-      y: 0,
+      ...at,
     })
   }
   /** @type {(item: ItemId, part?: string) => void} */
@@ -280,11 +295,15 @@ describe('the tabs', () => {
     expect(kept.effects).toEqual([])
   })
 
-  test('where tabs can be removed, each holds a close control hidden from assistive technology', () => {
+  test('where tabs can be removed, each holds a close control hidden from assistive technology, its icon textless', () => {
     const view = started('general', false, { removable: true }).view()
     const [close] = partsIn(partsIn(partsIn(view.root)[0])[1])
-    expect(close).toMatchObject({ aria: { hidden: true }, content: [{ text: '×' }], id: 'close', item: 'privacy' })
+    expect(close).toMatchObject({ aria: { hidden: true }, id: 'close', item: 'privacy' })
+    expect(partsIn(close)).toEqual([expect.objectContaining({ content: [], id: 'close-icon', item: 'privacy' })])
     expect(partsIn(partsIn(partsIn(started('general', false).view().root)[0])[1])).toEqual([])
+    const drawn = started('general', false, { closeContent: true, removable: true }).view()
+    const [own] = partsIn(partsIn(partsIn(drawn.root)[0])[1])
+    expect(own?.content).toEqual([{ collection: 'closes', item: 'privacy' }])
   })
 
   test('a press on a close control asks to remove its tab, leaving focus and the selection where they are', () => {
@@ -303,9 +322,9 @@ describe('the tabs', () => {
     expect(run.view().focus).toEqual({ item: 'privacy', part: 'tab' })
   })
 
-  test('where tabs can be reordered, Alt with Right and Left moves the tab active, held until the app settles', () => {
+  test('where tabs can be reordered, Ctrl+Shift with Page Down and Up moves the tab active, held until settled', () => {
     const run = started('privacy', false, { reorderable: true })
-    run.key('ArrowRight', true)
+    run.key('PageDown', true)
     expect(tabsIn(run.view())).toEqual(['general', 'about', 'privacy'])
     expect(run.view().focus).toEqual({ item: 'privacy', part: 'tab' })
     expect(run.effects.at(-1)).toEqual({
@@ -313,9 +332,9 @@ describe('the tabs', () => {
       type: 'announce',
       values: { after: true, item: 'privacy', target: 'about' },
     })
-    run.key('ArrowRight', true)
-    run.key('ArrowLeft', true)
-    run.key('ArrowLeft', true)
+    run.key('PageDown', true)
+    run.key('PageUp', true)
+    run.key('PageUp', true)
     expect(movesIn(run.effects)).toEqual([
       ['privacy', 'about', true],
       ['privacy', 'about', false],
@@ -327,7 +346,7 @@ describe('the tabs', () => {
     expect(tabsIn(run.view())).toEqual(['general', 'privacy', 'about'])
   })
 
-  test('Alt with Home and End moves the tab active to an end', () => {
+  test('Ctrl+Shift with Home and End moves the tab active to an end', () => {
     const run = started('privacy', false, { reorderable: true })
     run.key('End', true)
     expect(tabsIn(run.view())).toEqual(['general', 'about', 'privacy'])
@@ -340,26 +359,67 @@ describe('the tabs', () => {
     ])
   })
 
-  test('reordering follows the tablist: Alt with Down and Up down the page, Left and Right turned round in rtl', () => {
+  test('reordering keys name places in the order, the same down the page and right to left', () => {
     const down = started('general', true, { reorderable: true })
-    down.key('ArrowDown', true)
-    down.key('ArrowRight', true)
-    expect(movesIn(down.effects)).toEqual([['general', 'privacy', true]])
+    down.key('PageDown', true)
     const rtl = started('general', false, { direction: 'rtl', reorderable: true })
-    rtl.key('ArrowLeft', true)
-    rtl.key('ArrowRight', true)
-    expect(movesIn(rtl.effects)).toEqual([
-      ['general', 'privacy', true],
-      ['general', 'privacy', false],
+    rtl.key('PageDown', true)
+    rtl.key('PageUp', true)
+    expect([movesIn(down.effects), movesIn(rtl.effects)]).toEqual([
+      [['general', 'privacy', true]],
+      [
+        ['general', 'privacy', true],
+        ['general', 'privacy', false],
+      ],
     ])
   })
 
-  test('where tabs cannot be reordered, Alt with the arrows, Home and End does nothing', () => {
+  test('where tabs cannot be reordered, Ctrl+Shift with Page Down, Page Up, Home and End does nothing', () => {
     const run = started('privacy', false)
-    for (const pressed of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+    for (const pressed of ['PageDown', 'PageUp', 'Home', 'End']) {
       run.key(pressed, true)
     }
     expect(run.effects).toEqual([])
+  })
+
+  test('the tab selected while the app has chosen none stays the same tab as tabs are reordered', () => {
+    const run = started(null, false, { reorderable: true })
+    run.key('End', true)
+    expect(tabsIn(run.view())).toEqual(['privacy', 'about', 'general'])
+    expect(partsIn(run.view().root)[1]?.aria['labelledby']).toEqual({ item: 'general', part: 'tab' })
+    expect(chosenIn(run.effects)).toEqual([])
+  })
+
+  test('a tab measured and dragged follows the pointer, landing past each tab whose middle it passes, which moves aside', () => {
+    const run = started('general', false, { reorderable: true })
+    for (const [item, width] of /** @type {const} */ ([
+      ['general', 100],
+      ['privacy', 60],
+      ['about', 80],
+    ])) {
+      run.input({ height: 30, item, part: 'tab', type: 'measured', width })
+    }
+    /** @type {() => readonly unknown[]} */
+    const shifts = () => partsIn(partsIn(run.view().root)[0]).map((tab) => tab.geometry?.translate?.x ?? 0)
+    run.point('down', 'general', 'tab', { x: 10, y: 5 })
+    run.point('move', 'general', 'tab', { x: 12, y: 5 })
+    expect(shifts()).toEqual([0, 0, 0])
+    run.point('move', 'general', 'tab', { x: 30, y: 5 })
+    expect(shifts()).toEqual([20, 0, 0])
+    run.point('move', 'privacy', 'tab', { x: 80, y: 5 })
+    expect(shifts()).toEqual([70, -100, 0])
+    expect(partsIn(partsIn(run.view().root)[0]).map((tab) => tab.states['over'])).toEqual([false, true, false])
+    run.point('up', 'privacy', 'tab', { x: 80, y: 5 })
+    expect(movesIn(run.effects)).toEqual([['general', 'privacy', true]])
+    expect(shifts()).toEqual([0, 0, 0])
+    const rtl = started('about', false, { direction: 'rtl', reorderable: true })
+    for (const item of PAGES) {
+      rtl.input({ height: 30, item, part: 'tab', type: 'measured', width: 50 })
+    }
+    rtl.point('down', 'about', 'tab', { x: 0, y: 0 })
+    rtl.point('move', 'about', 'tab', { x: 80, y: 0 })
+    rtl.point('up', 'about', 'tab', { x: 80, y: 0 })
+    expect(movesIn(rtl.effects)).toEqual([['about', 'general', false]])
   })
 
   test('a tab dragged onto another takes its place, its release selecting nothing', () => {

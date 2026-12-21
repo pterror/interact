@@ -1358,6 +1358,43 @@ describe.each(BROWSERS)('the treegrid element (%s)', (engine) => {
       problems: [],
     })
   }, 30_000)
+
+  test('with column headers, draws a header row its rows are placed under, and passes an audit', async () => {
+    const body = TREEGRID.replace('</style>', 'interact-tree::part(body) { position: relative; }\n</style>')
+    const seen = await withPage({ body, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const files = document.querySelector('interact-tree')
+        if (files !== null) {
+          Object.assign(files, {
+            columnHeaders: ['Name', 'Size'],
+            columns: ['name', 'size'],
+            defaultItems: ['docs', 'readme'],
+            item: (/** @type {unknown} */ item, /** @type {unknown} */ collection) =>
+              collection === 'size' ? `${String(item).length} kB` : String(item),
+          })
+        }
+        const { defineTree } = await import('../src/tree.js')
+        defineTree()
+      })
+      const grid = page.locator('interact-tree').locator('[role="treegrid"]')
+      await grid.waitFor()
+      const headers = await grid.getByRole('columnheader').allTextContents()
+      const header = await grid.getByRole('row').first().boundingBox()
+      const first = await grid.getByRole('row').nth(1).boundingBox()
+      const under = header !== null && first !== null && first.y >= header.y + header.height - 1
+      await grid.getByRole('row').nth(1).locator('[role="gridcell"]').nth(1).click()
+      const pressed = await grid.evaluate((element) => {
+        const id = element.getAttribute('aria-activedescendant') ?? ''
+        const root = element.getRootNode()
+        return root instanceof ShadowRoot
+          ? (root.querySelector(`#${CSS.escape(id)}`)?.getAttribute('aria-colindex') ?? '')
+          : ''
+      })
+      const problems = await audit(page, 'interact-tree')
+      return { headers, pressed, problems, under }
+    })
+    expect(seen).toEqual({ headers: ['Name', 'Size'], pressed: '2', problems: [], under: true })
+  }, 30_000)
 })
 
 /** A feed in its own shadow root, scrolling in a box, each article holding a button, between a button and a field */
@@ -1435,19 +1472,105 @@ describe.each(BROWSERS)('the feed element (%s)', (engine) => {
       sizes: ['12'],
     })
   }, 30_000)
+
+  test('names each article by its title, keeps what is in view in place as an article above it grows, and passes an audit', async () => {
+    const seen = await withPage({ body: FEED, engine, moduleUrl }, async (page) => {
+      await page.evaluate(async () => {
+        const news = document.querySelector('interact-feed')
+        if (news !== null) {
+          const items = Array.from({ length: 12 }, (_, at) => `p${String(at)}`)
+          /** @type {Map<unknown, HTMLElement>} */
+          const bodies = new Map()
+          Reflect.set(news, 'bodies', bodies)
+          Object.assign(news, {
+            defaultItems: items,
+            item: (/** @type {unknown} */ item, /** @type {unknown} */ collection) => {
+              if (collection === 'titles') {
+                const title = document.createElement('strong')
+                title.textContent = `Post ${String(item)}`
+                return title
+              }
+              const body = document.createElement('div')
+              body.style.blockSize = '40px'
+              bodies.set(item, body)
+              return body
+            },
+            titled: true,
+          })
+        }
+        const { defineFeed } = await import('../src/feed.js')
+        defineFeed()
+      })
+      const feed = page.locator('interact-feed').locator('[role="feed"]')
+      await feed.locator('[role="article"]').nth(3).waitFor()
+      /** @returns {Promise<void>} When three frames have passed: measurements are reported in the frame after */
+      const frames = async () => {
+        await page.evaluate(() => {
+          Reflect.set(globalThis, 'framesSeen', 0)
+        })
+        await page.waitForFunction(
+          () => {
+            const count = Number(Reflect.get(globalThis, 'framesSeen')) + 1
+            Reflect.set(globalThis, 'framesSeen', count)
+            return count > 3
+          },
+          undefined,
+          { polling: 'raf' },
+        )
+      }
+      await frames()
+      const names = {
+        labels: await feed
+          .locator('[role="article"]')
+          .evaluateAll((/** @type {readonly Element[]} */ all) => all.map((one) => one.getAttribute('aria-label'))),
+        titled: await Promise.all(
+          ['Post p0', 'Post p1'].map((name) => feed.getByRole('article', { exact: true, name }).count()),
+        ),
+      }
+      await feed.evaluate((element) => {
+        element.scrollTop = 150
+      })
+      await frames()
+      /** @returns {Promise<number>} Where the fourth article's top is on the screen */
+      const top = () =>
+        feed
+          .locator('[role="article"][aria-posinset="4"]')
+          .evaluate((article) => Math.round(article.getBoundingClientRect().top))
+      const before = await top()
+      await page.evaluate(() => {
+        const bodies = /** @type {unknown} */ (Reflect.get(document.querySelector('interact-feed') ?? {}, 'bodies'))
+        /** @type {unknown} */
+        const body = bodies instanceof Map ? bodies.get('p0') : null
+        if (body instanceof HTMLElement) {
+          body.style.blockSize = '140px'
+        }
+      })
+      await frames()
+      await frames()
+      const after = await top()
+      const problems = await audit(page, 'interact-feed')
+      return { moved: after - before, names: { ...names, labels: [...new Set(names.labels)] }, problems }
+    })
+    expect(seen).toEqual({
+      moved: 0,
+      names: { labels: [null], titled: [1, 1] },
+      problems: [],
+    })
+  }, 30_000)
 })
 
 /** Tabs in their own shadow root, laid out across the page, each 80 px wide */
 const TABS = `<style>
   interact-tabs::part(tablist) { display: flex; }
   interact-tabs::part(tab) { inline-size: 80px; display: flex; justify-content: space-between; }
+  interact-tabs::part(close-icon) { display: inline-block; inline-size: 12px; block-size: 12px; }
 </style>
 <interact-tabs id="docs" label="Documents" removable reorderable>Panel</interact-tabs>`
 
 describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engine) => {
   const moduleUrl = import.meta.url
 
-  test('closes a tab by its control and by Delete, moves one by Alt with the arrows and by a drag, and passes an audit', async () => {
+  test('closes a tab by its control and by Delete, moves one by Ctrl+Shift with Page Down and by a drag, and passes an audit', async () => {
     const seen = await withPage({ body: TABS, engine, moduleUrl }, async (page) => {
       await page.evaluate(async () => {
         const docs = document.querySelector('interact-tabs')
@@ -1470,15 +1593,13 @@ describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engi
       const tabs = page.locator('interact-tabs').locator('[role="tab"]')
       await tabs.first().waitFor()
       /** @returns {Promise<readonly string[]>} The tabs' names, in order */
-      const names = () =>
-        tabs.evaluateAll((/** @type {readonly Element[]} */ all) => all.map((tab) => tab.textContent.replace('×', '')))
+      const names = () => tabs.evaluateAll((/** @type {readonly Element[]} */ all) => all.map((tab) => tab.textContent))
       /** @returns {Promise<string>} The name of the tab with focus */
-      const focused = () =>
-        page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.textContent.replace('×', '') ?? '')
-      await tabs.nth(2).locator('[aria-hidden="true"]').click()
+      const focused = () => page.evaluate(() => document.activeElement?.shadowRoot?.activeElement?.textContent ?? '')
+      await tabs.nth(2).locator('[part~="close"]').click()
       const closed = await focused()
       await tabs.first().focus()
-      await page.keyboard.press('Alt+ArrowRight')
+      await page.keyboard.press('Control+Shift+PageDown')
       const moved = { focus: await focused(), names: await names() }
       const from = await tabs.nth(3).boundingBox()
       const onto = await tabs.first().boundingBox()
@@ -1488,17 +1609,23 @@ describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engi
       await page.mouse.move(from.x + 20, from.y + from.height / 2)
       await page.mouse.down()
       await page.mouse.move(onto.x + 20, onto.y + onto.height / 2, { steps: 4 })
+      const aside = await tabs.evaluateAll((/** @type {readonly Element[]} */ all) =>
+        all.map((tab) =>
+          tab instanceof HTMLElement ? Number((tab.style.translate.split(' ')[0] ?? '').replace('px', '')) : 0,
+        ),
+      )
       await page.mouse.up()
       const dragged = {
         names: await names(),
         selected: await page
           .locator('interact-tabs')
           .locator('[role="tab"][aria-selected="true"]')
-          .evaluate((tab) => tab.textContent.replace('×', '')),
+          .evaluate((tab) => tab.textContent),
       }
       await page.keyboard.press('Delete')
       const problems = await audit(page, 'interact-tabs')
       return {
+        aside,
         closed,
         dragged,
         heard: await page.evaluate(
@@ -1509,6 +1636,7 @@ describe.each(BROWSERS)('the tabs element with close and reordering (%s)', (engi
       }
     })
     expect(seen).toEqual({
+      aside: [80, 80, 80, -240],
       closed: 'Alpha',
       dragged: { names: ['Delta', 'Beta', 'Alpha', 'Gamma'], selected: 'Alpha' },
       heard: ['c', 'a'],

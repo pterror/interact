@@ -8,9 +8,10 @@
  *
  * - Enter and Space select the tab active, which, with automatic activation, is already selected.
  * - A press selects on release (`Click:up`).
- * - Where the app lets tabs be reordered (`reorderable`), Alt with the keys that move along the tablist moves the tab
- *   active, and Alt with Home and End moves it to an end: the APG has no keys for it, and these are the full
- *   listbox's (listbox-reorder-bindings.js) turned to the tablist's direction.
+ * - Where the app lets tabs be reordered (`reorderable`), Ctrl+Shift with Page Down and Page Up moves the tab active a
+ *   place towards the end and the start, and Ctrl+Shift with End and Home to an end: the APG has no keys for it, and
+ *   these are how Firefox and VS Code move a tab. They name places in the order, not directions on the page, so they
+ *   are the same down the page and right to left. Alt with the arrows would be the browser's back and forward.
  *
  * The app uses the table as it is, rebinds it through `rebinding` (by each binding's id), or replaces it.
  */
@@ -48,14 +49,10 @@ const tabsBindings = {
     bind('last', ['end'], [], []),
     bind('activate', ['enter', 'space'], [], []),
     bindIn('remove', 'remove', ['delete'], ['removable'], []),
-    bindIn('moveNext', 'moveNext', ['alt+arrowright'], ['reorderable'], ['vertical', 'rtl']),
-    bindIn('movePrevious', 'movePrevious', ['alt+arrowleft'], ['reorderable'], ['vertical', 'rtl']),
-    bindIn('moveNextLeft', 'moveNext', ['alt+arrowleft'], ['reorderable', 'rtl'], []),
-    bindIn('movePreviousRight', 'movePrevious', ['alt+arrowright'], ['reorderable', 'rtl'], []),
-    bindIn('moveDown', 'moveNext', ['alt+arrowdown'], ['reorderable', 'vertical'], []),
-    bindIn('moveUp', 'movePrevious', ['alt+arrowup'], ['reorderable', 'vertical'], []),
-    bindIn('moveFirst', 'moveFirst', ['alt+home'], ['reorderable'], []),
-    bindIn('moveLast', 'moveLast', ['alt+end'], ['reorderable'], []),
+    bindIn('moveNext', 'moveNext', ['ctrl+shift+pagedown'], ['reorderable'], []),
+    bindIn('movePrevious', 'movePrevious', ['ctrl+shift+pageup'], ['reorderable'], []),
+    bindIn('moveFirst', 'moveFirst', ['ctrl+shift+home'], ['reorderable'], []),
+    bindIn('moveLast', 'moveLast', ['ctrl+shift+end'], ['reorderable'], []),
     bind('pick', [], ['Click:up'], []),
   ],
   scope: 'tablist',

@@ -65,9 +65,9 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/tree").i53;
                 pause: number;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 label: string | null;
                 columns: readonly string[];
+                columnHeaders: readonly string[];
             }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
                 navigation: Readonly<{
                     active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -233,7 +233,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -417,7 +416,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -607,7 +605,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -791,7 +788,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -828,9 +824,9 @@ declare const ready: Readonly<{
                 width: number;
                 overscan: import("@pterror/interact-widgets/tree").i53;
                 pause: number;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 label: string | null;
                 columns: readonly string[];
+                columnHeaders: readonly string[];
             }>) => Readonly<{
                 root: import("@pterror/interact-behavior/view").Part;
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1001,7 +997,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1185,7 +1180,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1372,7 +1366,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1556,7 +1549,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1740,7 +1732,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -1924,7 +1915,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2108,7 +2098,6 @@ declare const ready: Readonly<{
                 end: number;
                 width: number;
                 multiple: boolean;
-                pages: import("@pterror/interact-widgets/tree").i53;
                 anchor: import("@pterror/interact-behavior/view").ItemId | null;
                 waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
                 focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2194,8 +2183,8 @@ declare const ready: Readonly<{
             width?: number | undefined;
             overscan?: number | undefined;
             pause?: number | undefined;
-            pages?: number | undefined;
             columns?: readonly string[] | undefined;
+            columnHeaders?: readonly string[] | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2218,9 +2207,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>;
         paramsChanged?: ((params: Readonly<{
             collection: Readonly<{
@@ -2241,9 +2230,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>) => import("@pterror/interact-widgets/tree-component").Input) | undefined;
         slots?: readonly string[] | undefined;
         itemLabel?: ((props: Readonly<{
@@ -2268,8 +2257,8 @@ declare const ready: Readonly<{
             width?: number | undefined;
             overscan?: number | undefined;
             pause?: number | undefined;
-            pages?: number | undefined;
             columns?: readonly string[] | undefined;
+            columnHeaders?: readonly string[] | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2302,8 +2291,8 @@ declare const ready: Readonly<{
             width?: number | undefined;
             overscan?: number | undefined;
             pause?: number | undefined;
-            pages?: number | undefined;
             columns?: readonly string[] | undefined;
+            columnHeaders?: readonly string[] | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2330,8 +2319,8 @@ declare const ready: Readonly<{
             width?: number | undefined;
             overscan?: number | undefined;
             pause?: number | undefined;
-            pages?: number | undefined;
             columns?: readonly string[] | undefined;
+            columnHeaders?: readonly string[] | undefined;
             implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                 height: number;
             }>>> | undefined;
@@ -2406,8 +2395,8 @@ declare const ready: Readonly<{
                 width?: number | undefined;
                 overscan?: number | undefined;
                 pause?: number | undefined;
-                pages?: number | undefined;
                 columns?: readonly string[] | undefined;
+                columnHeaders?: readonly string[] | undefined;
                 implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
                     height: number;
                 }>>> | undefined;
@@ -2438,9 +2427,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -2606,7 +2595,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2790,7 +2778,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -2980,7 +2967,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3164,7 +3150,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3201,9 +3186,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3374,7 +3359,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3558,7 +3542,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3745,7 +3728,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -3929,7 +3911,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4113,7 +4094,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4297,7 +4277,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4481,7 +4460,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4519,9 +4497,9 @@ declare const ready: Readonly<{
         width: number;
         overscan: import("@pterror/interact-widgets/tree").i53;
         pause: number;
-        pages: import("@pterror/interact-widgets/tree").i53;
         label: string | null;
         columns: readonly string[];
+        columnHeaders: readonly string[];
     }>) => Readonly<{
         root: import("@pterror/interact-behavior/view").Part;
         focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4547,9 +4525,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>) => import("@pterror/interact-widgets/routes").Result<Readonly<{
             navigation: Readonly<{
                 active: import("@pterror/interact-behavior/navigation").ItemId | null;
@@ -4715,7 +4693,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -4899,7 +4876,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5089,7 +5065,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5273,7 +5248,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5310,9 +5284,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>) => Readonly<{
             root: import("@pterror/interact-behavior/view").Part;
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5483,7 +5457,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5667,7 +5640,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -5854,7 +5826,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -6038,7 +6009,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -6222,7 +6192,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -6406,7 +6375,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -6590,7 +6558,6 @@ declare const ready: Readonly<{
             end: number;
             width: number;
             multiple: boolean;
-            pages: import("@pterror/interact-widgets/tree").i53;
             anchor: import("@pterror/interact-behavior/view").ItemId | null;
             waiting: readonly import("@pterror/interact-widgets/listbox-commands").CommandInput<import("@pterror/interact-widgets/tree").TreeCommand>[];
             focus: import("@pterror/interact-behavior/view").Ref | null;
@@ -6628,9 +6595,9 @@ declare const ready: Readonly<{
         width: number;
         overscan: import("@pterror/interact-widgets/tree").i53;
         pause: number;
-        pages: import("@pterror/interact-widgets/tree").i53;
         label: string | null;
         columns: readonly string[];
+        columnHeaders: readonly string[];
     }>, host: Readonly<{
         view: (view: import("@pterror/interact-behavior/view").View) => void;
         effect: (effect: unknown) => void;
@@ -6666,9 +6633,9 @@ declare const ready: Readonly<{
             width: number;
             overscan: import("@pterror/interact-widgets/tree").i53;
             pause: number;
-            pages: import("@pterror/interact-widgets/tree").i53;
             label: string | null;
             columns: readonly string[];
+            columnHeaders: readonly string[];
         }>) => void;
         stop: () => void;
     }>;

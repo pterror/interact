@@ -40,8 +40,8 @@ declare const Tree: (props: Readonly<{
     width?: number | undefined;
     overscan?: number | undefined;
     pause?: number | undefined;
-    pages?: number | undefined;
     columns?: readonly string[] | undefined;
+    columnHeaders?: readonly string[] | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
         height: number;
     }>>> | undefined;
@@ -152,8 +152,8 @@ declare const createTree: (props: import("./ready.js").ReadyProps<Readonly<{
     width?: number | undefined;
     overscan?: number | undefined;
     pause?: number | undefined;
-    pages?: number | undefined;
     columns?: readonly string[] | undefined;
+    columnHeaders?: readonly string[] | undefined;
     implementations?: Partial<import("@pterror/interact-widgets/tree").TreeImplementations<import("@pterror/interact-behavior/nested-children").NestedItems, Readonly<{
         height: number;
     }>>> | undefined;

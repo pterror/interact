@@ -40,7 +40,6 @@ const element = /* @__PURE__ */ readyElement(ready, {
     width: 'number',
     overscan: 'number',
     pause: 'number',
-    pages: 'number',
   },
   empty: {},
   props: [
@@ -61,8 +60,8 @@ const element = /* @__PURE__ */ readyElement(ready, {
     'width',
     'overscan',
     'pause',
-    'pages',
     'columns',
+    'columnHeaders',
     'implementations',
   ],
   tag: 'interact-tree',
@@ -264,16 +263,6 @@ function treeElement() {
       this[WRITE]('pause', value)
     }
 
-    /** @returns {TreeProps['pages']} Its `pages` */
-    get pages() {
-      return this[READ]('pages')
-    }
-
-    /** @param {TreeProps['pages']} value - Its `pages` */
-    set pages(value) {
-      this[WRITE]('pages', value)
-    }
-
     /** @returns {TreeProps['columns']} Its `columns` */
     get columns() {
       return this[READ]('columns')
@@ -282,6 +271,16 @@ function treeElement() {
     /** @param {TreeProps['columns']} value - Its `columns` */
     set columns(value) {
       this[WRITE]('columns', value)
+    }
+
+    /** @returns {TreeProps['columnHeaders']} Its `columnHeaders` */
+    get columnHeaders() {
+      return this[READ]('columnHeaders')
+    }
+
+    /** @param {TreeProps['columnHeaders']} value - Its `columnHeaders` */
+    set columnHeaders(value) {
+      this[WRITE]('columnHeaders', value)
     }
 
     /** @returns {TreeProps['implementations']} Its `implementations` */

@@ -65,8 +65,8 @@ const Tree = /* @__PURE__ */ readyComponent(ready, 'Tree', {
   width: null,
   overscan: null,
   pause: null,
-  pages: null,
   columns: null,
+  columnHeaders: null,
   implementations: null,
 })
 
